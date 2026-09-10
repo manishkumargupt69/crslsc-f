@@ -1,1 +1,27 @@
-/* You can add global styles to this file, and also import other style files */
+/* PrimeIcons */
+@use 'primeicons/primeicons.css';
+
+/* Inter font and typography design tokens */
+:root {
+  --primary-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --app-text-color: #334155;
+  --app-text-muted: #475569;
+  --app-heading-color: #0f172a;
+  --app-body-font-size: 0.875rem;
+  --app-label-font-size: 0.875rem;
+  --app-body-font-weight: 400;
+  --app-label-font-weight: 500;
+  --app-button-font-weight: 500;
+  --app-heading-font-weight: 600;
+  --app-heading-strong-font-weight: 700;
+}
+
+body {
+  font-family: var(--primary-font);
+  font-size: var(--app-body-font-size);
+  font-weight: var(--app-body-font-weight);
+  color: var(--app-text-color);
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
