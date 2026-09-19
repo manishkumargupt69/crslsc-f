@@ -1,0 +1,171 @@
+<div class="master-list-container">
+  <!-- Master List Toolbar -->
+  <header class="master-list-toolbar" role="toolbar" aria-label="Table Actions">
+    <div class="toolbar-start">
+      @if (showSearch()) {
+        <div class="search-field">
+          <i class="pi pi-search search-icon" aria-hidden="true"></i>
+          <input
+            type="text"
+            pInputText
+            class="search-input"
+            [placeholder]="'placeholder.searchTable' | appTranslate"
+            [(ngModel)]="searchValue"
+            (ngModelChange)="onSearchInput($event)"
+            aria-label="Search records"
+          />
+          @if (searchValue) {
+            <button
+              type="button"
+              class="clear-btn"
+              (click)="onClearSearch()"
+              [pTooltip]="'tooltips.clear' | appTranslate"
+              tooltipPosition="top"
+              aria-label="Clear search"
+            >
+              <i class="pi pi-times"></i>
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="toolbar-end">
+      @if (showAdd()) {
+        <p-button
+          icon="pi pi-plus"
+          [label]="'buttons.add' | appTranslate"
+          size="small"
+          [pTooltip]="'tooltips.add' | appTranslate"
+          tooltipPosition="top"
+          (onClick)="onAdd()"
+          styleClass="toolbar-add-btn"
+        ></p-button>
+      }
+
+      @if (showRefresh()) {
+        <p-button
+          icon="pi pi-refresh"
+          [outlined]="true"
+          severity="secondary"
+          size="small"
+          [pTooltip]="'tooltips.refresh' | appTranslate"
+          tooltipPosition="top"
+          (onClick)="onRefresh()"
+          styleClass="toolbar-refresh-btn"
+        ></p-button>
+      }
+
+      @if (showExport()) {
+        <p-button
+          icon="pi pi-download"
+          [label]="'buttons.export' | appTranslate"
+          [outlined]="true"
+          severity="secondary"
+          size="small"
+          [pTooltip]="'tooltips.export' | appTranslate"
+          tooltipPosition="top"
+          (onClick)="exportData('csv')"
+          styleClass="toolbar-export-btn"
+        ></p-button>
+      }
+
+      @if (showColumnSettings()) {
+        <p-button
+          icon="pi pi-sliders-h"
+          [outlined]="true"
+          severity="secondary"
+          size="small"
+          [pTooltip]="'tooltips.columns' | appTranslate"
+          tooltipPosition="top"
+          (onClick)="openColumnSettings()"
+          styleClass="toolbar-settings-btn"
+        ></p-button>
+      }
+    </div>
+  </header>
+
+  <!-- Master List Grid Body -->
+  <main class="grid-body ag-theme-quartz">
+    <ag-grid-angular
+      style="width: 100%; height: 100%;"
+      [rowData]="rowData()"
+      [columnDefs]="activeColumnDefs()"
+      [defaultColDef]="defaultColDef"
+      [loading]="loading()"
+      (gridReady)="onGridReady($event)"
+      (rowClicked)="onRowClicked($event)"
+    ></ag-grid-angular>
+  </main>
+
+  <!-- Master List Pagination Footer -->
+  @if (pagination()) {
+    <footer class="master-list-footer">
+      <p-paginator
+        [rows]="pageSize()"
+        [totalRecords]="totalRecords()"
+        [rowsPerPageOptions]="pageSizeOptions()"
+        [first]="firstRowIndex()"
+        (onPageChange)="onPageChange($event)"
+      ></p-paginator>
+    </footer>
+  }
+
+  <!-- Column Settings Dialog -->
+  <p-dialog
+    [visible]="isColumnSettingsOpen()"
+    (visibleChange)="isColumnSettingsOpen.set($event)"
+    [modal]="true"
+    [header]="'dialogs.columnSettingsTitle' | appTranslate"
+    [style]="{ width: '440px', maxWidth: '90vw' }"
+    [draggable]="false"
+    [resizable]="false"
+    styleClass="column-settings-dialog"
+  >
+    <p class="settings-description">
+      {{ 'dialogs.columnSettingsSubtitle' | appTranslate }}
+    </p>
+
+    <div class="settings-list" role="group" aria-label="Available Columns">
+      @for (col of columnSettingsList(); track col.field) {
+        <div class="setting-item">
+          <p-checkbox
+            [binary]="true"
+            [ngModel]="col.visible"
+            (ngModelChange)="toggleColumnVisibility(col, $event)"
+            [inputId]="'col_' + col.field"
+          ></p-checkbox>
+          <label [for]="'col_' + col.field" class="setting-label">
+            {{ col.headerName }}
+          </label>
+        </div>
+      }
+    </div>
+
+    <ng-template #footer>
+      <div class="settings-dialog-footer">
+        <p-button
+          [label]="'buttons.resetToDefault' | appTranslate"
+          [text]="true"
+          severity="secondary"
+          size="small"
+          (onClick)="resetColumnSettings()"
+        ></p-button>
+        <div class="footer-action-group">
+          <p-button
+            [label]="'buttons.cancel' | appTranslate"
+            [outlined]="true"
+            severity="secondary"
+            size="small"
+            (onClick)="isColumnSettingsOpen.set(false)"
+          ></p-button>
+          <p-button
+            [label]="'buttons.apply' | appTranslate"
+            size="small"
+            (onClick)="saveColumnSettings()"
+          ></p-button>
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
+</div>

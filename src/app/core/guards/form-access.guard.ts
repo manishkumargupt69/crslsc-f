@@ -1,0 +1,106 @@
+import { inject, Injectable } from '@angular/core';
+import {
+  ActivatedRouteSnapshot,
+  CanActivate,
+  CanActivateFn,
+  GuardResult,
+  MaybeAsync,
+  Router,
+  RouterStateSnapshot,
+} from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { TranslationService } from '@/core/i18n';
+import { FormNavigationState } from './guard.models';
+
+/**
+ * Modern Angular 22 Form Access Guard.
+ * Enforces AGENTS.md Rule 7 (Unified Form Routing):
+ * Ensures that add/edit/view form pages are only activated when invoked with valid
+ * navigation state (initialValue, returnUrl, viewOnly, mode) originating from list toolbar actions.
+ * Prevents direct URL tampering or broken deep-linking without required context.
+ */
+export const formAccessGuard: CanActivateFn = (
+  route: ActivatedRouteSnapshot,
+  state: RouterStateSnapshot,
+): MaybeAsync<GuardResult> => {
+  const router = inject(Router);
+  const messageService = inject(MessageService, { optional: true });
+  const translationService = inject(TranslationService, { optional: true });
+
+  const navigation = router.getCurrentNavigation();
+  const info = (navigation?.extras?.info ?? navigation?.extras?.state) as
+    | FormNavigationState
+    | undefined;
+
+  // Check if navigation state was supplied
+  if (
+    info &&
+    (info.mode ||
+      info.initialValue !== undefined ||
+      info.returnUrl ||
+      info.viewOnly !== undefined)
+  ) {
+    return true;
+  }
+
+  // Check history.state as fallback for in-app browser transitions
+  const historyState = (typeof window !== 'undefined' ? window.history.state : null) as
+    | FormNavigationState
+    | null;
+  if (
+    historyState &&
+    (historyState.mode ||
+      historyState.initialValue !== undefined ||
+      historyState.viewOnly !== undefined)
+  ) {
+    return true;
+  }
+
+  // Direct access detected without required state
+  const fallbackUrl = deriveFallbackRoute(state.url);
+
+  const summary = translationService?.translate('dialogs.infoTitle', 'Navigation') ?? 'Navigation';
+  const detail =
+    translationService?.translate(
+      'errorMessages.unauthorized',
+      'Please open this form from the list action menu.',
+    ) ?? 'Please open this form from the list action menu.';
+
+  messageService?.add({
+    severity: 'info',
+    summary,
+    detail,
+  });
+
+  return router.createUrlTree([fallbackUrl]);
+};
+
+/**
+ * Derives parent list route from current form path (e.g. /masters/clients/add -> /masters/clients).
+ */
+function deriveFallbackRoute(currentUrl: string): string {
+  const cleanPath = currentUrl.split('?')[0];
+  const segments = cleanPath.split('/').filter(Boolean);
+
+  if (segments.length > 1) {
+    segments.pop(); // Remove action segment (add, edit, view, or id)
+    return '/' + segments.join('/');
+  }
+
+  return '/dashboard';
+}
+
+/**
+ * Class-based adapter for legacy route declarations.
+ */
+@Injectable({
+  providedIn: 'root',
+})
+export class FormAccessGuard implements CanActivate {
+  canActivate(
+    route: ActivatedRouteSnapshot,
+    state: RouterStateSnapshot,
+  ): MaybeAsync<GuardResult> {
+    return formAccessGuard(route, state);
+  }
+}

@@ -1,0 +1,214 @@
+<div class="login-wrapper">
+  <!-- Top Utility Controls (Language & Theme) -->
+  <header class="login-header-bar">
+    <div class="login-header-controls">
+      <!-- Language Selector -->
+      <div class="lang-selector-wrapper">
+        <p-select
+          [options]="languages"
+          [ngModel]="currentLanguage()"
+          (ngModelChange)="onLanguageChange($event)"
+          optionLabel="label"
+          optionValue="code"
+          [placeholder]="'navbar.language' | appTranslate"
+          styleClass="login-lang-select"
+        >
+          <ng-template #selectedItem let-selectedOption>
+            <div class="lang-option-selected">
+              <i class="pi pi-globe"></i>
+              <span>{{ selectedOption?.label }}</span>
+            </div>
+          </ng-template>
+          <ng-template #item let-lang>
+            <div class="lang-option-item">
+              <span>{{ lang.label }}</span>
+              <small class="native-name">{{ lang.nativeName }}</small>
+            </div>
+          </ng-template>
+        </p-select>
+      </div>
+
+      <!-- Theme Toggle -->
+      <button
+        type="button"
+        class="theme-toggle-btn"
+        (click)="onToggleDarkMode()"
+        [pTooltip]="(isDark() ? 'navbar.lightMode' : 'navbar.darkMode') | appTranslate"
+        tooltipPosition="bottom"
+        aria-label="Toggle Theme"
+      >
+        <i [class]="isDark() ? 'pi pi-sun' : 'pi pi-moon'"></i>
+      </button>
+    </div>
+  </header>
+
+  <div class="login-container">
+    <!-- Visual Brand Showcase Panel (Desktop) -->
+    <aside class="login-brand-panel">
+      <div class="brand-panel-content">
+        <div class="brand-badge">
+          <i class="pi pi-box"></i>
+          <span>CLSRC</span>
+        </div>
+        <h1 class="brand-heading">
+          Next-Gen Logistics &amp; Relocation Platform
+        </h1>
+        <p class="brand-description">
+          Streamlining supply chain management, dynamic masters, role-based workflows, and enterprise relocations with speed and precision.
+        </p>
+
+        <div class="brand-features">
+          <div class="feature-item">
+            <div class="feature-icon"><i class="pi pi-shield"></i></div>
+            <div class="feature-text">
+              <h4>Role-Based Access Control</h4>
+              <p>Granular permissions and multi-tenant isolation</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon"><i class="pi pi-bolt"></i></div>
+            <div class="feature-text">
+              <h4>High Performance Architecture</h4>
+              <p>Angular 22 Signal-First with AG Grid 36 engine</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon"><i class="pi pi-globe"></i></div>
+            <div class="feature-text">
+              <h4>Zero-Network Multilingual</h4>
+              <p>Instant localization backed by IndexedDB</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="brand-panel-footer">
+        <span>&copy; CLSRC Logistics &bull; Enterprise Edition</span>
+      </div>
+    </aside>
+
+    <!-- Main Authentication Form Card -->
+    <main class="login-form-panel">
+      <div class="form-card">
+        <div class="form-header">
+          <div class="mobile-logo">
+            <i class="pi pi-box"></i>
+            <span>CLSRC</span>
+          </div>
+          <h2 class="form-title">{{ 'auth.signInTitle' | appTranslate }}</h2>
+          <p class="form-subtitle">{{ 'auth.signInSubtitle' | appTranslate }}</p>
+        </div>
+
+        <!-- Inline Error Banner -->
+        @if (errorMessage()) {
+          <div class="auth-error-alert" role="alert">
+            <i class="pi pi-exclamation-circle"></i>
+            <span>{{ errorMessage()! | appTranslate }}</span>
+          </div>
+        }
+
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+          <!-- Username / Email Field -->
+          <div class="field-group">
+            <label for="username" class="field-label">
+              {{ 'auth.username' | appTranslate }}
+              <span class="required-star">*</span>
+            </label>
+            <p-iconfield styleClass="w-full">
+              <p-inputicon>
+                <i class="pi pi-user"></i>
+              </p-inputicon>
+              <input
+                pInputText
+                id="username"
+                type="text"
+                formControlName="username"
+                [placeholder]="'placeholder.enterUsername' | appTranslate"
+                class="w-full"
+                [class.ng-invalid]="usernameControl?.invalid && usernameControl?.touched"
+                autocomplete="username"
+              />
+            </p-iconfield>
+            @if (usernameControl?.hasError('required') && usernameControl?.touched) {
+              <small class="field-error-text">
+                {{ 'errorMessages.required' | appTranslate : 'Field is required' : { field: ('auth.username' | appTranslate) } }}
+              </small>
+            }
+          </div>
+
+          <!-- Password Field -->
+          <div class="field-group">
+            <div class="password-label-row">
+              <label for="password" class="field-label">
+                {{ 'auth.password' | appTranslate }}
+                <span class="required-star">*</span>
+              </label>
+              <a href="javascript:void(0)" class="forgot-password-link">
+                {{ 'auth.forgotPassword' | appTranslate }}
+              </a>
+            </div>
+            <p-iconfield styleClass="w-full">
+              <p-inputicon>
+                <i class="pi pi-lock"></i>
+              </p-inputicon>
+              <input
+                pInputText
+                id="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                [placeholder]="'placeholder.enterPassword' | appTranslate"
+                class="w-full"
+                [class.ng-invalid]="passwordControl?.invalid && passwordControl?.touched"
+                autocomplete="current-password"
+              />
+              <p-inputicon>
+                <i
+                  [class]="showPassword() ? 'pi pi-eye-slash clickable-icon' : 'pi pi-eye clickable-icon'"
+                  (click)="togglePasswordVisibility()"
+                ></i>
+              </p-inputicon>
+            </p-iconfield>
+            @if (passwordControl?.hasError('required') && passwordControl?.touched) {
+              <small class="field-error-text">
+                {{ 'errorMessages.required' | appTranslate : 'Field is required' : { field: ('auth.password' | appTranslate) } }}
+              </small>
+            }
+          </div>
+
+          <!-- Remember Me Checkbox -->
+          <div class="remember-me-row">
+            <p-checkbox
+              formControlName="rememberMe"
+              [binary]="true"
+              inputId="rememberMe"
+            ></p-checkbox>
+            <label for="rememberMe" class="checkbox-label">
+              {{ 'auth.rememberMe' | appTranslate }}
+            </label>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="submit-action-row">
+            <p-button
+              type="submit"
+              [label]="'auth.login' | appTranslate"
+              icon="pi pi-sign-in"
+              iconPos="right"
+              [loading]="isSubmitting()"
+              [disabled]="isSubmitting()"
+              styleClass="login-submit-btn w-full"
+            ></p-button>
+          </div>
+        </form>
+
+        <!-- Demo Credentials Hint Box -->
+        <div class="demo-credentials-hint">
+          <i class="pi pi-info-circle"></i>
+          <div>
+            <strong>Demo Credentials:</strong>
+            <code>admin</code> / <code>admin</code>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>

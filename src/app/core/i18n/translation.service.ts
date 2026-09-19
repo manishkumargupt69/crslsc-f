@@ -1,0 +1,212 @@
+import { isPlatformBrowser } from '@angular/common';
+import { computed, effect, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { SessionStore } from '@/core/session';
+import { mergeWithDefaultLanguage } from './deep-merge-language.util';
+import { DEFAULT_LANGUAGE, DEFAULT_LANGUAGE_CODE, LanguageDictionary } from './default-language';
+import { IndexedDbStoreService } from './indexeddb-store.service';
+
+export type TranslationParams = Record<string, string | number | boolean | null | undefined>;
+
+/**
+ * Traverses a nested object by dot-separated path (e.g. 'common.save').
+ */
+function getValueByPath(obj: Record<string, unknown>, key: unknown): unknown {
+  if (typeof key !== 'string') {
+    return undefined;
+  }
+
+  const normalizedKey = key.trim();
+  if (!normalizedKey) {
+    return undefined;
+  }
+
+  const segments = normalizedKey.split('.').filter(Boolean);
+  let current: unknown = obj;
+
+  for (const segment of segments) {
+    if (!current || typeof current !== 'object') {
+      return undefined;
+    }
+    current = (current as Record<string, unknown>)[segment];
+  }
+
+  return current;
+}
+
+/**
+ * Replaces `{paramName}` placeholders with values from params object.
+ */
+function interpolate(template: string, params?: TranslationParams): string {
+  if (!params) {
+    return template;
+  }
+
+  return template.replace(/\{([^}]+)\}/g, (_, token: string) => {
+    const value = params[token.trim()];
+    return value == null ? `{${token}}` : String(value);
+  });
+}
+
+const SYNC_CHANNEL_NAME = 'clsrc_language_sync';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class TranslationService {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly isBrowser = isPlatformBrowser(this.platformId);
+  private readonly sessionStore = inject(SessionStore);
+  private readonly indexedDbStore = inject(IndexedDbStoreService);
+
+  private readonly _dictionary = signal<LanguageDictionary>(DEFAULT_LANGUAGE);
+  private readonly _isLoaded = signal<boolean>(false);
+  private readonly tabId = `tab-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+
+  /** Read-only active dictionary signal. */
+  readonly dictionary = this._dictionary.asReadonly();
+
+  /** Read-only hydration status. */
+  readonly isLoaded = this._isLoaded.asReadonly();
+
+  /** Synchronized language code reading directly from SessionStore signal. */
+  readonly languageCode = computed(() => this.sessionStore.language() || DEFAULT_LANGUAGE_CODE);
+
+  private broadcastChannel: BroadcastChannel | null = null;
+
+  constructor() {
+    this.initBroadcastChannel();
+    this.initLanguage();
+
+    // Reactively watch sessionStore.language changes
+    effect(() => {
+      const code = this.languageCode();
+      void this.loadLanguageFromDbOrFallback(code);
+    });
+  }
+
+  /**
+   * Translates a dot-notation key (e.g., 'common.save', 'errorMessages.required')
+   * with optional fallback text and parameter interpolation.
+   * Runs synchronously with 0 network overhead.
+   */
+  translate(key: string, fallback?: string, params?: TranslationParams): string {
+    if (!key) return fallback ?? '';
+
+    // 1. Check active in-memory dictionary
+    const activeDict = this._dictionary();
+    let val = getValueByPath(activeDict as unknown as Record<string, unknown>, key);
+
+    // 2. Check default fallback dictionary if missing
+    if (val === undefined || val === null) {
+      val = getValueByPath(DEFAULT_LANGUAGE as unknown as Record<string, unknown>, key);
+    }
+
+    // 3. Use provided fallback or return the key itself
+    const resolved = typeof val === 'string' ? val : (fallback ?? key);
+
+    // 4. Interpolate tokens like {field}, {count}, etc.
+    return interpolate(resolved, params);
+  }
+
+  /**
+   * Concise alias for translate().
+   */
+  t(key: string, fallback?: string, params?: TranslationParams): string {
+    return this.translate(key, fallback, params);
+  }
+
+  /**
+   * Changes the active language, updates SessionStore, persists to IndexedDB,
+   * and notifies other browser tabs.
+   */
+  async setLanguage(lang: string, broadcast = true): Promise<void> {
+    const normalized = (lang || DEFAULT_LANGUAGE_CODE).toLowerCase();
+    this.sessionStore.setLanguage(normalized);
+    await this.loadLanguageFromDbOrFallback(normalized);
+    await this.indexedDbStore.setActiveLanguage(normalized);
+
+    if (broadcast && this.broadcastChannel) {
+      this.broadcastChannel.postMessage({
+        type: 'language/changed',
+        languageCode: normalized,
+        tabId: this.tabId,
+      });
+    }
+  }
+
+  /**
+   * Ingests remote translation payloads (e.g. from backend API), merges them
+   * safely with default fallbacks, and caches them in IndexedDB.
+   */
+  async applyRemoteTranslations(lang: string, payload: unknown): Promise<void> {
+    const normalized = (lang || DEFAULT_LANGUAGE_CODE).toLowerCase();
+    const merged = mergeWithDefaultLanguage(payload);
+
+    await this.indexedDbStore.saveLanguage(normalized, merged);
+
+    if (this.languageCode() === normalized) {
+      this._dictionary.set(merged);
+    }
+  }
+
+  private async initLanguage(): Promise<void> {
+    if (!this.isBrowser) {
+      this._isLoaded.set(true);
+      return;
+    }
+
+    try {
+      // Check if there is an active language saved in IndexedDB
+      const activeLang = await this.indexedDbStore.getActiveLanguage();
+      const targetLang = activeLang || this.sessionStore.language() || DEFAULT_LANGUAGE_CODE;
+
+      await this.loadLanguageFromDbOrFallback(targetLang);
+    } finally {
+      this._isLoaded.set(true);
+    }
+  }
+
+  private async loadLanguageFromDbOrFallback(code: string): Promise<void> {
+    if (!this.isBrowser) {
+      this._dictionary.set(DEFAULT_LANGUAGE);
+      return;
+    }
+
+    try {
+      const cached = await this.indexedDbStore.getLanguage(code);
+      if (cached) {
+        this._dictionary.set(cached);
+        return;
+      }
+    } catch {
+      // Ignore IndexedDB read errors
+    }
+
+    // Default fallback
+    this._dictionary.set(DEFAULT_LANGUAGE);
+  }
+
+  private initBroadcastChannel(): void {
+    if (!this.isBrowser || typeof BroadcastChannel === 'undefined') return;
+
+    try {
+      this.broadcastChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+      this.broadcastChannel.addEventListener(
+        'message',
+        (
+          event: MessageEvent<{ type?: string; languageCode?: string; tabId?: string }>,
+        ) => {
+          const msg = event.data;
+          if (!msg || msg.tabId === this.tabId) return;
+
+          if (msg.type === 'language/changed' && typeof msg.languageCode === 'string') {
+            this.sessionStore.setLanguage(msg.languageCode);
+            void this.loadLanguageFromDbOrFallback(msg.languageCode);
+          }
+        },
+      );
+    } catch {
+      // BroadcastChannel not available or sandboxed
+    }
+  }
+}

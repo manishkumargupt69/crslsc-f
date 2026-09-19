@@ -1,9 +1,10 @@
 import { provideHttpClient, withInterceptors, withInterceptorsFromDi } from '@angular/common/http';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideRouter, withEnabledBlockingInitialNavigation, withInMemoryScrolling } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
+import { TranslationService } from '@/core/i18n';
 import { authInterceptor } from '@/core/interceptors';
 import { routes } from './app.routes';
 import { AppAuraPreset } from './theme.preset';
@@ -11,6 +12,9 @@ import { AppAuraPreset } from './theme.preset';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideAppInitializer(() => {
+      inject(TranslationService);
+    }),
     provideRouter(
       routes,
       withInMemoryScrolling({

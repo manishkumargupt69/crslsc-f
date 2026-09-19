@@ -1,0 +1,244 @@
+<app-form-shell
+  [title]="resolvedTitle() | appTranslate"
+  [subtitle]="resolvedSubtitle() | appTranslate"
+  [mode]="mode()"
+  [loading]="loading()"
+  [disabled]="loading()"
+  [formGroup]="form"
+  (submit)="onSubmit()"
+  (cancel)="onCancel()"
+  (reset)="onReset()"
+>
+  @if (currentSchema(); as schema) {
+    <div class="dynamic-form-container" [formGroup]="form">
+      @for (group of schema.groups; track group.groupKey) {
+        <section class="dynamic-form-group">
+          @if (group.titleKey) {
+            <header class="group-header">
+              <h3 class="group-title">{{ group.titleKey | appTranslate }}</h3>
+              @if (group.descriptionKey) {
+                <p class="group-desc">{{ group.descriptionKey | appTranslate }}</p>
+              }
+            </header>
+          }
+
+          <div class="group-grid">
+            @for (field of group.fields; track field.name) {
+              @if (field.type !== 'table') {
+                <div [class]="getColSpanClass(field.colSpan)">
+                  <app-form-field
+                    [control]="form.get(field.name)"
+                    [label]="field.labelKey"
+                  >
+                    <!-- Text Input -->
+                    @if (field.type === 'text') {
+                      <input
+                        type="text"
+                        pInputText
+                        [formControlName]="field.name"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        class="w-full"
+                      />
+                    }
+
+                    <!-- Number Input -->
+                    @if (field.type === 'number') {
+                      <p-inputnumber
+                        [formControlName]="field.name"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        styleClass="w-full"
+                      ></p-inputnumber>
+                    }
+
+                    <!-- Textarea -->
+                    @if (field.type === 'textarea') {
+                      <textarea
+                        pTextarea
+                        [formControlName]="field.name"
+                        [rows]="3"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        class="w-full"
+                      ></textarea>
+                    }
+
+                    <!-- Select Dropdown -->
+                    @if (field.type === 'select') {
+                      <p-select
+                        [formControlName]="field.name"
+                        [options]="getFieldOptions(field.name)"
+                        optionLabel="label"
+                        optionValue="value"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        styleClass="w-full"
+                      ></p-select>
+                    }
+
+                    <!-- MultiSelect Dropdown -->
+                    @if (field.type === 'multiselect') {
+                      <p-multiselect
+                        [formControlName]="field.name"
+                        [options]="getFieldOptions(field.name)"
+                        optionLabel="label"
+                        optionValue="value"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        styleClass="w-full"
+                      ></p-multiselect>
+                    }
+
+                    <!-- Date Picker -->
+                    @if (field.type === 'date') {
+                      <p-datepicker
+                        [formControlName]="field.name"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        styleClass="w-full"
+                        dateFormat="yy-mm-dd"
+                      ></p-datepicker>
+                    }
+
+                    <!-- Checkbox -->
+                    @if (field.type === 'checkbox') {
+                      <div class="checkbox-wrapper">
+                        <p-checkbox
+                          [binary]="true"
+                          [formControlName]="field.name"
+                          [inputId]="'chk_' + field.name"
+                        ></p-checkbox>
+                      </div>
+                    }
+
+                    <!-- Toggle Switch -->
+                    @if (field.type === 'switch') {
+                      <div class="switch-wrapper">
+                        <p-toggleswitch
+                          [formControlName]="field.name"
+                          [inputId]="'swt_' + field.name"
+                        ></p-toggleswitch>
+                      </div>
+                    }
+                  </app-form-field>
+                </div>
+              }
+
+              <!-- Tabular Repeating Rows (FormArray) -->
+              @if (field.type === 'table') {
+                <div class="col-span-12 dynamic-table-section">
+                  <div class="table-section-header">
+                    <h4 class="table-title">{{ field.labelKey | appTranslate }}</h4>
+                    @if (mode() !== 'view') {
+                      <p-button
+                        icon="pi pi-plus"
+                        [label]="'buttons.addRow' | appTranslate"
+                        size="small"
+                        [outlined]="true"
+                        (onClick)="addRow(field)"
+                        styleClass="add-row-btn"
+                      ></p-button>
+                    }
+                  </div>
+
+                  <div class="table-responsive-wrapper">
+                    <table class="dynamic-tabular-grid">
+                      <thead>
+                        <tr>
+                          <th class="col-index">{{ 'common.rowNumber' | appTranslate }}</th>
+                          @for (col of field.tableColumns; track col.name) {
+                            <th [style.width]="col.width || 'auto'">
+                              {{ col.labelKey | appTranslate }}
+                              @if (col.validations?.required) {
+                                <span class="required-star">*</span>
+                              }
+                            </th>
+                          }
+                          @if (mode() !== 'view') {
+                            <th class="col-actions">{{ 'common.actions' | appTranslate }}</th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody [formArrayName]="field.name">
+                        @for (row of getFormArray(field.name).controls; track $index) {
+                          <tr [formGroupName]="$index" class="tabular-row">
+                            <td class="col-index">{{ $index + 1 }}</td>
+                            @for (col of field.tableColumns; track col.name) {
+                              <td class="tabular-cell">
+                                @if (col.type === 'text') {
+                                  <input
+                                    type="text"
+                                    pInputText
+                                    [formControlName]="col.name"
+                                    class="w-full table-cell-input"
+                                    [placeholder]="col.placeholderKey ? (col.placeholderKey | appTranslate) : ''"
+                                  />
+                                }
+                                @if (col.type === 'number') {
+                                  <p-inputnumber
+                                    [formControlName]="col.name"
+                                    styleClass="w-full table-cell-input"
+                                  ></p-inputnumber>
+                                }
+                                @if (col.type === 'select') {
+                                  <p-select
+                                    [formControlName]="col.name"
+                                    [options]="getTableColOptions(field.name, col)"
+                                    optionLabel="label"
+                                    optionValue="value"
+                                    styleClass="w-full table-cell-input"
+                                  ></p-select>
+                                }
+                                @if (col.type === 'date') {
+                                  <p-datepicker
+                                    [formControlName]="col.name"
+                                    dateFormat="yy-mm-dd"
+                                    styleClass="w-full table-cell-input"
+                                  ></p-datepicker>
+                                }
+                                @if (col.type === 'checkbox') {
+                                  <p-checkbox
+                                    [binary]="true"
+                                    [formControlName]="col.name"
+                                  ></p-checkbox>
+                                }
+                                @if (col.type === 'switch') {
+                                  <p-toggleswitch
+                                    [formControlName]="col.name"
+                                  ></p-toggleswitch>
+                                }
+                              </td>
+                            }
+                            @if (mode() !== 'view') {
+                              <td class="col-actions">
+                                <button
+                                  type="button"
+                                  class="row-delete-btn"
+                                  (click)="removeRow(field, $index)"
+                                  [pTooltip]="'buttons.removeRow' | appTranslate"
+                                  tooltipPosition="top"
+                                  aria-label="Remove Row"
+                                >
+                                  <i class="pi pi-trash"></i>
+                                </button>
+                              </td>
+                            }
+                          </tr>
+                        }
+                        @if (getFormArray(field.name).length === 0) {
+                          <tr>
+                            <td
+                              [attr.colspan]="(field.tableColumns?.length || 0) + (mode() !== 'view' ? 2 : 1)"
+                              class="empty-table-cell"
+                            >
+                              {{ 'common.noData' | appTranslate }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</app-form-shell>

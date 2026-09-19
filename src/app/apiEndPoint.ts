@@ -16,3 +16,8 @@ export const COMMON_ENDPOINTS = {
   TABLE_SETTINGS: 'table-settings',
   LOOKUPS: 'lookup/search',
 } as const;
+
+export const I18N_ENDPOINTS = {
+  TRANSLATIONS: 'language/translations',
+} as const;
+

@@ -21,6 +21,8 @@
     "@angular/router": "^22.0.0",
     "@fontsource/inter": "^5.3.0",
     "@primeng/themes": "^21.0.4",
+    "ag-grid-angular": "^36.2.0",
+    "ag-grid-community": "^36.2.0",
     "primeicons": "^8.0.1",
     "primeng": "^22.1.1",
     "rxjs": "~7.8.0",

@@ -1,0 +1,251 @@
+import { inject, Injectable } from '@angular/core';
+import { Observable, of, tap } from 'rxjs';
+import { ApiClientService } from '@/core/api/api-client.service';
+import { DynamicFormSchema } from './dynamic-form.models';
+
+/**
+ * Master Field Config Service.
+ * Fulfills AGENTS.md Rule 8 (Metadata-driven forms & local schema caching).
+ */
+@Injectable({
+  providedIn: 'root',
+})
+export class MasterFieldConfigService {
+  private readonly apiClient = inject(ApiClientService);
+  private readonly schemaCache = new Map<string, DynamicFormSchema>();
+
+  constructor() {
+    this.registerDefaultSchemas();
+  }
+
+  /**
+   * Retrieves schema synchronously from memory or sessionStorage cache.
+   */
+  getSchema(schemaKey: string): DynamicFormSchema | null {
+    if (this.schemaCache.has(schemaKey)) {
+      return this.schemaCache.get(schemaKey) ?? null;
+    }
+
+    try {
+      const stored = sessionStorage.getItem(`dyn_schema_${schemaKey}`);
+      if (stored) {
+        const parsed = JSON.parse(stored) as DynamicFormSchema;
+        this.schemaCache.set(schemaKey, parsed);
+        return parsed;
+      }
+    } catch {
+      // Ignore sessionStorage exceptions
+    }
+
+    return null;
+  }
+
+  /**
+   * Registers or overrides a schema in memory and sessionStorage.
+   */
+  registerSchema(schemaKey: string, schema: DynamicFormSchema): void {
+    this.schemaCache.set(schemaKey, schema);
+    try {
+      sessionStorage.setItem(`dyn_schema_${schemaKey}`, JSON.stringify(schema));
+    } catch {
+      // Ignore
+    }
+  }
+
+  /**
+   * Fetches schema from backend API endpoint and caches locally.
+   */
+  loadSchemaFromApi(schemaKey: string, endpoint: string): Observable<DynamicFormSchema> {
+    const existing = this.getSchema(schemaKey);
+    if (existing) {
+      return of(existing);
+    }
+
+    return this.apiClient.get<DynamicFormSchema>(endpoint).pipe(
+      tap((schema) => {
+        if (schema) {
+          this.registerSchema(schemaKey, schema);
+        }
+      }),
+    );
+  }
+
+  /**
+   * Clears cached schema.
+   */
+  clearSchemaCache(schemaKey?: string): void {
+    if (schemaKey) {
+      this.schemaCache.delete(schemaKey);
+      try {
+        sessionStorage.removeItem(`dyn_schema_${schemaKey}`);
+      } catch {
+        // Ignore
+      }
+    } else {
+      this.schemaCache.clear();
+      this.registerDefaultSchemas();
+    }
+  }
+
+  /**
+   * Registers baseline schemas for core master screens.
+   */
+  private registerDefaultSchemas(): void {
+    // Quick Code Master Schema
+    this.registerSchema('quick-code', {
+      schemaKey: 'quick-code',
+      titleKey: 'label.quickCode',
+      subtitleKey: 'dialogs.details',
+      groups: [
+        {
+          groupKey: 'basic-info',
+          titleKey: 'group.basicInfo',
+          fields: [
+            {
+              name: 'codeType',
+              labelKey: 'label.type',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterCode',
+              validations: { required: true, minLength: 2, maxLength: 50 },
+            },
+            {
+              name: 'codeValue',
+              labelKey: 'label.code',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterCode',
+              validations: { required: true, maxLength: 100 },
+            },
+            {
+              name: 'description',
+              labelKey: 'label.description',
+              type: 'textarea',
+              colSpan: 12,
+              placeholderKey: 'placeholder.enterDescription',
+              validations: { maxLength: 250 },
+            },
+            {
+              name: 'isActive',
+              labelKey: 'label.status',
+              type: 'switch',
+              colSpan: 6,
+              defaultValue: true,
+            },
+            {
+              name: 'sortOrder',
+              labelKey: 'label.sortOrder',
+              type: 'number',
+              colSpan: 6,
+              defaultValue: 0,
+              validations: { min: 0 },
+            },
+          ],
+        },
+      ],
+    });
+
+    // Client Master Schema
+    this.registerSchema('client-master', {
+      schemaKey: 'client-master',
+      titleKey: 'label.client',
+      subtitleKey: 'dialogs.details',
+      groups: [
+        {
+          groupKey: 'client-info',
+          titleKey: 'group.basicInfo',
+          fields: [
+            {
+              name: 'clientCode',
+              labelKey: 'label.code',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterCode',
+              validations: { required: true, minLength: 2, maxLength: 30 },
+            },
+            {
+              name: 'clientName',
+              labelKey: 'label.name',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterName',
+              validations: { required: true, minLength: 2, maxLength: 100 },
+            },
+            {
+              name: 'email',
+              labelKey: 'label.email',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterEmail',
+              validations: { required: true, email: true },
+            },
+            {
+              name: 'phone',
+              labelKey: 'label.phone',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterPhone',
+            },
+            {
+              name: 'isActive',
+              labelKey: 'label.status',
+              type: 'switch',
+              colSpan: 6,
+              defaultValue: true,
+            },
+          ],
+        },
+        {
+          groupKey: 'contact-addresses',
+          titleKey: 'group.addressInfo',
+          fields: [
+            {
+              name: 'addresses',
+              labelKey: 'label.address',
+              type: 'table',
+              colSpan: 12,
+              minRows: 0,
+              tableColumns: [
+                {
+                  name: 'addressType',
+                  labelKey: 'label.type',
+                  type: 'select',
+                  width: '180px',
+                  validations: { required: true },
+                  options: {
+                    type: 'static',
+                    data: [
+                      { label: 'Billing', value: 'Billing' },
+                      { label: 'Shipping', value: 'Shipping' },
+                      { label: 'Headquarters', value: 'Headquarters' },
+                    ],
+                  },
+                },
+                {
+                  name: 'addressLine1',
+                  labelKey: 'label.addressLine1',
+                  type: 'text',
+                  width: '240px',
+                  validations: { required: true },
+                },
+                {
+                  name: 'city',
+                  labelKey: 'label.city',
+                  type: 'text',
+                  width: '160px',
+                  validations: { required: true },
+                },
+                {
+                  name: 'postalCode',
+                  labelKey: 'label.postalCode',
+                  type: 'text',
+                  width: '140px',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+  }
+}

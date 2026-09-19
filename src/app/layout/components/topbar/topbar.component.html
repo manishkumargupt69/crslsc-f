@@ -1,0 +1,130 @@
+<header class="app-topbar">
+  <div class="topbar-start">
+    <button
+      type="button"
+      class="topbar-icon-btn sidebar-toggle-btn"
+      (click)="onToggleSidebar()"
+      [pTooltip]="'navbar.toggleSidebar' | appTranslate"
+      tooltipPosition="bottom"
+      aria-label="Toggle Navigation"
+    >
+      <i class="pi pi-bars"></i>
+    </button>
+
+    <div class="app-brand" routerLink="/">
+      <div class="brand-logo">
+        <i class="pi pi-box"></i>
+      </div>
+      <span class="brand-title">CLSRC</span>
+    </div>
+  </div>
+
+  <div class="topbar-end">
+    <!-- Company Selector (if companies available) -->
+    @if (companies().length > 0) {
+      <div class="topbar-select-wrapper company-select">
+        <p-select
+          [options]="companies()"
+          [ngModel]="selectedCompanyId()"
+          (ngModelChange)="onCompanyChange($event)"
+          optionLabel="name"
+          optionValue="id"
+          [placeholder]="'navbar.switchCompany' | appTranslate"
+          styleClass="topbar-p-select"
+        ></p-select>
+      </div>
+    }
+
+    <!-- Branch Selector (if branches available) -->
+    @if (branches().length > 0) {
+      <div class="topbar-select-wrapper branch-select">
+        <p-select
+          [options]="branches()"
+          [ngModel]="selectedBranchId()"
+          (ngModelChange)="onBranchChange($event)"
+          optionLabel="name"
+          optionValue="id"
+          [placeholder]="'navbar.switchBranch' | appTranslate"
+          styleClass="topbar-p-select"
+        ></p-select>
+      </div>
+    }
+
+    <!-- Language Selector -->
+    <div class="topbar-select-wrapper language-select">
+      <p-select
+        [options]="languages"
+        [ngModel]="currentLanguage()"
+        (ngModelChange)="onLanguageChange($event)"
+        optionLabel="label"
+        optionValue="code"
+        [placeholder]="'navbar.language' | appTranslate"
+        styleClass="topbar-p-select language-dropdown"
+      >
+        <ng-template #selectedItem let-selectedOption>
+          <div class="lang-option-selected">
+            <i class="pi pi-globe"></i>
+            <span>{{ selectedOption?.label }}</span>
+          </div>
+        </ng-template>
+        <ng-template #item let-lang>
+          <div class="lang-option-item">
+            <span>{{ lang.label }}</span>
+            <small class="native-name">{{ lang.nativeName }}</small>
+          </div>
+        </ng-template>
+      </p-select>
+    </div>
+
+    <!-- Theme Toggle (Light / Dark) -->
+    <button
+      type="button"
+      class="topbar-icon-btn theme-toggle-btn"
+      (click)="onToggleDarkMode()"
+      [pTooltip]="(isDark() ? 'navbar.lightMode' : 'navbar.darkMode') | appTranslate"
+      tooltipPosition="bottom"
+      aria-label="Toggle Theme"
+    >
+      <i [class]="isDark() ? 'pi pi-sun' : 'pi pi-moon'"></i>
+    </button>
+
+    <!-- User Profile Dropdown / Actions -->
+    <div class="user-profile-menu">
+      <button
+        type="button"
+        class="user-profile-trigger"
+        (click)="isUserMenuOpen.set(!isUserMenuOpen())"
+        aria-haspopup="true"
+        [attr.aria-expanded]="isUserMenuOpen()"
+      >
+        <div class="user-avatar">
+          <span>{{ userInitials() }}</span>
+        </div>
+        <div class="user-meta">
+          <span class="user-name">{{ userName() }}</span>
+          <span class="user-role">{{ userRole() }}</span>
+        </div>
+        <i class="pi pi-chevron-down caret-icon"></i>
+      </button>
+
+      @if (isUserMenuOpen()) {
+        <div class="user-dropdown-panel" role="menu">
+          <div class="dropdown-header">
+            <p class="dropdown-user-name">{{ userName() }}</p>
+            <p class="dropdown-user-email">{{ userEmail() }}</p>
+          </div>
+          <div class="dropdown-divider"></div>
+          <button
+            type="button"
+            class="dropdown-item logout-btn"
+            (click)="onLogout()"
+            role="menuitem"
+          >
+            <i class="pi pi-sign-out"></i>
+            <span>{{ 'navbar.logout' | appTranslate }}</span>
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</header>

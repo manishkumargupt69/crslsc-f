@@ -1,0 +1,51 @@
+.form-field-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  margin-bottom: 1.15rem;
+
+  .form-field-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: var(--app-label-font-size, 0.875rem);
+    font-weight: var(--app-label-font-weight, 500);
+    color: var(--app-text-color, #334155);
+    user-select: none;
+
+    .required-asterisk {
+      color: #ef4444;
+      font-weight: 700;
+      line-height: 1;
+    }
+  }
+
+  .form-field-control {
+    width: 100%;
+  }
+
+  .form-field-hint {
+    font-size: 0.8rem;
+    color: var(--app-text-muted, #64748b);
+  }
+
+  .form-field-error {
+    font-size: 0.8rem;
+    color: #ef4444;
+    font-weight: 500;
+    margin-top: 0.1rem;
+    animation: fadeInError 0.15s ease-in-out;
+  }
+}
+
+@keyframes fadeInError {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
