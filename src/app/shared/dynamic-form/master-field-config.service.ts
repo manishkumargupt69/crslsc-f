@@ -247,5 +247,218 @@ export class MasterFieldConfigService {
         },
       ],
     });
+
+    // Branch Master Schema
+    this.registerSchema('branch-master', {
+      schemaKey: 'branch-master',
+      titleKey: 'navbar.branches',
+      subtitleKey: 'dialogs.details',
+      groups: [
+        {
+          groupKey: 'branch-info',
+          titleKey: 'group.basicInfo',
+          fields: [
+            {
+              name: 'branchCode',
+              labelKey: 'label.branchCode',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterBranchCode',
+              validations: { required: true, minLength: 2, maxLength: 30 },
+            },
+            {
+              name: 'branchName',
+              labelKey: 'label.branchName',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterBranchName',
+              validations: { required: true, minLength: 2, maxLength: 100 },
+            },
+            {
+              name: 'branchType',
+              labelKey: 'label.branchType',
+              type: 'select',
+              colSpan: 6,
+              placeholderKey: 'placeholder.select',
+              validations: { required: true },
+              options: {
+                type: 'static',
+                data: [
+                  { label: 'Hub', value: 'Hub' },
+                  { label: 'Regional Office', value: 'Regional Office' },
+                  { label: 'Warehouse', value: 'Warehouse' },
+                  { label: 'Spoke', value: 'Spoke' },
+                ],
+              },
+            },
+            {
+              name: 'phone',
+              labelKey: 'label.phone',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterPhone',
+              validations: { required: true },
+            },
+            {
+              name: 'email',
+              labelKey: 'label.email',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterEmail',
+              validations: { required: true, email: true },
+            },
+            {
+              name: 'isActive',
+              labelKey: 'label.status',
+              type: 'switch',
+              colSpan: 6,
+              defaultValue: true,
+            },
+          ],
+        },
+        {
+          groupKey: 'location-info',
+          titleKey: 'group.addressInfo',
+          fields: [
+            {
+              name: 'addressLine1',
+              labelKey: 'label.addressLine1',
+              type: 'text',
+              colSpan: 12,
+              placeholderKey: 'placeholder.enterAddress',
+              validations: { required: true },
+            },
+            {
+              name: 'city',
+              labelKey: 'label.city',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterAddress',
+              validations: { required: true },
+            },
+            {
+              name: 'state',
+              labelKey: 'label.state',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterAddress',
+              validations: { required: true },
+            },
+            {
+              name: 'postalCode',
+              labelKey: 'label.postalCode',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterAddress',
+              validations: { required: true },
+            },
+            {
+              name: 'country',
+              labelKey: 'label.country',
+              type: 'text',
+              colSpan: 6,
+              defaultValue: 'India',
+              placeholderKey: 'placeholder.enterAddress',
+            },
+          ],
+        },
+      ],
+    });
+
+    // User Master Schema
+    this.registerSchema('user-master', {
+      schemaKey: 'user-master',
+      titleKey: 'navbar.users',
+      subtitleKey: 'dialogs.details',
+      groups: [
+        {
+          groupKey: 'user-credentials',
+          titleKey: 'group.basicInfo',
+          fields: [
+            {
+              name: 'username',
+              labelKey: 'label.username',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterUsername',
+              validations: { required: true, minLength: 3, maxLength: 50 },
+            },
+            {
+              name: 'fullName',
+              labelKey: 'label.fullName',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterFullName',
+              validations: { required: true, minLength: 2, maxLength: 100 },
+            },
+            {
+              name: 'email',
+              labelKey: 'label.email',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterEmail',
+              validations: { required: true, email: true },
+            },
+            {
+              name: 'phone',
+              labelKey: 'label.phone',
+              type: 'text',
+              colSpan: 6,
+              placeholderKey: 'placeholder.enterPhone',
+            },
+          ],
+        },
+        {
+          groupKey: 'access-assignment',
+          titleKey: 'group.accessControl',
+          fields: [
+            {
+              name: 'role',
+              labelKey: 'label.assignedRole',
+              type: 'select',
+              colSpan: 6,
+              placeholderKey: 'placeholder.selectRole',
+              validations: { required: true },
+              options: {
+                type: 'static',
+                data: [
+                  { label: 'System Administrator', value: 'Administrator' },
+                  { label: 'Branch Logistics Manager', value: 'Branch Logistics Manager' },
+                  { label: 'Operations Specialist', value: 'Operations Specialist' },
+                  { label: 'Compliance Auditor', value: 'Compliance Auditor' },
+                ],
+              },
+            },
+            {
+              name: 'branch',
+              labelKey: 'label.assignedBranch',
+              type: 'select',
+              colSpan: 6,
+              placeholderKey: 'placeholder.selectBranch',
+              validations: { required: true },
+              options: {
+                type: 'static',
+                data: [
+                  { label: 'Delhi Central Hub (Main HQ)', value: 'Delhi Central Hub' },
+                  { label: 'Mumbai Port Operations', value: 'Mumbai Port Operations' },
+                  { label: 'Bangalore Tech Zone Hub', value: 'Bangalore Tech Zone Hub' },
+                  { label: 'Chennai Freight Depot', value: 'Chennai Freight Depot' },
+                  { label: 'Kolkata Eastern Spoke', value: 'Kolkata Eastern Spoke' },
+                ],
+              },
+            },
+            {
+              name: 'isActive',
+              labelKey: 'label.status',
+              type: 'switch',
+              colSpan: 6,
+              defaultValue: true,
+            },
+          ],
+        },
+      ],
+    });
   }
 }
+
+

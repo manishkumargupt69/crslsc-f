@@ -123,6 +123,17 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     notes: 'Notes',
     effectiveDate: 'Effective Date',
     expiryDate: 'Expiry Date',
+    branchCode: 'Branch Code',
+    branchName: 'Branch Name',
+    branchType: 'Branch Type',
+    roleCode: 'Role Code',
+    roleName: 'Role Name',
+    permissionsCount: 'Permissions Assigned',
+    systemRole: 'System Role',
+    module: 'Module',
+    fullName: 'Full Name',
+    assignedBranch: 'Assigned Branch',
+    assignedRole: 'Assigned Role',
   },
 
   placeholder: {
@@ -143,6 +154,11 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     enterUsername: 'Enter username',
     enterPassword: 'Enter password',
     enterRemarks: 'Enter remarks (optional)',
+    enterBranchCode: 'Enter branch code',
+    enterBranchName: 'Enter branch name',
+    enterRoleCode: 'Enter role code (e.g. ROLE_OPERATIONS)',
+    enterRoleName: 'Enter role name (e.g. Operations Specialist)',
+    enterFullName: 'Enter full name',
     searchTable: 'Search records...',
   },
 
@@ -158,6 +174,8 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     edit: 'Edit',
     add: 'Add New',
     create: 'Create',
+    selectAll: 'Select All',
+    deselectAll: 'Deselect All',
     update: 'Update',
     refresh: 'Refresh',
     reset: 'Reset',
@@ -181,6 +199,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     confirm: 'Confirm',
     proceed: 'Proceed',
     close: 'Close',
+    backToDashboard: 'Back to Dashboard',
   },
 
   errorMessages: {
@@ -199,6 +218,8 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     serverError: 'A server error occurred. Please try again later.',
     networkError: 'Unable to connect to the server. Check your network connection.',
     notFound: 'The requested resource was not found.',
+    pageNotFound: 'Page Not Found',
+    pageNotFoundSubtitle: 'The page you are looking for does not exist or has been moved.',
   },
 
   dialogs: {
@@ -215,6 +236,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     errorTitle: 'Error',
     warningTitle: 'Warning',
     infoTitle: 'Information',
+    cannotDeleteAdmin: 'Primary administrator account cannot be deleted',
   },
 
   tooltips: {

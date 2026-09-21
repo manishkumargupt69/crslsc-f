@@ -1,0 +1,142 @@
+<div class="roles-form-page">
+  <app-form-shell
+    [title]="'navbar.roles' | appTranslate"
+    [subtitle]="'dialogs.details' | appTranslate"
+    [mode]="mode()"
+    [loading]="isSubmitting()"
+    [disabled]="isSubmitting()"
+    [formGroup]="form"
+    (submit)="onSubmit()"
+    (cancel)="onCancel()"
+    (reset)="onReset()"
+  >
+    <!-- Section 1: Basic Role Information -->
+    <div class="form-section-card" [formGroup]="form">
+      <header class="section-header">
+        <div class="header-icon">
+          <i class="pi pi-id-card"></i>
+        </div>
+        <div class="header-text">
+          <h3 class="section-title">{{ 'group.basicInfo' | appTranslate }}</h3>
+          <p class="section-desc">Define unique identifier, display title, and operational status for this role.</p>
+        </div>
+      </header>
+
+      <div class="grid form-grid">
+        <div class="col-12 md:col-6">
+          <app-form-field [control]="form.get('roleCode')" label="label.roleCode">
+            <input
+              type="text"
+              pInputText
+              formControlName="roleCode"
+              [placeholder]="'placeholder.enterRoleCode' | appTranslate"
+              class="w-full"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="col-12 md:col-6">
+          <app-form-field [control]="form.get('roleName')" label="label.roleName">
+            <input
+              type="text"
+              pInputText
+              formControlName="roleName"
+              [placeholder]="'placeholder.enterRoleName' | appTranslate"
+              class="w-full"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="col-12">
+          <app-form-field [control]="form.get('description')" label="label.description">
+            <textarea
+              pTextarea
+              formControlName="description"
+              [placeholder]="'placeholder.enterDescription' | appTranslate"
+              rows="3"
+              class="w-full"
+            ></textarea>
+          </app-form-field>
+        </div>
+
+        <div class="col-12 md:col-6">
+          <app-form-field [control]="form.get('isActive')" label="label.status">
+            <div class="status-toggle-wrapper">
+              <p-toggleswitch formControlName="isActive"></p-toggleswitch>
+              <span class="status-toggle-label">
+                {{ (form.get('isActive')?.value ? 'common.active' : 'common.inactive') | appTranslate }}
+              </span>
+            </div>
+          </app-form-field>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Interactive Permission Matrix -->
+    <div class="form-section-card permission-matrix-card">
+      <header class="section-header">
+        <div class="header-icon matrix-icon">
+          <i class="pi pi-shield"></i>
+        </div>
+        <div class="header-text">
+          <div class="title-row">
+            <h3 class="section-title">{{ 'group.accessControl' | appTranslate }}</h3>
+            <span class="badge-count">
+              {{ totalSelectedCount() }} {{ 'label.permissionsCount' | appTranslate }}
+            </span>
+          </div>
+          <p class="section-desc">Assign granular permissions grouped by functional domain and module.</p>
+        </div>
+      </header>
+
+      <div class="modules-stack">
+        @for (group of permissionGroups(); track group.module) {
+          <div class="module-panel">
+            <div class="module-header">
+              <div class="module-title-box">
+                <i class="pi pi-folder-open"></i>
+                <span class="module-name">{{ group.module }}</span>
+                <span class="module-badge">{{ group.permissions.length }} permissions</span>
+              </div>
+              @if (!isReadOnly()) {
+                <p-button
+                  type="button"
+                  [label]="(isModuleAllSelected(group) ? 'buttons.deselectAll' : 'buttons.selectAll') | appTranslate"
+                  styleClass="p-button-text p-button-sm select-all-btn"
+                  (onClick)="toggleModulePermissions(group)"
+                ></p-button>
+              }
+            </div>
+
+            <div class="permissions-grid">
+              @for (perm of group.permissions; track perm.code) {
+                <div
+                  class="permission-item-card"
+                  [class.selected]="isPermissionSelected(perm.code)"
+                  (click)="togglePermission(perm.code)"
+                >
+                  <div class="checkbox-container">
+                    <p-checkbox
+                      [binary]="true"
+                      [ngModel]="isPermissionSelected(perm.code)"
+                      [ngModelOptions]="{ standalone: true }"
+                      [disabled]="isReadOnly()"
+                      (onChange)="togglePermission(perm.code)"
+                    ></p-checkbox>
+                  </div>
+                  <div class="permission-meta">
+                    <span class="permission-name">{{ perm.name }}</span>
+                    <span class="permission-code">{{ perm.code }}</span>
+                    @if (perm.description) {
+                      <p class="permission-desc">{{ perm.description }}</p>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </app-form-shell>
+</div>

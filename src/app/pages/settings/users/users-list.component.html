@@ -1,0 +1,28 @@
+<div class="users-page">
+  <div class="page-header">
+    <div class="header-titles">
+      <h1 class="page-title">{{ 'navbar.users' | appTranslate }}</h1>
+      <p class="page-subtitle">
+        Manage system user accounts, assigned operational branches, and access privileges.
+      </p>
+    </div>
+  </div>
+
+  <div class="master-list-wrapper">
+    <app-master-list
+      tableKey="USERS-LIST"
+      [rowData]="rowData()"
+      [columnDefs]="columnDefs"
+      [totalRecords]="totalRecords()"
+      [loading]="loading()"
+      [pageSize]="pageSize()"
+      exportFileName="users"
+      [rowActions]="rowActions"
+      (search)="onSearchChange($event)"
+      (pageChange)="onPaginationChange($event)"
+      (refresh)="onRefresh()"
+      (add)="onAdd()"
+      (actionClick)="onRowAction($event)"
+    ></app-master-list>
+  </div>
+</div>

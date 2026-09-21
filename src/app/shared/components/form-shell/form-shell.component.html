@@ -1,21 +1,30 @@
 <div class="form-shell-card">
+  <!-- Top Accent Gradient Line -->
+  <div class="form-top-accent-line"></div>
+
   <!-- Form Header -->
   <header class="form-shell-header">
     <div class="header-left">
       @if (showBack()) {
-        <p-button
-          icon="pi pi-arrow-left"
-          [text]="true"
-          [rounded]="true"
-          severity="secondary"
-          (onClick)="onBack()"
+        <button
+          type="button"
+          class="shell-back-btn"
+          (click)="onBack()"
           [pTooltip]="'tooltips.back' | appTranslate"
+          tooltipPosition="bottom"
           aria-label="Back"
-          class="back-btn"
-        />
+        >
+          <i class="pi pi-arrow-left"></i>
+        </button>
       }
       <div class="title-group">
-        <h1 class="form-title">{{ title() | appTranslate }}</h1>
+        <div class="title-badge-row">
+          <h1 class="form-title">{{ title() | appTranslate }}</h1>
+          <span class="mode-status-pill" [class]="'mode-' + mode()">
+            <span class="mode-dot"></span>
+            {{ badgeConfig().label }}
+          </span>
+        </div>
         @if (subtitle()) {
           <p class="form-subtitle">{{ subtitle()! | appTranslate }}</p>
         }
@@ -39,6 +48,11 @@
   <!-- Sticky Bottom Action Bar -->
   <footer class="form-shell-sticky-actions">
     <div class="actions-wrapper">
+      <div class="actions-left-hint">
+        <i class="pi pi-info-circle"></i>
+        <span>Fields marked with <strong class="text-danger">*</strong> are required</span>
+      </div>
+
       @if (isReadOnly()) {
         <p-button
           [label]="cancelLabel() || ('buttons.close' | appTranslate)"
@@ -50,16 +64,17 @@
         />
       } @else {
         <div class="action-buttons-group">
-          <!-- Submit Button with automated [loading] and [disabled] -->
-          <p-button
-            [label]="submitLabel() || ('buttons.save' | appTranslate)"
-            [icon]="submitIcon()"
-            [loading]="loading()"
-            [disabled]="disabled() || loading()"
-            [raised]="true"
-            class="submit-btn"
-            (onClick)="onSubmit()"
-          />
+          @if (showReset() && mode() === 'add') {
+            <p-button
+              [label]="resetLabel() || ('buttons.reset' | appTranslate)"
+              icon="pi pi-refresh"
+              severity="secondary"
+              [text]="true"
+              [disabled]="loading()"
+              class="reset-btn"
+              (onClick)="onReset()"
+            />
+          }
 
           @if (showCancel()) {
             <p-button
@@ -73,17 +88,17 @@
             />
           }
 
-          @if (showReset() && mode() === 'add') {
-            <p-button
-              [label]="resetLabel() || ('buttons.reset' | appTranslate)"
-              icon="pi pi-refresh"
-              severity="secondary"
-              [text]="true"
-              [disabled]="loading()"
-              class="reset-btn"
-              (onClick)="onReset()"
-            />
-          }
+          <!-- Submit Button with automated [loading] and [disabled] -->
+          <p-button
+            [label]="submitLabel() || ('buttons.save' | appTranslate)"
+            [icon]="submitIcon()"
+            [loading]="loading()"
+            [disabled]="disabled() || loading()"
+            [raised]="true"
+            class="submit-btn"
+            styleClass="submit-btn-elevated"
+            (onClick)="onSubmit()"
+          />
         </div>
       }
     </div>

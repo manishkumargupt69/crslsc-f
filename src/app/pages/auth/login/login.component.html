@@ -1,9 +1,30 @@
-<div class="login-wrapper">
-  <!-- Top Utility Controls (Language & Theme) -->
-  <header class="login-header-bar">
-    <div class="login-header-controls">
+<div class="login-page-root" [class.dark-mode]="isDark()">
+  <!-- Background Image Backdrop with Gradient Overlay -->
+  <div class="hero-backdrop-image"></div>
+  <div class="hero-backdrop-overlay"></div>
+
+  <!-- Top Global Utility Bar -->
+  <header class="login-topbar">
+    <div class="topbar-brand">
+      <div class="brand-hex-logo">
+        <svg viewBox="0 0 40 40" class="hex-svg" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="20,2 37,11 37,29 20,38 3,29 3,11" fill="none" stroke="#ff6a00" stroke-width="3"/>
+          <path d="M 12,16 L 20,11 L 28,16 L 20,21 Z" fill="#ff6a00"/>
+          <path d="M 12,18 L 12,25 L 20,30 L 20,23 Z" fill="#ea580c"/>
+          <path d="M 28,18 L 28,25 L 20,30 L 20,23 Z" fill="#ff8533"/>
+        </svg>
+      </div>
+      <div class="brand-text-block">
+        <span class="brand-main-title">CLSRC</span>
+        <span class="brand-tagline">CONNECTING SUPPLY CHAINS</span>
+      </div>
+    </div>
+
+    <div class="topbar-right-meta">
+      <span class="meta-tagline">GLOBAL &bull; SECURE &bull; RELIABLE</span>
+
       <!-- Language Selector -->
-      <div class="lang-selector-wrapper">
+      <div class="topbar-lang-wrapper">
         <p-select
           [options]="languages"
           [ngModel]="currentLanguage()"
@@ -27,78 +48,183 @@
           </ng-template>
         </p-select>
       </div>
-
-      <!-- Theme Toggle -->
-      <button
-        type="button"
-        class="theme-toggle-btn"
-        (click)="onToggleDarkMode()"
-        [pTooltip]="(isDark() ? 'navbar.lightMode' : 'navbar.darkMode') | appTranslate"
-        tooltipPosition="bottom"
-        aria-label="Toggle Theme"
-      >
-        <i [class]="isDark() ? 'pi pi-sun' : 'pi pi-moon'"></i>
-      </button>
     </div>
   </header>
 
-  <div class="login-container">
-    <!-- Visual Brand Showcase Panel (Desktop) -->
-    <aside class="login-brand-panel">
-      <div class="brand-panel-content">
-        <div class="brand-badge">
-          <i class="pi pi-box"></i>
-          <span>CLSRC</span>
-        </div>
-        <h1 class="brand-heading">
-          Next-Gen Logistics &amp; Relocation Platform
-        </h1>
-        <p class="brand-description">
-          Streamlining supply chain management, dynamic masters, role-based workflows, and enterprise relocations with speed and precision.
-        </p>
-
-        <div class="brand-features">
-          <div class="feature-item">
-            <div class="feature-icon"><i class="pi pi-shield"></i></div>
-            <div class="feature-text">
-              <h4>Role-Based Access Control</h4>
-              <p>Granular permissions and multi-tenant isolation</p>
-            </div>
-          </div>
-          <div class="feature-item">
-            <div class="feature-icon"><i class="pi pi-bolt"></i></div>
-            <div class="feature-text">
-              <h4>High Performance Architecture</h4>
-              <p>Angular 22 Signal-First with AG Grid 36 engine</p>
-            </div>
-          </div>
-          <div class="feature-item">
-            <div class="feature-icon"><i class="pi pi-globe"></i></div>
-            <div class="feature-text">
-              <h4>Zero-Network Multilingual</h4>
-              <p>Instant localization backed by IndexedDB</p>
-            </div>
-          </div>
-        </div>
+  <!-- Main Hero Split Screen -->
+  <div class="login-main-body">
+    <!-- Left Hero Column -->
+    <section class="login-hero-showcase">
+      <!-- Tagline pill -->
+      <div class="hero-tagline-pill">
+        <span class="tagline-bar"></span>
+        <span class="tagline-text">LOGISTICS OS PLATFORM</span>
       </div>
-      <div class="brand-panel-footer">
-        <span>&copy; CLSRC Logistics &bull; Enterprise Edition</span>
-      </div>
-    </aside>
 
-    <!-- Main Authentication Form Card -->
-    <main class="login-form-panel">
-      <div class="form-card">
-        <div class="form-header">
-          <div class="mobile-logo">
+      <!-- Main Catchphrase Headline -->
+      <h1 class="hero-headline">
+        Move Smarter.<br>
+        <span class="headline-accent">Go Further.</span>
+      </h1>
+
+      <p class="hero-subtext">
+        Unified intelligence for dispatch, warehouse, route management and global cargo movement across land, sea, and air.
+      </p>
+
+      <!-- 4 Multi-Modal Feature Badges -->
+      <div class="feature-badges-row">
+        <div class="feature-badge-item" pTooltip="Live GPS, IoT telematics and real-time status alerts" tooltipPosition="top">
+          <div class="feature-circle-icon">
+            <i class="pi pi-truck"></i>
+          </div>
+          <span class="feature-title">Real-Time<br>Tracking</span>
+        </div>
+
+        <div class="feature-badge-item" pTooltip="Automated cross-docking, inventory and hub dispatch" tooltipPosition="top">
+          <div class="feature-circle-icon">
             <i class="pi pi-box"></i>
-            <span>CLSRC</span>
           </div>
-          <h2 class="form-title">{{ 'auth.signInTitle' | appTranslate }}</h2>
-          <p class="form-subtitle">{{ 'auth.signInSubtitle' | appTranslate }}</p>
+          <span class="feature-title">Warehouse<br>Management</span>
         </div>
 
-        <!-- Inline Error Banner -->
+        <div class="feature-badge-item" pTooltip="Seamless intermodal freight: air, ocean, rail and highway" tooltipPosition="top">
+          <div class="feature-circle-icon">
+            <i class="pi pi-globe"></i>
+          </div>
+          <span class="feature-title">Multi-Modal<br>Logistics</span>
+        </div>
+
+        <div class="feature-badge-item" pTooltip="Enterprise grade security, SLA 99.9% and full compliance" tooltipPosition="top">
+          <div class="feature-circle-icon">
+            <i class="pi pi-shield"></i>
+          </div>
+          <span class="feature-title">Secure &amp;<br>Reliable</span>
+        </div>
+      </div>
+
+      <!-- Metrics Summary Row -->
+      <div class="metrics-stat-row">
+        <div class="stat-col">
+          <span class="stat-value">14,800+</span>
+          <span class="stat-label">Shipments In-Transit</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-col">
+          <span class="stat-value">1,420+</span>
+          <span class="stat-label">Connected Hubs</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-col">
+          <span class="stat-value">99.9%</span>
+          <span class="stat-label">System Uptime</span>
+        </div>
+      </div>
+
+      <!-- Interactive Global Transit Network Map -->
+      <div class="transit-network-visualizer">
+        <div class="map-header-bar">
+          <span class="map-title"><i class="pi pi-compass"></i> LIVE GLOBAL FREIGHT TRANSIT LANES</span>
+          <span class="active-hub-pill">
+            Selected Hub: <strong>{{ activeHubData().name }}</strong> ({{ activeHubData().convoys }} Convoys)
+          </span>
+        </div>
+
+        <svg viewBox="0 0 420 180" class="network-map-svg" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="transitOrangeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ff9900" stop-opacity="0.9"/>
+              <stop offset="50%" stop-color="#ff5500" stop-opacity="1"/>
+              <stop offset="100%" stop-color="#ffaa00" stop-opacity="0.9"/>
+            </linearGradient>
+            <filter id="hubGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="3" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- Dotted World Map Silhouette Guide Dots -->
+          <g class="world-dots" fill="rgba(255, 255, 255, 0.12)">
+            <!-- North America -->
+            <circle cx="70" cy="50" r="1.5"/><circle cx="85" cy="55" r="1.5"/><circle cx="65" cy="65" r="1.5"/><circle cx="80" cy="75" r="1.5"/><circle cx="95" cy="85" r="1.5"/>
+            <!-- South America -->
+            <circle cx="110" cy="115" r="1.5"/><circle cx="120" cy="130" r="1.5"/><circle cx="115" cy="145" r="1.5"/>
+            <!-- Europe -->
+            <circle cx="170" cy="55" r="1.5"/><circle cx="185" cy="65" r="1.5"/><circle cx="175" cy="75" r="1.5"/>
+            <!-- Africa -->
+            <circle cx="180" cy="100" r="1.5"/><circle cx="190" cy="115" r="1.5"/><circle cx="200" cy="135" r="1.5"/>
+            <!-- Asia -->
+            <circle cx="240" cy="60" r="1.5"/><circle cx="270" cy="70" r="1.5"/><circle cx="255" cy="90" r="1.5"/><circle cx="290" cy="100" r="1.5"/>
+            <!-- Australia -->
+            <circle cx="340" cy="135" r="1.5"/><circle cx="355" cy="145" r="1.5"/>
+          </g>
+
+          <!-- Glowing Orange Flowing Arcs -->
+          <path d="M 75,85 Q 120,40 170,80" fill="none" stroke="url(#transitOrangeGrad)" stroke-width="2" class="flow-transit-arc" filter="url(#hubGlow)"/>
+          <path d="M 170,80 Q 210,60 250,130" fill="none" stroke="url(#transitOrangeGrad)" stroke-width="2" class="flow-transit-arc" filter="url(#hubGlow)"/>
+          <path d="M 250,130 Q 260,110 265,110" fill="none" stroke="#ff7700" stroke-width="2" class="flow-transit-arc"/>
+          <path d="M 265,110 Q 285,120 300,145" fill="none" stroke="url(#transitOrangeGrad)" stroke-width="2" class="flow-transit-arc" filter="url(#hubGlow)"/>
+          <path d="M 170,80 Q 200,140 210,120" fill="none" stroke="#ffaa00" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+          <!-- Interactive Clickable Hub Nodes -->
+          @for (hub of hubs; track hub.code) {
+            <g
+              class="interactive-hub-group"
+              [class.active-node]="hub.code === activeHub()"
+              (click)="onSelectHub(hub.code)"
+              [attr.transform]="'translate(' + hub.x + ',' + hub.y + ')'"
+            >
+              <circle r="10" class="hub-ping-radar"/>
+              <circle r="4.5" class="hub-core-point"/>
+              <text x="8" y="3.5" class="hub-code-label">{{ hub.code }}</text>
+            </g>
+          }
+        </svg>
+
+        <div class="map-caption-row">
+          <span>&ldquo;Smarter Logistics. Stronger Businesses.&rdquo;</span>
+          <div class="map-indicators">
+            <span class="indicator-dot active"></span>
+            <span class="indicator-dot"></span>
+            <span class="indicator-dot"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Bar Links -->
+      <footer class="hero-bottom-footer">
+        <span class="bottom-slogan">PEOPLE &nbsp;|&nbsp; PLACES &nbsp;|&nbsp; POSSIBILITIES</span>
+        <span class="bottom-version">v22.4.0</span>
+      </footer>
+    </section>
+
+    <!-- Right Floating Authentication Card Column -->
+    <section class="login-card-container">
+      <div class="floating-auth-card">
+        <!-- Card Top Bar with Theme Toggle -->
+        <div class="card-top-bar">
+          <div class="welcome-tagline">WELCOME TO CLSRC</div>
+          <button
+            type="button"
+            class="card-theme-toggle"
+            (click)="onToggleDarkMode()"
+            [pTooltip]="(isDark() ? 'navbar.lightMode' : 'navbar.darkMode') | appTranslate"
+            tooltipPosition="left"
+            aria-label="Toggle Theme"
+          >
+            <i [class]="isDark() ? 'pi pi-sun' : 'pi pi-moon'"></i>
+          </button>
+        </div>
+
+        <!-- Card Main Headings -->
+        <div class="card-header-block">
+          <h2 class="card-title">Sign In to Your Account</h2>
+          <p class="card-subtitle">Access your logistics operations dashboard</p>
+        </div>
+
+        <!-- Error Alert (if present) -->
         @if (errorMessage()) {
           <div class="auth-error-alert" role="alert">
             <i class="pi pi-exclamation-circle"></i>
@@ -106,109 +232,182 @@
           </div>
         }
 
-        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
-          <!-- Username / Email Field -->
-          <div class="field-group">
-            <label for="username" class="field-label">
-              {{ 'auth.username' | appTranslate }}
-              <span class="required-star">*</span>
+        <!-- Authentication Form -->
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate class="auth-form-fields">
+          <!-- Username or Email Input -->
+          <div class="auth-field-item">
+            <label for="username" class="auth-label">
+              Username or Email <span class="required-star">*</span>
             </label>
             <p-iconfield styleClass="w-full">
               <p-inputicon>
-                <i class="pi pi-user"></i>
+                <i class="pi pi-user field-icon"></i>
               </p-inputicon>
               <input
                 pInputText
                 id="username"
                 type="text"
                 formControlName="username"
-                [placeholder]="'placeholder.enterUsername' | appTranslate"
-                class="w-full"
+                placeholder="Enter username or email"
+                class="w-full auth-input"
                 [class.ng-invalid]="usernameControl?.invalid && usernameControl?.touched"
                 autocomplete="username"
               />
             </p-iconfield>
             @if (usernameControl?.hasError('required') && usernameControl?.touched) {
-              <small class="field-error-text">
-                {{ 'errorMessages.required' | appTranslate : 'Field is required' : { field: ('auth.username' | appTranslate) } }}
-              </small>
+              <small class="field-error-msg">Username is required</small>
             }
           </div>
 
-          <!-- Password Field -->
-          <div class="field-group">
-            <div class="password-label-row">
-              <label for="password" class="field-label">
-                {{ 'auth.password' | appTranslate }}
-                <span class="required-star">*</span>
+          <!-- Password Input -->
+          <div class="auth-field-item">
+            <div class="label-row-with-forgot">
+              <label for="password" class="auth-label">
+                Password <span class="required-star">*</span>
               </label>
-              <a href="javascript:void(0)" class="forgot-password-link">
-                {{ 'auth.forgotPassword' | appTranslate }}
-              </a>
+              <a href="javascript:void(0)" class="forgot-link">Forgot Password?</a>
             </div>
             <p-iconfield styleClass="w-full">
               <p-inputicon>
-                <i class="pi pi-lock"></i>
+                <i class="pi pi-lock field-icon"></i>
               </p-inputicon>
               <input
                 pInputText
                 id="password"
                 [type]="showPassword() ? 'text' : 'password'"
                 formControlName="password"
-                [placeholder]="'placeholder.enterPassword' | appTranslate"
-                class="w-full"
+                placeholder="Enter password"
+                class="w-full auth-input"
                 [class.ng-invalid]="passwordControl?.invalid && passwordControl?.touched"
                 autocomplete="current-password"
               />
               <p-inputicon>
                 <i
-                  [class]="showPassword() ? 'pi pi-eye-slash clickable-icon' : 'pi pi-eye clickable-icon'"
+                  [class]="showPassword() ? 'pi pi-eye-slash toggle-eye' : 'pi pi-eye toggle-eye'"
                   (click)="togglePasswordVisibility()"
                 ></i>
               </p-inputicon>
             </p-iconfield>
             @if (passwordControl?.hasError('required') && passwordControl?.touched) {
-              <small class="field-error-text">
-                {{ 'errorMessages.required' | appTranslate : 'Field is required' : { field: ('auth.password' | appTranslate) } }}
-              </small>
+              <small class="field-error-msg">Password is required</small>
             }
           </div>
 
-          <!-- Remember Me Checkbox -->
-          <div class="remember-me-row">
-            <p-checkbox
-              formControlName="rememberMe"
-              [binary]="true"
-              inputId="rememberMe"
-            ></p-checkbox>
-            <label for="rememberMe" class="checkbox-label">
-              {{ 'auth.rememberMe' | appTranslate }}
-            </label>
+          <!-- Remember Me & System Status Indicator -->
+          <div class="auth-options-row">
+            <div class="remember-checkbox-group">
+              <p-checkbox
+                formControlName="rememberMe"
+                [binary]="true"
+                inputId="rememberMe"
+              ></p-checkbox>
+              <label for="rememberMe" class="remember-label">Remember Me</label>
+            </div>
+
+            <div class="system-online-indicator">
+              <span class="online-dot"></span>
+              <span class="online-text">System Online</span>
+            </div>
           </div>
 
-          <!-- Submit Button -->
-          <div class="submit-action-row">
-            <p-button
+          <!-- Big Vibrant Orange Submit Button -->
+          <div class="submit-button-row">
+            <button
               type="submit"
-              [label]="'auth.login' | appTranslate"
-              icon="pi pi-sign-in"
-              iconPos="right"
-              [loading]="isSubmitting()"
+              class="orange-signin-btn"
               [disabled]="isSubmitting()"
-              styleClass="login-submit-btn w-full"
-            ></p-button>
+            >
+              @if (isSubmitting()) {
+                <i class="pi pi-spin pi-spinner mr-2"></i>
+                <span>Signing In...</span>
+              } @else {
+                <span>Sign In</span>
+                <i class="pi pi-arrow-right"></i>
+              }
+            </button>
           </div>
         </form>
 
-        <!-- Demo Credentials Hint Box -->
-        <div class="demo-credentials-hint">
-          <i class="pi pi-info-circle"></i>
-          <div>
-            <strong>Demo Credentials:</strong>
-            <code>admin</code> / <code>admin</code>
-          </div>
+        <!-- OR Divider -->
+        <div class="or-divider-row">
+          <span class="divider-line"></span>
+          <span class="divider-text">OR</span>
+          <span class="divider-line"></span>
         </div>
+
+        <!-- 3 Interactive Quick Access Role Cards (As shown in mockup) -->
+        <div class="quick-role-selector">
+          <button
+            type="button"
+            class="role-select-card"
+            [class.active]="selectedRole() === 'admin'"
+            (click)="selectRole('admin')"
+          >
+            <div class="role-icon-box">
+              <i class="pi pi-box"></i>
+            </div>
+            <span class="role-card-label">Admin</span>
+          </button>
+
+          <button
+            type="button"
+            class="role-select-card"
+            [class.active]="selectedRole() === 'manager'"
+            (click)="selectRole('manager')"
+          >
+            <div class="role-icon-box">
+              <i class="pi pi-building"></i>
+            </div>
+            <span class="role-card-label">Branch Manager</span>
+          </button>
+
+          <button
+            type="button"
+            class="role-select-card"
+            [class.active]="selectedRole() === 'operations'"
+            (click)="selectRole('operations')"
+          >
+            <div class="role-icon-box">
+              <i class="pi pi-users"></i>
+            </div>
+            <span class="role-card-label">Operations</span>
+          </button>
+        </div>
+
+        <!-- Social SSO Row (Optional Quick Login) -->
+        <div class="sso-buttons-row">
+          <button type="button" class="sso-btn ms-sso" (click)="loginWithSSO('microsoft')">
+            <svg viewBox="0 0 21 21" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
+              <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+              <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+              <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+              <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+            </svg>
+            <span>Microsoft SSO</span>
+          </button>
+
+          <button type="button" class="sso-btn google-sso" (click)="loginWithSSO('google')">
+            <svg viewBox="0 0 24 24" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
+            </svg>
+            <span>Google SSO</span>
+          </button>
+        </div>
+
+        <!-- Card Footer -->
+        <footer class="card-footer-meta">
+          <div class="security-meta">
+            <i class="pi pi-lock"></i>
+            <span>CLSRC Enterprise Platform</span>
+          </div>
+          <div class="meta-bullets">
+            <span>Secure</span> &bull; <span>Scalable</span> &bull; <span>Always On</span>
+          </div>
+        </footer>
       </div>
-    </main>
+    </section>
   </div>
 </div>

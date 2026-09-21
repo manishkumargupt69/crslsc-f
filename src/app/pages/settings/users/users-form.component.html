@@ -1,0 +1,11 @@
+<div class="users-form-page">
+  <app-dynamic-form
+    schemaKey="user-master"
+    [mode]="mode()"
+    [initialValue]="initialValue()"
+    [loading]="isSubmitting()"
+    [title]="pageTitle() | appTranslate"
+    (formSubmit)="onSubmit($event)"
+    (formCancel)="onCancel()"
+  ></app-dynamic-form>
+</div>

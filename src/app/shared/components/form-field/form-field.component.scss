@@ -1,21 +1,22 @@
 .form-field-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.4rem;
   width: 100%;
-  margin-bottom: 1.15rem;
+  margin-bottom: 1.25rem;
 
   .form-field-label {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    font-size: var(--app-label-font-size, 0.875rem);
-    font-weight: var(--app-label-font-weight, 500);
-    color: var(--app-text-color, #334155);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-color);
+    letter-spacing: 0.01em;
     user-select: none;
 
     .required-asterisk {
-      color: #ef4444;
+      color: var(--danger-color);
       font-weight: 700;
       line-height: 1;
     }
@@ -23,18 +24,54 @@
 
   .form-field-control {
     width: 100%;
+
+    ::ng-deep {
+      .p-inputtext,
+      .p-select,
+      .p-multiselect,
+      .p-datepicker,
+      .p-inputnumber-input {
+        border-radius: 8px;
+        border: 1px solid var(--surface-border);
+        background: var(--surface-card);
+        color: var(--text-color);
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+        &:hover {
+          border-color: var(--text-muted);
+        }
+
+        &:focus,
+        &.p-focus {
+          border-color: var(--primary-color);
+          box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+        }
+      }
+
+      .p-inputtext {
+        height: 42px;
+        padding: 0.5rem 0.875rem;
+      }
+
+      .p-select {
+        height: 42px;
+      }
+    }
   }
 
   .form-field-hint {
-    font-size: 0.8rem;
-    color: var(--app-text-muted, #64748b);
+    font-size: 0.75rem;
+    color: var(--text-muted);
   }
 
   .form-field-error {
-    font-size: 0.8rem;
-    color: #ef4444;
+    font-size: 0.75rem;
+    color: var(--danger-color);
     font-weight: 500;
-    margin-top: 0.1rem;
+    margin-top: 0.15rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
     animation: fadeInError 0.15s ease-in-out;
   }
 }
@@ -42,7 +79,7 @@
 @keyframes fadeInError {
   from {
     opacity: 0;
-    transform: translateY(-2px);
+    transform: translateY(-3px);
   }
   to {
     opacity: 1;

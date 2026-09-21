@@ -1,14 +1,22 @@
-/* PrimeIcons & AG Grid */
+/* ==========================================================================
+   CLSRC Enterprise Design System & Global Styles
+   Angular 22 + PrimeNG 22 (Aura Preset) + AG Grid 36
+   ========================================================================== */
+
+/* PrimeIcons & AG Grid Core */
 @use 'primeicons/primeicons.css';
 @use 'ag-grid-community/styles/ag-grid.css';
 @use 'ag-grid-community/styles/ag-theme-quartz-no-font.css';
 
-/* Inter font and typography design tokens */
+#p-license-host {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+/* ── Light Mode Design Tokens ────────────────────────────────────────────── */
 :root {
+  /* Typography */
   --primary-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --app-text-color: #334155;
-  --app-text-muted: #475569;
-  --app-heading-color: #0f172a;
   --app-body-font-size: 0.875rem;
   --app-label-font-size: 0.875rem;
   --app-body-font-weight: 400;
@@ -16,14 +24,174 @@
   --app-button-font-weight: 500;
   --app-heading-font-weight: 600;
   --app-heading-strong-font-weight: 700;
+
+  /* Typography Colors */
+  --text-color: #0f172a;
+  --text-color-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --app-text-color: var(--text-color);
+  --app-text-muted: var(--text-color-secondary);
+  --app-heading-color: var(--text-color);
+
+  /* Semantic Surfaces */
+  --surface-ground: #f4f6fb;
+  --surface-card: #ffffff;
+  --surface-overlay: #ffffff;
+  --surface-border: #e2e8f0;
+  --surface-hover: #f1f5f9;
+  --surface-active: #e0e7ff;
+  --surface-section: #f8fafc;
+
+  /* Brand Accents & Gradients */
+  --primary-color: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-active: #3730a3;
+  --primary-contrast: #ffffff;
+  --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #3b82f6 50%, #06b6d4 100%);
+  --primary-glow: 0 4px 14px rgba(79, 70, 229, 0.25);
+  --accent-gradient: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+
+  /* Semantic Statuses */
+  --success-color: #10b981;
+  --success-bg: rgba(16, 185, 129, 0.1);
+  --warning-color: #f59e0b;
+  --warning-bg: rgba(245, 158, 11, 0.1);
+  --danger-color: #ef4444;
+  --danger-bg: rgba(239, 68, 68, 0.1);
+  --info-color: #0ea5e9;
+  --info-bg: rgba(14, 165, 233, 0.1);
+
+  /* Shadows & Glassmorphism */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 4px 10px -1px rgba(0, 0, 0, 0.06), 0 2px 5px -2px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.08), 0 4px 8px -4px rgba(0, 0, 0, 0.04);
+  --shadow-xl: 0 20px 30px -5px rgba(0, 0, 0, 0.1);
+  --glass-bg: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(226, 232, 240, 0.85);
+  --glass-blur: blur(14px);
+
+  /* AG Grid Quartz Theme (Light Mode) */
+  --ag-font-family: var(--primary-font);
+  --ag-font-size: 0.875rem;
+  --ag-background-color: #ffffff;
+  --ag-header-background-color: #f8fafc;
+  --ag-header-foreground-color: #475569;
+  --ag-header-cell-hover-background-color: #f1f5f9;
+  --ag-header-cell-moving-background-color: #e2e8f0;
+  --ag-border-color: #eef2f6;
+  --ag-row-border-color: #f1f5f9;
+  --ag-row-hover-color: #f8fafc;
+  --ag-selected-row-background-color: #eef2ff;
+  --ag-odd-row-background-color: #fcfdfe;
+  --ag-data-color: #1e293b;
+  --ag-card-radius: 8px;
 }
 
+/* ── Dark Mode Design Tokens ─────────────────────────────────────────────── */
+html.app-dark,
+.app-dark {
+  /* Typography Colors */
+  --text-color: #f8fafc;
+  --text-color-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --app-text-color: var(--text-color);
+  --app-text-muted: var(--text-color-secondary);
+  --app-heading-color: var(--text-color);
+
+  /* Semantic Surfaces (Deep Obsidian & Midnight Slate) */
+  --surface-ground: #0a0e1a;
+  --surface-card: #121829;
+  --surface-overlay: #192138;
+  --surface-border: #1e293b;
+  --surface-hover: #1c263e;
+  --surface-active: #243252;
+  --surface-section: #0f1523;
+
+  /* Brand Accents & Gradients */
+  --primary-color: #6366f1;
+  --primary-hover: #818cf8;
+  --primary-active: #4f46e5;
+  --primary-contrast: #ffffff;
+  --primary-gradient: linear-gradient(135deg, #6366f1 0%, #38bdf8 100%);
+  --primary-glow: 0 4px 16px rgba(99, 102, 241, 0.4);
+  --accent-gradient: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+
+  /* Semantic Statuses */
+  --success-color: #34d399;
+  --success-bg: rgba(52, 211, 153, 0.15);
+  --warning-color: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.15);
+  --danger-color: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.15);
+  --info-color: #38bdf8;
+  --info-bg: rgba(56, 189, 248, 0.15);
+
+  /* Shadows & Glassmorphism */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.7);
+  --shadow-xl: 0 20px 35px rgba(0, 0, 0, 0.85);
+  --glass-bg: rgba(18, 24, 41, 0.84);
+  --glass-border: rgba(30, 41, 59, 0.85);
+  --glass-blur: blur(14px);
+
+  /* AG Grid Quartz Theme (Dark Mode) */
+  --ag-background-color: #121829;
+  --ag-header-background-color: #0f1523;
+  --ag-header-foreground-color: #94a3b8;
+  --ag-header-cell-hover-background-color: #182238;
+  --ag-header-cell-moving-background-color: #1e293b;
+  --ag-border-color: #1e293b;
+  --ag-row-border-color: #172033;
+  --ag-row-hover-color: #192237;
+  --ag-selected-row-background-color: #1e2e50;
+  --ag-odd-row-background-color: #101625;
+  --ag-data-color: #f8fafc;
+}
+
+/* ── Global Document Reset & Base ────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
 body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
   font-family: var(--primary-font);
   font-size: var(--app-body-font-size);
   font-weight: var(--app-body-font-weight);
-  color: var(--app-text-color);
-  margin: 0;
+  color: var(--text-color);
+  background-color: var(--surface-ground);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* ── Custom Scrollbar ────────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--surface-border);
+  border-radius: 9999px;
+
+  &:hover {
+    background: var(--text-color-secondary);
+  }
+}
+
+/* ── Focus Rings ─────────────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
