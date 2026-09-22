@@ -1,0 +1,332 @@
+<div class="landing-page-root" [class.dark-mode]="isDark()">
+  <!-- Cinematic Mountain Highway Viaduct Backdrop (Clean 0-text asset) -->
+  <div class="hero-backdrop-image"></div>
+  <div class="hero-backdrop-overlay"></div>
+
+  <!-- 60fps Interactive Constellation Canvas Engine -->
+  <canvas #particleCanvas class="particles-canvas"></canvas>
+
+  <!-- Top Global Utility Bar -->
+  <header class="landing-topbar">
+    <!-- Brand Zone with Beacon and Tagline from Artwork -->
+    <a href="javascript:void(0)" class="topbar-brand-zone"
+      (click)="showNavInfo('CLSRC Logistics OS • Enterprise Command Center')" aria-label="CLSRC Logistics">
+      <div class="brand-badge-pill">
+        <span class="live-dot-pulse"></span>
+        <div class="brand-text-group">
+          <span class="brand-text">CLSRC <strong>LOGISTICS OS</strong></span>
+          <span class="brand-tagline-micro">PEOPLE &bull; PLACES &bull; POSSIBILITIES</span>
+        </div>
+      </div>
+    </a>
+
+    <!-- Nav Links, Language, Theme Toggle, & Portal Sign In -->
+    <div class="topbar-right-meta">
+      <nav class="topbar-nav-links" aria-label="Main navigation">
+        <button type="button" class="nav-link-btn"
+          (click)="showNavInfo('Freight Solutions: 48,000+ Active Multimodal Corridors')">FREIGHT SOLUTIONS</button>
+        <span class="nav-sep">/</span>
+        <button type="button" class="nav-link-btn"
+          (click)="showNavInfo('Drivers Portal: Real-time route optimization & ELD support')">DRIVERS</button>
+        <span class="nav-sep">/</span>
+        <button type="button" class="nav-link-btn"
+          (click)="showNavInfo('Why CLSRC: 99.98% On-time SLA, AI dispatch & fleet telematics')">WHY CLSRC?</button>
+        <span class="nav-sep">/</span>
+        <button type="button" class="nav-link-btn"
+          (click)="showNavInfo('Careers: Join our fast-growing global freight operations fleet')">CAREERS</button>
+        <span class="nav-sep">/</span>
+        <button type="button" class="nav-link-btn"
+          (click)="showNavInfo('Contact Us: 24/7 Global Fleet Dispatch Support Desk')">CONTACT US</button>
+      </nav>
+
+      <!-- Language Selector -->
+      <div class="topbar-lang-wrapper">
+        <p-select [options]="languages" [ngModel]="currentLanguage()" (ngModelChange)="onLanguageChange($event)"
+          optionLabel="label" optionValue="code" [placeholder]="'navbar.language' | appTranslate"
+          styleClass="landing-lang-select">
+          <ng-template #selectedItem let-selectedOption>
+            <div class="lang-option-selected">
+              <i class="pi pi-globe"></i>
+              <span>{{ selectedOption?.label }}</span>
+            </div>
+          </ng-template>
+          <ng-template #item let-lang>
+            <div class="lang-option-item">
+              <span>{{ lang.label }}</span>
+              <small class="native-name">{{ lang.nativeName }}</small>
+            </div>
+          </ng-template>
+        </p-select>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button type="button" class="landing-theme-toggle" (click)="onToggleDarkMode()"
+        [pTooltip]="(isDark() ? 'navbar.lightMode' : 'navbar.darkMode') | appTranslate" tooltipPosition="bottom"
+        aria-label="Toggle Theme">
+        <i [class]="isDark() ? 'pi pi-sun' : 'pi pi-moon'"></i>
+      </button>
+
+      <!-- Prominent Sign In CTA Button -->
+      @if (isAuthenticated()) {
+      <button type="button" class="topbar-portal-btn" (click)="navigateToDashboard()">
+        <i class="pi pi-th-large"></i>
+        <span>Go to Dashboard</span>
+        <i class="pi pi-arrow-right"></i>
+      </button>
+      } @else {
+      <button type="button" class="topbar-portal-btn" (click)="navigateToLogin()">
+        <i class="pi pi-lock"></i>
+        <span>Sign In to Terminal</span>
+        <i class="pi pi-arrow-right"></i>
+      </button>
+      }
+    </div>
+  </header>
+
+  <!-- Interactive Nav Feedback Toast -->
+  @if (activeNavMessage()) {
+  <div class="interactive-nav-banner">
+    <i class="pi pi-info-circle"></i>
+    <span>{{ activeNavMessage() }}</span>
+  </div>
+  }
+
+  <!-- Main Hero Stage -->
+  <main class="landing-main-stage">
+    <!-- Left Hero Column -->
+    <section class="hero-left-column">
+      <!-- Inspiring Brand Tagline from Image -->
+      <div class="mission-tagline">
+        <span class="tagline-icon"><i class="pi pi-sparkles"></i></span>
+        <span>PEOPLE &bull; PLACES &bull; POSSIBILITIES</span>
+      </div>
+
+      <!-- Signature Orange Accent Dash from Artwork -->
+      <div class="hero-orange-dash"></div>
+
+      <!-- Main Headline from Image -->
+      <h1 class="hero-main-title">
+        WE KEEP <span class="accent-glow">WORLD</span> MOVING.
+      </h1>
+
+      <!-- Full Inspiring Narrative from Image (Paragraph 1 & 2) -->
+      <div class="hero-narrative-group">
+        <p class="hero-subtext">
+          From everyday household essentials to critical industrial goods, we move what matters. Behind every delivery
+          is a family cooking dinner, a shop staying open, a business meeting its goals, and a community moving forward.
+        </p>
+        <p class="hero-subtext-secondary">
+          At CLSRC, we are proud to be the silent force that keeps people, businesses and dreams moving &mdash; every
+          day, everywhere.
+        </p>
+      </div>
+
+      <div class="category-ticker-bar">
+        <span class="ticker-prefix">Active Corridors For:</span>
+        <span class="ticker-value">{{ currentCategory() }}</span>
+      </div>
+
+      <!-- Primary Action Buttons from Image -->
+      <div class="hero-cta-actions">
+        <button type="button" class="primary-portal-cta" (click)="navigateToLogin()">
+          <span>MOVE TO A BRIGHTER TOMORROW</span>
+          <i class="pi pi-arrow-right"></i>
+        </button>
+
+        <button type="button" class="secondary-outline-cta"
+          (click)="showNavInfo('Corridor Telemetry: 14,820 live GPS routes synchronized across 1,420 regional hubs')">
+          <i class="pi pi-compass"></i>
+          <span>Explore Corridors</span>
+        </button>
+      </div>
+
+      <!-- Interactive SVG Multimodal Transit Map Visualizer -->
+      <div class="corridor-visualizer-container">
+        <div class="visualizer-header">
+          <div class="map-status">
+            <span class="pulse-beacon green"></span>
+            <span class="map-title">LIVE MULTIMODAL TRANSIT MAP</span>
+          </div>
+          <span class="active-hub-pill">
+            Selected: <strong>{{ activeHubData().name }}</strong> ({{ activeHubData().convoys }} In-Flight)
+          </span>
+        </div>
+
+        <div class="svg-map-wrapper">
+          <svg viewBox="0 0 380 160" class="transit-svg-canvas" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="landingRouteGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ff6a00" stop-opacity="0.8" />
+                <stop offset="50%" stop-color="#ffb703" stop-opacity="1" />
+                <stop offset="100%" stop-color="#02c39a" stop-opacity="0.8" />
+              </linearGradient>
+              <filter id="landingGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3" result="glow" />
+                <feComposite in="SourceGraphic" in2="glow" operator="over" />
+              </filter>
+            </defs>
+
+            <!-- Base Grid & Continental Arcs -->
+            <path d="M 40 80 Q 150 30 265 100" class="flight-arc arc-1" />
+            <path d="M 170 70 Q 210 90 250 120" class="flight-arc arc-2" />
+            <path d="M 210 110 Q 255 70 300 135" class="flight-arc arc-3" />
+            <path d="M 75 75 Q 120 110 170 70" class="flight-arc arc-4" />
+            <path d="M 250 120 Q 275 130 300 135" class="flight-arc arc-5" />
+
+            <!-- Animated Cargo Packets Flowing Along Routes -->
+            <circle class="cargo-packet packet-1" r="3" fill="#ffb703" filter="url(#landingGlow)">
+              <animateMotion path="M 40 80 Q 150 30 265 100" dur="4.5s" repeatCount="indefinite" />
+            </circle>
+            <circle class="cargo-packet packet-2" r="3.5" fill="#ff6a00" filter="url(#landingGlow)">
+              <animateMotion path="M 170 70 Q 210 90 250 120" dur="3.8s" repeatCount="indefinite" />
+            </circle>
+            <circle class="cargo-packet packet-3" r="3" fill="#02c39a" filter="url(#landingGlow)">
+              <animateMotion path="M 210 110 Q 255 70 300 135" dur="5.2s" repeatCount="indefinite" />
+            </circle>
+
+            <!-- Interactive Radar Hub Nodes -->
+            @for (hub of hubs; track hub.code) {
+            <g class="hub-marker-group" [class.active-marker]="hub.code === activeHub()" (click)="onSelectHub(hub.code)"
+              [attr.transform]="'translate(' + hub.x + ',' + (hub.y - 10) + ')'">
+              <circle cx="0" cy="0" r="10" class="hub-ripple" />
+              <circle cx="0" cy="0" r="4.5" class="hub-core" />
+              <text x="0" y="-8" text-anchor="middle" class="hub-label">{{ hub.code }}</text>
+            </g>
+            }
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Showcase & Telematics Card Column -->
+    <section class="hero-right-column">
+      <!-- High-Tech Telematics Summary Card -->
+      <div class="glass-telematics-panel">
+        <div class="panel-top-bar">
+          <div class="panel-badge">
+            <span class="live-pulse"></span>
+            <span>LIVE NETWORK TELEMETRY</span>
+          </div>
+          <span class="panel-time">UTC 10:30:15</span>
+        </div>
+
+        <h2 class="panel-heading">Global Logistics Command</h2>
+        <p class="panel-desc">Real-time IoT sensors monitor temperatures, velocity, and dynamic routing across all
+          carriers.</p>
+
+        <!-- Dynamic Hub Telemetry Highlight -->
+        <div class="active-hub-detail-box">
+          <div class="detail-header">
+            <span class="hub-name">{{ activeHubData().name }}</span>
+            <span class="hub-status-pill">{{ activeHubData().status }}</span>
+          </div>
+          <div class="detail-metrics">
+            <div class="metric-cell">
+              <span class="cell-label">Region</span>
+              <span class="cell-val">{{ activeHubData().region }}</span>
+            </div>
+            <div class="metric-cell">
+              <span class="cell-label">Active Convoys</span>
+              <span class="cell-val text-amber-400">{{ activeHubData().convoys }} Units</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Truck Corridor Pill & Telematics -->
+        <div class="fleet-vehicle-strip" (click)="toggleTruckTelemetry()">
+          <div class="strip-left">
+            <span class="beacon-pulse"></span>
+            <i class="pi pi-truck text-orange-400"></i>
+            <div class="strip-text">
+              <span class="corridor-title">Alpine Corridor Viaduct #4082</span>
+              <span class="corridor-sub">Volvo FH16 750 &bull; 62 mph &bull; On Time</span>
+            </div>
+          </div>
+          <i [class]="showTruckTelemetry() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"></i>
+        </div>
+
+        @if (showTruckTelemetry()) {
+        <div class="truck-expanded-telemetry">
+          <div class="stat-line"><span class="lbl">Payload:</span><span class="val">24.6 Tonnes (Pharma
+              Cold-Chain)</span></div>
+          <div class="stat-line"><span class="lbl">Temp:</span><span class="val text-emerald-400">-18.4°C
+              (Verified)</span></div>
+          <div class="stat-line"><span class="lbl">Route:</span><span class="val">Milan ➔ Rotterdam Port</span></div>
+          <div class="stat-line"><span class="lbl">Driver:</span><span class="val">Vikram S. (Shift #4)</span></div>
+        </div>
+        }
+
+        <!-- Inspirational Cliff Slogan from Artwork -->
+        <div class="cliff-slogan-ribbon"
+          (click)="showNavInfo('Inspiring global logistics across people, places, and possibilities')">
+          <div class="slogan-badge-header">
+            <i class="pi pi-sparkles"></i>
+            <span>OUR CORE BELIEF</span>
+          </div>
+          <div class="slogan-quote-body">
+            &ldquo;GOOD THINGS MOVE PEOPLE FORWARD&rdquo;
+          </div>
+          <div class="slogan-accent-line"></div>
+        </div>
+
+        <!-- 1-Click Access to Login Terminal -->
+        <div class="portal-callout-box">
+          <div class="callout-text">
+            <strong>Ready to dispatch?</strong>
+            <span>Sign in to access shipment management, role controls, and manifests.</span>
+          </div>
+          <button type="button" class="callout-enter-btn" (click)="navigateToLogin()">
+            <span>Enter Terminal</span>
+            <i class="pi pi-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom 4 Impact Pillar Cards directly from Original Artwork -->
+  <footer class="landing-footer-strip">
+    <div class="stat-metric-card"
+      (click)="showNavInfo('Supplying homes and communities daily across active freight corridors')">
+      <div class="stat-icon-wrapper orange">
+        <i class="pi pi-home"></i>
+      </div>
+      <div class="stat-meta">
+        <span class="stat-number">HOMES</span>
+        <span class="stat-desc">STAY SUPPLIED</span>
+      </div>
+    </div>
+
+    <div class="stat-metric-card"
+      (click)="showNavInfo('Keeping 1,420+ businesses open and supplying critical inventory daily')">
+      <div class="stat-icon-wrapper blue">
+        <i class="pi pi-shop"></i>
+      </div>
+      <div class="stat-meta">
+        <span class="stat-number">BUSINESSES</span>
+        <span class="stat-desc">STAY ALIVE</span>
+      </div>
+    </div>
+
+    <div class="stat-metric-card" (click)="showNavInfo('Connecting remote towns and vibrant metropolitan communities')">
+      <div class="stat-icon-wrapper emerald">
+        <i class="pi pi-users"></i>
+      </div>
+      <div class="stat-meta">
+        <span class="stat-number">COMMUNITIES</span>
+        <span class="stat-desc">STAY CONNECTED</span>
+      </div>
+    </div>
+
+    <div class="stat-metric-card"
+      (click)="showNavInfo('Building sustainable fleet operations for a stronger tomorrow')">
+      <div class="stat-icon-wrapper purple">
+        <i class="pi pi-globe"></i>
+      </div>
+      <div class="stat-meta">
+        <span class="stat-number">A STRONGER</span>
+        <span class="stat-desc">TOMORROW</span>
+      </div>
+    </div>
+  </footer>
+</div>

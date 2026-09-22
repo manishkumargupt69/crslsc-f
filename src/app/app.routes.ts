@@ -3,6 +3,17 @@ import { authGuard, guestGuard } from '@/core/guards';
 import { AppLayoutComponent } from './layout';
 
 export const routes: Routes = [
+  // ── Public Landing Showcase Route ───────────────────────────────────────────
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./pages/home/home.component').then((m) => m.HomeComponent),
+    data: {
+      title: 'common.home',
+    },
+  },
+
   // ── Public Guest Authentication Routes ──────────────────────────────────────
   {
     path: 'auth/login',
@@ -25,11 +36,6 @@ export const routes: Routes = [
     component: AppLayoutComponent,
     canActivate: [authGuard],
     children: [
-      {
-        path: '',
-        pathMatch: 'full',
-        redirectTo: 'dashboard',
-      },
       {
         path: 'dashboard',
         loadComponent: () =>

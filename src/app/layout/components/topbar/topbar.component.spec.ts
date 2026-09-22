@@ -14,6 +14,7 @@ describe('TopbarComponent', () => {
   let router: Router;
 
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [TopbarComponent],
       providers: [

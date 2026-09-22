@@ -7,6 +7,8 @@ describe('LayoutService', () => {
   let sessionStore: SessionStore;
 
   beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [LayoutService, SessionStore],
     });
