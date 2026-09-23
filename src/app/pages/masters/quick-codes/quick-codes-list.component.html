@@ -1,0 +1,28 @@
+<div class="quick-codes-page">
+  <div class="page-header">
+    <div class="header-titles">
+      <h1 class="page-title">{{ 'navbar.quickCodes' | appTranslate }}</h1>
+      <p class="page-subtitle">
+        Manage system configuration codes, workflow categories, and status lookups.
+      </p>
+    </div>
+  </div>
+
+  <div class="master-list-wrapper">
+    <app-master-list
+      tableKey="QUICK-CODE"
+      [rowData]="rowData()"
+      [columnDefs]="columnDefs"
+      [totalRecords]="totalRecords()"
+      [loading]="loading()"
+      [pageSize]="pageSize()"
+      exportFileName="quick-codes"
+      [rowActions]="rowActions"
+      (search)="onSearch($event)"
+      (pageChange)="onPageChange($event)"
+      (refresh)="onRefresh()"
+      (add)="onAdd()"
+      (actionClick)="onRowActionClick($event)"
+    ></app-master-list>
+  </div>
+</div>

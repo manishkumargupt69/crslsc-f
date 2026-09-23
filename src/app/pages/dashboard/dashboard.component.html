@@ -1,0 +1,101 @@
+<div class="dashboard-page">
+  <!-- Welcome Banner -->
+  <header class="welcome-banner">
+    <div class="banner-content">
+      <div class="banner-badge">
+        <i class="pi pi-sparkles"></i>
+        <span>CSRLSC Logistics &amp; ERP</span>
+      </div>
+      <h1 class="banner-title">
+        Welcome back, {{ welcomeName() }}!
+      </h1>
+      <p class="banner-subtitle">
+        Here is your operational snapshot for {{ activeCompany()?.name || 'Enterprise' }} &bull; {{ activeBranch()?.name || 'Main HQ' }}.
+      </p>
+    </div>
+  </header>
+
+  <!-- Key Metrics Row -->
+  <section class="metrics-grid" aria-label="Key Performance Indicators">
+    @for (metric of metrics(); track metric.id) {
+      <div class="metric-card {{ metric.colorClass }}">
+        <div class="metric-body">
+          <div class="metric-meta">
+            <span class="metric-title">{{ metric.titleKey | appTranslate }}</span>
+            <div class="metric-value">{{ metric.value }}</div>
+            <span class="metric-change" [class.positive]="metric.changePositive">
+              <i class="pi pi-arrow-up-right"></i>
+              {{ metric.change }}
+            </span>
+          </div>
+          <div class="metric-icon-box">
+            <i [class]="metric.icon"></i>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- Two Column Layout: Quick Actions & Recent Activity -->
+  <div class="dashboard-details-grid">
+    <!-- Quick Action Shortcuts -->
+    <section class="quick-actions-card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <i class="pi pi-bolt"></i>
+          <h2>Quick Navigation</h2>
+        </div>
+        <small class="card-caption">Direct access to core masters &amp; configurations</small>
+      </div>
+
+      <div class="actions-list">
+        @for (action of quickActions(); track action.id) {
+          <button
+            type="button"
+            class="action-item-btn"
+            (click)="onNavigate(action.routerLink)"
+            [pTooltip]="action.labelKey | appTranslate"
+            tooltipPosition="top"
+          >
+            <div class="action-icon">
+              <i [class]="action.icon"></i>
+            </div>
+            <div class="action-text">
+              <span class="action-title">{{ action.labelKey | appTranslate }}</span>
+              <span class="action-subtitle">{{ action.descriptionKey | appTranslate }}</span>
+            </div>
+            <i class="pi pi-arrow-right action-arrow"></i>
+          </button>
+        }
+      </div>
+    </section>
+
+    <!-- Recent Activity Timeline -->
+    <section class="activity-card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <i class="pi pi-history"></i>
+          <h2>Recent Activity</h2>
+        </div>
+        <small class="card-caption">Audit events and system notifications</small>
+      </div>
+
+      <div class="activity-timeline">
+        @for (item of recentActivities(); track item.id) {
+          <div class="timeline-item">
+            <div class="timeline-icon {{ item.badgeClass }}">
+              <i [class]="item.icon"></i>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-heading">
+                <h4>{{ item.title }}</h4>
+                <span class="timeline-time">{{ item.time }}</span>
+              </div>
+              <p class="timeline-desc">{{ item.subtitle }}</p>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+</div>

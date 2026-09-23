@@ -1,0 +1,24 @@
+<div class="form-field-wrapper" [class.has-error]="shouldDisplayError()">
+  @if (labelText()) {
+    <label [attr.for]="forId()" class="form-field-label">
+      <span>{{ labelText() }}</span>
+      @if (isRequired()) {
+        <span class="required-asterisk" aria-hidden="true">*</span>
+      }
+    </label>
+  }
+
+  <div class="form-field-control">
+    <ng-content />
+  </div>
+
+  @if (hintText() && !shouldDisplayError()) {
+    <small class="form-field-hint">{{ hintText() }}</small>
+  }
+
+  @if (shouldDisplayError()) {
+    <small class="p-error form-field-error" role="alert">
+      {{ resolvedErrorMessage() }}
+    </small>
+  }
+</div>

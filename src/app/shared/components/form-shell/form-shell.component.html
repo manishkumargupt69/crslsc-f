@@ -1,0 +1,129 @@
+<div class="form-shell-card">
+  <!-- Top Accent Gradient Line -->
+  <div class="form-top-accent-line"></div>
+
+  <!-- Form Header -->
+  <header class="form-shell-header">
+    <div class="header-left">
+      @if (showBack()) {
+        <button
+          type="button"
+          class="shell-back-btn"
+          (click)="onBack()"
+          [pTooltip]="'tooltips.back' | appTranslate"
+          tooltipPosition="bottom"
+          aria-label="Back"
+        >
+          <i class="pi pi-arrow-left"></i>
+        </button>
+      }
+      <div class="title-group">
+        <div class="title-badge-row">
+          <h1 class="form-title">{{ title() | appTranslate }}</h1>
+          <p-badge
+            [value]="badgeConfig().label"
+            [severity]="badgeConfig().severity"
+            class="mode-badge"
+          />
+        </div>
+        @if (subtitle() && subtitle() !== 'dialogs.details') {
+          <p class="form-subtitle">{{ subtitle()! | appTranslate }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="form-company-pill">
+        <span class="company-logo-mini">
+          <i class="pi pi-box"></i>
+        </span>
+        <span class="company-name-text">{{ companyName() }}</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Form Content Area (Projected) -->
+  <main class="form-shell-body">
+    <ng-content />
+  </main>
+
+  <!-- Sticky Bottom Action Bar (TMS Split Layout) -->
+  <footer class="form-shell-sticky-actions">
+    <div class="actions-wrapper">
+      @if (isReadOnly()) {
+        <div class="actions-left-group">
+          <div class="actions-left-hint">
+            <i class="pi pi-info-circle"></i>
+            <span>{{ 'common.view' | appTranslate }}</span>
+          </div>
+        </div>
+        <div class="actions-right-group">
+          <p-button
+            [label]="cancelLabel() || ('buttons.close' | appTranslate)"
+            icon="pi pi-times"
+            severity="secondary"
+            [outlined]="true"
+            class="close-btn"
+            (onClick)="onCancel()"
+          />
+        </div>
+      } @else {
+        <!-- Left Group: Cancel & Reset -->
+        <div class="actions-left-group">
+          @if (showCancel()) {
+            <p-button
+              [label]="cancelLabel() || ('buttons.cancel' | appTranslate)"
+              icon="pi pi-times"
+              severity="secondary"
+              [outlined]="true"
+              [disabled]="loading()"
+              class="cancel-btn"
+              (onClick)="onCancel()"
+            />
+          }
+
+          @if (showReset() && mode() === 'add') {
+            <p-button
+              [label]="resetLabel() || ('buttons.reset' | appTranslate)"
+              icon="pi pi-refresh"
+              severity="secondary"
+              [text]="true"
+              [disabled]="loading()"
+              class="reset-btn"
+              (onClick)="onReset()"
+            />
+          }
+        </div>
+
+        <!-- Right Group: Save & Save and Exit -->
+        <div class="actions-right-group">
+          <!-- Submit / Save Button with automated [loading] and [disabled] -->
+          <p-button
+            [label]="submitLabel() || ('buttons.save' | appTranslate)"
+            [icon]="submitIcon()"
+            [loading]="loading()"
+            [disabled]="disabled() || loading()"
+            [raised]="true"
+            class="submit-btn"
+            styleClass="submit-btn-save"
+            (onClick)="onSubmit()"
+          />
+
+          <!-- Save and Exit Button -->
+          @if (showSaveAndExit()) {
+            <p-button
+              [label]="saveAndExitLabel() || ('buttons.saveAndExit' | appTranslate)"
+              [icon]="saveAndExitIcon()"
+              [loading]="loading()"
+              [disabled]="disabled() || loading()"
+              [raised]="true"
+              class="save-exit-btn"
+              styleClass="submit-btn-save-exit"
+              (onClick)="onSaveAndExit()"
+            />
+          }
+        </div>
+      }
+    </div>
+  </footer>
+</div>

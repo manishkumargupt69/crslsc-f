@@ -1,0 +1,107 @@
+.roles-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    .header-titles {
+      .page-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-color, #0f172a);
+        margin: 0 0 0.25rem 0;
+        letter-spacing: -0.02em;
+      }
+
+      .page-subtitle {
+        font-size: 0.875rem;
+        color: var(--text-color-secondary, #64748b);
+        margin: 0;
+      }
+    }
+  }
+
+  .master-list-wrapper {
+    background: var(--surface-card, #ffffff);
+    border-radius: 0.75rem;
+    border: 1px solid var(--surface-border, #e2e8f0);
+    overflow: hidden;
+  }
+}
+
+:host ::ng-deep {
+  .perm-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    background: rgba(99, 102, 241, 0.1);
+    color: #4f46e5;
+    border: 1px solid rgba(99, 102, 241, 0.2);
+
+    i {
+      font-size: 0.75rem;
+    }
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+
+    &.status-active {
+      background: rgba(16, 185, 129, 0.12);
+      color: #059669;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    &.status-inactive {
+      background: rgba(100, 116, 139, 0.12);
+      color: #64748b;
+      border: 1px solid rgba(100, 116, 139, 0.25);
+    }
+  }
+}
+
+:host-context(.app-dark) {
+  .roles-page {
+    .master-list-wrapper {
+      background: var(--surface-card, #1e293b);
+      border-color: var(--surface-border, #334155);
+    }
+  }
+
+  :host ::ng-deep {
+    .perm-pill {
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+      border-color: rgba(99, 102, 241, 0.35);
+    }
+
+    .status-badge {
+      &.status-active {
+        background: rgba(16, 185, 129, 0.2);
+        color: #34d399;
+        border-color: rgba(16, 185, 129, 0.35);
+      }
+
+      &.status-inactive {
+        background: rgba(148, 163, 184, 0.15);
+        color: #94a3b8;
+        border-color: rgba(148, 163, 184, 0.25);
+      }
+    }
+  }
+}

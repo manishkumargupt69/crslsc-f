@@ -1,0 +1,744 @@
+<div class="login-page-root" [class.dark-mode]="isDark()">
+  <!-- Procedural High-Tech Ambient Mesh & Glows (Zero Uploaded Background Image) -->
+  <div class="ambient-glow glow-top-left"></div>
+  <div class="ambient-glow glow-bottom-right"></div>
+  <div class="ambient-glow glow-center-accent"></div>
+  <div class="procedural-tech-grid"></div>
+
+  <!-- 60fps Ambient Constellation Particle Canvas -->
+  <canvas #particleCanvas class="particles-canvas"></canvas>
+
+  <!-- Top Global Utility Bar -->
+  <header class="login-topbar">
+    <!-- Brand Zone with Live Pulse and Artwork Tagline -->
+    <a routerLink="/" class="topbar-brand-zone" aria-label="CSRLSC Logistics Home">
+      <div class="brand-badge-pill">
+        <div class="brand-logo-mini">
+          <i class="pi pi-box"></i>
+        </div>
+        <span class="live-dot-pulse"></span>
+        <div class="brand-column">
+          <span class="brand-text">CSRLSC <strong>LOGISTICS OS</strong></span>
+          <span class="brand-subtext">PEOPLE &bull; PLACES &bull; POSSIBILITIES</span>
+        </div>
+      </div>
+    </a>
+
+    <!-- Top Navigation Links from Artwork -->
+    <nav class="topbar-nav-links" aria-label="Enterprise navigation">
+      <button type="button" class="nav-link-btn" (click)="showNavInfo('Freight Solutions: 48,000+ Multimodal Routes')">FREIGHT SOLUTIONS</button>
+      <span class="nav-sep">/</span>
+      <button type="button" class="nav-link-btn" (click)="showNavInfo('Drivers Portal: Real-time route optimization & ELD support')">DRIVERS</button>
+      <span class="nav-sep">/</span>
+      <button type="button" class="nav-link-btn" (click)="showNavInfo('Why CSRLSC: 99.98% On-time SLA & Precision Telematics')">WHY CSRLSC?</button>
+      <span class="nav-sep">/</span>
+      <button type="button" class="nav-link-btn" (click)="showNavInfo('Careers: Join our fast-growing global freight operations fleet')">CAREERS</button>
+      <span class="nav-sep">/</span>
+      <button type="button" class="nav-link-btn" (click)="showNavInfo('Contact Us: 24/7 Global Fleet Dispatch Support Desk')">CONTACT US</button>
+    </nav>
+
+    <!-- Top Showcase Slide Switcher Tabs -->
+    <nav class="topbar-slide-tabs" aria-label="Interactive showcase views">
+      <button
+        type="button"
+        class="slide-tab-btn"
+        [class.active]="activeSlide() === 0"
+        (click)="goToSlide(0)"
+      >
+        <i class="pi pi-compass"></i>
+        <span>01 Mission</span>
+      </button>
+      <button
+        type="button"
+        class="slide-tab-btn"
+        [class.active]="activeSlide() === 1"
+        (click)="goToSlide(1)"
+      >
+        <i class="pi pi-map"></i>
+        <span>02 Corridors</span>
+      </button>
+      <button
+        type="button"
+        class="slide-tab-btn"
+        [class.active]="activeSlide() === 2"
+        (click)="goToSlide(2)"
+      >
+        <i class="pi pi-shield"></i>
+        <span>03 Security</span>
+      </button>
+    </nav>
+
+    <!-- Top Right Meta: Return Home, Language, & Theme Switcher -->
+    <div class="topbar-right-meta">
+      <a routerLink="/" class="back-home-link">
+        <i class="pi pi-arrow-left"></i>
+        <span>Back to Home</span>
+      </a>
+
+      <!-- Language Selector -->
+      <div class="topbar-lang-wrapper">
+        <p-select
+          [options]="languages"
+          [ngModel]="currentLanguage()"
+          (ngModelChange)="onLanguageChange($event)"
+          optionLabel="label"
+          optionValue="code"
+          [placeholder]="'navbar.language' | appTranslate"
+          styleClass="login-lang-select"
+        >
+          <ng-template #selectedItem let-selectedOption>
+            <div class="lang-option-selected">
+              <i class="pi pi-globe"></i>
+              <span>{{ selectedOption?.label }}</span>
+            </div>
+          </ng-template>
+          <ng-template #item let-lang>
+            <div class="lang-option-item">
+              <span>{{ lang.label }}</span>
+              <small class="native-name">{{ lang.nativeName }}</small>
+            </div>
+          </ng-template>
+        </p-select>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button
+        type="button"
+        class="login-theme-toggle"
+        (click)="onToggleDarkMode()"
+        [pTooltip]="(isDark() ? 'navbar.lightMode' : 'navbar.darkMode') | appTranslate"
+        tooltipPosition="bottom"
+        aria-label="Toggle Theme"
+      >
+        <i [class]="isDark() ? 'pi pi-sun' : 'pi pi-moon'"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Interactive Nav Feedback Toast -->
+  @if (activeNavMessage()) {
+    <div class="interactive-nav-banner">
+      <i class="pi pi-info-circle"></i>
+      <span>{{ activeNavMessage() }}</span>
+    </div>
+  }
+
+  <!-- Main Split Body: Left Interactive Showcase Stage & Right Authentication Terminal -->
+  <main class="login-main-stage">
+    <!-- Left Interactive Showcase Stage (Multi-Page Carousel) -->
+    <section
+      class="showcase-left-stage"
+      (mouseenter)="setSlidePaused(true)"
+      (mouseleave)="setSlidePaused(false)"
+    >
+      <!-- SLIDE 0: Brand Mission & Narrative (Exact Copy from Artwork) -->
+      @if (activeSlide() === 0) {
+        <div class="showcase-slide-view slide-fade-in">
+          <!-- Exact Brand Tagline from Image -->
+          <div class="slide-badge-meta">
+            <span class="pulse-beacon orange"></span>
+            <span class="badge-label">PEOPLE &bull; PLACES &bull; POSSIBILITIES</span>
+          </div>
+
+          <!-- Signature Orange Accent Dash from Artwork -->
+          <div class="hero-orange-dash"></div>
+
+          <!-- Exact Headline from Image -->
+          <h2 class="slide-headline">
+            WE KEEP <span class="accent-text">WORLD</span> MOVING.
+          </h2>
+
+          <!-- Full Inspiring Narrative from Image (Both Paragraphs) -->
+          <div class="narrative-copy-block">
+            <p class="slide-description">
+              From everyday household essentials to critical industrial goods, we move what matters. Behind every delivery is a family cooking dinner, a shop staying open, a business meeting its goals, and a community moving forward.
+            </p>
+            <p class="slide-description-sub">
+              At CSRLSC, we are proud to be the silent force that keeps people, businesses and dreams moving &mdash; every day, everywhere.
+            </p>
+          </div>
+
+          <!-- Call to Action Button from Image -->
+          <div class="slide-cta-row">
+            <button type="button" class="slide-mission-btn" (click)="setAuthTab('credentials')">
+              <span>MOVE TO A BRIGHTER TOMORROW</span>
+              <i class="pi pi-arrow-right"></i>
+            </button>
+          </div>
+
+          <!-- 4 Impact Pillars directly from Original Artwork -->
+          <div class="pillars-quad-strip">
+            <div class="pillar-box" (click)="showNavInfo('Supplying homes and communities daily across active freight corridors')">
+              <div class="pillar-icon-box orange">
+                <i class="pi pi-home"></i>
+              </div>
+              <div class="pillar-text-group">
+                <span class="pillar-title">HOMES</span>
+                <span class="pillar-subtext">STAY SUPPLIED</span>
+              </div>
+            </div>
+
+            <div class="pillar-box" (click)="showNavInfo('Keeping 1,420+ businesses open and supplying critical inventory daily')">
+              <div class="pillar-icon-box blue">
+                <i class="pi pi-shop"></i>
+              </div>
+              <div class="pillar-text-group">
+                <span class="pillar-title">BUSINESSES</span>
+                <span class="pillar-subtext">STAY ALIVE</span>
+              </div>
+            </div>
+
+            <div class="pillar-box" (click)="showNavInfo('Connecting remote towns and vibrant metropolitan communities')">
+              <div class="pillar-icon-box emerald">
+                <i class="pi pi-users"></i>
+              </div>
+              <div class="pillar-text-group">
+                <span class="pillar-title">COMMUNITIES</span>
+                <span class="pillar-subtext">STAY CONNECTED</span>
+              </div>
+            </div>
+
+            <div class="pillar-box" (click)="showNavInfo('Building sustainable fleet operations for a stronger tomorrow')">
+              <div class="pillar-icon-box purple">
+                <i class="pi pi-globe"></i>
+              </div>
+              <div class="pillar-text-group">
+                <span class="pillar-title">A STRONGER</span>
+                <span class="pillar-subtext">TOMORROW</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slogan Ribbon from the Rock-Face Artwork -->
+          <div class="cliff-quote-strip" (click)="showNavInfo('Our Core Belief: Good Things Move People Forward')">
+            <div class="quote-left">
+              <span class="quote-accent-bar"></span>
+              <span class="quote-phrase">&ldquo;GOOD THINGS MOVE PEOPLE FORWARD&rdquo;</span>
+            </div>
+            <span class="quote-meta">CSRLSC Core Belief</span>
+          </div>
+
+          <!-- Live Highway Viaduct Corridor Telematics Strip -->
+          <div class="telematics-corridor-card" (click)="toggleTruckTelemetry()">
+            <div class="corridor-left">
+              <span class="beacon-pulse"></span>
+              <i class="pi pi-truck text-orange-400"></i>
+              <div class="corridor-meta">
+                <span class="corridor-title">Alpine Corridor Viaduct #4082</span>
+                <span class="corridor-status">Volvo FH16 750 &bull; 62 mph &bull; On Schedule</span>
+              </div>
+            </div>
+            <div class="corridor-right">
+              <span class="inspect-btn">
+                {{ showTruckTelemetry() ? 'Hide Specs' : 'Inspect Specs' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Expanded Telemetry Popover -->
+          @if (showTruckTelemetry()) {
+            <div class="expanded-telemetry-panel">
+              <div class="telemetry-grid">
+                <div class="cell"><span class="lbl">Payload:</span><span class="val">24.6 Tonnes (Pharma)</span></div>
+                <div class="cell"><span class="lbl">Core Temp:</span><span class="val text-emerald-400">-18.4°C (Optimal)</span></div>
+                <div class="cell"><span class="lbl">Lane:</span><span class="val">Milan ➔ Rotterdam Port</span></div>
+                <div class="cell"><span class="lbl">Driver:</span><span class="val">Vikram S. (Shift #4)</span></div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- SLIDE 1: Multimodal Corridors & Interactive Transit Visualizer -->
+      @if (activeSlide() === 1) {
+        <div class="showcase-slide-view slide-fade-in">
+          <div class="slide-badge-meta">
+            <span class="pulse-beacon blue"></span>
+            <span class="badge-label">MULTIMODAL CORRIDOR TOPOLOGY</span>
+          </div>
+
+          <h2 class="slide-headline">
+            Interactive <span class="accent-text">Transit Map</span>
+          </h2>
+          <p class="slide-description">
+            Autonomous fleet routing engine connecting 48,000+ multimodal freight corridors with dynamic cross-dock synchronization.
+          </p>
+
+          <!-- Interactive SVG Transit Visualizer -->
+          <div class="transit-map-box">
+            <div class="map-inner-header">
+              <span class="map-title"><i class="pi pi-map-marker"></i> GLOBAL CORRIDOR TOPOLOGY</span>
+              <span class="hub-active-pill">
+                Selected: <strong>{{ activeHubData().name }}</strong> ({{ activeHubData().convoys }} In-Flight)
+              </span>
+            </div>
+
+            <div class="svg-map-wrapper">
+              <svg viewBox="0 0 380 160" class="transit-svg" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <linearGradient id="mapGlowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#ff6a00" stop-opacity="0.8" />
+                    <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.9" />
+                    <stop offset="100%" stop-color="#10b981" stop-opacity="0.8" />
+                  </linearGradient>
+                  <filter id="svgGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="glow" />
+                    <feComposite in="SourceGraphic" in2="glow" operator="over" />
+                  </filter>
+                </defs>
+
+                <!-- Corridor Arcs -->
+                <path d="M 40 80 Q 150 25 265 100" class="map-arc arc-orange" />
+                <path d="M 170 70 Q 210 90 250 120" class="map-arc arc-blue" />
+                <path d="M 210 110 Q 255 70 300 135" class="map-arc arc-green" />
+                <path d="M 75 75 Q 120 110 170 70" class="map-arc arc-cyan" />
+                <path d="M 250 120 Q 275 130 300 135" class="map-arc arc-orange" />
+
+                <!-- Flowing Cargo Packets -->
+                <circle class="cargo-dot" r="3" fill="#ffb703" filter="url(#svgGlow)">
+                  <animateMotion path="M 40 80 Q 150 25 265 100" dur="4.2s" repeatCount="indefinite" />
+                </circle>
+                <circle class="cargo-dot" r="3.5" fill="#38bdf8" filter="url(#svgGlow)">
+                  <animateMotion path="M 170 70 Q 210 90 250 120" dur="3.6s" repeatCount="indefinite" />
+                </circle>
+                <circle class="cargo-dot" r="3" fill="#10b981" filter="url(#svgGlow)">
+                  <animateMotion path="M 210 110 Q 255 70 300 135" dur="5s" repeatCount="indefinite" />
+                </circle>
+
+                <!-- Radar Hub Nodes -->
+                @for (hub of hubs; track hub.code) {
+                  <g
+                    class="hub-marker"
+                    [class.active-hub]="hub.code === activeHub()"
+                    (click)="onSelectHub(hub.code)"
+                    [attr.transform]="'translate(' + hub.x + ',' + (hub.y - 10) + ')'"
+                  >
+                    <circle cx="0" cy="0" r="11" class="hub-ripple-ring" />
+                    <circle cx="0" cy="0" r="4.5" class="hub-point" />
+                    <text x="0" y="-8" text-anchor="middle" class="hub-tag">{{ hub.code }}</text>
+                  </g>
+                }
+              </svg>
+            </div>
+          </div>
+
+          <!-- Dynamic Category Ticker -->
+          <div class="dynamic-ticker-box mt-2">
+            <span class="ticker-lbl">Dedicated Freight Corridor:</span>
+            <span class="ticker-text">{{ currentCategory() }}</span>
+          </div>
+        </div>
+      }
+
+      <!-- SLIDE 2: Enterprise Security & Governance -->
+      @if (activeSlide() === 2) {
+        <div class="showcase-slide-view slide-fade-in">
+          <div class="slide-badge-meta">
+            <span class="pulse-beacon purple"></span>
+            <span class="badge-label">ZERO-TRUST ENTERPRISE GOVERNANCE</span>
+          </div>
+
+          <h2 class="slide-headline">
+            Mission-Critical <span class="accent-text">Data Security</span>
+          </h2>
+          <p class="slide-description">
+            Hardened logistical intelligence platform with end-to-end payload encryption,
+            role-based permission firewalls, and 24/7 disaster-recovery clustering.
+          </p>
+
+          <!-- Security Highlights Grid -->
+          <div class="security-highlights-grid">
+            <div class="security-card">
+              <div class="sec-icon"><i class="pi pi-lock"></i></div>
+              <div class="sec-content">
+                <strong>TLS 1.3 &amp; AES-256 GCM</strong>
+                <span>All transit telematics and corporate manifests are encrypted in-flight and at-rest.</span>
+              </div>
+            </div>
+
+            <div class="security-card">
+              <div class="sec-icon"><i class="pi pi-shield"></i></div>
+              <div class="sec-content">
+                <strong>SOC 2 Type II &amp; ISO 27001</strong>
+                <span>Audited enterprise controls meeting global defense and pharmaceutical compliance standards.</span>
+              </div>
+            </div>
+
+            <div class="security-card">
+              <div class="sec-icon"><i class="pi pi-cloud"></i></div>
+              <div class="sec-content">
+                <strong>99.99% Multi-Region Failover</strong>
+                <span>Active-active dispatch clusters guarantee continuous zero-downtime execution.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Bottom Interactive Slide Controls & Navigation -->
+      <div class="showcase-controls-bar">
+        <button type="button" class="slide-nav-btn prev-btn" (click)="prevSlide()" aria-label="Previous Slide">
+          <i class="pi pi-chevron-left"></i>
+        </button>
+
+        <div class="slide-pill-indicators">
+          <button
+            type="button"
+            class="pill-indicator"
+            [class.active]="activeSlide() === 0"
+            (click)="goToSlide(0)"
+          >
+            <span class="pill-number">01</span>
+            <span class="pill-name">Telematics</span>
+          </button>
+          <button
+            type="button"
+            class="pill-indicator"
+            [class.active]="activeSlide() === 1"
+            (click)="goToSlide(1)"
+          >
+            <span class="pill-number">02</span>
+            <span class="pill-name">AI Corridors</span>
+          </button>
+          <button
+            type="button"
+            class="pill-indicator"
+            [class.active]="activeSlide() === 2"
+            (click)="goToSlide(2)"
+          >
+            <span class="pill-number">03</span>
+            <span class="pill-name">Security</span>
+          </button>
+        </div>
+
+        <button type="button" class="slide-nav-btn next-btn" (click)="nextSlide()" aria-label="Next Slide">
+          <i class="pi pi-chevron-right"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- Right Interactive Multi-Tab Authentication Terminal -->
+    <section class="auth-right-stage">
+      <div class="floating-auth-terminal">
+        <!-- Terminal Top Bar -->
+        <div class="terminal-top-row">
+          <div class="top-tagline">
+            <span class="pulse-dot"></span>
+            <span>ENTERPRISE LOGISTICS OS</span>
+          </div>
+          <div class="security-badge-micro">
+            <i class="pi pi-shield"></i>
+            <span>PORTAL SECURE</span>
+          </div>
+        </div>
+
+        <!-- Terminal Header Block -->
+        <div class="terminal-header-block">
+          <div class="terminal-brand-header">
+            <div class="terminal-brand-logo">
+              <i class="pi pi-box"></i>
+            </div>
+            <span class="terminal-brand-tag">CSRLSC</span>
+          </div>
+          <h1 class="terminal-title">Sign In to CSRLSC</h1>
+          <p class="terminal-subtitle">Unified global logistics command & dispatch portal</p>
+        </div>
+
+        <!-- Multi-Tab Mode Switcher -->
+        <div class="auth-mode-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="mode-tab-btn"
+            [class.active]="activeAuthTab() === 'credentials'"
+            (click)="setAuthTab('credentials')"
+          >
+            <i class="pi pi-user"></i>
+            <span>Credentials</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="mode-tab-btn"
+            [class.active]="activeAuthTab() === 'sso'"
+            (click)="setAuthTab('sso')"
+          >
+            <i class="pi pi-id-card"></i>
+            <span>Single Sign-On</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="mode-tab-btn"
+            [class.active]="activeAuthTab() === 'dispatch'"
+            (click)="setAuthTab('dispatch')"
+          >
+            <i class="pi pi-key"></i>
+            <span>Dispatch Key</span>
+          </button>
+        </div>
+
+        <!-- Error Alert -->
+        @if (errorMessage()) {
+          <div class="auth-error-alert" role="alert">
+            <i class="pi pi-exclamation-circle"></i>
+            <span>{{ errorMessage()! | appTranslate }}</span>
+          </div>
+        }
+
+        <!-- TAB 1: Enterprise Credentials -->
+        @if (activeAuthTab() === 'credentials') {
+          <div class="tab-content-panel tab-fade-in">
+            <!-- 3 Quick Access Role Selector Chips -->
+            <div class="quick-role-selector">
+              <button
+                type="button"
+                class="role-select-card"
+                [class.active]="selectedRole() === 'admin'"
+                (click)="selectRole('admin')"
+                pTooltip="1-Click Fill: System Administrator"
+                tooltipPosition="top"
+              >
+                <div class="role-icon-box">
+                  <i class="pi pi-shield"></i>
+                </div>
+                <span class="role-card-label">Admin</span>
+              </button>
+
+              <button
+                type="button"
+                class="role-select-card"
+                [class.active]="selectedRole() === 'manager'"
+                (click)="selectRole('manager')"
+                pTooltip="1-Click Fill: Regional Branch Manager"
+                tooltipPosition="top"
+              >
+                <div class="role-icon-box">
+                  <i class="pi pi-building"></i>
+                </div>
+                <span class="role-card-label">Branch Mgr</span>
+              </button>
+
+              <button
+                type="button"
+                class="role-select-card"
+                [class.active]="selectedRole() === 'operations'"
+                (click)="selectRole('operations')"
+                pTooltip="1-Click Fill: Operations Specialist"
+                tooltipPosition="top"
+              >
+                <div class="role-icon-box">
+                  <i class="pi pi-users"></i>
+                </div>
+                <span class="role-card-label">Operations</span>
+              </button>
+            </div>
+
+            <!-- Reactive Authentication Form -->
+            <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate class="auth-form-fields">
+              <!-- Username or Corporate Email Input -->
+              <div class="auth-field-item">
+                <label for="username" class="auth-label">
+                  Username or Corporate Email <span class="required-star">*</span>
+                </label>
+                <p-iconfield styleClass="w-full">
+                  <p-inputicon>
+                    <i class="pi pi-user field-icon"></i>
+                  </p-inputicon>
+                  <input
+                    pInputText
+                    id="username"
+                    type="text"
+                    formControlName="username"
+                    placeholder="Enter corporate username or ID"
+                    class="w-full auth-input"
+                    [class.ng-invalid]="usernameControl?.invalid && usernameControl?.touched"
+                    autocomplete="username"
+                  />
+                </p-iconfield>
+                @if (usernameControl?.hasError('required') && usernameControl?.touched) {
+                  <small class="field-error-msg">Username or ID is required</small>
+                }
+              </div>
+
+              <!-- Password Input -->
+              <div class="auth-field-item">
+                <div class="label-row-with-forgot">
+                  <label for="password" class="auth-label">
+                    Password <span class="required-star">*</span>
+                  </label>
+                  <a href="javascript:void(0)" class="forgot-link" (click)="showNavInfo('Password recovery dispatched to IT security')">Forgot Password?</a>
+                </div>
+                <p-iconfield styleClass="w-full">
+                  <p-inputicon>
+                    <i class="pi pi-lock field-icon"></i>
+                  </p-inputicon>
+                  <input
+                    pInputText
+                    id="password"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    formControlName="password"
+                    placeholder="Enter secure password"
+                    class="w-full auth-input"
+                    [class.ng-invalid]="passwordControl?.invalid && passwordControl?.touched"
+                    autocomplete="current-password"
+                  />
+                  <p-inputicon>
+                    <i
+                      [class]="showPassword() ? 'pi pi-eye-slash toggle-eye' : 'pi pi-eye toggle-eye'"
+                      (click)="togglePasswordVisibility()"
+                    ></i>
+                  </p-inputicon>
+                </p-iconfield>
+                @if (passwordControl?.hasError('required') && passwordControl?.touched) {
+                  <small class="field-error-msg">Password is required</small>
+                }
+              </div>
+
+              <!-- Remember Me & System Status Indicator -->
+              <div class="auth-options-row">
+                <div class="remember-checkbox-group">
+                  <p-checkbox
+                    formControlName="rememberMe"
+                    [binary]="true"
+                    inputId="rememberMe"
+                  ></p-checkbox>
+                  <label for="rememberMe" class="remember-label">Keep session active</label>
+                </div>
+
+                <div class="system-online-indicator">
+                  <span class="online-dot"></span>
+                  <span class="online-text">Nodes 100% Online</span>
+                </div>
+              </div>
+
+              <!-- Vibrant Orange Gradient Submit Button -->
+              <div class="submit-button-row">
+                <button
+                  type="submit"
+                  class="orange-signin-btn"
+                  [disabled]="isSubmitting()"
+                >
+                  @if (isSubmitting()) {
+                    <i class="pi pi-spin pi-spinner mr-2"></i>
+                    <span>Verifying Credentials...</span>
+                  } @else {
+                    <span>Sign In to Terminal</span>
+                    <i class="pi pi-arrow-right"></i>
+                  }
+                </button>
+              </div>
+            </form>
+          </div>
+        }
+
+        <!-- TAB 2: Corporate Single Sign-On (SSO) -->
+        @if (activeAuthTab() === 'sso') {
+          <div class="tab-content-panel tab-fade-in sso-view-panel">
+            <p class="sso-desc-text">
+              Authenticate via your corporate identity provider. Single Sign-On grants secure role-mapped access.
+            </p>
+
+            <div class="sso-providers-list">
+              <button type="button" class="sso-provider-card" (click)="loginWithSSO('microsoft')">
+                <div class="provider-brand-icon">
+                  <svg viewBox="0 0 21 21" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+                    <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+                    <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+                    <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+                  </svg>
+                </div>
+                <div class="provider-meta">
+                  <span class="provider-name">Microsoft Entra ID</span>
+                  <span class="provider-sub">Office 365 Enterprise Directory</span>
+                </div>
+                <i class="pi pi-arrow-right"></i>
+              </button>
+
+              <button type="button" class="sso-provider-card" (click)="loginWithSSO('google')">
+                <div class="provider-brand-icon">
+                  <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
+                  </svg>
+                </div>
+                <div class="provider-meta">
+                  <span class="provider-name">Google Cloud Workspace</span>
+                  <span class="provider-sub">Federated Google Cloud SSO</span>
+                </div>
+                <i class="pi pi-arrow-right"></i>
+              </button>
+
+              <button type="button" class="sso-provider-card" (click)="loginWithSSO('okta')">
+                <div class="provider-brand-icon">
+                  <i class="pi pi-lock text-cyan-400"></i>
+                </div>
+                <div class="provider-meta">
+                  <span class="provider-name">Okta Universal Directory</span>
+                  <span class="provider-sub">SAML 2.0 / OpenID Connect</span>
+                </div>
+                <i class="pi pi-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- TAB 3: Dispatch Key / 2FA Token -->
+        @if (activeAuthTab() === 'dispatch') {
+          <div class="tab-content-panel tab-fade-in dispatch-view-panel">
+            <p class="dispatch-desc-text">
+              Emergency dispatch officers and field operators can authenticate via an encrypted one-time hardware token or dispatch key.
+            </p>
+
+            <div class="dispatch-field-group">
+              <label for="dispatchKey" class="auth-label">Emergency Dispatch Token Key</label>
+              <div class="dispatch-input-row">
+                <input
+                  pInputText
+                  id="dispatchKey"
+                  type="text"
+                  [formControl]="dispatchKeyControl"
+                  placeholder="e.g. CSRLSC-DISPATCH-9982-KEY"
+                  class="auth-input w-full"
+                />
+              </div>
+
+              <div class="demo-token-helper">
+                <button type="button" class="fill-token-chip" (click)="fillDemoDispatchKey()">
+                  <i class="pi pi-bolt"></i>
+                  <span>Fill Demo Token (CSRLSC-DISPATCH-9982-KEY)</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                class="orange-signin-btn mt-3"
+                [disabled]="isSubmitting()"
+                (click)="loginWithDispatchKey()"
+              >
+                @if (isSubmitting()) {
+                  <i class="pi pi-spin pi-spinner mr-2"></i>
+                  <span>Verifying Token...</span>
+                } @else {
+                  <span>Authorize Dispatch Console</span>
+                  <i class="pi pi-arrow-right"></i>
+                }
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Card Footer -->
+        <footer class="card-footer-meta">
+          <div class="security-meta">
+            <i class="pi pi-lock"></i>
+            <span>TLS 1.3 Encrypted &bull; ISO 27001 Certified &bull; SOC2 Type II</span>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </main>
+</div>

@@ -1,0 +1,27 @@
+<nav class="app-breadcrumb" aria-label="Breadcrumb">
+  <ol class="breadcrumb-list">
+    <li class="breadcrumb-item">
+      <a routerLink="/" class="breadcrumb-link home-link" aria-label="Home">
+        <i class="pi pi-home"></i>
+      </a>
+    </li>
+
+    @for (item of breadcrumbs(); track item.labelKey; let last = $last) {
+      <li class="breadcrumb-separator" aria-hidden="true">
+        <i class="pi pi-angle-right"></i>
+      </li>
+
+      <li class="breadcrumb-item" [class.active]="last" [attr.aria-current]="last ? 'page' : null">
+        @if (!last && item.routerLink) {
+          <a [routerLink]="item.routerLink" class="breadcrumb-link">
+            {{ item.labelKey | appTranslate }}
+          </a>
+        } @else {
+          <span class="breadcrumb-current">
+            {{ item.labelKey | appTranslate }}
+          </span>
+        }
+      </li>
+    }
+  </ol>
+</nav>

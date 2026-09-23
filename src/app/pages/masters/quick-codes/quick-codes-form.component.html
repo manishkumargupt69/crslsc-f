@@ -1,0 +1,12 @@
+<div class="quick-codes-form-page">
+  <app-dynamic-form
+    schemaKey="quick-code"
+    [mode]="mode()"
+    [initialValue]="initialValue()"
+    [loading]="isSubmitting()"
+    [title]="pageTitle() | appTranslate"
+    (formSubmit)="onSubmit($event)"
+    (formSaveAndExit)="onSubmit($event)"
+    (formCancel)="onCancel()"
+  ></app-dynamic-form>
+</div>

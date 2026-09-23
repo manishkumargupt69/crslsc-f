@@ -1,0 +1,11 @@
+<div class="clients-form-page">
+  <app-dynamic-form
+    schemaKey="client-master"
+    [mode]="mode()"
+    [initialValue]="initialValue()"
+    [loading]="isSubmitting()"
+    [title]="pageTitle() | appTranslate"
+    (formSubmit)="onSubmit($event)"
+    (formCancel)="onCancel()"
+  ></app-dynamic-form>
+</div>
