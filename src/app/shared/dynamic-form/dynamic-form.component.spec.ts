@@ -75,6 +75,7 @@ describe('DynamicFormComponent', () => {
     expect(dynamicFormComponent).toBeTruthy();
     expect(dynamicFormComponent.form.contains('codeType')).toBe(true);
     expect(dynamicFormComponent.form.contains('codeValue')).toBe(true);
+    expect(dynamicFormComponent.form.contains('moduleName')).toBe(true);
     expect(dynamicFormComponent.form.contains('description')).toBe(true);
     expect(dynamicFormComponent.form.contains('isActive')).toBe(true);
   });
@@ -126,6 +127,7 @@ describe('DynamicFormComponent', () => {
     dynamicFormComponent.form.patchValue({
       codeType: 'Status',
       codeValue: 'ACTIVE',
+      moduleName: 'GLOBAL',
       description: 'Active entity',
       isActive: true,
       sortOrder: 1,
@@ -136,6 +138,7 @@ describe('DynamicFormComponent', () => {
     expect(host.onSubmit).toHaveBeenCalledWith({
       codeType: 'Status',
       codeValue: 'ACTIVE',
+      moduleName: 'GLOBAL',
       description: 'Active entity',
       isActive: true,
       sortOrder: 1,

@@ -11,11 +11,14 @@
   <!-- Top Global Utility Bar -->
   <header class="login-topbar">
     <!-- Brand Zone with Live Pulse and Artwork Tagline -->
-    <a routerLink="/" class="topbar-brand-zone" aria-label="CLSRC Logistics Home">
+    <a routerLink="/" class="topbar-brand-zone" aria-label="CSRLSC Logistics Home">
       <div class="brand-badge-pill">
+        <div class="brand-logo-mini">
+          <i class="pi pi-box"></i>
+        </div>
         <span class="live-dot-pulse"></span>
         <div class="brand-column">
-          <span class="brand-text">CLSRC <strong>LOGISTICS OS</strong></span>
+          <span class="brand-text">CSRLSC <strong>LOGISTICS OS</strong></span>
           <span class="brand-subtext">PEOPLE &bull; PLACES &bull; POSSIBILITIES</span>
         </div>
       </div>
@@ -27,7 +30,7 @@
       <span class="nav-sep">/</span>
       <button type="button" class="nav-link-btn" (click)="showNavInfo('Drivers Portal: Real-time route optimization & ELD support')">DRIVERS</button>
       <span class="nav-sep">/</span>
-      <button type="button" class="nav-link-btn" (click)="showNavInfo('Why CLSRC: 99.98% On-time SLA & Precision Telematics')">WHY CLSRC?</button>
+      <button type="button" class="nav-link-btn" (click)="showNavInfo('Why CSRLSC: 99.98% On-time SLA & Precision Telematics')">WHY CSRLSC?</button>
       <span class="nav-sep">/</span>
       <button type="button" class="nav-link-btn" (click)="showNavInfo('Careers: Join our fast-growing global freight operations fleet')">CAREERS</button>
       <span class="nav-sep">/</span>
@@ -151,7 +154,7 @@
               From everyday household essentials to critical industrial goods, we move what matters. Behind every delivery is a family cooking dinner, a shop staying open, a business meeting its goals, and a community moving forward.
             </p>
             <p class="slide-description-sub">
-              At CLSRC, we are proud to be the silent force that keeps people, businesses and dreams moving &mdash; every day, everywhere.
+              At CSRLSC, we are proud to be the silent force that keeps people, businesses and dreams moving &mdash; every day, everywhere.
             </p>
           </div>
 
@@ -212,7 +215,7 @@
               <span class="quote-accent-bar"></span>
               <span class="quote-phrase">&ldquo;GOOD THINGS MOVE PEOPLE FORWARD&rdquo;</span>
             </div>
-            <span class="quote-meta">CLSRC Core Belief</span>
+            <span class="quote-meta">CSRLSC Core Belief</span>
           </div>
 
           <!-- Live Highway Viaduct Corridor Telematics Strip -->
@@ -431,7 +434,13 @@
 
         <!-- Terminal Header Block -->
         <div class="terminal-header-block">
-          <h1 class="terminal-title">Sign In to CLSRC</h1>
+          <div class="terminal-brand-header">
+            <div class="terminal-brand-logo">
+              <i class="pi pi-box"></i>
+            </div>
+            <span class="terminal-brand-tag">CSRLSC</span>
+          </div>
+          <h1 class="terminal-title">Sign In to CSRLSC</h1>
           <p class="terminal-subtitle">Unified global logistics command & dispatch portal</p>
         </div>
 
@@ -692,7 +701,7 @@
                   id="dispatchKey"
                   type="text"
                   [formControl]="dispatchKeyControl"
-                  placeholder="e.g. CLSRC-DISPATCH-9982-KEY"
+                  placeholder="e.g. CSRLSC-DISPATCH-9982-KEY"
                   class="auth-input w-full"
                 />
               </div>
@@ -700,7 +709,7 @@
               <div class="demo-token-helper">
                 <button type="button" class="fill-token-chip" (click)="fillDemoDispatchKey()">
                   <i class="pi pi-bolt"></i>
-                  <span>Fill Demo Token (CLSRC-DISPATCH-9982-KEY)</span>
+                  <span>Fill Demo Token (CSRLSC-DISPATCH-9982-KEY)</span>
                 </button>
               </div>
 

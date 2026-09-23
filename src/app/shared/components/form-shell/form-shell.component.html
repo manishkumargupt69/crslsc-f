@@ -20,23 +20,25 @@
       <div class="title-group">
         <div class="title-badge-row">
           <h1 class="form-title">{{ title() | appTranslate }}</h1>
-          <span class="mode-status-pill" [class]="'mode-' + mode()">
-            <span class="mode-dot"></span>
-            {{ badgeConfig().label }}
-          </span>
+          <p-badge
+            [value]="badgeConfig().label"
+            [severity]="badgeConfig().severity"
+            class="mode-badge"
+          />
         </div>
-        @if (subtitle()) {
+        @if (subtitle() && subtitle() !== 'dialogs.details') {
           <p class="form-subtitle">{{ subtitle()! | appTranslate }}</p>
         }
       </div>
     </div>
 
     <div class="header-right">
-      <p-badge
-        [value]="badgeConfig().label"
-        [severity]="badgeConfig().severity"
-        class="mode-badge"
-      />
+      <div class="form-company-pill">
+        <span class="company-logo-mini">
+          <i class="pi pi-box"></i>
+        </span>
+        <span class="company-name-text">{{ companyName() }}</span>
+      </div>
     </div>
   </header>
 
@@ -45,37 +47,29 @@
     <ng-content />
   </main>
 
-  <!-- Sticky Bottom Action Bar -->
+  <!-- Sticky Bottom Action Bar (TMS Split Layout) -->
   <footer class="form-shell-sticky-actions">
     <div class="actions-wrapper">
-      <div class="actions-left-hint">
-        <i class="pi pi-info-circle"></i>
-        <span>Fields marked with <strong class="text-danger">*</strong> are required</span>
-      </div>
-
       @if (isReadOnly()) {
-        <p-button
-          [label]="cancelLabel() || ('buttons.close' | appTranslate)"
-          icon="pi pi-times"
-          severity="secondary"
-          [outlined]="true"
-          class="close-btn"
-          (onClick)="onCancel()"
-        />
+        <div class="actions-left-group">
+          <div class="actions-left-hint">
+            <i class="pi pi-info-circle"></i>
+            <span>{{ 'common.view' | appTranslate }}</span>
+          </div>
+        </div>
+        <div class="actions-right-group">
+          <p-button
+            [label]="cancelLabel() || ('buttons.close' | appTranslate)"
+            icon="pi pi-times"
+            severity="secondary"
+            [outlined]="true"
+            class="close-btn"
+            (onClick)="onCancel()"
+          />
+        </div>
       } @else {
-        <div class="action-buttons-group">
-          @if (showReset() && mode() === 'add') {
-            <p-button
-              [label]="resetLabel() || ('buttons.reset' | appTranslate)"
-              icon="pi pi-refresh"
-              severity="secondary"
-              [text]="true"
-              [disabled]="loading()"
-              class="reset-btn"
-              (onClick)="onReset()"
-            />
-          }
-
+        <!-- Left Group: Cancel & Reset -->
+        <div class="actions-left-group">
           @if (showCancel()) {
             <p-button
               [label]="cancelLabel() || ('buttons.cancel' | appTranslate)"
@@ -88,7 +82,22 @@
             />
           }
 
-          <!-- Submit Button with automated [loading] and [disabled] -->
+          @if (showReset() && mode() === 'add') {
+            <p-button
+              [label]="resetLabel() || ('buttons.reset' | appTranslate)"
+              icon="pi pi-refresh"
+              severity="secondary"
+              [text]="true"
+              [disabled]="loading()"
+              class="reset-btn"
+              (onClick)="onReset()"
+            />
+          }
+        </div>
+
+        <!-- Right Group: Save & Save and Exit -->
+        <div class="actions-right-group">
+          <!-- Submit / Save Button with automated [loading] and [disabled] -->
           <p-button
             [label]="submitLabel() || ('buttons.save' | appTranslate)"
             [icon]="submitIcon()"
@@ -96,9 +105,23 @@
             [disabled]="disabled() || loading()"
             [raised]="true"
             class="submit-btn"
-            styleClass="submit-btn-elevated"
+            styleClass="submit-btn-save"
             (onClick)="onSubmit()"
           />
+
+          <!-- Save and Exit Button -->
+          @if (showSaveAndExit()) {
+            <p-button
+              [label]="saveAndExitLabel() || ('buttons.saveAndExit' | appTranslate)"
+              [icon]="saveAndExitIcon()"
+              [loading]="loading()"
+              [disabled]="disabled() || loading()"
+              [raised]="true"
+              class="save-exit-btn"
+              styleClass="submit-btn-save-exit"
+              (onClick)="onSaveAndExit()"
+            />
+          }
         </div>
       }
     </div>

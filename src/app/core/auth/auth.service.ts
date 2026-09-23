@@ -80,13 +80,13 @@ export class AuthService {
       user: {
         id: raw.user?.id || 'usr-1',
         name: raw.user?.name || 'Administrator',
-        email: raw.user?.email || 'admin@clsrc.com',
+        email: raw.user?.email || 'admin@csrlsc.com',
         role: raw.user?.role || 'Administrator',
         roles: raw.user?.roles || ['Administrator'],
       },
       token: raw.token || 'jwt_token_sample',
       refreshToken: raw.refreshToken || 'refresh_token_sample',
-      company: raw.company || { id: 'comp-1', name: 'Acme Logistics' },
+      company: raw.company || { id: 'comp-1', name: 'CSRLSC Logistics' },
       branch: raw.branch || { id: 'br-1', name: 'Main HQ' },
       permissions: raw.permissions || [
         'QUICK_CODE_VIEW',
@@ -122,13 +122,13 @@ export class AuthService {
         name: credentials.username === 'admin' ? 'Admin User' : credentials.username,
         email: credentials.username.includes('@')
           ? credentials.username
-          : `${credentials.username}@clsrc.com`,
+          : `${credentials.username}@csrlsc.com`,
         role: 'Administrator',
         roles: ['Administrator'],
       },
       token: `mock_jwt_${Date.now()}`,
       refreshToken: `mock_refresh_${Date.now()}`,
-      company: { id: 'comp-1', name: 'Acme Logistics' },
+      company: { id: 'comp-1', name: 'CSRLSC Logistics' },
       branch: { id: 'br-1', name: 'Main HQ' },
       permissions: [
         'QUICK_CODE_VIEW',

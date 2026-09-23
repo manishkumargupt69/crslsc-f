@@ -13,6 +13,7 @@ import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { ComponentCanDeactivate, FormNavigationMode } from '@/core/guards/guard.models';
 import { TranslatePipe } from '@/core/i18n';
+import { SessionStore } from '@/core/session';
 
 /**
  * Universal Form Shell Component.
@@ -33,10 +34,12 @@ import { TranslatePipe } from '@/core/i18n';
 })
 export class FormShellComponent implements ComponentCanDeactivate {
   private readonly router = inject(Router);
+  private readonly sessionStore = inject(SessionStore, { optional: true });
 
   // ── Inputs (Signal-based per Rule 1) ──────────────────────────────────────
   readonly title = input.required<string>();
   readonly subtitle = input<string>();
+  readonly company = input<string>();
   readonly mode = input<FormNavigationMode>('add');
   readonly loading = input<boolean>(false);
   readonly disabled = input<boolean>(false);
@@ -45,19 +48,27 @@ export class FormShellComponent implements ComponentCanDeactivate {
   readonly backUrl = input<string>();
   readonly showReset = input<boolean>(true);
   readonly showCancel = input<boolean>(true);
+  readonly showSaveAndExit = input<boolean>(true);
   readonly submitLabel = input<string>();
+  readonly saveAndExitLabel = input<string>();
   readonly cancelLabel = input<string>();
   readonly resetLabel = input<string>();
   readonly submitIcon = input<string>('pi pi-check');
+  readonly saveAndExitIcon = input<string>('pi pi-save');
 
   // ── Outputs (Signal-based per Rule 1) ─────────────────────────────────────
   readonly submit = output<void>();
+  readonly saveAndExit = output<void>();
   readonly cancel = output<void>();
   readonly reset = output<void>();
   readonly back = output<void>();
 
   // ── Computeds ─────────────────────────────────────────────────────────────
   readonly isReadOnly = computed(() => this.mode() === 'view');
+
+  readonly companyName = computed(
+    () => this.company() || this.sessionStore?.activeCompany()?.name || 'CSRLSC Logistics',
+  );
 
   readonly badgeConfig = computed(() => {
     switch (this.mode()) {
@@ -76,6 +87,12 @@ export class FormShellComponent implements ComponentCanDeactivate {
   onSubmit(): void {
     if (!this.disabled() && !this.loading() && !this.isReadOnly()) {
       this.submit.emit();
+    }
+  }
+
+  onSaveAndExit(): void {
+    if (!this.disabled() && !this.loading() && !this.isReadOnly()) {
+      this.saveAndExit.emit();
     }
   }
 

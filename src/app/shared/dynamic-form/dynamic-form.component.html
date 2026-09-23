@@ -1,24 +1,23 @@
 <app-form-shell
   [title]="resolvedTitle() | appTranslate"
   [subtitle]="resolvedSubtitle() | appTranslate"
+  [company]="company()"
   [mode]="mode()"
   [loading]="loading()"
   [disabled]="loading()"
   [formGroup]="form"
   (submit)="onSubmit()"
+  (saveAndExit)="onSaveAndExit()"
   (cancel)="onCancel()"
   (reset)="onReset()"
 >
   @if (currentSchema(); as schema) {
     <div class="dynamic-form-container" [formGroup]="form">
       @for (group of schema.groups; track group.groupKey) {
-        <section class="dynamic-form-group form-fieldset-card">
+        <section class="dynamic-form-group">
           @if (group.titleKey) {
             <header class="group-header">
               <div class="group-header-left">
-                <div class="group-icon-badge">
-                  <i class="pi pi-th-large"></i>
-                </div>
                 <div class="group-title-col">
                   <h3 class="group-title">{{ group.titleKey | appTranslate }}</h3>
                   @if (group.descriptionKey) {
@@ -75,6 +74,7 @@
                         [options]="getFieldOptions(field.name)"
                         optionLabel="label"
                         optionValue="value"
+                        [showClear]="true"
                         [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
                         styleClass="w-full"
                       ></p-select>

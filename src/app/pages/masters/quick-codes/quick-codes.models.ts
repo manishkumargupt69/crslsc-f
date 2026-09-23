@@ -7,6 +7,7 @@ export interface QuickCodeItem {
   id: string;
   codeType: string;
   codeValue: string;
+  moduleName?: string;
   description?: string;
   isActive: boolean;
   sortOrder: number;

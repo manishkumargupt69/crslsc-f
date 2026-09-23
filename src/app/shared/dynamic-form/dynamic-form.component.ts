@@ -85,9 +85,11 @@ export class DynamicFormComponent implements OnInit, OnChanges {
   readonly loading = input<boolean>(false);
   readonly title = input<string>();
   readonly subtitle = input<string>();
+  readonly company = input<string>();
 
   // ── Outputs (Signals) ───────────────────────────────────────────────────────
   readonly formSubmit = output<Record<string, any>>();
+  readonly formSaveAndExit = output<Record<string, any>>();
   readonly formCancel = output<void>();
   readonly formReset = output<void>();
   readonly fieldChange = output<DynamicFieldChangeEvent>();
@@ -312,7 +314,7 @@ export class DynamicFormComponent implements OnInit, OnChanges {
   // ── Helpers & Form Actions ──────────────────────────────────────────────────
 
   getColSpanClass(colSpan?: number): string {
-    const span = colSpan ?? 6;
+    const span = colSpan ?? 3;
     switch (span) {
       case 12:
         return 'col-span-12';
@@ -320,13 +322,13 @@ export class DynamicFormComponent implements OnInit, OnChanges {
         return 'col-span-9';
       case 8:
         return 'col-span-8';
+      case 6:
+        return 'col-span-6';
       case 4:
         return 'col-span-4';
       case 3:
-        return 'col-span-3';
-      case 6:
       default:
-        return 'col-span-6';
+        return 'col-span-3';
     }
   }
 
@@ -347,6 +349,15 @@ export class DynamicFormComponent implements OnInit, OnChanges {
     }
 
     this.formSubmit.emit(this.form.getRawValue());
+  }
+
+  onSaveAndExit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    this.formSaveAndExit.emit(this.form.getRawValue());
   }
 
   onCancel(): void {

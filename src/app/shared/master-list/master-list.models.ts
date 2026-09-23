@@ -42,8 +42,13 @@ export interface MasterListToolbarAction {
   id: string;
   label?: string;
   icon: string;
-  severity?: 'success' | 'info' | 'warn' | 'danger' | 'secondary';
+  severity?: 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'help' | 'primary';
   permission?: string;
   tooltip?: string;
   disabled?: boolean;
+  onClick?: (selectedRow?: any) => void;
 }
+
+export type ExportLimitOption = number | 'all';
+export type ExportFormat = 'csv' | 'excel';
+

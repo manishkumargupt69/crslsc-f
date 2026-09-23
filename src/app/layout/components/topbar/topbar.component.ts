@@ -50,7 +50,7 @@ export class TopbarComponent {
     return u ? u.name : 'Admin User';
   });
 
-  readonly userEmail = computed(() => this.user()?.email || 'admin@clsrc.com');
+  readonly userEmail = computed(() => this.user()?.email || 'admin@csrlsc.com');
   readonly userRole = computed(() => {
     const u = this.user();
     return u?.role || u?.roles?.[0] || 'Administrator';
@@ -67,7 +67,7 @@ export class TopbarComponent {
   });
 
   readonly companies = signal<Array<{ id: string; name: string }>>([
-    { id: 'comp-1', name: 'Acme Logistics' },
+    { id: 'comp-1', name: 'CSRLSC Logistics' },
     { id: 'comp-2', name: 'Global Relocations' },
   ]);
 

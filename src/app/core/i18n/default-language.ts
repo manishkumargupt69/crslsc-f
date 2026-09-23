@@ -41,7 +41,7 @@ export const DEFAULT_LANGUAGE_CODE = 'en';
 
 export const DEFAULT_LANGUAGE: LanguageDictionary = {
   common: {
-    appName: 'CLSRC Frontend',
+    appName: 'CSRLSC Logistics OS',
     loading: 'Loading...',
     processing: 'Processing, please wait...',
     noData: 'No records found',
@@ -134,6 +134,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     fullName: 'Full Name',
     assignedBranch: 'Assigned Branch',
     assignedRole: 'Assigned Role',
+    codeType: 'Code Type',
+    codeValue: 'Code Value',
+    moduleName: 'Module Name',
   },
 
   placeholder: {
@@ -160,6 +163,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     enterRoleName: 'Enter role name (e.g. Operations Specialist)',
     enterFullName: 'Enter full name',
     searchTable: 'Search records...',
+    selectCodeType: 'Select Code Type',
+    enterCodeValue: 'Enter Code Value',
+    enterModuleName: 'Enter Module Name',
   },
 
   buttons: {
@@ -200,6 +206,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     proceed: 'Proceed',
     close: 'Close',
     backToDashboard: 'Back to Dashboard',
+    exportLimit: 'Export Limit',
+    clearFilters: 'Clear Filters',
+    saveAndExit: 'Save and Exit',
   },
 
   errorMessages: {
@@ -237,6 +246,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     warningTitle: 'Warning',
     infoTitle: 'Information',
     cannotDeleteAdmin: 'Primary administrator account cannot be deleted',
+    details: 'Please fill out the master record information below.',
   },
 
   tooltips: {
@@ -254,6 +264,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     back: 'Return to previous page',
     close: 'Close',
     toggleTheme: 'Toggle light / dark mode',
+    clearFilters: 'Clear all table filters',
+    sortToggle: 'Toggle single / multi column sort',
+    download: 'Download exported file',
   },
 
   auth: {
@@ -286,6 +299,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
 
   group: {
     basicInfo: 'Basic Information',
+    basicInformation: 'Basic Information',
     contactInfo: 'Contact Information',
     addressInfo: 'Address Information',
     systemInfo: 'System Information',

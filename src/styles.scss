@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CLSRC Enterprise Design System & Global Styles
+   CSRLSC Enterprise Design System & Global Styles
    Angular 22 + PrimeNG 22 (Aura Preset) + AG Grid 36
    ========================================================================== */
 
@@ -74,17 +74,18 @@
   --ag-font-family: var(--primary-font);
   --ag-font-size: 0.875rem;
   --ag-background-color: #ffffff;
-  --ag-header-background-color: #f8fafc;
-  --ag-header-foreground-color: #475569;
-  --ag-header-cell-hover-background-color: #f1f5f9;
-  --ag-header-cell-moving-background-color: #e2e8f0;
-  --ag-border-color: #eef2f6;
+  --ag-header-background-color: #1e293b;
+  --ag-header-foreground-color: #f8fafc;
+  --ag-header-cell-hover-background-color: #283548;
+  --ag-header-cell-moving-background-color: #334155;
+  --ag-border-color: #e2e8f0;
   --ag-row-border-color: #f1f5f9;
   --ag-row-hover-color: #f8fafc;
   --ag-selected-row-background-color: #eef2ff;
   --ag-odd-row-background-color: #fcfdfe;
   --ag-data-color: #1e293b;
   --ag-card-radius: 8px;
+  --ag-cell-horizontal-border: 1px solid #e2e8f0;
 }
 
 /* ── Dark Mode Design Tokens ─────────────────────────────────────────────── */
@@ -195,3 +196,29 @@ body {
   outline: 2px solid var(--primary-color);
   outline-offset: 2px;
 }
+
+/* ── AG Grid Density & Header Typography ─────────────────────────────────── */
+.ag-theme-quartz {
+  --ag-header-height: 40px;
+  --ag-row-height: 36px;
+
+  .ag-header-cell-label {
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .ag-header-icon {
+    color: #94a3b8;
+  }
+
+  .ag-icon {
+    font-size: 14px;
+  }
+
+  .ag-cell {
+    display: flex;
+    align-items: center;
+    line-height: normal;
+  }
+}
+

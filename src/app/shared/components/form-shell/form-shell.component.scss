@@ -20,7 +20,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1.5rem 2rem;
+  padding: 1rem 1.5rem;
   border-bottom: 1px solid var(--surface-border);
   background: var(--surface-section);
   gap: 1rem;
@@ -29,11 +29,11 @@
   .header-left {
     display: flex;
     align-items: center;
-    gap: 1.25rem;
+    gap: 1rem;
 
     .shell-back-btn {
-      width: 40px;
-      height: 40px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       border: 1px solid var(--surface-border);
       background: var(--surface-card);
@@ -41,7 +41,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.95rem;
+      font-size: 0.875rem;
       cursor: pointer;
       box-shadow: var(--shadow-sm);
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -50,84 +50,37 @@
         background: var(--surface-hover);
         color: var(--primary-color);
         border-color: var(--primary-color);
-        transform: translateX(-3px);
-        box-shadow: var(--shadow-md);
+        transform: translateX(-2px);
       }
     }
 
     .title-group {
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
+      gap: 0.15rem;
 
       .title-badge-row {
         display: flex;
         align-items: center;
-        gap: 0.875rem;
+        gap: 0.75rem;
 
         .form-title {
-          font-size: 1.4rem;
-          font-weight: 800;
+          font-size: 1.25rem;
+          font-weight: 700;
           margin: 0;
           color: var(--text-color);
           line-height: 1.2;
-          letter-spacing: -0.025em;
+          letter-spacing: -0.02em;
         }
 
-        .mode-status-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.4rem;
-          padding: 0.25rem 0.65rem;
-          border-radius: 9999px;
-          font-size: 0.72rem;
-          font-weight: 700;
-          letter-spacing: 0.04em;
-          text-transform: uppercase;
-
-          .mode-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-          }
-
-          &.mode-add {
-            background: rgba(14, 165, 233, 0.12);
-            color: #0284c7;
-            border: 1px solid rgba(14, 165, 233, 0.25);
-
-            .mode-dot {
-              background: #0284c7;
-              box-shadow: 0 0 8px #0284c7;
-              animation: modeDotPulse 2s infinite;
-            }
-          }
-
-          &.mode-edit {
-            background: rgba(245, 158, 11, 0.12);
-            color: #d97706;
-            border: 1px solid rgba(245, 158, 11, 0.25);
-
-            .mode-dot {
-              background: #d97706;
-              box-shadow: 0 0 8px #d97706;
-            }
-          }
-
-          &.mode-view {
-            background: rgba(100, 116, 139, 0.12);
-            color: #64748b;
-            border: 1px solid rgba(100, 116, 139, 0.25);
-
-            .mode-dot {
-              background: #64748b;
-            }
-          }
+        .mode-badge {
+          font-size: 0.75rem;
+          font-weight: 600;
         }
       }
 
       .form-subtitle {
-        font-size: 0.875rem;
+        font-size: 0.8125rem;
         color: var(--text-color-secondary);
         margin: 0;
       }
@@ -138,28 +91,48 @@
     display: flex;
     align-items: center;
 
-    .form-context-indicator {
+    .form-company-pill {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      padding: 0.35rem 0.75rem;
-      border-radius: 8px;
+      gap: 0.45rem;
+      padding: 0.2rem 0.65rem 0.2rem 0.35rem;
+      border-radius: 9999px;
       background: var(--surface-card);
       border: 1px solid var(--surface-border);
       font-size: 0.75rem;
       font-weight: 600;
-      color: var(--text-color-secondary);
+      color: var(--text-color);
+      box-shadow: var(--shadow-sm);
 
-      i {
-        color: var(--success-color);
-        font-size: 0.8125rem;
+      .company-logo-mini {
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+        background: var(--primary-gradient);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.68rem;
+        box-shadow: 0 1px 4px rgba(79, 70, 229, 0.3);
+
+        i {
+          font-size: 0.68rem;
+          color: #ffffff;
+        }
+      }
+
+      .company-name-text {
+        font-weight: 700;
+        color: var(--text-color);
+        letter-spacing: -0.01em;
       }
     }
   }
 }
 
 .form-shell-body {
-  padding: 2.25rem 2rem;
+  padding: 1.25rem 1.5rem;
   flex: 1 1 auto;
 }
 
@@ -171,54 +144,43 @@
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border-top: 1px solid var(--surface-border);
-  padding: 1.125rem 2rem;
-  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.04);
+  padding: 0.75rem 1.5rem;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.03);
 
   .actions-wrapper {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 1rem;
+    gap: 0.75rem;
 
-    .actions-left-hint {
+    .actions-left-group {
       display: flex;
       align-items: center;
-      gap: 0.4rem;
-      font-size: 0.8125rem;
-      color: var(--text-muted);
+      gap: 0.625rem;
 
-      i {
-        font-size: 0.875rem;
-        color: var(--primary-color);
-      }
-
-      .text-danger {
-        color: var(--danger-color);
+      .actions-left-hint {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.8125rem;
+        color: var(--text-muted);
       }
     }
 
-    .action-buttons-group {
+    .actions-right-group {
       display: flex;
       align-items: center;
-      gap: 0.875rem;
+      gap: 0.625rem;
 
-      :host ::ng-deep .submit-btn-elevated {
-        background: var(--primary-gradient);
-        border: none;
-        box-shadow: var(--primary-glow);
-        font-weight: 700;
-        border-radius: 8px;
-        padding: 0.55rem 1.25rem;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-
-        &:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 6px 18px rgba(79, 70, 229, 0.45);
-        }
-
-        &:active {
-          transform: translateY(0);
+      :host ::ng-deep {
+        .submit-btn-save,
+        .submit-btn-save-exit {
+          font-weight: 600;
+          border-radius: 6px;
+          padding: 0.45rem 1.1rem;
+          font-size: 0.875rem;
+          transition: all 0.15s ease-in-out;
         }
       }
     }

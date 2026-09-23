@@ -6,6 +6,7 @@
     [loading]="isSubmitting()"
     [title]="pageTitle() | appTranslate"
     (formSubmit)="onSubmit($event)"
+    (formSaveAndExit)="onSubmit($event)"
     (formCancel)="onCancel()"
   ></app-dynamic-form>
 </div>

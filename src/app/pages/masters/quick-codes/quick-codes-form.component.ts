@@ -116,6 +116,7 @@ export class QuickCodesFormComponent implements OnInit, ComponentCanDeactivate {
     const payload: Partial<QuickCodeItem> = {
       codeType: formData['codeType'],
       codeValue: formData['codeValue'],
+      moduleName: formData['moduleName'],
       description: formData['description'],
       isActive: formData['isActive'] ?? true,
       sortOrder: Number(formData['sortOrder'] ?? 0),

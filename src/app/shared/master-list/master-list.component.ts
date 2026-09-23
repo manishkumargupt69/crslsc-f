@@ -4,6 +4,7 @@ import {
   computed,
   DestroyRef,
   effect,
+  HostListener,
   inject,
   input,
   OnInit,
@@ -20,6 +21,8 @@ import {
   GridReadyEvent,
   ModuleRegistry,
   RowClickedEvent,
+  RowSelectionOptions,
+  SelectionChangedEvent,
 } from 'ag-grid-community';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -30,7 +33,10 @@ import { TooltipModule } from 'primeng/tooltip';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { TranslatePipe } from '@/core/i18n';
 import {
+  ExportFormat,
+  ExportLimitOption,
   MasterListPaginationEvent,
+  MasterListToolbarAction,
   RowActionClickEvent,
   RowActionConfig,
   TableColumnSetting,
@@ -42,7 +48,8 @@ ModuleRegistry.registerModules([AllCommunityModule]);
 /**
  * Standardized Master List Engine Component.
  * Enforces AGENTS.md Rule 4 (Table Settings Caching & Search Debouncing) and Rule 7 (Master List & CRUD).
- * Provides server/client AG Grid, toolbar, column customization dialog, and export.
+ * Provides server/client AG Grid, unified action toolbar, selection-aware CRUD actions,
+ * contextual custom action pills, column customization dialog, and export footer.
  */
 @Component({
   selector: 'app-master-list',
@@ -66,6 +73,8 @@ export class MasterListComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly tableSettingsService = inject(TableSettingsService);
 
+  readonly Math = Math;
+
   // ── Inputs (Signals) ────────────────────────────────────────────────────────
   readonly tableKey = input.required<string>();
   readonly rowData = input<any[]>([]);
@@ -77,24 +86,45 @@ export class MasterListComponent implements OnInit {
   readonly pageSizeOptions = input<number[]>([10, 25, 50, 100]);
   readonly showSearch = input<boolean>(true);
   readonly showAdd = input<boolean>(true);
+  readonly showView = input<boolean>(true);
+  readonly showEdit = input<boolean>(true);
+  readonly showDelete = input<boolean>(true);
+  readonly showClearFilters = input<boolean>(true);
+  readonly showSortToggle = input<boolean>(true);
   readonly showRefresh = input<boolean>(true);
   readonly showExport = input<boolean>(true);
   readonly showColumnSettings = input<boolean>(true);
   readonly exportFileName = input<string>('export');
+  readonly exportLimits = input<ExportLimitOption[]>([10, 25, 50, 100]);
+  readonly customActions = input<MasterListToolbarAction[]>([]);
   readonly rowActions = input<RowActionConfig[]>([]);
   readonly searchDebounceMs = input<number>(350);
+  readonly addLabel = input<string>('buttons.add');
 
   // ── Outputs (Signals) ───────────────────────────────────────────────────────
   readonly pageChange = output<MasterListPaginationEvent>();
   readonly search = output<string>();
   readonly refresh = output<void>();
   readonly add = output<void>();
+  readonly view = output<any>();
+  readonly edit = output<any>();
+  readonly delete = output<any>();
+  readonly clearFilters = output<void>();
   readonly actionClick = output<RowActionClickEvent>();
+  readonly customActionClick = output<{ action: MasterListToolbarAction; row: any }>();
   readonly rowClick = output<any>();
+  readonly selectionChange = output<any[]>();
   readonly gridReady = output<GridReadyEvent>();
 
   // ── Internal State ──────────────────────────────────────────────────────────
   gridApi: GridApi | null = null;
+  readonly selectedRow = signal<any | null>(null);
+  readonly selectedRows = signal<any[]>([]);
+  readonly isMultiSortEnabled = signal<boolean>(true);
+  readonly selectedExportLimit = signal<ExportLimitOption>(25);
+  readonly isLimitDropdownOpen = signal<boolean>(false);
+  readonly isDownloadDropdownOpen = signal<boolean>(false);
+
   readonly activeColumnDefs = signal<ColDef[]>([]);
   readonly columnSettingsList = signal<TableColumnSetting[]>([]);
   readonly isColumnSettingsOpen = signal<boolean>(false);
@@ -110,6 +140,11 @@ export class MasterListComponent implements OnInit {
     filter: true,
     resizable: true,
     minWidth: 100,
+  };
+
+  readonly rowSelection: RowSelectionOptions = {
+    mode: 'singleRow',
+    enableClickSelection: true,
   };
 
   constructor() {
@@ -137,6 +172,17 @@ export class MasterListComponent implements OnInit {
       });
   }
 
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (!target.closest('.export-limit-wrapper')) {
+      this.isLimitDropdownOpen.set(false);
+    }
+    if (!target.closest('.download-wrapper')) {
+      this.isDownloadDropdownOpen.set(false);
+    }
+  }
+
   onGridReady(event: GridReadyEvent): void {
     this.gridApi = event.api;
     this.gridReady.emit(event);
@@ -155,7 +201,16 @@ export class MasterListComponent implements OnInit {
     this.searchSubject.next('');
   }
 
+  onSelectionChanged(event: SelectionChangedEvent): void {
+    const selectedNodes = event.api.getSelectedNodes();
+    const rows = selectedNodes.map((n) => n.data);
+    this.selectedRows.set(rows);
+    this.selectedRow.set(rows.length > 0 ? rows[0] : null);
+    this.selectionChange.emit(rows);
+  }
+
   onRowClicked(event: RowClickedEvent): void {
+    this.selectedRow.set(event.data);
     this.rowClick.emit(event.data);
   }
 
@@ -180,6 +235,80 @@ export class MasterListComponent implements OnInit {
 
   onAdd(): void {
     this.add.emit();
+  }
+
+  onView(): void {
+    const row = this.selectedRow();
+    if (!row) return;
+    this.view.emit(row);
+    this.actionClick.emit({ action: 'view', data: row });
+  }
+
+  onEdit(): void {
+    const row = this.selectedRow();
+    if (!row) return;
+    this.edit.emit(row);
+    this.actionClick.emit({ action: 'edit', data: row });
+  }
+
+  onDelete(): void {
+    const row = this.selectedRow();
+    if (!row) return;
+    this.delete.emit(row);
+    this.actionClick.emit({ action: 'delete', data: row });
+  }
+
+  onClearFilters(): void {
+    if (this.gridApi) {
+      this.gridApi.setFilterModel(null);
+    }
+    this.onClearSearch();
+    this.clearFilters.emit();
+  }
+
+  onSortModeToggle(): void {
+    this.isMultiSortEnabled.update((v) => !v);
+  }
+
+  clearAllSorting(): void {
+    if (this.gridApi) {
+      this.gridApi.applyColumnState({
+        defaultState: { sort: null },
+      });
+    }
+  }
+
+  onCustomActionClick(action: MasterListToolbarAction): void {
+    if (action.disabled) return;
+    const row = this.selectedRow();
+    if (action.onClick) {
+      action.onClick(row);
+    }
+    this.customActionClick.emit({ action, row });
+  }
+
+  toggleLimitDropdown(event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.isDownloadDropdownOpen.set(false);
+    this.isLimitDropdownOpen.update((v) => !v);
+  }
+
+  toggleDownloadDropdown(event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.isLimitDropdownOpen.set(false);
+    this.isDownloadDropdownOpen.update((v) => !v);
+  }
+
+  onExportLimitSelect(limit: ExportLimitOption, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.selectedExportLimit.set(limit);
+    this.isLimitDropdownOpen.set(false);
+  }
+
+  onDownloadFormat(format: ExportFormat, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.isDownloadDropdownOpen.set(false);
+    void this.exportData(format, this.selectedExportLimit());
   }
 
   // ── Column Settings Dialog ──────────────────────────────────────────────────
@@ -232,22 +361,19 @@ export class MasterListComponent implements OnInit {
   /**
    * Performs dynamic export without heavy bundles at root level.
    */
-  async exportData(type: 'csv' | 'excel' = 'csv'): Promise<void> {
-    const data = this.rowData();
+  async exportData(type: ExportFormat = 'csv', limit?: ExportLimitOption): Promise<void> {
+    const raw = this.rowData();
+    if (!raw || raw.length === 0) return;
+
+    const effLimit = limit ?? this.selectedExportLimit();
+    const data =
+      effLimit === 'all'
+        ? raw
+        : raw.slice(0, typeof effLimit === 'number' ? effLimit : 25);
     const cols = this.activeColumnDefs().filter((c) => !c.hide);
     const fileName = `${this.exportFileName()}_${Date.now()}`;
 
-    if (type === 'csv' || !data || data.length === 0) {
-      this.exportToCsv(data, cols, fileName);
-      return;
-    }
-
-    try {
-      // Dynamic import for exceljs if installed or fallback to CSV
-      this.exportToCsv(data, cols, fileName);
-    } catch {
-      this.exportToCsv(data, cols, fileName);
-    }
+    this.exportToCsv(data, cols, fileName);
   }
 
   private exportToCsv(data: any[], cols: ColDef[], fileName: string): void {
@@ -303,3 +429,4 @@ export class MasterListComponent implements OnInit {
     }
   }
 }
+

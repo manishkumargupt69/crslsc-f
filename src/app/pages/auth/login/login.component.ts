@@ -394,10 +394,10 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
 
   loginWithSSO(provider: 'microsoft' | 'google' | 'okta'): void {
     const email = provider === 'microsoft'
-      ? 'admin@clsrc.com'
+      ? 'admin@csrlsc.com'
       : provider === 'google'
-      ? 'operations@clsrc.com'
-      : 'manager@clsrc.com';
+      ? 'operations@csrlsc.com'
+      : 'manager@csrlsc.com';
 
     this.loginForm.patchValue({
       username: email,
@@ -420,7 +420,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   fillDemoDispatchKey(): void {
-    this.dispatchKeyControl.setValue('CLSRC-DISPATCH-9982-KEY');
+    this.dispatchKeyControl.setValue('CSRLSC-DISPATCH-9982-KEY');
   }
 
   onSubmit(): void {
