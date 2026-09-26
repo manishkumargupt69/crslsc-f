@@ -95,31 +95,47 @@
           }
         </div>
 
-        <!-- Right Group: Save & Save and Exit -->
+        <!-- Right Group: Save (Add mode only by default), Save and Exit / Update, Submit (Only when showSubmit is true) -->
         <div class="actions-right-group">
-          <!-- Submit / Save Button with automated [loading] and [disabled] -->
-          <p-button
-            [label]="submitLabel() || ('buttons.save' | appTranslate)"
-            [icon]="submitIcon()"
-            [loading]="loading()"
-            [disabled]="disabled() || loading()"
-            [raised]="true"
-            class="submit-btn"
-            styleClass="submit-btn-save"
-            (onClick)="onSubmit()"
-          />
+          <!-- Save Button (Save & Stay, Add Mode Only by default) -->
+          @if (canShowSave()) {
+            <p-button
+              [label]="saveLabel() || ('buttons.save' | appTranslate)"
+              [icon]="saveIcon()"
+              [loading]="loading()"
+              [disabled]="disabled() || loading()"
+              [outlined]="true"
+              class="save-btn"
+              styleClass="submit-btn-save"
+              (onClick)="onSave()"
+            />
+          }
 
-          <!-- Save and Exit Button -->
+          <!-- Save and Exit Button (Add mode: Save & Exit, Edit mode: Update) -->
           @if (showSaveAndExit()) {
             <p-button
-              [label]="saveAndExitLabel() || ('buttons.saveAndExit' | appTranslate)"
+              [label]="effectiveSaveAndExitLabel() | appTranslate"
               [icon]="saveAndExitIcon()"
               [loading]="loading()"
               [disabled]="disabled() || loading()"
-              [raised]="true"
+              severity="primary"
               class="save-exit-btn"
               styleClass="submit-btn-save-exit"
               (onClick)="onSaveAndExit()"
+            />
+          }
+
+          <!-- Submit Button (Only when showSubmit / showSubmitButton is true) -->
+          @if (canShowSubmit()) {
+            <p-button
+              [label]="submitLabel() || ('buttons.submit' | appTranslate)"
+              [icon]="submitIcon()"
+              [loading]="loading()"
+              [disabled]="disabled() || loading()"
+              [raised]="true"
+              class="submit-btn"
+              styleClass="submit-btn-submit"
+              (onClick)="onSubmit()"
             />
           }
         </div>

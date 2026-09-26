@@ -23,6 +23,7 @@ import {
   RowClickedEvent,
   RowSelectionOptions,
   SelectionChangedEvent,
+  themeQuartz,
 } from 'ag-grid-community';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -147,12 +148,35 @@ export class MasterListComponent implements OnInit {
     enableClickSelection: true,
   };
 
+  readonly theme = themeQuartz.withParams({
+    accentColor: '#ea580c',
+    headerBackgroundColor: '#1e293b',
+    headerTextColor: '#f8fafc',
+    spacing: 8,
+  });
+
   constructor() {
     // Reactively update grid columns when input columnDefs change
     effect(() => {
       const defs = this.columnDefs();
       if (defs && defs.length > 0) {
         void this.applyColumnsWithCachedSettings(defs);
+      }
+    });
+
+    // Reactively update grid columns when activeColumnDefs change
+    effect(() => {
+      const cols = this.activeColumnDefs();
+      if (this.gridApi && cols.length > 0) {
+        this.gridApi.setGridOption('columnDefs', cols);
+      }
+    });
+
+    // Reactively update grid rowData when input rowData changes
+    effect(() => {
+      const rows = this.rowData();
+      if (this.gridApi) {
+        this.gridApi.setGridOption('rowData', rows || []);
       }
     });
   }
@@ -186,6 +210,11 @@ export class MasterListComponent implements OnInit {
   onGridReady(event: GridReadyEvent): void {
     this.gridApi = event.api;
     this.gridReady.emit(event);
+
+    const rows = this.rowData();
+    if (rows && rows.length > 0) {
+      this.gridApi.setGridOption('rowData', rows);
+    }
 
     if (this.columnDefs().length > 0) {
       void this.applyColumnsWithCachedSettings(this.columnDefs());
@@ -411,17 +440,55 @@ export class MasterListComponent implements OnInit {
     const cached = await this.tableSettingsService.getTableSettings(this.tableKey());
 
     if (cached && cached.length > 0) {
+      // Auto-heal: If cached settings is missing any column defined in defs, clear stale cache and use complete defs
+      const defFields = defs.map((d) => d.field ?? d.colId);
+      const isMissingDefs = defFields.some(
+        (f) =>
+          !cached.some(
+            (c) =>
+              c.field === f ||
+              (c.field === 'codeTypeModule' && f === 'moduleName') ||
+              (c.field === 'moduleName' && f === 'codeTypeModule') ||
+              (c.field === 'roleName' && f === 'createdByRole') ||
+              (c.field === 'createdByRole' && f === 'roleName'),
+          ),
+      );
+
+      // Auto-heal: If cached settings has falsely hidden primary columns from older bug
+      const hasFalselyHiddenPrimaryCols = cached.some(
+        (c) =>
+          (c.field === 'description' || c.field === 'isActive' || c.field === 'status') &&
+          c.visible === false,
+      );
+
+      if (isMissingDefs || hasFalselyHiddenPrimaryCols) {
+        await this.tableSettingsService.clearTableSettings(this.tableKey());
+        this.activeColumnDefs.set([...defs]);
+        return;
+      }
+
       const merged = defs.map((col) => {
         const fieldKey = col.field ?? col.colId;
-        const found = cached.find((c) => c.field === fieldKey);
+        const found = cached.find(
+          (c) =>
+            c.field === fieldKey ||
+            (c.field === 'codeTypeModule' && fieldKey === 'moduleName') ||
+            (c.field === 'moduleName' && fieldKey === 'codeTypeModule') ||
+            (c.field === 'roleName' && fieldKey === 'createdByRole') ||
+            (c.field === 'createdByRole' && fieldKey === 'roleName'),
+        );
         if (found) {
           return {
             ...col,
-            hide: !found.visible,
+            hide: found.visible === false,
             width: found.width ?? col.width,
           };
         }
-        return col;
+        // Columns present in defs that were missing from stored cache must be visible by default
+        return {
+          ...col,
+          hide: false,
+        };
       });
       this.activeColumnDefs.set(merged);
     } else {

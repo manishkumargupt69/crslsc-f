@@ -17,6 +17,9 @@ import { FormShellComponent } from './form-shell.component';
       [loading]="loading()"
       [disabled]="disabled()"
       [formGroup]="testForm"
+      [showSubmit]="showSubmit()"
+      (save)="onSave()"
+      (saveAndExit)="onSaveAndExit()"
       (submit)="onSubmit()"
       (cancel)="onCancel()"
       (reset)="onReset()"
@@ -31,11 +34,14 @@ class TestHostComponent {
   readonly mode = signal<FormNavigationMode>('add');
   readonly loading = signal(false);
   readonly disabled = signal(false);
+  readonly showSubmit = signal(true);
 
   readonly testForm = new FormGroup({
     name: new FormControl('', Validators.required),
   });
 
+  onSave = vi.fn();
+  onSaveAndExit = vi.fn();
   onSubmit = vi.fn();
   onCancel = vi.fn();
   onReset = vi.fn();
@@ -90,6 +96,42 @@ describe('FormShellComponent', () => {
 
     submitBtn.click();
     expect(host.onSubmit).toHaveBeenCalled();
+  });
+
+  it('should hide submit button when showSubmit is false', () => {
+    host.showSubmit.set(false);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const submitBtn = compiled.querySelector('.submit-btn button');
+    expect(submitBtn).toBeNull();
+  });
+
+  it('should emit save event and saveAndExit event in add mode', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const saveBtn = compiled.querySelector('.save-btn button') as HTMLElement;
+    const saveExitBtn = compiled.querySelector('.save-exit-btn button') as HTMLElement;
+
+    expect(saveBtn).toBeTruthy();
+    expect(saveExitBtn).toBeTruthy();
+
+    saveBtn.click();
+    expect(host.onSave).toHaveBeenCalled();
+
+    saveExitBtn.click();
+    expect(host.onSaveAndExit).toHaveBeenCalled();
+  });
+
+  it('should hide save button and show update button in edit mode', () => {
+    host.mode.set('edit');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const saveBtn = compiled.querySelector('.save-btn button');
+    const updateBtn = compiled.querySelector('.save-exit-btn button') as HTMLElement;
+
+    expect(saveBtn).toBeNull();
+    expect(updateBtn).toBeTruthy();
   });
 
   it('should hide submit button in view-only mode and display close button', async () => {

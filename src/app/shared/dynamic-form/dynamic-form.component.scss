@@ -26,7 +26,7 @@
           color: var(--text-color, #1f2937);
           text-decoration: underline;
           text-underline-offset: 4px;
-          text-decoration-color: var(--primary-color, #4f46e5);
+          text-decoration-color: var(--primary-color, #ea580c);
           margin: 0;
           letter-spacing: -0.01em;
         }
@@ -125,6 +125,27 @@
       font-weight: 700;
       color: var(--text-color);
       margin: 0;
+    }
+
+    ::ng-deep .add-row-btn {
+      background: var(--app-btn-bg) !important;
+      border: 1px solid var(--app-btn-border) !important;
+      color: var(--app-btn-text) !important;
+      box-shadow: var(--app-btn-shadow) !important;
+      border-radius: 6px !important;
+
+      .p-button-icon,
+      .p-button-label,
+      i,
+      span {
+        color: var(--app-btn-text) !important;
+      }
+
+      &:hover:not(:disabled) {
+        background: var(--app-btn-bg-hover) !important;
+        border-color: var(--app-btn-bg-hover) !important;
+        transform: translateY(-1px);
+      }
     }
   }
 

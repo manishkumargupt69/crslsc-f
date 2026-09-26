@@ -1,5 +1,7 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { ApiClientService } from '@/core/api/api-client.service';
 import { IndexedDbStoreService } from '@/core/i18n';
 import { TableColumnSetting } from './master-list.models';
 import { TableSettingsService } from './table-settings.service';
@@ -27,10 +29,15 @@ describe('TableSettingsService', () => {
       deleteTableSetting: vi.fn().mockResolvedValue(undefined),
     };
 
+    const apiClientMock = {
+      post: vi.fn().mockReturnValue(of(null)),
+    };
+
     TestBed.configureTestingModule({
       providers: [
         TableSettingsService,
         { provide: IndexedDbStoreService, useValue: indexedDbMock },
+        { provide: ApiClientService, useValue: apiClientMock },
         { provide: PLATFORM_ID, useValue: 'browser' },
       ],
     });

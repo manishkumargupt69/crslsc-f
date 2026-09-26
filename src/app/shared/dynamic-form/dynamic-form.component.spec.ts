@@ -18,6 +18,8 @@ import { MasterFieldConfigService } from './master-field-config.service';
       [initialValue]="initialValue()"
       [mode]="mode()"
       [loading]="loading()"
+      (formSave)="onSave($event)"
+      (formSaveAndExit)="onSaveAndExit($event)"
       (formSubmit)="onSubmit($event)"
       (formCancel)="onCancel()"
       (formReset)="onReset()"
@@ -32,6 +34,8 @@ class TestHostComponent {
   readonly mode = signal<FormNavigationMode>('add');
   readonly loading = signal(false);
 
+  onSave = vi.fn();
+  onSaveAndExit = vi.fn();
   onSubmit = vi.fn();
   onCancel = vi.fn();
   onReset = vi.fn();
@@ -77,7 +81,6 @@ describe('DynamicFormComponent', () => {
     expect(dynamicFormComponent.form.contains('codeValue')).toBe(true);
     expect(dynamicFormComponent.form.contains('moduleName')).toBe(true);
     expect(dynamicFormComponent.form.contains('description')).toBe(true);
-    expect(dynamicFormComponent.form.contains('isActive')).toBe(true);
   });
 
   it('should build form controls from custom explicit schema', () => {
@@ -123,14 +126,12 @@ describe('DynamicFormComponent', () => {
     expect(host.onSubmit).not.toHaveBeenCalled();
   });
 
-  it('should emit formSubmit with raw values on valid submit', () => {
+  it('should emit formSubmit with raw values on valid submit (submit: true)', () => {
     dynamicFormComponent.form.patchValue({
       codeType: 'Status',
       codeValue: 'ACTIVE',
       moduleName: 'GLOBAL',
       description: 'Active entity',
-      isActive: true,
-      sortOrder: 1,
     });
 
     dynamicFormComponent.onSubmit();
@@ -140,8 +141,45 @@ describe('DynamicFormComponent', () => {
       codeValue: 'ACTIVE',
       moduleName: 'GLOBAL',
       description: 'Active entity',
-      isActive: true,
-      sortOrder: 1,
+      submit: true,
+    });
+  });
+
+  it('should emit formSave with submit: false on valid onSave call', () => {
+    dynamicFormComponent.form.patchValue({
+      codeType: 'Status',
+      codeValue: 'DRAFT',
+      moduleName: 'GLOBAL',
+      description: 'Draft entity',
+    });
+
+    dynamicFormComponent.onSave();
+
+    expect(host.onSave).toHaveBeenCalledWith({
+      codeType: 'Status',
+      codeValue: 'DRAFT',
+      moduleName: 'GLOBAL',
+      description: 'Draft entity',
+      submit: false,
+    });
+  });
+
+  it('should emit formSaveAndExit with submit: false on valid onSaveAndExit call', () => {
+    dynamicFormComponent.form.patchValue({
+      codeType: 'Status',
+      codeValue: 'DRAFT_EXIT',
+      moduleName: 'GLOBAL',
+      description: 'Draft exit entity',
+    });
+
+    dynamicFormComponent.onSaveAndExit();
+
+    expect(host.onSaveAndExit).toHaveBeenCalledWith({
+      codeType: 'Status',
+      codeValue: 'DRAFT_EXIT',
+      moduleName: 'GLOBAL',
+      description: 'Draft exit entity',
+      submit: false,
     });
   });
 

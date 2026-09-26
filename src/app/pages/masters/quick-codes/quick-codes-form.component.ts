@@ -48,12 +48,16 @@ export class QuickCodesFormComponent implements OnInit, ComponentCanDeactivate {
 
   // ── Reactive Signals ────────────────────────────────────────────────────────
   readonly mode = signal<FormNavigationMode>('add');
+  readonly schemaKey = signal<string>('quick-code');
   readonly initialValue = signal<Record<string, any>>({});
   readonly returnUrl = signal<string>('/masters/quick-codes');
   readonly itemId = signal<string | null>(null);
   readonly isSubmitting = signal<boolean>(false);
 
   readonly pageTitle = computed(() => {
+    if (this.schemaKey() === 'code-type') {
+      return 'dialogs.addCodeType';
+    }
     switch (this.mode()) {
       case 'edit':
         return 'buttons.edit';
@@ -79,14 +83,20 @@ export class QuickCodesFormComponent implements OnInit, ComponentCanDeactivate {
   private extractNavigationState(): void {
     const nav = this.router.getCurrentNavigation();
     const navState = (nav?.extras?.info ?? nav?.extras?.state) as
-      | FormNavigationState<QuickCodeItem>
+      | (FormNavigationState<QuickCodeItem> & { schemaKey?: string; master?: string })
       | undefined;
 
     const historyState = (typeof window !== 'undefined'
       ? window.history.state
-      : null) as FormNavigationState<QuickCodeItem> | null;
+      : null) as (FormNavigationState<QuickCodeItem> & { schemaKey?: string; master?: string }) | null;
 
     const state = navState ?? historyState ?? {};
+
+    if (state.schemaKey) {
+      this.schemaKey.set(state.schemaKey);
+    } else if (state.master === 'codeType') {
+      this.schemaKey.set('code-type');
+    }
 
     if (state.mode) {
       this.mode.set(state.mode);
@@ -110,17 +120,41 @@ export class QuickCodesFormComponent implements OnInit, ComponentCanDeactivate {
     }
   }
 
+  onSave(formData: Record<string, any>): void {
+    this.saveRecord(formData, { exitOnComplete: false });
+  }
+
+  onSaveAndExit(formData: Record<string, any>): void {
+    this.saveRecord(formData, { exitOnComplete: true });
+  }
+
   onSubmit(formData: Record<string, any>): void {
+    this.saveRecord(formData, { exitOnComplete: true });
+  }
+
+  private saveRecord(
+    formData: Record<string, any>,
+    options: { exitOnComplete: boolean },
+  ): void {
     this.isSubmitting.set(true);
 
-    const payload: Partial<QuickCodeItem> = {
-      codeType: formData['codeType'],
-      codeValue: formData['codeValue'],
-      moduleName: formData['moduleName'],
-      description: formData['description'],
-      isActive: formData['isActive'] ?? true,
-      sortOrder: Number(formData['sortOrder'] ?? 0),
-    };
+    const isCodeType = this.schemaKey() === 'code-type';
+    const payload: Partial<QuickCodeItem> = isCodeType
+      ? {
+          codeType: formData['key'] || formData['codeType'] || 'GENERAL',
+          codeValue: formData['key'] || formData['codeType'] || '',
+          description: formData['description'] || '',
+          isActive: true,
+          sortOrder: 0,
+        }
+      : {
+          codeType: formData['codeType'],
+          codeValue: formData['codeValue'],
+          moduleName: formData['moduleName'],
+          description: formData['description'],
+          isActive: formData['isActive'] ?? true,
+          sortOrder: Number(formData['sortOrder'] ?? 0),
+        };
 
     const isEdit = this.mode() === 'edit' && !!this.itemId();
     const request$ = isEdit
@@ -128,24 +162,30 @@ export class QuickCodesFormComponent implements OnInit, ComponentCanDeactivate {
       : this.quickCodeService.createQuickCode(payload);
 
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
+      next: (res) => {
         this.isSubmitting.set(false);
-        // Mark form pristine to allow navigation
         const form = this.dynamicFormRef()?.form;
         if (form) {
           form.markAsPristine();
         }
 
+        const msgDetail = this.translationService.t(
+          isEdit ? 'common.updatedSuccessfully' : 'common.createdSuccessfully',
+          'Record saved successfully',
+        );
+
         this.messageService.add({
           severity: 'success',
           summary: this.translationService.t('dialogs.successTitle', 'Success'),
-          detail: this.translationService.t(
-            isEdit ? 'common.updatedSuccessfully' : 'common.createdSuccessfully',
-            'Record saved successfully',
-          ),
+          detail: msgDetail,
         });
 
-        void this.router.navigateByUrl(this.returnUrl());
+        if (options.exitOnComplete) {
+          void this.router.navigateByUrl(this.returnUrl());
+        } else {
+          // On Save and Stay (in Add mode), reset form to allow adding next item, exactly like TMS dynamicFormRef?.onReset()
+          this.dynamicFormRef()?.onReset();
+        }
       },
       error: () => {
         this.isSubmitting.set(false);
@@ -154,7 +194,7 @@ export class QuickCodesFormComponent implements OnInit, ComponentCanDeactivate {
           summary: this.translationService.t('dialogs.errorTitle', 'Error'),
           detail: this.translationService.t(
             'common.somethingWentWrong',
-            'Failed to save record',
+            'Failed to save quick code',
           ),
         });
       },

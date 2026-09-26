@@ -86,10 +86,19 @@ export class DynamicFormComponent implements OnInit, OnChanges {
   readonly title = input<string>();
   readonly subtitle = input<string>();
   readonly company = input<string>();
+  readonly showSave = input<boolean | null>(null);
+  readonly showSaveAndExit = input<boolean>(true);
+  readonly showSubmit = input<boolean>(false);
+  readonly showSubmitButton = input<boolean>(false);
+  readonly saveLabel = input<string>();
+  readonly saveAndExitLabel = input<string>();
+  readonly submitLabel = input<string>();
 
   // ── Outputs (Signals) ───────────────────────────────────────────────────────
-  readonly formSubmit = output<Record<string, any>>();
+  readonly formSave = output<Record<string, any>>();
+  readonly formSaveAndStay = output<Record<string, any>>();
   readonly formSaveAndExit = output<Record<string, any>>();
+  readonly formSubmit = output<Record<string, any>>();
   readonly formCancel = output<void>();
   readonly formReset = output<void>();
   readonly fieldChange = output<DynamicFieldChangeEvent>();
@@ -342,13 +351,18 @@ export class DynamicFormComponent implements OnInit, OnChanges {
     return null;
   }
 
-  onSubmit(): void {
+  onSave(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
-    this.formSubmit.emit(this.form.getRawValue());
+    const payload = {
+      ...this.form.getRawValue(),
+      submit: false,
+    };
+    this.formSave.emit(payload);
+    this.formSaveAndStay.emit(payload);
   }
 
   onSaveAndExit(): void {
@@ -357,7 +371,24 @@ export class DynamicFormComponent implements OnInit, OnChanges {
       return;
     }
 
-    this.formSaveAndExit.emit(this.form.getRawValue());
+    const payload = {
+      ...this.form.getRawValue(),
+      submit: false,
+    };
+    this.formSaveAndExit.emit(payload);
+  }
+
+  onSubmit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const payload = {
+      ...this.form.getRawValue(),
+      submit: true,
+    };
+    this.formSubmit.emit(payload);
   }
 
   onCancel(): void {

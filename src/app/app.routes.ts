@@ -69,6 +69,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'masters',
+        loadChildren: () =>
+          import('./pages/masters/generic/generic-master.routes').then(
+            (m) => m.ALL_GENERIC_ROUTES,
+          ),
+      },
+      {
         path: 'settings/roles',
         loadChildren: () =>
           import('./pages/settings/roles/roles.routes').then(

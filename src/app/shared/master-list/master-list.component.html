@@ -41,23 +41,6 @@
         ></p-button>
       }
 
-      <!-- Contextual Custom Action Pills -->
-      @for (action of customActions(); track action.id) {
-        <button
-          type="button"
-          class="action-pill-btn"
-          [disabled]="action.disabled"
-          [pTooltip]="action.tooltip ? (action.tooltip | appTranslate) : ''"
-          tooltipPosition="top"
-          (click)="onCustomActionClick(action)"
-        >
-          <i [class]="action.icon"></i>
-          @if (action.label) {
-            <span>{{ action.label | appTranslate }}</span>
-          }
-        </button>
-      }
-
       <!-- Selection-Aware CRUD Actions -->
       @if (showView()) {
         <button
@@ -111,6 +94,23 @@
           aria-label="Clear table filters"
         >
           <i class="pi pi-filter-slash"></i>
+        </button>
+      }
+
+      <!-- Contextual Custom Action Buttons (e.g. + Add CodeType, Alias) -->
+      @for (action of customActions(); track action.id) {
+        <button
+          type="button"
+          class="action-pill-btn"
+          [disabled]="action.disabled"
+          [pTooltip]="action.tooltip ? (action.tooltip | appTranslate) : ''"
+          tooltipPosition="top"
+          (click)="onCustomActionClick(action)"
+        >
+          <i [class]="action.icon"></i>
+          @if (action.label) {
+            <span>{{ action.label | appTranslate }}</span>
+          }
         </button>
       }
     </div>
@@ -189,9 +189,11 @@
   </header>
 
   <!-- Master List Grid Body -->
-  <main class="grid-body ag-theme-quartz">
+  <main class="grid-body">
     <ag-grid-angular
-      style="width: 100%; height: 100%;"
+      class="master-list-grid-table"
+      style="width: 100%; height: 100%; display: block;"
+      [theme]="theme"
       [rowData]="rowData()"
       [columnDefs]="activeColumnDefs()"
       [defaultColDef]="defaultColDef"

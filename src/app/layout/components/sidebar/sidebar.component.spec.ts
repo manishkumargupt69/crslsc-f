@@ -38,9 +38,11 @@ describe('SidebarComponent', () => {
     fixture.detectChanges();
 
     const groups = component.filteredMenuGroups();
-    const mastersGroup = groups.find((g) => g.groupKey === 'masters');
-    // Since user has no permissions, masters group should either be empty or omitted
-    expect(mastersGroup).toBeUndefined();
+    const globalGroup = groups.find((g) => g.groupKey === 'global');
+    expect(globalGroup).toBeTruthy();
+    // Gated items requiring permissions like QUICK_CODE_VIEW should not be in the list
+    const quickCodesItem = globalGroup?.items.find((i) => i.id === 'quick-codes');
+    expect(quickCodesItem).toBeUndefined();
   });
 
   it('should include items when user has matching permissions in SessionStore', () => {
@@ -48,9 +50,12 @@ describe('SidebarComponent', () => {
     fixture.detectChanges();
 
     const groups = component.filteredMenuGroups();
-    const mastersGroup = groups.find((g) => g.groupKey === 'masters');
-    expect(mastersGroup).toBeTruthy();
-    expect(mastersGroup?.items.map((i) => i.id)).toEqual(['quick-codes', 'clients']);
+    const globalGroup = groups.find((g) => g.groupKey === 'global');
+    expect(globalGroup).toBeTruthy();
+    const quickCodesItem = globalGroup?.items.find((i) => i.id === 'quick-codes');
+    const clientsItem = globalGroup?.items.find((i) => i.id === 'clients');
+    expect(quickCodesItem).toBeTruthy();
+    expect(clientsItem).toBeTruthy();
   });
 
   it('should close mobile sidebar on item click or backdrop click', () => {

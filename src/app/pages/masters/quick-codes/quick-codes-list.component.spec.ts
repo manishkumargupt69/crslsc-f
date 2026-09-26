@@ -15,6 +15,7 @@ describe('QuickCodesListComponent', () => {
   let quickCodeServiceMock: {
     getQuickCodes: ReturnType<typeof vi.fn>;
     deleteQuickCode: ReturnType<typeof vi.fn>;
+    upsertAlias: ReturnType<typeof vi.fn>;
   };
   let routerMock: {
     navigate: ReturnType<typeof vi.fn>;
@@ -51,6 +52,7 @@ describe('QuickCodesListComponent', () => {
         of({ items: mockItems, totalRecords: 2, page: 1, pageSize: 10 }),
       ),
       deleteQuickCode: vi.fn().mockReturnValue(of(undefined)),
+      upsertAlias: vi.fn().mockReturnValue(of({ message: 'Success' })),
     };
     routerMock = {
       navigate: vi.fn().mockResolvedValue(true),
@@ -154,5 +156,60 @@ describe('QuickCodesListComponent', () => {
     expect(messageServiceMock.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'success' }),
     );
+  });
+
+  it('should navigate to form with code-type schema on onCustomActionClick(addCodeType)', () => {
+    component.onCustomActionClick({
+      action: { id: 'addCodeType', label: 'Add CodeType', icon: 'pi pi-plus' },
+      row: null,
+    });
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/masters/quick-codes/form'], {
+      state: {
+        mode: 'add',
+        master: 'codeType',
+        schemaKey: 'code-type',
+        returnUrl: '/masters/quick-codes',
+        initialValue: null,
+      },
+    });
+  });
+
+  it('should show warning if alias clicked without selecting a row', () => {
+    component.selectedRow.set(null);
+    component.onCustomActionClick({
+      action: { id: 'alias', label: 'Alias', icon: 'pi pi-user' },
+      row: null,
+    });
+    expect(messageServiceMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'warn' }),
+    );
+    expect(component.showAliasDialog()).toBe(false);
+  });
+
+  it('should open alias dialog when row is selected or passed', () => {
+    component.onCustomActionClick({
+      action: { id: 'alias', label: 'Alias', icon: 'pi pi-user' },
+      row: mockItems[0],
+    });
+    expect(component.showAliasDialog()).toBe(true);
+    expect(component.selectedQuickCode()?.id).toBe('qc-1');
+    expect(component.aliasForm.get('aliasName')?.value).toBe('Cash payment');
+  });
+
+  it('should submit alias update when form is valid', () => {
+    component.selectedQuickCode.set(mockItems[0]);
+    component.aliasForm.patchValue({
+      roleIds: ['role-1'],
+      aliasName: 'Cash Alias',
+    });
+
+    component.submitAliasUpdate();
+
+    expect(quickCodeServiceMock.upsertAlias).toHaveBeenCalledWith({
+      generalCodeId: 'qc-1',
+      roleIds: ['role-1'],
+      aliasName: 'Cash Alias',
+    });
+    expect(component.showAliasDialog()).toBe(false);
   });
 });

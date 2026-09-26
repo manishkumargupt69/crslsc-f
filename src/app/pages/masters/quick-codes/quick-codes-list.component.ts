@@ -7,16 +7,21 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ColDef, ICellRendererParams } from 'ag-grid-community';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { TagModule } from 'primeng/tag';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
 import {
   MasterListComponent,
   MasterListPaginationEvent,
+  MasterListToolbarAction,
   RowActionClickEvent,
   RowActionConfig,
 } from '@/shared';
@@ -27,14 +32,22 @@ import { QuickCodeService } from './quick-codes.service';
  * Quick Codes Master List Screen.
  * Fulfills:
  * - AGENTS.md Rule 7: Reuses <app-master-list> with tableKey="QUICK-CODE".
- * - AGENTS.md Rule 7: Feature component owns data loading, permissions, and navigation only.
- * - AGENTS.md Rule 7: Unified Form Routing (Add, Edit, View route to shared form with FormNavigationState).
+ * - TMS Aligned: Toolbar includes + Add CodeType and Alias actions with Update Alias dialog.
  * - AGENTS.md Rule 9: PrimeNG ConfirmationService & MessageService.
  */
 @Component({
   selector: 'app-quick-codes-list',
   standalone: true,
-  imports: [MasterListComponent, ButtonModule, TagModule, TranslatePipe],
+  imports: [
+    MasterListComponent,
+    ButtonModule,
+    TagModule,
+    DialogModule,
+    InputTextModule,
+    MultiSelectModule,
+    ReactiveFormsModule,
+    TranslatePipe,
+  ],
   templateUrl: './quick-codes-list.component.html',
   styleUrl: './quick-codes-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,30 +60,73 @@ export class QuickCodesListComponent implements OnInit {
   private readonly translationService = inject(TranslationService);
   private readonly sessionStore = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder);
 
   // ── Reactive Signals ────────────────────────────────────────────────────────
   readonly rowData = signal<QuickCodeItem[]>([]);
   readonly totalRecords = signal<number>(0);
   readonly loading = signal<boolean>(false);
   readonly currentPage = signal<number>(1);
-  readonly pageSize = signal<number>(10);
+  readonly pageSize = signal<number>(25);
   readonly currentSearch = signal<string>('');
+  readonly selectedRow = signal<QuickCodeItem | null>(null);
 
-  // ── AG Grid Column Definitions ──────────────────────────────────────────────
+  // ── Alias Dialog State ──────────────────────────────────────────────────────
+  readonly showAliasDialog = signal<boolean>(false);
+  readonly selectedQuickCode = signal<QuickCodeItem | null>(null);
+  readonly roleOptions = signal<{ label: string; value: string }[]>([
+    { label: 'Super Admin', value: 'role-super-admin' },
+    { label: 'Admin', value: 'role-admin' },
+    { label: 'Operations Specialist', value: 'role-operations' },
+    { label: 'Finance Manager', value: 'role-finance' },
+    { label: 'Dispatcher', value: 'role-dispatcher' },
+  ]);
+
+  readonly aliasForm = this.fb.group({
+    roleIds: [[] as string[], Validators.required],
+    aliasName: ['', Validators.required],
+  });
+
+  // ── Custom Toolbar Actions (TMS Aligned: + Add CodeType, Alias) ────────────
+  readonly customActions: MasterListToolbarAction[] = [
+    {
+      id: 'addCodeType',
+      label: 'buttons.addCodeType',
+      icon: 'pi pi-plus',
+      tooltip: 'tooltips.addCodeType',
+    },
+    {
+      id: 'alias',
+      label: 'buttons.btnAlias',
+      icon: 'pi pi-user',
+      tooltip: 'tooltips.aliasName',
+    },
+  ];
+
   readonly columnDefs: ColDef[] = [
     {
+      field: 'codeTypeModule',
+      headerName: 'Module',
+      width: 150,
+      sortable: true,
+      filter: true,
+      valueGetter: (params) => params.data?.codeTypeModule || params.data?.moduleName || '',
+    },
+    {
       field: 'codeType',
-      headerName: 'Type',
+      headerName: 'Code Type',
       width: 180,
       sortable: true,
       filter: true,
+      valueGetter: (params) => params.data?.codeType || '',
     },
     {
       field: 'codeValue',
-      headerName: 'Code',
+      headerName: 'Code Value',
       width: 180,
       sortable: true,
       filter: true,
+      valueGetter: (params) => params.data?.codeValue || '',
     },
     {
       field: 'description',
@@ -79,11 +135,12 @@ export class QuickCodesListComponent implements OnInit {
       flex: 1,
       sortable: true,
       filter: true,
+      valueGetter: (params) => params.data?.description || '',
     },
     {
       field: 'isActive',
       headerName: 'Status',
-      width: 130,
+      width: 120,
       sortable: true,
       cellRenderer: (params: ICellRendererParams<QuickCodeItem>) => {
         const isActive = params.value === true;
@@ -93,10 +150,11 @@ export class QuickCodesListComponent implements OnInit {
       },
     },
     {
-      field: 'sortOrder',
-      headerName: 'Order',
-      width: 100,
+      field: 'roleName',
+      headerName: 'Role',
+      width: 150,
       sortable: true,
+      valueGetter: (params) => params.data?.roleName || params.data?.createdByRole || params.data?.role || '',
     },
   ];
 
@@ -218,6 +276,98 @@ export class QuickCodesListComponent implements OnInit {
         this.confirmDelete(item);
         break;
     }
+  }
+
+  onCustomActionClick(event: { action: MasterListToolbarAction; row: any }): void {
+    if (event.action.id === 'addCodeType') {
+      void this.router.navigate(['/masters/quick-codes/form'], {
+        state: {
+          mode: 'add',
+          master: 'codeType',
+          schemaKey: 'code-type',
+          returnUrl: '/masters/quick-codes',
+          initialValue: null,
+        },
+      });
+      return;
+    }
+
+    if (event.action.id === 'alias') {
+      const targetRow = (event.row || this.selectedRow()) as QuickCodeItem | null;
+      if (!targetRow) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: this.translationService.t('dialogs.warningTitle', 'Warning'),
+          detail: this.translationService.t(
+            'errorMessages.selectRowToUpdateAlias',
+            'Please select a row to update alias.',
+          ),
+        });
+        return;
+      }
+
+      this.selectedQuickCode.set(targetRow);
+      this.aliasForm.patchValue({
+        aliasName: targetRow.description || targetRow.codeValue || '',
+        roleIds: [],
+      });
+      this.showAliasDialog.set(true);
+    }
+  }
+
+  submitAliasUpdate(): void {
+    if (this.aliasForm.invalid || !this.selectedQuickCode()) {
+      return;
+    }
+
+    const { roleIds, aliasName } = this.aliasForm.value;
+    const generalCodeId = this.selectedQuickCode()!.id;
+
+    this.quickCodeService
+      .upsertAlias({
+        generalCodeId,
+        roleIds: (roleIds || []) as string[],
+        aliasName: aliasName || '',
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: this.translationService.t('dialogs.successTitle', 'Success'),
+            detail: this.translationService.t(
+              'common.updatedSuccessfully',
+              'Alias updated successfully',
+            ),
+          });
+          this.closeAliasDialog();
+          this.loadData();
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: this.translationService.t('dialogs.errorTitle', 'Error'),
+            detail: this.translationService.t(
+              'common.somethingWentWrong',
+              'Failed to update alias',
+            ),
+          });
+        },
+      });
+  }
+
+  closeAliasDialog(): void {
+    this.showAliasDialog.set(false);
+    this.aliasForm.reset();
+    this.selectedQuickCode.set(null);
+  }
+
+  onSelectionChange(rows: any[]): void {
+    this.selectedRow.set(rows && rows.length > 0 ? (rows[0] as QuickCodeItem) : null);
+  }
+
+  onRowClick(row: any): void {
+    this.selectedRow.set(row as QuickCodeItem);
   }
 
   private confirmDelete(item: QuickCodeItem): void {
