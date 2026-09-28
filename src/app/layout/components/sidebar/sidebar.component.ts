@@ -68,6 +68,12 @@ export class SidebarComponent {
           permission: 'CLIENT_VIEW',
         },
         {
+          id: 'company',
+          labelKey: 'navbar.companyMaster',
+          icon: 'pi pi-building',
+          routerLink: '/masters/company',
+        },
+        {
           id: 'branches',
           labelKey: 'navbar.branches',
           icon: 'pi pi-building',
@@ -191,6 +197,12 @@ export class SidebarComponent {
           labelKey: 'navbar.access',
           icon: 'pi pi-lock',
           routerLink: '/masters/access',
+        },
+        {
+          id: 'table-setting',
+          labelKey: 'navbar.tableSettings',
+          icon: 'pi pi-table',
+          routerLink: '/masters/table-setting-form',
         },
       ],
     },

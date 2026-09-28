@@ -1,10 +1,11 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
-import { TableSettingsService } from '@/shared';
 import { BranchesListComponent } from './branches-list.component';
 import { BranchService } from './branches.service';
 
@@ -61,9 +62,10 @@ describe('BranchesListComponent', () => {
     await TestBed.configureTestingModule({
       imports: [BranchesListComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         SessionStore,
         TranslationService,
-        TableSettingsService,
         { provide: BranchService, useValue: branchServiceMock },
         { provide: Router, useValue: routerMock },
         { provide: ConfirmationService, useValue: confirmationServiceMock },

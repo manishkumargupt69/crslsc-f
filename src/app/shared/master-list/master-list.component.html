@@ -37,6 +37,7 @@
           [pTooltip]="'tooltips.add' | appTranslate"
           tooltipPosition="top"
           (onClick)="onAdd()"
+          (click)="onAdd()"
           styleClass="toolbar-primary-btn toolbar-add-btn"
         ></p-button>
       }
@@ -46,7 +47,6 @@
         <button
           type="button"
           class="icon-action-btn toolbar-view-btn"
-          [disabled]="!selectedRow()"
           [pTooltip]="'tooltips.view' | appTranslate"
           tooltipPosition="top"
           (click)="onView()"
@@ -60,7 +60,6 @@
         <button
           type="button"
           class="icon-action-btn toolbar-edit-btn"
-          [disabled]="!selectedRow()"
           [pTooltip]="'tooltips.edit' | appTranslate"
           tooltipPosition="top"
           (click)="onEdit()"
@@ -74,7 +73,6 @@
         <button
           type="button"
           class="icon-action-btn icon-delete-btn toolbar-delete-btn"
-          [disabled]="!selectedRow()"
           [pTooltip]="'tooltips.delete' | appTranslate"
           tooltipPosition="top"
           (click)="onDelete()"
@@ -197,10 +195,13 @@
       [rowData]="rowData()"
       [columnDefs]="activeColumnDefs()"
       [defaultColDef]="defaultColDef"
+      [getRowId]="getRowId"
       [loading]="loading()"
       [rowSelection]="rowSelection"
       (gridReady)="onGridReady($event)"
       (rowClicked)="onRowClicked($event)"
+      (rowDoubleClicked)="onRowDoubleClicked($event)"
+      (cellClicked)="onCellClicked($event)"
       (selectionChanged)="onSelectionChanged($event)"
     ></ag-grid-angular>
   </main>

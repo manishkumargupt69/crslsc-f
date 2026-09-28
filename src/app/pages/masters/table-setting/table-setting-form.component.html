@@ -1,0 +1,137 @@
+<div class="card w-full p-6 shadow-sm border rounded-lg bg-surface-0 dark:bg-surface-900 border-surface-200 dark:border-surface-700">
+  <div class="flex items-center justify-between border-b border-surface-200 dark:border-surface-700 pb-4 mb-6">
+    <div>
+      <h2 class="text-xl font-bold text-surface-900 dark:text-surface-0 m-0">Table Setting</h2>
+      <p class="text-sm text-surface-500 dark:text-surface-400 mt-1 m-0">
+        Configure AG Grid column layout, visibility, order, and formatting rules.
+      </p>
+    </div>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="grid grid-cols-12 gap-6">
+
+      <!-- Table Name Input & Fetch -->
+      <div class="col-span-12 md:col-span-6 lg:col-span-4 flex flex-col gap-2">
+        <label for="tableName" class="font-medium text-surface-800 dark:text-surface-100 text-sm">
+          Table Name <span class="text-red-500">*</span>
+        </label>
+        <div class="flex gap-2">
+          <input
+            pInputText
+            id="tableName"
+            formControlName="tableName"
+            type="text"
+            placeholder="Enter table key (e.g. QUICK-CODE)"
+            class="w-full"
+          />
+          <p-button
+            type="button"
+            icon="pi pi-download"
+            label="Fetch"
+            severity="secondary"
+            [outlined]="true"
+            [loading]="isFetching()"
+            (onClick)="fetchCurrentSettings()"
+            pTooltip="Fetch currently saved settings from database"
+          ></p-button>
+        </div>
+        <small
+          class="text-red-500 text-xs"
+          *ngIf="form.get('tableName')?.invalid && form.get('tableName')?.touched"
+        >
+          Table name is required.
+        </small>
+      </div>
+
+      <!-- Settings JSON Textarea -->
+      <div class="col-span-12 flex flex-col gap-2">
+        <div class="flex items-center justify-between mb-1">
+          <label for="settings" class="font-medium text-surface-800 dark:text-surface-100 text-sm">
+            Settings (JSON Array) <span class="text-red-500">*</span>
+          </label>
+          <p-button
+            type="button"
+            label="Format JSON"
+            icon="pi pi-code"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="formatJson()"
+          ></p-button>
+        </div>
+
+        <textarea
+          pTextarea
+          id="settings"
+          formControlName="settings"
+          rows="16"
+          placeholder='[
+  {
+    "field": "codeType",
+    "headerName": "Code Type",
+    "hide": false,
+    "width": 180,
+    "order": 1
+  }
+]'
+          class="w-full font-mono text-sm leading-relaxed p-3 border rounded-md border-surface-300 dark:border-surface-600 bg-surface-50 dark:bg-surface-950 text-surface-900 dark:text-surface-100"
+          style="resize: vertical;"
+        ></textarea>
+
+        <!-- JSON validation feedback -->
+        <small class="text-red-500 flex items-center gap-1 text-xs" *ngIf="jsonError()">
+          <i class="pi pi-exclamation-triangle"></i>
+          <span>{{ jsonError() }}</span>
+        </small>
+
+        <small
+          class="text-red-500 text-xs"
+          *ngIf="!jsonError() && form.get('settings')?.invalid && form.get('settings')?.touched"
+        >
+          Settings JSON is required.
+        </small>
+
+        <small
+          class="text-green-600 flex items-center gap-1 text-xs"
+          *ngIf="!jsonError() && form.get('settings')?.value?.trim() && form.get('settings')?.valid"
+        >
+          <i class="pi pi-check-circle"></i>
+          <span>Valid JSON format</span>
+        </small>
+      </div>
+
+    </div>
+
+    <!-- Actions matching TMS Frontend -->
+    <div class="dynamic-form-sticky-actions mt-8 flex justify-between items-center gap-4 pt-4 border-t border-surface-200 dark:border-surface-700">
+      <div class="sticky-actions-left flex gap-2">
+        <p-button
+          type="button"
+          (onClick)="onCancel()"
+          label="Cancel"
+          icon="pi pi-times"
+          severity="secondary"
+          [outlined]="true"
+        ></p-button>
+        <p-button
+          type="button"
+          (onClick)="onReset()"
+          label="Reset"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+        ></p-button>
+      </div>
+      <div class="sticky-actions-right flex gap-2">
+        <p-button
+          type="submit"
+          label="Save Settings"
+          icon="pi pi-save"
+          [loading]="isSubmitting()"
+          [disabled]="form.invalid || !!jsonError() || isSubmitting()"
+        ></p-button>
+      </div>
+    </div>
+  </form>
+</div>

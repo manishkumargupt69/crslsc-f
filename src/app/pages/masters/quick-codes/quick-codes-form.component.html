@@ -5,6 +5,7 @@
     [initialValue]="initialValue()"
     [loading]="isSubmitting()"
     [title]="pageTitle() | appTranslate"
+    [backUrl]="returnUrl()"
     (formSave)="onSave($event)"
     (formSaveAndExit)="onSaveAndExit($event)"
     (formCancel)="onCancel()"

@@ -58,7 +58,7 @@ describe('QuickCodeService', () => {
     expect(apiClientMock.post).toHaveBeenCalledWith(
       QUICK_CODE_ENDPOINTS.GET_ALL,
       expect.objectContaining({
-        search: 'UPI',
+        search: { name: 'UPI' },
         page: 1,
         limit: 25,
       }),

@@ -9,7 +9,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ColDef, ICellRendererParams } from 'ag-grid-community';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -103,60 +102,7 @@ export class QuickCodesListComponent implements OnInit {
     },
   ];
 
-  readonly columnDefs: ColDef[] = [
-    {
-      field: 'codeTypeModule',
-      headerName: 'Module',
-      width: 150,
-      sortable: true,
-      filter: true,
-      valueGetter: (params) => params.data?.codeTypeModule || params.data?.moduleName || '',
-    },
-    {
-      field: 'codeType',
-      headerName: 'Code Type',
-      width: 180,
-      sortable: true,
-      filter: true,
-      valueGetter: (params) => params.data?.codeType || '',
-    },
-    {
-      field: 'codeValue',
-      headerName: 'Code Value',
-      width: 180,
-      sortable: true,
-      filter: true,
-      valueGetter: (params) => params.data?.codeValue || '',
-    },
-    {
-      field: 'description',
-      headerName: 'Description',
-      minWidth: 220,
-      flex: 1,
-      sortable: true,
-      filter: true,
-      valueGetter: (params) => params.data?.description || '',
-    },
-    {
-      field: 'isActive',
-      headerName: 'Status',
-      width: 120,
-      sortable: true,
-      cellRenderer: (params: ICellRendererParams<QuickCodeItem>) => {
-        const isActive = params.value === true;
-        const label = isActive ? 'Active' : 'Inactive';
-        const cssClass = isActive ? 'status-active' : 'status-inactive';
-        return `<span class="status-badge ${cssClass}">${label}</span>`;
-      },
-    },
-    {
-      field: 'roleName',
-      headerName: 'Role',
-      width: 150,
-      sortable: true,
-      valueGetter: (params) => params.data?.roleName || params.data?.createdByRole || params.data?.role || '',
-    },
-  ];
+
 
   // ── Row Actions Configuration ───────────────────────────────────────────────
   readonly rowActions: RowActionConfig[] = [

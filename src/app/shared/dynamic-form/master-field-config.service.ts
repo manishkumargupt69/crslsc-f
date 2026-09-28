@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable, of, tap } from 'rxjs';
+import { CODETYPE_ENDPOINTS } from '@/apiEndPoint';
 import { ApiClientService } from '@/core/api/api-client.service';
 import { DynamicFormSchema } from './dynamic-form.models';
 
@@ -109,21 +110,11 @@ export class MasterFieldConfigService {
               placeholderKey: 'placeholder.selectCodeType',
               validations: { required: true },
               options: {
-                type: 'static',
-                data: [
-                  { label: 'VendorType', value: 'VendorType' },
-                  { label: 'Component', value: 'Component' },
-                  { label: 'DepsIncidentEvent', value: 'DepsIncidentEvent' },
-                  { label: 'DepsIncidentLocation', value: 'DepsIncidentLocation' },
-                  { label: 'ORMStatus', value: 'ORMStatus' },
-                  { label: 'MaterialRequestStatus', value: 'MaterialRequestStatus' },
-                  { label: 'TyreOrderStatus', value: 'TyreOrderStatus' },
-                  { label: 'PAYMENT_MODE', value: 'PAYMENT_MODE' },
-                  { label: 'SHIPMENT_STATUS', value: 'SHIPMENT_STATUS' },
-                  { label: 'CONTAINER_TYPE', value: 'CONTAINER_TYPE' },
-                  { label: 'VEHICLE_TYPE', value: 'VEHICLE_TYPE' },
-                  { label: 'DEPARTMENT', value: 'DEPARTMENT' },
-                ],
+                type: 'dynamic',
+                endpoint: CODETYPE_ENDPOINTS.GET_ALL,
+                payload: { page: 1, limit: 100 },
+                optionLabel: 'codeType',
+                optionValue: 'codeType',
               },
             },
             {
@@ -231,56 +222,6 @@ export class MasterFieldConfigService {
               type: 'switch',
               colSpan: 3,
               defaultValue: true,
-            },
-          ],
-        },
-        {
-          groupKey: 'contact-addresses',
-          titleKey: 'group.addressInfo',
-          fields: [
-            {
-              name: 'addresses',
-              labelKey: 'label.address',
-              type: 'table',
-              colSpan: 12,
-              minRows: 0,
-              tableColumns: [
-                {
-                  name: 'addressType',
-                  labelKey: 'label.type',
-                  type: 'select',
-                  width: '180px',
-                  validations: { required: true },
-                  options: {
-                    type: 'static',
-                    data: [
-                      { label: 'Billing', value: 'Billing' },
-                      { label: 'Shipping', value: 'Shipping' },
-                      { label: 'Headquarters', value: 'Headquarters' },
-                    ],
-                  },
-                },
-                {
-                  name: 'addressLine1',
-                  labelKey: 'label.addressLine1',
-                  type: 'text',
-                  width: '240px',
-                  validations: { required: true },
-                },
-                {
-                  name: 'city',
-                  labelKey: 'label.city',
-                  type: 'text',
-                  width: '160px',
-                  validations: { required: true },
-                },
-                {
-                  name: 'postalCode',
-                  labelKey: 'label.postalCode',
-                  type: 'text',
-                  width: '140px',
-                },
-              ],
             },
           ],
         },

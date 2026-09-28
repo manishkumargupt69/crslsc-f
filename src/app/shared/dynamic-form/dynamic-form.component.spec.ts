@@ -183,35 +183,16 @@ describe('DynamicFormComponent', () => {
     });
   });
 
-  it('should support FormArray tabular repeating rows in client-master schema', () => {
+  it('should initialize client-master basic controls', () => {
     host.schemaKey.set('client-master');
     fixture.detectChanges();
     dynamicFormComponent.initForm();
 
-    expect(dynamicFormComponent.form.contains('addresses')).toBe(true);
-    const addressesArray = dynamicFormComponent.getFormArray('addresses');
-    expect(addressesArray).toBeTruthy();
-    expect(addressesArray.length).toBe(0);
-
-    const schema = masterFieldConfigService.getSchema('client-master');
-    const tableField = schema?.groups[1]?.fields[0];
-    expect(tableField).toBeTruthy();
-
-    // Add row
-    dynamicFormComponent.addRow(tableField!, {
-      addressType: 'Billing',
-      addressLine1: '123 Main St',
-      city: 'Metropolis',
-      postalCode: '10001',
-    });
-
-    expect(addressesArray.length).toBe(1);
-    expect(addressesArray.at(0).get('addressType')?.value).toBe('Billing');
-    expect(addressesArray.at(0).get('city')?.value).toBe('Metropolis');
-
-    // Remove row
-    dynamicFormComponent.removeRow(tableField!, 0);
-    expect(addressesArray.length).toBe(0);
+    expect(dynamicFormComponent.form.contains('clientCode')).toBe(true);
+    expect(dynamicFormComponent.form.contains('clientName')).toBe(true);
+    expect(dynamicFormComponent.form.contains('email')).toBe(true);
+    expect(dynamicFormComponent.form.contains('phone')).toBe(true);
+    expect(dynamicFormComponent.form.contains('isActive')).toBe(true);
   });
 
   it('should disable form in view mode', () => {

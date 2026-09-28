@@ -1,10 +1,11 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { MasterFieldConfigService } from '@/shared/dynamic-form';
-import { TableSettingsService } from '@/shared/master-list/table-settings.service';
 import { GeoMastersService } from '../geo-masters.service';
 import { GlobalMastersService } from '../global-masters.service';
 import { GenericMasterListComponent } from './generic-master-list.component';
@@ -29,10 +30,6 @@ describe('GenericMasterListComponent', () => {
   };
   let messageServiceMock: {
     add: ReturnType<typeof vi.fn>;
-  };
-  let tableSettingsServiceMock: {
-    getTableSettings: ReturnType<typeof vi.fn>;
-    saveTableSettings: ReturnType<typeof vi.fn>;
   };
 
   const mockRouteData = {
@@ -65,14 +62,11 @@ describe('GenericMasterListComponent', () => {
     messageServiceMock = {
       add: vi.fn(),
     };
-    tableSettingsServiceMock = {
-      getTableSettings: vi.fn().mockReturnValue(of([])),
-      saveTableSettings: vi.fn().mockReturnValue(of({})),
-    };
-
     await TestBed.configureTestingModule({
       imports: [GenericMasterListComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         TranslationService,
         MasterFieldConfigService,
         {
@@ -88,7 +82,6 @@ describe('GenericMasterListComponent', () => {
         { provide: GeoMastersService, useValue: geoMastersServiceMock },
         { provide: ConfirmationService, useValue: confirmationServiceMock },
         { provide: MessageService, useValue: messageServiceMock },
-        { provide: TableSettingsService, useValue: tableSettingsServiceMock },
       ],
     }).compileComponents();
 

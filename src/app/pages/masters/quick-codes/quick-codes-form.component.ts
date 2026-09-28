@@ -58,14 +58,7 @@ export class QuickCodesFormComponent implements OnInit, ComponentCanDeactivate {
     if (this.schemaKey() === 'code-type') {
       return 'dialogs.addCodeType';
     }
-    switch (this.mode()) {
-      case 'edit':
-        return 'buttons.edit';
-      case 'view':
-        return 'buttons.view';
-      default:
-        return 'buttons.add';
-    }
+    return 'label.quickCode';
   });
 
   ngOnInit(): void {
@@ -145,7 +138,6 @@ export class QuickCodesFormComponent implements OnInit, ComponentCanDeactivate {
           codeValue: formData['key'] || formData['codeType'] || '',
           description: formData['description'] || '',
           isActive: true,
-          sortOrder: 0,
         }
       : {
           codeType: formData['codeType'],
@@ -153,7 +145,6 @@ export class QuickCodesFormComponent implements OnInit, ComponentCanDeactivate {
           moduleName: formData['moduleName'],
           description: formData['description'],
           isActive: formData['isActive'] ?? true,
-          sortOrder: Number(formData['sortOrder'] ?? 0),
         };
 
     const isEdit = this.mode() === 'edit' && !!this.itemId();

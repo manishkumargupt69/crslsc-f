@@ -48,16 +48,7 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
   readonly itemId = signal<string | null>(null);
   readonly isSubmitting = signal<boolean>(false);
 
-  readonly pageTitle = computed(() => {
-    switch (this.mode()) {
-      case 'edit':
-        return 'buttons.edit';
-      case 'view':
-        return 'buttons.view';
-      default:
-        return 'buttons.add';
-    }
-  });
+  readonly pageTitle = computed(() => 'label.client');
 
   ngOnInit(): void {
     this.extractNavigationState();

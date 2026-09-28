@@ -69,6 +69,34 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'masters/company',
+        loadChildren: () =>
+          import('./pages/masters/company/company.routes').then(
+            (m) => m.COMPANY_ROUTES,
+          ),
+      },
+      {
+        path: 'masterData/admin/company',
+        redirectTo: 'masters/company',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masters/table-setting-form',
+        loadComponent: () =>
+          import('./pages/masters/table-setting/table-setting-form.component').then(
+            (m) => m.TableSettingFormComponent,
+          ),
+        data: {
+          title: 'Table Settings',
+          breadcrumb: 'Table Settings',
+        },
+      },
+      {
+        path: 'masterData/global/table-setting-form',
+        redirectTo: 'masters/table-setting-form',
+        pathMatch: 'full',
+      },
+      {
         path: 'masters',
         loadChildren: () =>
           import('./pages/masters/generic/generic-master.routes').then(

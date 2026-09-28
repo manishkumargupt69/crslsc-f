@@ -76,7 +76,6 @@ describe('QuickCodesFormComponent', () => {
       codeValue: 'CASH',
       description: 'Cash payment',
       isActive: true,
-      sortOrder: 1,
     };
 
     component.onSubmit(formData);
@@ -87,7 +86,6 @@ describe('QuickCodesFormComponent', () => {
         codeValue: 'CASH',
         description: 'Cash payment',
         isActive: true,
-        sortOrder: 1,
       }),
     );
     expect(component.isSubmitting()).toBe(false);
@@ -103,7 +101,6 @@ describe('QuickCodesFormComponent', () => {
       codeValue: 'DRAFT_CASH',
       description: 'Draft payment',
       isActive: true,
-      sortOrder: 1,
     };
 
     component.onSave(formData);
@@ -127,7 +124,6 @@ describe('QuickCodesFormComponent', () => {
       codeValue: 'EXIT_CASH',
       description: 'Exit payment',
       isActive: true,
-      sortOrder: 1,
     };
 
     component.onSaveAndExit(formData);
@@ -151,7 +147,6 @@ describe('QuickCodesFormComponent', () => {
       codeValue: 'CREDIT',
       description: 'Credit payment',
       isActive: true,
-      sortOrder: 2,
     };
 
     component.onSubmit(formData);
@@ -163,7 +158,6 @@ describe('QuickCodesFormComponent', () => {
         codeValue: 'CREDIT',
         description: 'Credit payment',
         isActive: true,
-        sortOrder: 2,
       }),
     );
     expect(component.isSubmitting()).toBe(false);
