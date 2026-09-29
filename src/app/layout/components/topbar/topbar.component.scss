@@ -1,5 +1,11 @@
+:host {
+  display: block;
+  position: relative;
+  z-index: 1000;
+}
+
 .app-topbar {
-  height: 64px;
+  height: 56px;
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -7,9 +13,9 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 1.5rem;
-  position: sticky;
-  top: 0;
+  padding: 0 1.25rem;
+  flex-shrink: 0;
+  position: relative;
   z-index: 1000;
   box-shadow: var(--shadow-sm);
   transition: background-color 0.25s ease, border-color 0.25s ease;
@@ -78,7 +84,7 @@
 
   &:hover .brand-logo {
     transform: scale(1.05);
-    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.4);
+    box-shadow: 0 6px 18px rgba(234, 88, 12, 0.4);
   }
 
   .brand-title {
@@ -88,6 +94,7 @@
     letter-spacing: -0.03em;
     background: linear-gradient(135deg, var(--text-color) 30%, var(--primary-color) 100%);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
   }
 }
@@ -184,7 +191,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
+    box-shadow: 0 2px 6px rgba(234, 88, 12, 0.3);
   }
 
   .user-meta {
@@ -224,9 +231,9 @@
   background: var(--surface-card);
   border-radius: 10px;
   border: 1px solid var(--surface-border);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.08);
   padding: 0.5rem 0;
-  z-index: 1050;
+  z-index: 2000;
   animation: dropdownFadeIn 0.15s ease-out;
 
   .dropdown-header {

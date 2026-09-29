@@ -3,10 +3,8 @@
    Angular 22 + PrimeNG 22 (Aura Preset) + AG Grid 36
    ========================================================================== */
 
-/* PrimeIcons & AG Grid Core */
+/* PrimeIcons */
 @use 'primeicons/primeicons.css';
-@use 'ag-grid-community/styles/ag-grid.css';
-@use 'ag-grid-community/styles/ag-theme-quartz-no-font.css';
 
 #p-license-host {
   display: none !important;
@@ -42,14 +40,21 @@
   --surface-active: #e0e7ff;
   --surface-section: #f8fafc;
 
-  /* Brand Accents & Gradients */
-  --primary-color: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-active: #3730a3;
+  /* Brand Accents & Gradients (Home Page Reddish-Orange Theme) */
+  --primary-color: #ea580c;
+  --primary-hover: #c2410c;
+  --primary-active: #9a3412;
   --primary-contrast: #ffffff;
-  --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #3b82f6 50%, #06b6d4 100%);
-  --primary-glow: 0 4px 14px rgba(79, 70, 229, 0.25);
-  --accent-gradient: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+  --primary-gradient: linear-gradient(135deg, #ff5722 0%, #ff6a00 50%, #ea580c 100%);
+  --primary-glow: 0 4px 14px rgba(234, 88, 12, 0.35);
+  --accent-gradient: linear-gradient(135deg, #ff6a00 0%, #ea580c 100%);
+
+  /* Universal Action Button System */
+  --app-btn-bg: #ea580c;
+  --app-btn-bg-hover: #c2410c;
+  --app-btn-text: #ffffff;
+  --app-btn-border: #ea580c;
+  --app-btn-shadow: 0 2px 6px rgba(234, 88, 12, 0.25);
 
   /* Semantic Statuses */
   --success-color: #10b981;
@@ -108,14 +113,21 @@ html.app-dark,
   --surface-active: #243252;
   --surface-section: #0f1523;
 
-  /* Brand Accents & Gradients */
-  --primary-color: #6366f1;
-  --primary-hover: #818cf8;
-  --primary-active: #4f46e5;
+  /* Brand Accents & Gradients (Reddish-Orange Universal Theme) */
+  --primary-color: #ea580c;
+  --primary-hover: #ff6a00;
+  --primary-active: #c2410c;
   --primary-contrast: #ffffff;
-  --primary-gradient: linear-gradient(135deg, #6366f1 0%, #38bdf8 100%);
-  --primary-glow: 0 4px 16px rgba(99, 102, 241, 0.4);
-  --accent-gradient: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+  --primary-gradient: linear-gradient(135deg, #ff5722 0%, #ff6a00 50%, #ea580c 100%);
+  --primary-glow: 0 4px 16px rgba(234, 88, 12, 0.4);
+  --accent-gradient: linear-gradient(135deg, #ff6a00 0%, #ea580c 100%);
+
+  /* Universal Action Button System (Dark Mode) */
+  --app-btn-bg: #ea580c;
+  --app-btn-bg-hover: #ff6a00;
+  --app-btn-text: #ffffff;
+  --app-btn-border: #ea580c;
+  --app-btn-shadow: 0 2px 6px rgba(234, 88, 12, 0.35);
 
   /* Semantic Statuses */
   --success-color: #34d399;
@@ -139,7 +151,7 @@ html.app-dark,
   /* AG Grid Quartz Theme (Dark Mode) */
   --ag-background-color: #121829;
   --ag-header-background-color: #0f1523;
-  --ag-header-foreground-color: #94a3b8;
+  --ag-header-foreground-color: #f8fafc;
   --ag-header-cell-hover-background-color: #182238;
   --ag-header-cell-moving-background-color: #1e293b;
   --ag-border-color: #1e293b;
@@ -162,6 +174,7 @@ body {
   height: 100%;
   margin: 0;
   padding: 0;
+  overflow: hidden;
   font-family: var(--primary-font);
   font-size: var(--app-body-font-size);
   font-weight: var(--app-body-font-weight);
@@ -197,28 +210,214 @@ body {
   outline-offset: 2px;
 }
 
-/* ── AG Grid Density & Header Typography ─────────────────────────────────── */
-.ag-theme-quartz {
+/* ── AG Grid Density, Header & Cell Typography ───────────────────────────── */
+.ag-theme-quartz,
+.ag-root-wrapper,
+ag-grid-angular {
+  --ag-font-family: var(--primary-font);
+  --ag-font-size: 0.875rem;
   --ag-header-height: 40px;
   --ag-row-height: 36px;
 
-  .ag-header-cell-label {
-    font-weight: 600;
+  .ag-header {
+    background-color: #1e293b !important;
+    border-bottom: 1px solid var(--surface-border) !important;
+  }
+
+  .ag-header-cell,
+  .ag-header-cell-label,
+  .ag-header-cell-text {
+    color: #f8fafc !important;
+    font-weight: 600 !important;
     letter-spacing: 0.01em;
   }
 
-  .ag-header-icon {
-    color: #94a3b8;
-  }
-
+  .ag-header-icon,
   .ag-icon {
+    color: #94a3b8 !important;
     font-size: 14px;
   }
 
+  .ag-row {
+    background-color: var(--surface-card) !important;
+    color: var(--text-color) !important;
+    border-bottom: 1px solid var(--surface-border) !important;
+
+    &:hover {
+      background-color: var(--surface-hover) !important;
+    }
+
+    &.ag-row-selected {
+      background-color: var(--surface-active) !important;
+    }
+  }
+
   .ag-cell {
+    color: var(--text-color) !important;
     display: flex;
     align-items: center;
     line-height: normal;
   }
 }
+
+/* ── Status Badges in AG Grid Tables ─────────────────────────────────────── */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+
+  &.status-active {
+    background: rgba(16, 185, 129, 0.12);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+
+  &.status-inactive {
+    background: rgba(100, 116, 139, 0.12);
+    color: #64748b;
+    border: 1px solid rgba(100, 116, 139, 0.3);
+  }
+}
+
+html.app-dark,
+.app-dark {
+  .status-badge {
+    &.status-active {
+      background: rgba(16, 185, 129, 0.22);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    &.status-inactive {
+      background: rgba(148, 163, 184, 0.18);
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.3);
+    }
+  }
+
+  /* PrimeNG Select & Paginator in Dark Mode */
+  .p-select,
+  .topbar-p-select,
+  .p-paginator .p-select,
+  .p-paginator-rpp-dropdown {
+    background: var(--surface-card) !important;
+    border-color: var(--surface-border) !important;
+    color: var(--text-color) !important;
+
+    .p-select-label,
+    span {
+      color: var(--text-color) !important;
+    }
+
+    .p-select-dropdown,
+    i {
+      color: var(--text-color-secondary) !important;
+    }
+  }
+
+  .p-select-overlay,
+  .p-select-panel,
+  .p-select-list-container {
+    background: var(--surface-overlay) !important;
+    border: 1px solid var(--surface-border) !important;
+
+    .p-select-option {
+      color: var(--text-color) !important;
+
+      &:hover,
+      &.p-focus {
+        background: var(--surface-hover) !important;
+      }
+
+      &.p-select-option-selected {
+        background: var(--surface-active) !important;
+        color: var(--primary-color) !important;
+      }
+    }
+  }
+
+  .p-paginator {
+    background: var(--surface-section) !important;
+    color: var(--text-color) !important;
+    border-color: var(--surface-border) !important;
+
+    .p-paginator-page,
+    .p-paginator-next,
+    .p-paginator-prev,
+    .p-paginator-first,
+    .p-paginator-last {
+      color: var(--text-color-secondary) !important;
+
+      &:hover {
+        background: var(--surface-hover) !important;
+        color: var(--text-color) !important;
+      }
+
+      &.p-paginator-page-selected {
+        background: var(--primary-color) !important;
+        color: #ffffff !important;
+      }
+    }
+  }
+}
+
+/* ── Universal Action Button Standards ──────────────────────────────────── */
+/* Applies universally to PrimeNG dialog action footers, confirm dialogs, and standard form actions */
+.p-dialog .p-dialog-footer button,
+.p-dialog .p-dialog-footer .p-button,
+.p-confirmdialog .p-dialog-footer button,
+.p-confirmdialog .p-dialog-footer .p-button,
+.settings-dialog-footer button,
+.settings-dialog-footer .p-button,
+.alias-dialog-footer button,
+.alias-dialog-footer .p-button {
+  background: var(--app-btn-bg) !important;
+  border: 1px solid var(--app-btn-border) !important;
+  color: var(--app-btn-text) !important;
+  border-radius: 6px !important;
+  font-family: var(--primary-font) !important;
+  font-weight: 500 !important;
+  font-size: 0.8125rem !important;
+  box-shadow: var(--app-btn-shadow) !important;
+  transition: all 0.15s ease !important;
+
+  .p-button-icon,
+  .p-button-label,
+  i,
+  span {
+    color: var(--app-btn-text) !important;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--app-btn-bg-hover) !important;
+    border-color: var(--app-btn-bg-hover) !important;
+    color: var(--app-btn-text) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(234, 88, 12, 0.35) !important;
+
+    .p-button-icon,
+    .p-button-label,
+    i,
+    span {
+      color: var(--app-btn-text) !important;
+    }
+  }
+
+  &:active:not(:disabled) {
+    background: var(--primary-active) !important;
+    border-color: var(--primary-active) !important;
+    transform: translateY(0);
+  }
+
+  &:disabled {
+    opacity: 0.45 !important;
+    cursor: not-allowed !important;
+    box-shadow: none !important;
+  }
+}
+
 

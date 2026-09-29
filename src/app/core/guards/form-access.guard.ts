@@ -19,14 +19,13 @@ import { FormNavigationState } from './guard.models';
  * navigation state (initialValue, returnUrl, viewOnly, mode) originating from list toolbar actions.
  * Prevents direct URL tampering or broken deep-linking without required context.
  */
-export const formAccessGuard: CanActivateFn = (
+function checkFormAccess(
   route: ActivatedRouteSnapshot,
   state: RouterStateSnapshot,
-): MaybeAsync<GuardResult> => {
-  const router = inject(Router);
-  const messageService = inject(MessageService, { optional: true });
-  const translationService = inject(TranslationService, { optional: true });
-
+  router: Router,
+  messageService: MessageService | null,
+  translationService: TranslationService | null,
+): GuardResult {
   const navigation = router.getCurrentNavigation();
   const info = (navigation?.extras?.info ?? navigation?.extras?.state) as
     | FormNavigationState
@@ -38,7 +37,8 @@ export const formAccessGuard: CanActivateFn = (
     (info.mode ||
       info.initialValue !== undefined ||
       info.returnUrl ||
-      info.viewOnly !== undefined)
+      info.viewOnly !== undefined ||
+      (info as any).master)
   ) {
     return true;
   }
@@ -51,7 +51,10 @@ export const formAccessGuard: CanActivateFn = (
     historyState &&
     (historyState.mode ||
       historyState.initialValue !== undefined ||
-      historyState.viewOnly !== undefined)
+      historyState.viewOnly !== undefined ||
+      historyState.returnUrl ||
+      (historyState as any).master ||
+      (historyState as any).info)
   ) {
     return true;
   }
@@ -73,6 +76,16 @@ export const formAccessGuard: CanActivateFn = (
   });
 
   return router.createUrlTree([fallbackUrl]);
+}
+
+export const formAccessGuard: CanActivateFn = (
+  route: ActivatedRouteSnapshot,
+  state: RouterStateSnapshot,
+): MaybeAsync<GuardResult> => {
+  const router = inject(Router);
+  const messageService = inject(MessageService, { optional: true });
+  const translationService = inject(TranslationService, { optional: true });
+  return checkFormAccess(route, state, router, messageService, translationService);
 };
 
 /**
@@ -97,10 +110,20 @@ function deriveFallbackRoute(currentUrl: string): string {
   providedIn: 'root',
 })
 export class FormAccessGuard implements CanActivate {
+  private readonly router = inject(Router);
+  private readonly messageService = inject(MessageService, { optional: true });
+  private readonly translationService = inject(TranslationService, { optional: true });
+
   canActivate(
     route: ActivatedRouteSnapshot,
     state: RouterStateSnapshot,
   ): MaybeAsync<GuardResult> {
-    return formAccessGuard(route, state);
+    return checkFormAccess(
+      route,
+      state,
+      this.router,
+      this.messageService,
+      this.translationService,
+    );
   }
 }

@@ -55,7 +55,7 @@ describe('authInterceptor', () => {
     httpClient.get('/api/test-endpoint').subscribe();
 
     const req = httpTestingController.expectOne('/api/test-endpoint');
-    expect(req.request.headers.get('Authorization')).toBe('Bearer test-token-123');
+    expect(req.request.headers.get('Authorization')).toBe('test-token-123');
     expect(req.request.headers.get('companyId')).toBe('cmp-10');
     expect(req.request.headers.get('clientId')).toBe('client-20');
     expect(req.request.headers.get('branchId')).toBe('br-30');

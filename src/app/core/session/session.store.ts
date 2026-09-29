@@ -4,6 +4,7 @@ import {
   BranchContext,
   ClientContext,
   CompanyContext,
+  RoleContext,
   SessionData,
   SESSION_STORAGE_KEYS,
   ThemeSettings,
@@ -15,6 +16,7 @@ const DEFAULT_THEME: ThemeSettings = {
 };
 
 const DEFAULT_LANGUAGE = 'en';
+const DEFAULT_YEAR = '2025-26';
 
 @Injectable({
   providedIn: 'root',
@@ -30,6 +32,8 @@ export class SessionStore {
   private readonly _activeCompany = signal<CompanyContext | null>(null);
   private readonly _activeClient = signal<ClientContext | null>(null);
   private readonly _activeBranch = signal<BranchContext | null>(null);
+  private readonly _activeRole = signal<RoleContext | null>(null);
+  private readonly _year = signal<string>(DEFAULT_YEAR);
   private readonly _permissions = signal<ReadonlyArray<string>>([]);
   private readonly _theme = signal<ThemeSettings>(DEFAULT_THEME);
   private readonly _language = signal<string>(DEFAULT_LANGUAGE);
@@ -42,6 +46,8 @@ export class SessionStore {
   readonly activeCompany = this._activeCompany.asReadonly();
   readonly activeClient = this._activeClient.asReadonly();
   readonly activeBranch = this._activeBranch.asReadonly();
+  readonly activeRole = this._activeRole.asReadonly();
+  readonly year = this._year.asReadonly();
   readonly permissions = this._permissions.asReadonly();
   readonly theme = this._theme.asReadonly();
   readonly language = this._language.asReadonly();
@@ -52,6 +58,20 @@ export class SessionStore {
   readonly companyId = computed(() => this._activeCompany()?.id ?? null);
   readonly clientId = computed(() => this._activeClient()?.id ?? null);
   readonly branchId = computed(() => this._activeBranch()?.id ?? null);
+  readonly roleId = computed(
+    () =>
+      this._activeRole()?.id ||
+      (this._user()?.['defaultRoleId'] as string) ||
+      (this._user()?.['roleId'] as string) ||
+      '',
+  );
+  readonly roleName = computed(
+    () =>
+      this._activeRole()?.name ||
+      (this._user()?.['defaultRoleName'] as string) ||
+      this._user()?.role ||
+      '',
+  );
   readonly userRole = computed(() => this._user()?.role ?? null);
 
   constructor() {
@@ -77,6 +97,12 @@ export class SessionStore {
     if (data.branch !== undefined) {
       this.setActiveBranch(data.branch);
     }
+    if (data.role !== undefined) {
+      this.setActiveRole(data.role);
+    }
+    if (data.year !== undefined) {
+      this.setYear(data.year);
+    }
     if (data.permissions !== undefined) {
       this.setPermissions(data.permissions);
     }
@@ -85,6 +111,41 @@ export class SessionStore {
     }
     if (data.theme !== undefined) {
       this.setTheme(data.theme);
+    }
+
+    // Sync canonical TMS storage keys for complete cross-system compatibility
+    if (this.isBrowser) {
+      try {
+        if (data.token) {
+          localStorage.setItem(
+            'loginInfo',
+            JSON.stringify({ token: data.token, userData: data.user }),
+          );
+        }
+        if (data.user) {
+          localStorage.setItem('userData', JSON.stringify(data.user));
+        }
+        if (data.company?.id) {
+          localStorage.setItem('selectCompanyId', data.company.id);
+          localStorage.setItem('selectedCompany', data.company.name || '');
+        }
+        if (data.branch?.id) {
+          localStorage.setItem('selectBranchId', data.branch.id);
+          localStorage.setItem('selectedBranch', data.branch.name || data.branch.code || '');
+        }
+        if (data.role?.id) {
+          localStorage.setItem(
+            'selectedRole',
+            JSON.stringify({ roleId: data.role.id, role: data.role.name || '' }),
+          );
+        }
+        const yr = data.year || DEFAULT_YEAR;
+        localStorage.setItem('selectedYear', yr);
+        const lang = data.language || DEFAULT_LANGUAGE;
+        localStorage.setItem('selectedLanguageCode', lang);
+      } catch {
+        // Storage restricted
+      }
     }
   }
 
@@ -113,6 +174,10 @@ export class SessionStore {
   setActiveCompany(company: CompanyContext | null): void {
     this._activeCompany.set(company);
     this.persistToStorage(SESSION_STORAGE_KEYS.COMPANY, company);
+    if (this.isBrowser && company?.id) {
+      localStorage.setItem('selectCompanyId', company.id);
+      localStorage.setItem('selectedCompany', company.name || '');
+    }
   }
 
   /**
@@ -129,6 +194,36 @@ export class SessionStore {
   setActiveBranch(branch: BranchContext | null): void {
     this._activeBranch.set(branch);
     this.persistToStorage(SESSION_STORAGE_KEYS.BRANCH, branch);
+    if (this.isBrowser && branch?.id) {
+      localStorage.setItem('selectBranchId', branch.id);
+      localStorage.setItem('selectedBranch', branch.name || branch.code || '');
+    }
+  }
+
+  /**
+   * Updates active role context.
+   */
+  setActiveRole(role: RoleContext | null): void {
+    this._activeRole.set(role);
+    this.persistToStorage(SESSION_STORAGE_KEYS.ROLE, role);
+    if (this.isBrowser && role?.id) {
+      localStorage.setItem(
+        'selectedRole',
+        JSON.stringify({ roleId: role.id, role: role.name || '' }),
+      );
+    }
+  }
+
+  /**
+   * Updates active financial year.
+   */
+  setYear(year: string): void {
+    const yr = year || DEFAULT_YEAR;
+    this._year.set(yr);
+    this.persistToStorage(SESSION_STORAGE_KEYS.YEAR, yr);
+    if (this.isBrowser) {
+      localStorage.setItem('selectedYear', yr);
+    }
   }
 
   /**
@@ -182,6 +277,8 @@ export class SessionStore {
     this._activeCompany.set(null);
     this._activeClient.set(null);
     this._activeBranch.set(null);
+    this._activeRole.set(null);
+    this._year.set(DEFAULT_YEAR);
     this._permissions.set([]);
     this._theme.set(DEFAULT_THEME);
     this._language.set(DEFAULT_LANGUAGE);
@@ -197,9 +294,23 @@ export class SessionStore {
       localStorage.removeItem(SESSION_STORAGE_KEYS.COMPANY);
       localStorage.removeItem(SESSION_STORAGE_KEYS.CLIENT);
       localStorage.removeItem(SESSION_STORAGE_KEYS.BRANCH);
+      localStorage.removeItem(SESSION_STORAGE_KEYS.ROLE);
       localStorage.removeItem(SESSION_STORAGE_KEYS.PERMISSIONS);
       localStorage.removeItem(SESSION_STORAGE_KEYS.THEME);
       localStorage.removeItem(SESSION_STORAGE_KEYS.LANGUAGE);
+      localStorage.removeItem(SESSION_STORAGE_KEYS.YEAR);
+
+      // Also clean canonical TMS keys
+      localStorage.removeItem('token');
+      localStorage.removeItem('loginInfo');
+      localStorage.removeItem('userData');
+      localStorage.removeItem('selectCompanyId');
+      localStorage.removeItem('selectedCompany');
+      localStorage.removeItem('selectBranchId');
+      localStorage.removeItem('selectedBranch');
+      localStorage.removeItem('selectedRole');
+      localStorage.removeItem('selectedYear');
+      localStorage.removeItem('selectedLanguageCode');
     } catch {
       // Storage access may fail in restricted/sandboxed environments
     }
@@ -215,12 +326,20 @@ export class SessionStore {
     }
 
     try {
-      const token = this.readStorage<string>(SESSION_STORAGE_KEYS.TOKEN);
+      let rawLoginInfo: any = null;
+      try {
+        const rawInfoStr = localStorage.getItem('loginInfo');
+        if (rawInfoStr) rawLoginInfo = JSON.parse(rawInfoStr);
+      } catch {}
+
+      const token = this.readStorage<string>(SESSION_STORAGE_KEYS.TOKEN) || localStorage.getItem('token') || rawLoginInfo?.token;
       const refreshToken = this.readStorage<string>(SESSION_STORAGE_KEYS.REFRESH_TOKEN);
-      const user = this.readStorage<UserProfile>(SESSION_STORAGE_KEYS.USER);
+      const user = this.readStorage<UserProfile>(SESSION_STORAGE_KEYS.USER) || this.readStorage<UserProfile>('userData') || rawLoginInfo?.userData;
       const company = this.readStorage<CompanyContext>(SESSION_STORAGE_KEYS.COMPANY);
       const client = this.readStorage<ClientContext>(SESSION_STORAGE_KEYS.CLIENT);
       const branch = this.readStorage<BranchContext>(SESSION_STORAGE_KEYS.BRANCH);
+      const role = this.readStorage<RoleContext>(SESSION_STORAGE_KEYS.ROLE);
+      const year = this.readStorage<string>(SESSION_STORAGE_KEYS.YEAR);
       const permissions = this.readStorage<string[]>(SESSION_STORAGE_KEYS.PERMISSIONS);
       const theme = this.readStorage<ThemeSettings>(SESSION_STORAGE_KEYS.THEME);
       const language = this.readStorage<string>(SESSION_STORAGE_KEYS.LANGUAGE);
@@ -228,12 +347,44 @@ export class SessionStore {
       if (token) this._token.set(token);
       if (refreshToken) this._refreshToken.set(refreshToken);
       if (user) this._user.set(user);
-      if (company) this._activeCompany.set(company);
+
+      if (company?.id) {
+        this._activeCompany.set(company);
+      } else {
+        const cId = localStorage.getItem('selectCompanyId') || (user?.defaultCompanyId as string) || (user?.userCompany?.[0]?.companyId as string);
+        const cName = localStorage.getItem('selectedCompany') || (user?.defaultCompanyName as string) || (user?.userCompany?.[0]?.company?.name as string) || '';
+        if (cId) this._activeCompany.set({ id: cId, name: cName });
+      }
+
       if (client) this._activeClient.set(client);
-      if (branch) this._activeBranch.set(branch);
+
+      if (branch?.id) {
+        this._activeBranch.set(branch);
+      } else {
+        const bId = localStorage.getItem('selectBranchId') || (user?.defaultBranchId as string) || (user?.userCompany?.[0]?.defaultBranchId as string) || (user?.userCompany?.[0]?.userBranch?.[0]?.branchId as string);
+        const bName = localStorage.getItem('selectedBranch') || (user?.defaultBranchName as string) || (user?.userCompany?.[0]?.defaultBranchName as string) || (user?.userCompany?.[0]?.userBranch?.[0]?.branch?.branchCode as string) || '';
+        if (bId) this._activeBranch.set({ id: bId, name: bName });
+      }
+
+      if (role?.id) {
+        this._activeRole.set(role);
+      } else {
+        const rawRole = this.readStorage<{ roleId?: string; role?: string }>('selectedRole');
+        const rId = rawRole?.roleId || (user?.defaultRoleId as string) || ((user?.defaultRole as any)?.roleId as string) || (user?.userCompany?.[0]?.defaultRoleId as string) || (user?.userCompany?.[0]?.userRole?.[0]?.roleId as string);
+        const rName = rawRole?.role || (user?.defaultRoleName as string) || ((user?.defaultRole as any)?.roleName as string) || (user?.userCompany?.[0]?.defaultRoleName as string) || (user?.userCompany?.[0]?.userRole?.[0]?.role?.roleName as string) || '';
+        if (rId) {
+          this._activeRole.set({ id: rId, name: rName });
+        }
+      }
+
+      const yr = year || localStorage.getItem('selectedYear') || (rawLoginInfo?.financialYear?.[0]?.code as string) || DEFAULT_YEAR;
+      this._year.set(yr);
+
+      const lang = language || localStorage.getItem('selectedLanguageCode') || (user?.defaultLanguage as string) || DEFAULT_LANGUAGE;
+      this._language.set(lang);
+
       if (permissions) this._permissions.set(Object.freeze(permissions));
       if (theme) this._theme.set(theme);
-      if (language) this._language.set(language);
     } catch {
       // Ignore hydration parse errors
     } finally {
@@ -285,19 +436,23 @@ export class SessionStore {
         this.clearSession();
       }
       // Synchronize company changes across tabs
-      if (event.key === SESSION_STORAGE_KEYS.COMPANY) {
-        const company = event.newValue ? (JSON.parse(event.newValue) as CompanyContext) : null;
-        this._activeCompany.set(company);
-      }
-      // Synchronize client changes across tabs
-      if (event.key === SESSION_STORAGE_KEYS.CLIENT) {
-        const client = event.newValue ? (JSON.parse(event.newValue) as ClientContext) : null;
-        this._activeClient.set(client);
+      if (event.key === SESSION_STORAGE_KEYS.COMPANY || event.key === 'selectCompanyId') {
+        const cId = localStorage.getItem('selectCompanyId') || '';
+        const cName = localStorage.getItem('selectedCompany') || '';
+        if (cId) this._activeCompany.set({ id: cId, name: cName });
       }
       // Synchronize branch changes across tabs
-      if (event.key === SESSION_STORAGE_KEYS.BRANCH) {
-        const branch = event.newValue ? (JSON.parse(event.newValue) as BranchContext) : null;
-        this._activeBranch.set(branch);
+      if (event.key === SESSION_STORAGE_KEYS.BRANCH || event.key === 'selectBranchId') {
+        const bId = localStorage.getItem('selectBranchId') || '';
+        const bName = localStorage.getItem('selectedBranch') || '';
+        if (bId) this._activeBranch.set({ id: bId, name: bName });
+      }
+      // Synchronize role changes across tabs
+      if (event.key === SESSION_STORAGE_KEYS.ROLE || event.key === 'selectedRole') {
+        const raw = this.readStorage<{ roleId?: string; role?: string }>('selectedRole');
+        if (raw?.roleId) {
+          this._activeRole.set({ id: raw.roleId, name: raw.role || '' });
+        }
       }
       // Synchronize language changes across tabs
       if (event.key === SESSION_STORAGE_KEYS.LANGUAGE) {

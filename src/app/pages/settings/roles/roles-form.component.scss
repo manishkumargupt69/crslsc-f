@@ -26,8 +26,8 @@
       width: 2.75rem;
       height: 2.75rem;
       border-radius: 0.75rem;
-      background: rgba(99, 102, 241, 0.1);
-      color: #4f46e5;
+      background: rgba(234, 88, 12, 0.1);
+      color: #ea580c;
       font-size: 1.25rem;
 
       &.matrix-icon {
@@ -63,8 +63,8 @@
         font-weight: 600;
         padding: 0.2rem 0.6rem;
         border-radius: 9999px;
-        background: rgba(99, 102, 241, 0.12);
-        color: #4f46e5;
+        background: rgba(234, 88, 12, 0.12);
+        color: #ea580c;
       }
     }
   }
@@ -112,7 +112,7 @@
         color: var(--text-color, #1e293b);
 
         i {
-          color: var(--primary-color, #4f46e5);
+          color: var(--primary-color, #ea580c);
         }
 
         .module-badge {
@@ -150,13 +150,13 @@
       transition: all 0.2s ease;
 
       &:hover {
-        border-color: var(--primary-color, #4f46e5);
+        border-color: var(--primary-color, #ea580c);
         box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
       }
 
       &.selected {
-        border-color: var(--primary-color, #4f46e5);
-        background: rgba(99, 102, 241, 0.04);
+        border-color: var(--primary-color, #ea580c);
+        background: rgba(234, 88, 12, 0.04);
       }
 
       .checkbox-container {

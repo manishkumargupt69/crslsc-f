@@ -61,7 +61,22 @@ export class FormFieldComponent implements DoCheck {
   readonly labelText = computed(() => {
     const raw = this.label();
     if (!raw) return '';
-    return this.translation.translate(raw);
+    const translated = this.translation.translate(raw);
+    if (
+      typeof translated === 'string' &&
+      (translated.startsWith('label.') ||
+        translated.startsWith('common.') ||
+        translated.startsWith('buttons.') ||
+        translated.startsWith('placeholder.'))
+    ) {
+      const fieldPart = translated.split('.').pop() || '';
+      return fieldPart
+        .replace(/([A-Z])/g, ' $1')
+        .replace(/(\d+)/g, ' $1')
+        .replace(/^./, (str) => str.toUpperCase())
+        .trim();
+    }
+    return translated;
   });
 
   /**

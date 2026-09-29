@@ -3,17 +3,15 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   input,
-  OnChanges,
-  OnInit,
   output,
   signal,
-  SimpleChanges,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
-  FormArray,
   FormBuilder,
   FormControl,
   FormGroup,
@@ -21,6 +19,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import { distinctUntilChanged } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -39,7 +38,6 @@ import {
   DynamicFieldConfig,
   DynamicFormSchema,
   DynamicSelectOption,
-  DynamicTableColumn,
 } from './dynamic-form.models';
 import { DynamicOptionsService } from './dynamic-options.service';
 import { MasterFieldConfigService } from './master-field-config.service';
@@ -71,7 +69,7 @@ import { MasterFieldConfigService } from './master-field-config.service';
   styleUrl: './dynamic-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DynamicFormComponent implements OnInit, OnChanges {
+export class DynamicFormComponent {
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly masterFieldConfigService = inject(MasterFieldConfigService);
@@ -86,18 +84,44 @@ export class DynamicFormComponent implements OnInit, OnChanges {
   readonly title = input<string>();
   readonly subtitle = input<string>();
   readonly company = input<string>();
+  readonly backUrl = input<string>();
+  readonly showSave = input<boolean | null>(null);
+  readonly showSaveAndExit = input<boolean>(true);
+  readonly showSubmit = input<boolean>(false);
+  readonly showSubmitButton = input<boolean>(false);
+  readonly saveLabel = input<string>();
+  readonly saveAndExitLabel = input<string>();
+  readonly submitLabel = input<string>();
 
   // ── Outputs (Signals) ───────────────────────────────────────────────────────
-  readonly formSubmit = output<Record<string, any>>();
+  readonly formSave = output<Record<string, any>>();
+  readonly formSaveAndStay = output<Record<string, any>>();
   readonly formSaveAndExit = output<Record<string, any>>();
+  readonly formSubmit = output<Record<string, any>>();
   readonly formCancel = output<void>();
   readonly formReset = output<void>();
   readonly fieldChange = output<DynamicFieldChangeEvent>();
 
   // ── State ───────────────────────────────────────────────────────────────────
   readonly form: FormGroup = this.fb.group({});
-  readonly currentSchema = signal<DynamicFormSchema | null>(null);
   readonly optionsMap = signal<Map<string, DynamicSelectOption[]>>(new Map());
+
+  private lastAppliedSchema: DynamicFormSchema | null = null;
+  private lastPatchedValue: any = null;
+  private lastAppliedMode: FormNavigationMode | null = null;
+
+  /**
+   * Computed active schema - automatically stays in sync with schema() or schemaKey()
+   */
+  readonly currentSchema = computed<DynamicFormSchema | null>(() => {
+    const explicit = this.schema();
+    if (explicit) return explicit;
+    const key = this.schemaKey();
+    if (key) {
+      return this.masterFieldConfigService.getSchema(key) ?? null;
+    }
+    return null;
+  });
 
   readonly resolvedTitle = computed(
     () => this.title() || this.currentSchema()?.titleKey || 'common.details',
@@ -106,49 +130,70 @@ export class DynamicFormComponent implements OnInit, OnChanges {
     () => this.subtitle() || this.currentSchema()?.subtitleKey || '',
   );
 
-  ngOnInit(): void {
-    this.initForm();
-  }
+  constructor() {
+    // 1. Reactively generate form controls ONLY when the schema itself changes
+    effect(() => {
+      const schema = this.currentSchema();
+      if (schema && schema !== this.lastAppliedSchema) {
+        this.lastAppliedSchema = schema;
+        untracked(() => {
+          this.applySchema(schema);
+          const values = this.initialValue();
+          if (values && Object.keys(values).length > 0) {
+            this.patchInitialValues(values);
+            this.lastPatchedValue = values;
+          }
+          const mode = this.mode();
+          this.applyMode(mode);
+          this.lastAppliedMode = mode;
+        });
+      }
+    });
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (
-      (changes['schema'] || changes['schemaKey']) &&
-      !changes['schema']?.firstChange &&
-      !changes['schemaKey']?.firstChange
-    ) {
-      this.initForm();
-    }
+    // 2. Reactively patch initial values when initialValue signal updates asynchronously
+    effect(() => {
+      const values = this.initialValue();
+      if (
+        this.lastAppliedSchema &&
+        values &&
+        Object.keys(values).length > 0 &&
+        values !== this.lastPatchedValue
+      ) {
+        this.lastPatchedValue = values;
+        untracked(() => {
+          this.patchInitialValues(values);
+        });
+      }
+    });
 
-    if (changes['initialValue'] && !changes['initialValue'].firstChange) {
-      this.patchInitialValues(this.initialValue());
-    }
-
-    if (changes['mode'] && !changes['mode'].firstChange) {
-      this.applyMode(this.mode());
-    }
+    // 3. Reactively update form disabled/enabled state when navigation mode changes
+    effect(() => {
+      const mode = this.mode();
+      if (this.lastAppliedSchema && mode !== this.lastAppliedMode) {
+        this.lastAppliedMode = mode;
+        untracked(() => {
+          this.applyMode(mode);
+        });
+      }
+    });
   }
 
   // ── Schema & Form Generation ────────────────────────────────────────────────
 
   initForm(): void {
-    const explicitSchema = this.schema();
-    const key = this.schemaKey();
-
-    if (explicitSchema) {
-      this.applySchema(explicitSchema);
-    } else if (key) {
-      const found = this.masterFieldConfigService.getSchema(key);
-      if (found) {
-        this.applySchema(found);
+    const schema = this.currentSchema();
+    if (schema) {
+      this.lastAppliedSchema = schema;
+      this.applySchema(schema);
+      const values = this.initialValue();
+      if (values && Object.keys(values).length > 0) {
+        this.patchInitialValues(values);
+        this.lastPatchedValue = values;
       }
+      const mode = this.mode();
+      this.applyMode(mode);
+      this.lastAppliedMode = mode;
     }
-
-    const values = this.initialValue();
-    if (values && Object.keys(values).length > 0) {
-      this.patchInitialValues(values);
-    }
-
-    this.applyMode(this.mode());
   }
 
   private applyMode(mode: FormNavigationMode): void {
@@ -160,8 +205,6 @@ export class DynamicFormComponent implements OnInit, OnChanges {
   }
 
   private applySchema(schema: DynamicFormSchema): void {
-    this.currentSchema.set(schema);
-
     // Clear existing controls
     Object.keys(this.form.controls).forEach((key) => {
       this.form.removeControl(key);
@@ -169,28 +212,23 @@ export class DynamicFormComponent implements OnInit, OnChanges {
 
     for (const group of schema.groups) {
       for (const field of group.fields) {
-        if (field.type === 'table') {
-          const formArray = this.fb.array<FormGroup>([]);
-          this.form.addControl(field.name, formArray);
-        } else {
-          const control = new FormControl(
-            field.defaultValue ??
-              (field.type === 'switch' || field.type === 'checkbox' ? false : null),
-            this.buildValidators(field),
-          );
-          this.form.addControl(field.name, control);
+        const control = new FormControl(
+          field.defaultValue ??
+            (field.type === 'switch' || field.type === 'checkbox' ? false : null),
+          this.buildValidators(field),
+        );
+        this.form.addControl(field.name, control);
 
-          // Listen for value changes and emit fieldChange event
-          control.valueChanges
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe((val) => {
-              this.fieldChange.emit({ field: field.name, value: val });
-            });
+        // Listen for value changes and emit fieldChange event
+        control.valueChanges
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((val) => {
+            this.fieldChange.emit({ field: field.name, value: val });
+          });
 
-          // Preload options for dropdowns
-          if (field.type === 'select' || field.type === 'multiselect') {
-            this.loadFieldOptions(field);
-          }
+        // Preload options for dropdowns
+        if (field.type === 'select' || field.type === 'multiselect') {
+          this.loadFieldOptions(field);
         }
       }
     }
@@ -199,7 +237,7 @@ export class DynamicFormComponent implements OnInit, OnChanges {
     this.setupFieldDependencies(schema);
   }
 
-  private buildValidators(field: DynamicFieldConfig | DynamicTableColumn): ValidatorFn[] {
+  private buildValidators(field: DynamicFieldConfig): ValidatorFn[] {
     const validators: ValidatorFn[] = [];
     const v = field.validations;
     if (!v) return validators;
@@ -216,19 +254,33 @@ export class DynamicFormComponent implements OnInit, OnChanges {
   }
 
   private patchInitialValues(values: Record<string, any>): void {
-    Object.entries(values).forEach(([key, val]) => {
+    if (!values || typeof values !== 'object') return;
+
+    // Normalize field aliases commonly returned by TMS API
+    const normalized: Record<string, any> = { ...values };
+    if (!normalized['codeType']) {
+      normalized['codeType'] =
+        values['codeTypeName'] ??
+        values['codeTypeId'] ??
+        values['generalCodeType'] ??
+        values['type'] ??
+        values['key'];
+    }
+    if (!normalized['moduleName']) {
+      normalized['moduleName'] = values['codeTypeModule'] ?? values['module'];
+    }
+    if (!normalized['codeValue']) {
+      normalized['codeValue'] = values['value'] ?? values['code'];
+    }
+
+    Object.entries(normalized).forEach(([key, val]) => {
       const control = this.form.get(key);
-      if (control instanceof FormArray) {
-        control.clear();
-        if (Array.isArray(val)) {
-          const schema = this.currentSchema();
-          const field = this.findField(key, schema);
-          if (field) {
-            val.forEach((item) => this.addRow(field, item));
-          }
-        }
-      } else if (control) {
-        control.patchValue(val, { emitEvent: false });
+      if (control) {
+        const effectiveVal =
+          typeof val === 'object' && val !== null && !Array.isArray(val)
+            ? (val['codeType'] ?? val['value'] ?? val['key'] ?? val['id'] ?? val['name'])
+            : val;
+        control.patchValue(effectiveVal, { emitEvent: false });
       }
     });
   }
@@ -242,7 +294,10 @@ export class DynamicFormComponent implements OnInit, OnChanges {
           const parentControl = this.form.get(field.dependsOn);
           if (parentControl) {
             parentControl.valueChanges
-              .pipe(takeUntilDestroyed(this.destroyRef))
+              .pipe(
+                distinctUntilChanged(),
+                takeUntilDestroyed(this.destroyRef),
+              )
               .subscribe((parentVal) => {
                 // Reset child control
                 const childControl = this.form.get(field.name);
@@ -260,55 +315,57 @@ export class DynamicFormComponent implements OnInit, OnChanges {
   private loadFieldOptions(field: DynamicFieldConfig, parentValue?: any): void {
     if (!field.options) return;
 
+    if (field.options.type === 'static' && !field.dependsOn) {
+      // Direct static options - no async fetch or signal churn needed
+      return;
+    }
+
     this.dynamicOptionsService
       .getOptions(field.options, parentValue)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((options) => {
-        const nextMap = new Map(this.optionsMap());
-        nextMap.set(field.name, options);
-        this.optionsMap.set(nextMap);
+        untracked(() => {
+          this.optionsMap.update((prev) => {
+            const currentOptions = prev.get(field.name);
+            if (currentOptions === options) return prev;
+            const next = new Map(prev);
+            next.set(field.name, options);
+            return next;
+          });
+        });
       });
   }
 
   getFieldOptions(fieldName: string): DynamicSelectOption[] {
-    return this.optionsMap().get(fieldName) ?? [];
-  }
-
-  getTableColOptions(fieldName: string, col: DynamicTableColumn): DynamicSelectOption[] {
-    if (col.options?.type === 'static') {
-      return col.options.data ?? [];
-    }
-    return [];
-  }
-
-  // ── FormArray Tabular Rows ──────────────────────────────────────────────────
-
-  getFormArray(fieldName: string): FormArray {
-    return this.form.get(fieldName) as FormArray;
-  }
-
-  addRow(field: DynamicFieldConfig, initialData?: Record<string, any>): void {
-    if (!field.tableColumns) return;
-
-    const rowGroup = this.fb.group({});
-    for (const col of field.tableColumns) {
-      const val =
-        initialData?.[col.name] ??
-        col.defaultValue ??
-        (col.type === 'switch' || col.type === 'checkbox' ? false : null);
-      const ctrl = new FormControl(val, this.buildValidators(col));
-      rowGroup.addControl(col.name, ctrl);
+    const schema = this.currentSchema();
+    const field = this.findField(fieldName, schema);
+    let options: DynamicSelectOption[] = [];
+    if (field?.options?.type === 'static' && !field.dependsOn) {
+      options = field.options.data ? [...field.options.data] : [];
+    } else {
+      options = this.optionsMap().get(fieldName) ?? [];
     }
 
-    const formArray = this.getFormArray(field.name);
-    formArray.push(rowGroup);
-  }
-
-  removeRow(field: DynamicFieldConfig, index: number): void {
-    const formArray = this.getFormArray(field.name);
-    if (index >= 0 && index < formArray.length) {
-      formArray.removeAt(index);
+    // Auto-include current control value if not present in options
+    // (Crucial for View/Edit mode when the backend record has an existing value not in the static list)
+    const currentVal = this.form.get(fieldName)?.value;
+    if (
+      currentVal !== undefined &&
+      currentVal !== null &&
+      currentVal !== '' &&
+      !options.some(
+        (opt) =>
+          String(opt.value).trim().toLowerCase() === String(currentVal).trim().toLowerCase(),
+      )
+    ) {
+      const label =
+        typeof currentVal === 'object'
+          ? (currentVal.label ?? currentVal.name ?? JSON.stringify(currentVal))
+          : String(currentVal);
+      return [{ label, value: currentVal }, ...options];
     }
+
+    return options;
   }
 
   // ── Helpers & Form Actions ──────────────────────────────────────────────────
@@ -342,13 +399,18 @@ export class DynamicFormComponent implements OnInit, OnChanges {
     return null;
   }
 
-  onSubmit(): void {
+  onSave(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
-    this.formSubmit.emit(this.form.getRawValue());
+    const payload = {
+      ...this.form.getRawValue(),
+      submit: false,
+    };
+    this.formSave.emit(payload);
+    this.formSaveAndStay.emit(payload);
   }
 
   onSaveAndExit(): void {
@@ -357,7 +419,24 @@ export class DynamicFormComponent implements OnInit, OnChanges {
       return;
     }
 
-    this.formSaveAndExit.emit(this.form.getRawValue());
+    const payload = {
+      ...this.form.getRawValue(),
+      submit: false,
+    };
+    this.formSaveAndExit.emit(payload);
+  }
+
+  onSubmit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const payload = {
+      ...this.form.getRawValue(),
+      submit: true,
+    };
+    this.formSubmit.emit(payload);
   }
 
   onCancel(): void {
@@ -376,7 +455,9 @@ export class DynamicFormComponent implements OnInit, OnChanges {
       const init = this.initialValue();
       if (init && Object.keys(init).length > 0) {
         this.patchInitialValues(init);
+        this.lastPatchedValue = init;
       }
+      this.applyMode(this.mode());
     }
   }
 }
