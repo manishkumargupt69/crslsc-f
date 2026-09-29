@@ -50,6 +50,21 @@
       </div>
     }
 
+    <!-- Role Selector (if roles available) -->
+    @if (roles().length > 0) {
+      <div class="topbar-select-wrapper role-select">
+        <p-select
+          [options]="roles()"
+          [ngModel]="selectedRoleId()"
+          (ngModelChange)="onRoleChange($event)"
+          optionLabel="name"
+          optionValue="id"
+          [placeholder]="'navbar.switchRole' | appTranslate"
+          styleClass="topbar-p-select"
+        ></p-select>
+      </div>
+    }
+
     <!-- Language Selector -->
     <div class="topbar-select-wrapper language-select">
       <p-select

@@ -349,26 +349,10 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedRole.set(role);
     this.errorMessage.set(null);
 
-    switch (role) {
-      case 'admin':
-        this.loginForm.patchValue({
-          username: 'admin',
-          password: 'admin',
-        });
-        break;
-      case 'manager':
-        this.loginForm.patchValue({
-          username: 'vikram.singh',
-          password: 'admin',
-        });
-        break;
-      case 'operations':
-        this.loginForm.patchValue({
-          username: 'priya.nair',
-          password: 'admin',
-        });
-        break;
-    }
+    this.loginForm.patchValue({
+      username: 'satyam6395@gmail.com',
+      password: '12345',
+    });
   }
 
   fillCredentials(username: string, password: string): void {

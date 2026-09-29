@@ -11,8 +11,7 @@ export type DynamicFieldType =
   | 'textarea'
   | 'checkbox'
   | 'switch'
-  | 'date'
-  | 'table';
+  | 'date';
 
 export interface DynamicFieldValidation {
   required?: boolean;
@@ -41,18 +40,6 @@ export interface DynamicOptionSource {
   parentKey?: string;
 }
 
-export interface DynamicTableColumn {
-  name: string;
-  labelKey: string;
-  type: 'text' | 'number' | 'select' | 'date' | 'checkbox' | 'switch';
-  placeholderKey?: string;
-  options?: DynamicOptionSource;
-  validations?: DynamicFieldValidation;
-  width?: string;
-  defaultValue?: any;
-  editable?: boolean;
-}
-
 export interface DynamicFieldConfig {
   name: string;
   labelKey: string;
@@ -65,9 +52,6 @@ export interface DynamicFieldConfig {
   validations?: DynamicFieldValidation;
   options?: DynamicOptionSource;
   dependsOn?: string;
-  tableColumns?: DynamicTableColumn[];
-  minRows?: number;
-  maxRows?: number;
 }
 
 export interface DynamicFieldGroup {

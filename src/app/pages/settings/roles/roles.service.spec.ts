@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
+import { ROLE_ENDPOINTS } from '@/apiEndPoint';
 import { ApiClientService } from '@/core/api/api-client.service';
 import { RolesService } from './roles.service';
 
@@ -35,8 +36,6 @@ describe('RolesService', () => {
   });
 
   it('should fetch available permissions matrix groups', () => {
-    mockApiClient.get.mockReturnValue(throwError(() => new Error('API offline')));
-
     let result: any;
     service.getAvailablePermissions().subscribe((res) => {
       result = res;
@@ -47,13 +46,13 @@ describe('RolesService', () => {
     expect(result.some((g: any) => g.module === 'Clients Master')).toBe(true);
   });
 
-  it('should fetch roles from API or fallback on error', () => {
-    mockApiClient.get.mockReturnValue(
+  it('should fetch roles from ROLE_ENDPOINTS.GET_ALL', () => {
+    mockApiClient.post.mockReturnValue(
       of({
-        items: [{ id: 'role-1', roleCode: 'ROLE_TEST', roleName: 'Tester', isActive: true }],
-        totalRecords: 1,
-        page: 1,
-        pageSize: 10,
+        data: {
+          data: [{ id: 'role-1', roleCode: 'ROLE_TEST', roleName: 'Tester', isActive: true }],
+          total: 1,
+        },
       }),
     );
 
@@ -62,12 +61,26 @@ describe('RolesService', () => {
       result = res;
     });
 
+    expect(mockApiClient.post).toHaveBeenCalledWith(
+      ROLE_ENDPOINTS.GET_ALL,
+      expect.objectContaining({ page: 1, limit: 10 }),
+    );
     expect(result.items.length).toBe(1);
     expect(result.items[0].roleCode).toBe('ROLE_TEST');
   });
 
-  it('should create role', () => {
-    mockApiClient.post.mockReturnValue(throwError(() => new Error('API offline')));
+  it('should fetch role detail via GET_DETAIL', () => {
+    mockApiClient.post.mockReturnValue(of({ data: { id: 'role-1', roleCode: 'ROLE_TEST' } }));
+    service.getRoleById('role-1').subscribe((res) => {
+      expect(res.roleCode).toBe('ROLE_TEST');
+    });
+    expect(mockApiClient.post).toHaveBeenCalledWith(`${ROLE_ENDPOINTS.GET_DETAIL}/role-1`, {});
+  });
+
+  it('should create role via ADD endpoint', () => {
+    mockApiClient.post.mockReturnValue(
+      of({ status: 'success', data: { id: 'role-new', roleCode: 'ROLE_DISPATCH' } }),
+    );
 
     let result: any;
     service
@@ -80,12 +93,15 @@ describe('RolesService', () => {
         result = res;
       });
 
-    expect(result.id).toBeDefined();
-    expect(result.roleCode).toBe('ROLE_DISPATCH');
+    expect(mockApiClient.post).toHaveBeenCalledWith(
+      ROLE_ENDPOINTS.ADD,
+      expect.objectContaining({ roleCode: 'ROLE_DISPATCH' }),
+    );
+    expect(result.data.roleCode).toBe('ROLE_DISPATCH');
   });
 
-  it('should update existing role', () => {
-    mockApiClient.put.mockReturnValue(throwError(() => new Error('API offline')));
+  it('should update existing role via UPDATE endpoint', () => {
+    mockApiClient.put.mockReturnValue(of({ status: 'success' }));
 
     let result: any;
     service
@@ -96,10 +112,14 @@ describe('RolesService', () => {
         result = res;
       });
 
-    expect(result.roleName).toBe('Senior Operations Specialist');
+    expect(mockApiClient.put).toHaveBeenCalledWith(
+      `${ROLE_ENDPOINTS.UPDATE}/role-ops`,
+      { roleName: 'Senior Operations Specialist' },
+    );
+    expect(result.status).toBe('success');
   });
 
-  it('should delete role', () => {
+  it('should delete role via DELETE endpoint', () => {
     mockApiClient.delete.mockReturnValue(of(true));
 
     let result: any;
@@ -107,6 +127,26 @@ describe('RolesService', () => {
       result = success;
     });
 
+    expect(mockApiClient.delete).toHaveBeenCalledWith(
+      ROLE_ENDPOINTS.DELETE,
+      'api',
+      { body: { ids: ['role-auditor'] } },
+    );
     expect(result).toBe(true);
+  });
+
+  it('should fetch and save role component mapping', () => {
+    mockApiClient.post.mockReturnValue(of({ status: 'success' }));
+    service.getRoleComponentMap('role-1').subscribe();
+    expect(mockApiClient.post).toHaveBeenCalledWith(
+      `${ROLE_ENDPOINTS.GET_ROLE_COMPONENT_MAP}/role-1`,
+      {},
+    );
+
+    service.saveRoleComponentMap({ roleId: 'role-1', componentIds: ['comp-1'] }).subscribe();
+    expect(mockApiClient.post).toHaveBeenCalledWith(
+      ROLE_ENDPOINTS.SAVE_ROLE_COMPONENT_MAP,
+      { roleId: 'role-1', componentIds: ['comp-1'] },
+    );
   });
 });

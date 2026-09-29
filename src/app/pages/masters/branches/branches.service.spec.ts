@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
+import { LOCATION_ENDPOINTS } from '@/apiEndPoint';
 import { ApiClientService } from '@/core/api/api-client.service';
 import { BranchService } from './branches.service';
 
@@ -34,38 +35,49 @@ describe('BranchService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should fetch branches from API when successful', () => {
+  it('should fetch branches from LOCATION_ENDPOINTS.GET_ALL', () => {
     const mockApiResponse = {
-      items: [{ id: 'br-1', branchCode: 'BR-1', branchName: 'Branch 1', isActive: true }],
-      totalRecords: 1,
-      page: 1,
-      pageSize: 10,
+      data: {
+        data: [{ id: 'br-1', branchCode: 'BR-1', branchName: 'Branch 1', isActive: true }],
+        total: 1,
+      },
     };
-    mockApiClient.get.mockReturnValue(of(mockApiResponse));
+    mockApiClient.post.mockReturnValue(of(mockApiResponse));
 
     let result: any;
     service.getBranches({ page: 1, pageSize: 10 }).subscribe((res) => {
       result = res;
     });
 
+    expect(mockApiClient.post).toHaveBeenCalledWith(
+      LOCATION_ENDPOINTS.GET_ALL,
+      expect.objectContaining({ page: 1, limit: 10 }),
+    );
     expect(result.items.length).toBe(1);
     expect(result.items[0].branchCode).toBe('BR-1');
   });
 
-  it('should fallback to mock data on API error and support search', () => {
-    mockApiClient.get.mockReturnValue(throwError(() => new Error('API offline')));
+  it('should fetch branch details via GET_DETAIL', () => {
+    mockApiClient.post.mockReturnValue(
+      of({ data: { id: 'br-1', branchName: 'Delhi Central' } }),
+    );
 
     let result: any;
-    service.getBranches({ search: 'Delhi' }).subscribe((res) => {
+    service.getBranchById('br-1').subscribe((res) => {
       result = res;
     });
 
-    expect(result.items.length).toBeGreaterThan(0);
-    expect(result.items[0].branchName).toContain('Delhi');
+    expect(mockApiClient.post).toHaveBeenCalledWith(
+      `${LOCATION_ENDPOINTS.GET_DETAIL}/br-1`,
+      {},
+    );
+    expect(result.branchName).toBe('Delhi Central');
   });
 
-  it('should create branch via API or fallback', () => {
-    mockApiClient.post.mockReturnValue(throwError(() => new Error('API offline')));
+  it('should create branch via ADD endpoint', () => {
+    mockApiClient.post.mockReturnValue(
+      of({ status: 'success', data: { id: 'br-new', branchCode: 'BR-HYD-06' } }),
+    );
 
     let result: any;
     service
@@ -79,11 +91,29 @@ describe('BranchService', () => {
         result = res;
       });
 
-    expect(result.id).toBeDefined();
-    expect(result.branchCode).toBe('BR-HYD-06');
+    expect(mockApiClient.post).toHaveBeenCalledWith(
+      LOCATION_ENDPOINTS.ADD,
+      expect.objectContaining({ branchCode: 'BR-HYD-06' }),
+    );
+    expect(result.data.branchCode).toBe('BR-HYD-06');
   });
 
-  it('should delete branch', () => {
+  it('should update branch via UPDATE endpoint', () => {
+    mockApiClient.put.mockReturnValue(of({ status: 'success' }));
+
+    let result: any;
+    service.updateBranch('br-1', { branchName: 'Updated' }).subscribe((res) => {
+      result = res;
+    });
+
+    expect(mockApiClient.put).toHaveBeenCalledWith(
+      `${LOCATION_ENDPOINTS.UPDATE}/br-1`,
+      { branchName: 'Updated' },
+    );
+    expect(result.status).toBe('success');
+  });
+
+  it('should delete branch via DELETE endpoint', () => {
     mockApiClient.delete.mockReturnValue(of(true));
 
     let result: any;
@@ -91,6 +121,11 @@ describe('BranchService', () => {
       result = success;
     });
 
+    expect(mockApiClient.delete).toHaveBeenCalledWith(
+      LOCATION_ENDPOINTS.DELETE,
+      'api',
+      { body: { ids: ['br-1'] } },
+    );
     expect(result).toBe(true);
   });
 });

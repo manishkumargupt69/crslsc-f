@@ -1,4 +1,4 @@
-import { BranchContext, CompanyContext, UserProfile } from '@/core/session';
+import { BranchContext, CompanyContext, RoleContext, UserProfile } from '@/core/session';
 
 /**
  * Authentication Credentials Contract.
@@ -12,7 +12,7 @@ export interface LoginCredentials {
 
 /**
  * Authentication Response Payload.
- * Maps authenticated user profile, JWT tokens, company/branch contexts, and RBAC permissions.
+ * Maps authenticated user profile, JWT tokens, company/branch/role contexts, and RBAC permissions.
  */
 export interface AuthResponse {
   user: UserProfile;
@@ -20,5 +20,8 @@ export interface AuthResponse {
   refreshToken?: string;
   company?: CompanyContext | null;
   branch?: BranchContext | null;
+  role?: RoleContext | null;
+  year?: string;
+  language?: string;
   permissions?: string[];
 }

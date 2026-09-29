@@ -76,22 +76,65 @@ describe('QuickCodesFormComponent', () => {
       codeValue: 'CASH',
       description: 'Cash payment',
       isActive: true,
-      sortOrder: 1,
     };
 
     component.onSubmit(formData);
 
-    expect(quickCodeServiceMock.createQuickCode).toHaveBeenCalledWith({
-      codeType: 'PAYMENT',
-      codeValue: 'CASH',
-      description: 'Cash payment',
-      isActive: true,
-      sortOrder: 1,
-    });
+    expect(quickCodeServiceMock.createQuickCode).toHaveBeenCalledWith(
+      expect.objectContaining({
+        codeType: 'PAYMENT',
+        codeValue: 'CASH',
+        description: 'Cash payment',
+        isActive: true,
+      }),
+    );
     expect(component.isSubmitting()).toBe(false);
     expect(messageServiceMock.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'success' }),
     );
+    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/masters/quick-codes');
+  });
+
+  it('should save record without exiting when onSave is called', () => {
+    const formData = {
+      codeType: 'PAYMENT',
+      codeValue: 'DRAFT_CASH',
+      description: 'Draft payment',
+      isActive: true,
+    };
+
+    component.onSave(formData);
+
+    expect(quickCodeServiceMock.createQuickCode).toHaveBeenCalledWith(
+      expect.objectContaining({
+        codeType: 'PAYMENT',
+        codeValue: 'DRAFT_CASH',
+      }),
+    );
+    expect(component.isSubmitting()).toBe(false);
+    expect(routerMock.navigateByUrl).not.toHaveBeenCalled();
+    expect(messageServiceMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'success' }),
+    );
+  });
+
+  it('should save record and navigate back when onSaveAndExit is called', () => {
+    const formData = {
+      codeType: 'PAYMENT',
+      codeValue: 'EXIT_CASH',
+      description: 'Exit payment',
+      isActive: true,
+    };
+
+    component.onSaveAndExit(formData);
+
+    expect(quickCodeServiceMock.createQuickCode).toHaveBeenCalledWith(
+      expect.objectContaining({
+        codeType: 'PAYMENT',
+        codeValue: 'EXIT_CASH',
+      }),
+    );
+    expect(component.isSubmitting()).toBe(false);
     expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/masters/quick-codes');
   });
 
@@ -104,18 +147,19 @@ describe('QuickCodesFormComponent', () => {
       codeValue: 'CREDIT',
       description: 'Credit payment',
       isActive: true,
-      sortOrder: 2,
     };
 
     component.onSubmit(formData);
 
-    expect(quickCodeServiceMock.updateQuickCode).toHaveBeenCalledWith('qc-123', {
-      codeType: 'PAYMENT',
-      codeValue: 'CREDIT',
-      description: 'Credit payment',
-      isActive: true,
-      sortOrder: 2,
-    });
+    expect(quickCodeServiceMock.updateQuickCode).toHaveBeenCalledWith(
+      'qc-123',
+      expect.objectContaining({
+        codeType: 'PAYMENT',
+        codeValue: 'CREDIT',
+        description: 'Credit payment',
+        isActive: true,
+      }),
+    );
     expect(component.isSubmitting()).toBe(false);
     expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/masters/quick-codes');
   });

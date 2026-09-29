@@ -10,7 +10,7 @@ export interface QuickCodeItem {
   moduleName?: string;
   description?: string;
   isActive: boolean;
-  sortOrder: number;
+  sortOrder?: number;
   createdAt?: string;
   updatedAt?: string;
 }

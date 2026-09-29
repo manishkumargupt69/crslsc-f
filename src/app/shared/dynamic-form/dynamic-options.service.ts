@@ -54,20 +54,37 @@ export class DynamicOptionsService {
 
       const request$ = this.apiClient.post<any>(source.endpoint, payload).pipe(
         map((response: any) => {
-          const rawList = Array.isArray(response)
-            ? response
-            : Array.isArray(response?.data)
-              ? response.data
-              : Array.isArray(response?.items)
-                ? response.items
-                : [];
+          const body = response?.data ?? response;
+          const rawList = Array.isArray(body?.data)
+            ? body.data
+            : Array.isArray(body?.items)
+              ? body.items
+              : Array.isArray(body)
+                ? body
+                : Array.isArray(response?.data)
+                  ? response.data
+                  : Array.isArray(response)
+                    ? response
+                    : [];
 
           const labelKey = source.optionLabel ?? 'label';
           const valueKey = source.optionValue ?? 'value';
 
           return rawList.map((item: any) => ({
-            label: String(item[labelKey] ?? item.name ?? item.title ?? item.label ?? ''),
-            value: item[valueKey] !== undefined ? item[valueKey] : item.id ?? item.code ?? item,
+            label: String(
+              item[labelKey] ??
+              item.codeType ??
+              item.name ??
+              item.title ??
+              item.label ??
+              item.code ??
+              item.key ??
+              '',
+            ),
+            value:
+              item[valueKey] !== undefined
+                ? item[valueKey]
+                : item.codeType ?? item.key ?? item.id ?? item.code ?? item,
             data: item,
           }));
         }),

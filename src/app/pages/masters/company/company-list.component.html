@@ -1,0 +1,20 @@
+<div class="company-list-page">
+  <app-master-list
+    [tableKey]="'COMPANY'"
+    [rowData]="rowData()"
+    [columnDefs]="columnDefs()"
+    [totalRecords]="totalRecords()"
+    [loading]="loading()"
+    [addLabel]="'buttons.add' | appTranslate"
+    [exportFileName]="'companies'"
+    (search)="onSearch($event)"
+    (pageChange)="onPageChange($event)"
+    (refresh)="onRefresh()"
+    (add)="onAdd()"
+    (view)="onView($event)"
+    (edit)="onEdit($event)"
+    (delete)="onDelete($event)"
+    (rowClick)="onRowClick($event)"
+    (selectionChange)="onSelectionChange($event)"
+  ></app-master-list>
+</div>

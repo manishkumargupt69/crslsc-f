@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, of } from 'rxjs';
-import { SETTINGS_ENDPOINTS } from '@/apiEndPoint';
-import { ApiClientService, HttpOptions } from '@/core/api/api-client.service';
+import { map, Observable, of } from 'rxjs';
+import { ROLE_ENDPOINTS } from '@/apiEndPoint';
+import { ApiClientService } from '@/core/api/api-client.service';
 import {
   PermissionMatrixGroup,
   RoleItem,
@@ -12,6 +12,7 @@ import {
 /**
  * Feature Domain Service for Roles & Permissions Management.
  * Follows AGENTS.md Rule 4 (Strict API Call Flow: Component -> Feature Service -> ApiClientService).
+ * Uses exact TMS ROLE_ENDPOINTS without hardcoded mock data.
  */
 @Injectable({
   providedIn: 'root',
@@ -152,206 +153,107 @@ export class RolesService {
     },
   ];
 
-  // In-memory fallback mock dataset
-  private mockRoles: RoleItem[] = [
-    {
-      id: 'role-admin',
-      roleCode: 'ROLE_ADMIN',
-      roleName: 'System Administrator',
-      description: 'Superuser with unrestricted access across all operational modules.',
-      permissions: [
-        'DASHBOARD_VIEW',
-        'QUICK_CODE_VIEW',
-        'QUICK_CODE_ADD',
-        'QUICK_CODE_EDIT',
-        'QUICK_CODE_DELETE',
-        'CLIENT_VIEW',
-        'CLIENT_ADD',
-        'CLIENT_EDIT',
-        'CLIENT_DELETE',
-        'BRANCH_VIEW',
-        'BRANCH_ADD',
-        'BRANCH_EDIT',
-        'BRANCH_DELETE',
-        'USER_MANAGE',
-        'ROLE_MANAGE',
-      ],
-      isSystemRole: true,
-      isActive: true,
-      userCount: 3,
-      createdAt: '2026-01-01T00:00:00Z',
-    },
-    {
-      id: 'role-mgr',
-      roleCode: 'ROLE_BRANCH_MGR',
-      roleName: 'Branch Logistics Manager',
-      description: 'Operational manager responsible for local hub shipments and client relations.',
-      permissions: [
-        'DASHBOARD_VIEW',
-        'QUICK_CODE_VIEW',
-        'CLIENT_VIEW',
-        'CLIENT_ADD',
-        'CLIENT_EDIT',
-        'BRANCH_VIEW',
-        'BRANCH_EDIT',
-      ],
-      isSystemRole: false,
-      isActive: true,
-      userCount: 14,
-      createdAt: '2026-01-05T10:00:00Z',
-    },
-    {
-      id: 'role-ops',
-      roleCode: 'ROLE_OPERATIONS',
-      roleName: 'Operations Specialist',
-      description: 'Dispatches and coordinates fleet movements and consignments.',
-      permissions: [
-        'DASHBOARD_VIEW',
-        'QUICK_CODE_VIEW',
-        'CLIENT_VIEW',
-        'BRANCH_VIEW',
-      ],
-      isSystemRole: false,
-      isActive: true,
-      userCount: 28,
-      createdAt: '2026-01-10T12:00:00Z',
-    },
-    {
-      id: 'role-auditor',
-      roleCode: 'ROLE_AUDITOR',
-      roleName: 'Compliance Auditor',
-      description: 'Read-only access for internal compliance, security, and financial audits.',
-      permissions: [
-        'DASHBOARD_VIEW',
-        'QUICK_CODE_VIEW',
-        'CLIENT_VIEW',
-        'BRANCH_VIEW',
-      ],
-      isSystemRole: false,
-      isActive: true,
-      userCount: 2,
-      createdAt: '2026-01-15T15:30:00Z',
-    },
-  ];
-
-  getAvailablePermissions(): Observable<PermissionMatrixGroup[]> {
-    return this.apiClient
-      .get<PermissionMatrixGroup[]>(SETTINGS_ENDPOINTS.PERMISSIONS, 'api')
-      .pipe(catchError(() => of(this.permissionGroups)));
-  }
-
+  /**
+   * Fetches paginated, filtered roles from backend API.
+   */
   getRoles(filter?: RoleQueryFilter): Observable<RoleListResponse> {
-    const params: Record<string, string | number | boolean> = {};
-    if (filter?.page !== undefined) params['page'] = filter.page;
-    if (filter?.pageSize !== undefined) params['pageSize'] = filter.pageSize;
-    if (filter?.search) params['search'] = filter.search;
-    if (filter?.isActive !== undefined) params['isActive'] = filter.isActive;
-    if (filter?.sortBy) params['sortBy'] = filter.sortBy;
-    if (filter?.sortOrder) params['sortOrder'] = filter.sortOrder;
-
-    const options: HttpOptions = { params };
+    const payload = {
+      page: filter?.page ?? 1,
+      limit: filter?.pageSize ?? 25,
+      search: filter?.search || '',
+      sortBy: '',
+      sortOrder: '',
+      filters: filter?.isActive !== undefined ? { isActive: filter.isActive } : {},
+    };
 
     return this.apiClient
-      .get<RoleListResponse>(SETTINGS_ENDPOINTS.ROLES, 'api', options)
+      .post<any>(ROLE_ENDPOINTS.GET_ALL, payload)
       .pipe(
-        catchError(() => {
-          let items = [...this.mockRoles];
+        map((res) => {
+          const body = res?.data ?? res;
+          const items: RoleItem[] = Array.isArray(body?.data)
+            ? body.data
+            : Array.isArray(body)
+            ? body
+            : [];
+          const totalRecords = body?.total ?? items.length;
 
-          if (filter?.search) {
-            const query = filter.search.toLowerCase();
-            items = items.filter(
-              (r) =>
-                r.roleCode.toLowerCase().includes(query) ||
-                r.roleName.toLowerCase().includes(query) ||
-                r.description.toLowerCase().includes(query),
-            );
-          }
-
-          if (filter?.isActive !== undefined) {
-            items = items.filter((r) => r.isActive === filter.isActive);
-          }
-
-          const page = filter?.page ?? 1;
-          const pageSize = filter?.pageSize ?? 10;
-          const totalRecords = items.length;
-          const start = (page - 1) * pageSize;
-          const pagedItems = items.slice(start, start + pageSize);
-
-          return of({
-            items: pagedItems,
+          return {
+            items,
             totalRecords,
-            page,
-            pageSize,
-          });
-        }),
-      );
-  }
-
-  getRoleById(id: string): Observable<RoleItem | null> {
-    return this.apiClient
-      .get<RoleItem>(`${SETTINGS_ENDPOINTS.ROLES}/${id}`, 'api')
-      .pipe(
-        catchError(() => {
-          const found = this.mockRoles.find((r) => r.id === id);
-          return of(found ? { ...found } : null);
-        }),
-      );
-  }
-
-  createRole(data: Partial<RoleItem>): Observable<RoleItem> {
-    return this.apiClient
-      .post<RoleItem>(SETTINGS_ENDPOINTS.ROLES, data, 'api')
-      .pipe(
-        catchError(() => {
-          const newRole: RoleItem = {
-            id: `role-${Date.now()}`,
-            roleCode: data.roleCode || `ROLE_${Date.now().toString().slice(-4)}`,
-            roleName: data.roleName || 'New Role',
-            description: data.description || '',
-            permissions: data.permissions || [],
-            isSystemRole: false,
-            isActive: data.isActive ?? true,
-            userCount: 0,
-            createdAt: new Date().toISOString(),
+            page: payload.page,
+            pageSize: payload.limit,
           };
-          this.mockRoles.unshift(newRole);
-          return of(newRole);
         }),
       );
   }
 
-  updateRole(id: string, data: Partial<RoleItem>): Observable<RoleItem> {
+  /**
+   * Fetches role details by ID.
+   */
+  getRoleById(id: string): Observable<RoleItem> {
     return this.apiClient
-      .put<RoleItem>(`${SETTINGS_ENDPOINTS.ROLES}/${id}`, data, 'api')
-      .pipe(
-        catchError(() => {
-          const index = this.mockRoles.findIndex((r) => r.id === id);
-          if (index !== -1) {
-            this.mockRoles[index] = {
-              ...this.mockRoles[index],
-              ...data,
-              updatedAt: new Date().toISOString(),
-            };
-            return of(this.mockRoles[index]);
-          }
-          return of({ ...data, id } as RoleItem);
-        }),
-      );
+      .post<any>(`${ROLE_ENDPOINTS.GET_DETAIL}/${id}`, {})
+      .pipe(map((res) => res?.data?.data ?? res?.data ?? res));
   }
 
-  deleteRole(id: string): Observable<boolean> {
-    return this.apiClient
-      .delete<boolean>(`${SETTINGS_ENDPOINTS.ROLES}/${id}`, 'api')
-      .pipe(
-        map(() => true),
-        catchError(() => {
-          const role = this.mockRoles.find((r) => r.id === id);
-          if (role?.isSystemRole) {
-            throw new Error('System roles cannot be deleted');
-          }
-          this.mockRoles = this.mockRoles.filter((r) => r.id !== id);
-          return of(true);
-        }),
-      );
+  /**
+   * Creates a new role.
+   */
+  createRole(data: Partial<RoleItem>): Observable<any> {
+    return this.apiClient.post(ROLE_ENDPOINTS.ADD, data);
+  }
+
+  /**
+   * Updates an existing role.
+   */
+  updateRole(id: string, data: Partial<RoleItem>): Observable<any> {
+    return this.apiClient.put(`${ROLE_ENDPOINTS.UPDATE}/${id}`, data);
+  }
+
+  /**
+   * Deletes a role by ID.
+   */
+  deleteRole(id: string): Observable<any> {
+    return this.apiClient.delete(ROLE_ENDPOINTS.DELETE, 'api', {
+      body: { ids: [id] },
+    });
+  }
+
+  /**
+   * Deletes multiple roles by IDs.
+   */
+  deleteRoles(ids: string[]): Observable<any> {
+    return this.apiClient.delete(ROLE_ENDPOINTS.DELETE, 'api', {
+      body: { ids },
+    });
+  }
+
+  /**
+   * Fetches role component mapping for a specific role.
+   */
+  getRoleComponentMap(id: string): Observable<any> {
+    return this.apiClient.post(`${ROLE_ENDPOINTS.GET_ROLE_COMPONENT_MAP}/${id}`, {});
+  }
+
+  /**
+   * Saves role component mapping.
+   */
+  saveRoleComponentMap(payload: any): Observable<any> {
+    return this.apiClient.post(ROLE_ENDPOINTS.SAVE_ROLE_COMPONENT_MAP, payload);
+  }
+
+  /**
+   * Returns permission metadata dictionary as Observable.
+   */
+  getAvailablePermissions(): Observable<PermissionMatrixGroup[]> {
+    return of(this.permissionGroups);
+  }
+
+  /**
+   * Returns permission metadata dictionary.
+   */
+  getPermissions(): PermissionMatrixGroup[] {
+    return this.permissionGroups;
   }
 }

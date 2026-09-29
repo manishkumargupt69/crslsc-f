@@ -1,10 +1,11 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
-import { TableSettingsService } from '@/shared';
 import { UsersListComponent } from './users-list.component';
 import { UsersService } from './users.service';
 
@@ -69,9 +70,10 @@ describe('UsersListComponent', () => {
     await TestBed.configureTestingModule({
       imports: [UsersListComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         SessionStore,
         TranslationService,
-        TableSettingsService,
         { provide: UsersService, useValue: usersServiceMock },
         { provide: Router, useValue: routerMock },
         { provide: ConfirmationService, useValue: confirmationServiceMock },
