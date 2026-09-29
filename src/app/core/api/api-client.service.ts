@@ -9,6 +9,7 @@ export interface HttpOptions {
   context?: HttpContext;
   reportProgress?: boolean;
   withCredentials?: boolean;
+  body?: any;
 }
 
 @Injectable({
@@ -59,11 +60,9 @@ export class ApiClientService {
     if (/^https?:\/\//i.test(path)) {
       return path;
     }
-
-    const base = environment.baseUrls[urlKey] ?? '';
-    const cleanBase = base.endsWith('/') ? base : `${base}/`;
     const cleanPath = path.startsWith('/') ? path.substring(1) : path;
-
-    return `${cleanBase}${cleanPath}`;
+    const baseUrl = environment.baseUrls[urlKey];
+    const normalizedBaseUrl = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+    return `${normalizedBaseUrl}${cleanPath}`;
   }
 }

@@ -2,9 +2,11 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ColDef, GridApi, GridReadyEvent } from 'ag-grid-community';
+import { of } from 'rxjs';
+import { ApiClientService } from '@/core/api/api-client.service';
+import { IndexedDbStoreService } from '@/core/i18n';
 import { MasterListComponent } from './master-list.component';
 import { MasterListPaginationEvent } from './master-list.models';
-import { TableSettingsService } from './table-settings.service';
 
 @Component({
   standalone: true,
@@ -62,23 +64,38 @@ describe('MasterListComponent', () => {
   let fixture: ComponentFixture<TestHostComponent>;
   let host: TestHostComponent;
   let masterListComponent: MasterListComponent;
-  let tableSettingsServiceMock: {
-    getTableSettings: ReturnType<typeof vi.fn>;
-    saveTableSettings: ReturnType<typeof vi.fn>;
-    clearTableSettings: ReturnType<typeof vi.fn>;
+  let apiClientMock: {
+    post: ReturnType<typeof vi.fn>;
+  };
+  let indexedDbStoreMock: {
+    getTableSetting: ReturnType<typeof vi.fn>;
+    saveTableSetting: ReturnType<typeof vi.fn>;
+    deleteTableSetting: ReturnType<typeof vi.fn>;
+    getActiveLanguage: ReturnType<typeof vi.fn>;
+    getLanguage: ReturnType<typeof vi.fn>;
+    saveLanguage: ReturnType<typeof vi.fn>;
+    setActiveLanguage: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
-    tableSettingsServiceMock = {
-      getTableSettings: vi.fn().mockResolvedValue([]),
-      saveTableSettings: vi.fn().mockResolvedValue(undefined),
-      clearTableSettings: vi.fn().mockResolvedValue(undefined),
+    apiClientMock = {
+      post: vi.fn().mockReturnValue(of({ data: [] })),
+    };
+    indexedDbStoreMock = {
+      getTableSetting: vi.fn().mockResolvedValue([]),
+      saveTableSetting: vi.fn().mockResolvedValue(undefined),
+      deleteTableSetting: vi.fn().mockResolvedValue(undefined),
+      getActiveLanguage: vi.fn().mockResolvedValue('en'),
+      getLanguage: vi.fn().mockResolvedValue(null),
+      saveLanguage: vi.fn().mockResolvedValue(undefined),
+      setActiveLanguage: vi.fn().mockResolvedValue(undefined),
     };
 
     await TestBed.configureTestingModule({
       imports: [TestHostComponent],
       providers: [
-        { provide: TableSettingsService, useValue: tableSettingsServiceMock },
+        { provide: ApiClientService, useValue: apiClientMock },
+        { provide: IndexedDbStoreService, useValue: indexedDbStoreMock },
       ],
     }).compileComponents();
 
@@ -195,7 +212,7 @@ describe('MasterListComponent', () => {
 
     await masterListComponent.saveColumnSettings();
 
-    expect(tableSettingsServiceMock.saveTableSettings).toHaveBeenCalledWith(
+    expect(indexedDbStoreMock.saveTableSetting).toHaveBeenCalledWith(
       'TEST-GRID',
       expect.any(Array),
     );
@@ -206,7 +223,7 @@ describe('MasterListComponent', () => {
   it('should reset column settings and reload defaults', async () => {
     await masterListComponent.resetColumnSettings();
 
-    expect(tableSettingsServiceMock.clearTableSettings).toHaveBeenCalledWith('TEST-GRID');
+    expect(indexedDbStoreMock.deleteTableSetting).toHaveBeenCalledWith('TEST-GRID');
     expect(masterListComponent.isColumnSettingsOpen()).toBe(false);
   });
 

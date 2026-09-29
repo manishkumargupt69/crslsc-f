@@ -48,23 +48,47 @@ export class FormShellComponent implements ComponentCanDeactivate {
   readonly backUrl = input<string>();
   readonly showReset = input<boolean>(true);
   readonly showCancel = input<boolean>(true);
+  readonly showSave = input<boolean | null>(null);
   readonly showSaveAndExit = input<boolean>(true);
-  readonly submitLabel = input<string>();
+  readonly showSubmit = input<boolean>(false);
+  readonly showSubmitButton = input<boolean>(false);
+  readonly saveLabel = input<string>();
   readonly saveAndExitLabel = input<string>();
+  readonly submitLabel = input<string>();
   readonly cancelLabel = input<string>();
   readonly resetLabel = input<string>();
-  readonly submitIcon = input<string>('pi pi-check');
+  readonly saveIcon = input<string>('pi pi-check');
   readonly saveAndExitIcon = input<string>('pi pi-save');
+  readonly submitIcon = input<string>('pi pi-send');
 
   // ── Outputs (Signal-based per Rule 1) ─────────────────────────────────────
-  readonly submit = output<void>();
+  readonly save = output<void>();
   readonly saveAndExit = output<void>();
+  readonly submit = output<void>();
   readonly cancel = output<void>();
   readonly reset = output<void>();
   readonly back = output<void>();
 
   // ── Computeds ─────────────────────────────────────────────────────────────
   readonly isReadOnly = computed(() => this.mode() === 'view');
+
+  readonly canShowSave = computed(() => {
+    if (this.showSave() !== null && this.showSave() !== undefined) {
+      return this.showSave()!;
+    }
+    return this.mode() === 'add';
+  });
+
+  readonly canShowSubmit = computed(
+    () => this.showSubmit() || this.showSubmitButton(),
+  );
+
+  readonly effectiveSaveAndExitLabel = computed(() => {
+    if (this.saveAndExitLabel()) {
+      return this.saveAndExitLabel()!;
+    }
+    return this.mode() === 'add' ? 'buttons.saveAndExit' : 'buttons.update';
+  });
 
   readonly companyName = computed(
     () => this.company() || this.sessionStore?.activeCompany()?.name || 'CSRLSC Logistics',
@@ -84,15 +108,21 @@ export class FormShellComponent implements ComponentCanDeactivate {
 
   // ── Action Handlers ───────────────────────────────────────────────────────
 
-  onSubmit(): void {
+  onSave(): void {
     if (!this.disabled() && !this.loading() && !this.isReadOnly()) {
-      this.submit.emit();
+      this.save.emit();
     }
   }
 
   onSaveAndExit(): void {
     if (!this.disabled() && !this.loading() && !this.isReadOnly()) {
       this.saveAndExit.emit();
+    }
+  }
+
+  onSubmit(): void {
+    if (!this.disabled() && !this.loading() && !this.isReadOnly()) {
+      this.submit.emit();
     }
   }
 

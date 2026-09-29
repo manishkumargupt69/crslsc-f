@@ -5,6 +5,7 @@
     [initialValue]="initialValue()"
     [loading]="isSubmitting()"
     [title]="pageTitle() | appTranslate"
+    [backUrl]="returnUrl()"
     (formSubmit)="onSubmit($event)"
     (formCancel)="onCancel()"
   ></app-dynamic-form>

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
+import { CLIENT_ENDPOINTS } from '@/apiEndPoint';
 import { ApiClientService } from '@/core/api/api-client.service';
 import { ClientService } from './clients.service';
 
@@ -31,18 +32,20 @@ describe('ClientService', () => {
   });
 
   it('should fetch clients from API when endpoint is available', () => {
-    apiClientMock.get.mockReturnValue(
+    apiClientMock.post.mockReturnValue(
       of({
-        items: [
-          {
-            id: 'cl-1',
-            clientCode: 'CLI-1',
-            clientName: 'Test Client',
-            email: 'test@clsrc.com',
-            isActive: true,
-          },
-        ],
-        totalRecords: 1,
+        data: {
+          data: [
+            {
+              id: 'cl-1',
+              clientCode: 'CLI-1',
+              clientName: 'Test Client',
+              email: 'test@clsrc.com',
+              isActive: true,
+            },
+          ],
+          total: 1,
+        },
       }),
     );
 
@@ -51,24 +54,36 @@ describe('ClientService', () => {
       result = res;
     });
 
+    expect(apiClientMock.post).toHaveBeenCalledWith(
+      CLIENT_ENDPOINTS.GET_ALL,
+      expect.objectContaining({
+        page: 1,
+        limit: 25,
+      }),
+    );
     expect(result.items.length).toBe(1);
     expect(result.items[0].clientName).toBe('Test Client');
   });
 
-  it('should provide fallback mock dataset when API errors', () => {
-    apiClientMock.get.mockReturnValue(throwError(() => ({ status: 404 })));
+  it('should fetch client by id via GET_DETAIL', () => {
+    apiClientMock.post.mockReturnValue(
+      of({ data: { id: 'cl-1', clientName: 'Test Client' } }),
+    );
 
     let result: any;
-    service.getClients({ search: 'Acme' }).subscribe((res) => {
+    service.getClientById('cl-1').subscribe((res) => {
       result = res;
     });
 
-    expect(result.items.length).toBeGreaterThan(0);
-    expect(result.items[0].clientName).toContain('Acme');
+    expect(apiClientMock.post).toHaveBeenCalledWith(
+      `${CLIENT_ENDPOINTS.GET_DETAIL}/cl-1`,
+      {},
+    );
+    expect(result.clientName).toBe('Test Client');
   });
 
-  it('should create a client and return item', () => {
-    apiClientMock.post.mockReturnValue(throwError(() => ({ status: 500 })));
+  it('should create a client via ADD endpoint', () => {
+    apiClientMock.post.mockReturnValue(of({ status: 'success', data: { id: 'cl-new' } }));
 
     let created: any;
     service
@@ -77,12 +92,15 @@ describe('ClientService', () => {
         created = res;
       });
 
-    expect(created.clientCode).toBe('CLI-ABC');
-    expect(created.id).toBeDefined();
+    expect(apiClientMock.post).toHaveBeenCalledWith(CLIENT_ENDPOINTS.ADD, {
+      clientCode: 'CLI-ABC',
+      clientName: 'ABC Corp',
+    });
+    expect(created.data.id).toBe('cl-new');
   });
 
-  it('should update a client and return item', () => {
-    apiClientMock.put.mockReturnValue(throwError(() => ({ status: 500 })));
+  it('should update a client via UPDATE endpoint', () => {
+    apiClientMock.put.mockReturnValue(of({ status: 'success' }));
 
     let updated: any;
     service
@@ -91,18 +109,35 @@ describe('ClientService', () => {
         updated = res;
       });
 
-    expect(updated.id).toBe('cl-1');
-    expect(updated.clientName).toBe('Acme Renamed');
+    expect(apiClientMock.put).toHaveBeenCalledWith(
+      `${CLIENT_ENDPOINTS.UPDATE}/cl-1`,
+      { clientName: 'Acme Renamed' },
+    );
+    expect(updated.status).toBe('success');
   });
 
   it('should delete a client and complete', () => {
-    apiClientMock.delete.mockReturnValue(throwError(() => ({ status: 500 })));
+    apiClientMock.delete.mockReturnValue(of({ status: 'success' }));
 
     let done = false;
     service.deleteClient('cl-3').subscribe(() => {
       done = true;
     });
 
+    expect(apiClientMock.delete).toHaveBeenCalledWith(
+      CLIENT_ENDPOINTS.DELETE,
+      'api',
+      { body: { ids: ['cl-3'] } },
+    );
     expect(done).toBe(true);
+  });
+
+  it('should update client status', () => {
+    apiClientMock.put.mockReturnValue(of({ status: 'success' }));
+    service.updateStatus('cl-1', { isActive: false }).subscribe();
+    expect(apiClientMock.put).toHaveBeenCalledWith(
+      `${CLIENT_ENDPOINTS.STATUS}/cl-1`,
+      { isActive: false },
+    );
   });
 });

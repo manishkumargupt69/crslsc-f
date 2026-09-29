@@ -1,0 +1,14 @@
+<div class="generic-master-form-page">
+  <app-dynamic-form
+    [schemaKey]="schemaKey()"
+    [mode]="mode()"
+    [initialValue]="initialValue()"
+    [loading]="isSubmitting()"
+    [title]="pageTitle() | appTranslate"
+    [backUrl]="returnUrl()"
+    (formSave)="onSubmit($event)"
+    (formSaveAndExit)="onSubmit($event)"
+    (formSubmit)="onSubmit($event)"
+    (formCancel)="onCancel()"
+  />
+</div>
