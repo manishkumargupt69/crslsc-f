@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import {
   CITY_ENDPOINTS,
   COUNTRY_ENDPOINTS,
+  LOCATION_ENDPOINTS,
   POSTALCODE_ENDPOINTS,
   REGION_ENDPOINTS,
   STATE_ENDPOINTS,
@@ -20,7 +21,9 @@ export type GeoMasterType =
   | 'suburb'
   | 'region'
   | 'zone'
-  | 'sub-zone';
+  | 'sub-zone'
+  | 'port'
+  | 'terminal';
 
 /**
  * Enterprise Feature Service for Geo Masters.
@@ -42,6 +45,8 @@ export class GeoMastersService {
     'region': REGION_ENDPOINTS,
     'zone': ZONE_ENDPOINTS,
     'sub-zone': SUB_ZONE_ENDPOINTS,
+    'port': LOCATION_ENDPOINTS,
+    'terminal': LOCATION_ENDPOINTS,
   };
 
   getEndpoints(master: GeoMasterType): any {

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from '@/core/guards';
-import { AppLayoutComponent } from './layout';
+import { AppLayoutComponent } from '@layout';
 
 export const routes: Routes = [
   // ── Public Landing Showcase Route ───────────────────────────────────────────
@@ -39,7 +39,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('./pages/dashboard/dashboard.component').then(
+          import('./pages/main/dashboard/dashboard.component').then(
             (m) => m.DashboardComponent,
           ),
         data: {

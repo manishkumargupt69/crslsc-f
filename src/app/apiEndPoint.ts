@@ -261,6 +261,14 @@ export const COMPANY_ENDPOINTS = {
   GET_DETAIL: 'company/details-company',
 } as const;
 
+export const BRANCH_ENDPOINTS = {
+  ADD: 'branch/add-branch',
+  GET_ALL: 'branch/search-branch',
+  UPDATE: 'branch/update-branch',
+  DELETE: 'branch/delete-branch',
+  GET_DETAIL: 'branch/details-branch',
+} as const;
+
 export const TABLE_SETTING_ENDPOINTS = {
   SAVE: 'tableSetting/save-tableSetting',
   SEARCH: 'tableSetting/search-tableSetting',
@@ -285,7 +293,7 @@ export const MASTER_ENDPOINTS = {
   QUICK_CODES: QUICK_CODE_ENDPOINTS.GET_ALL,
   QUICK_CODES_ALIAS: QUICK_CODE_ENDPOINTS.UPSERT_ALIAS,
   CLIENTS: CLIENT_ENDPOINTS.GET_ALL,
-  BRANCHES: LOCATION_ENDPOINTS.GET_ALL,
+  BRANCHES: BRANCH_ENDPOINTS.GET_ALL,
 } as const;
 
 export const SETTINGS_ENDPOINTS = {

@@ -1,4 +1,5 @@
 export * from './default-language';
+export * from './hindi-language';
 export * from './deep-merge-language.util';
 export * from './indexeddb-store.service';
 export * from './translation.service';

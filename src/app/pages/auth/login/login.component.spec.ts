@@ -4,7 +4,7 @@ import { of, throwError } from 'rxjs';
 import { AuthService } from '@/core/auth';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
-import { LayoutService } from '@/layout';
+import { LayoutService } from '@layout';
 import { LoginComponent } from './login.component';
 
 describe('LoginComponent', () => {

@@ -1,11 +1,17 @@
 import { isPlatformBrowser } from '@angular/common';
 import { computed, effect, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { SessionStore } from '@/core/session';
-import { mergeWithDefaultLanguage } from './deep-merge-language.util';
+import { deepMergeLanguage } from './deep-merge-language.util';
 import { DEFAULT_LANGUAGE, DEFAULT_LANGUAGE_CODE, LanguageDictionary } from './default-language';
+import { HINDI_LANGUAGE } from './hindi-language';
 import { IndexedDbStoreService } from './indexeddb-store.service';
 
 export type TranslationParams = Record<string, string | number | boolean | null | undefined>;
+
+export const BUILT_IN_LANGUAGES: Record<string, LanguageDictionary> = {
+  en: DEFAULT_LANGUAGE,
+  hi: HINDI_LANGUAGE,
+};
 
 /**
  * Traverses a nested object by dot-separated path (e.g. 'common.save').
@@ -122,6 +128,11 @@ export class TranslationService {
   async setLanguage(lang: string, broadcast = true): Promise<void> {
     const normalized = (lang || DEFAULT_LANGUAGE_CODE).toLowerCase();
     this.sessionStore.setLanguage(normalized);
+
+    // Synchronously update active dictionary so templates refresh immediately
+    const fallbackDict = BUILT_IN_LANGUAGES[normalized] || DEFAULT_LANGUAGE;
+    this._dictionary.set(fallbackDict);
+
     await this.loadLanguageFromDbOrFallback(normalized);
     await this.indexedDbStore.setActiveLanguage(normalized);
 
@@ -140,7 +151,8 @@ export class TranslationService {
    */
   async applyRemoteTranslations(lang: string, payload: unknown): Promise<void> {
     const normalized = (lang || DEFAULT_LANGUAGE_CODE).toLowerCase();
-    const merged = mergeWithDefaultLanguage(payload);
+    const baseDict = BUILT_IN_LANGUAGES[normalized] || DEFAULT_LANGUAGE;
+    const merged = deepMergeLanguage(baseDict, payload);
 
     await this.indexedDbStore.saveLanguage(normalized, merged);
 
@@ -150,6 +162,9 @@ export class TranslationService {
   }
 
   private async initLanguage(): Promise<void> {
+    const initialCode = (this.sessionStore.language() || DEFAULT_LANGUAGE_CODE).toLowerCase();
+    this._dictionary.set(BUILT_IN_LANGUAGES[initialCode] || DEFAULT_LANGUAGE);
+
     if (!this.isBrowser) {
       this._isLoaded.set(true);
       return;
@@ -158,7 +173,11 @@ export class TranslationService {
     try {
       // Check if there is an active language saved in IndexedDB
       const activeLang = await this.indexedDbStore.getActiveLanguage();
-      const targetLang = activeLang || this.sessionStore.language() || DEFAULT_LANGUAGE_CODE;
+      const targetLang = activeLang || initialCode;
+
+      if (activeLang && activeLang !== this.sessionStore.language()) {
+        this.sessionStore.setLanguage(activeLang);
+      }
 
       await this.loadLanguageFromDbOrFallback(targetLang);
     } finally {
@@ -167,23 +186,27 @@ export class TranslationService {
   }
 
   private async loadLanguageFromDbOrFallback(code: string): Promise<void> {
+    const normalized = (code || DEFAULT_LANGUAGE_CODE).toLowerCase();
+    const fallbackDict = BUILT_IN_LANGUAGES[normalized] || DEFAULT_LANGUAGE;
+
     if (!this.isBrowser) {
-      this._dictionary.set(DEFAULT_LANGUAGE);
+      this._dictionary.set(fallbackDict);
       return;
     }
 
     try {
-      const cached = await this.indexedDbStore.getLanguage(code);
+      const cached = await this.indexedDbStore.getLanguage(normalized);
       if (cached) {
-        this._dictionary.set(cached);
+        const combined = deepMergeLanguage(fallbackDict, cached);
+        this._dictionary.set(combined);
         return;
       }
     } catch {
       // Ignore IndexedDB read errors
     }
 
-    // Default fallback
-    this._dictionary.set(DEFAULT_LANGUAGE);
+    // Default built-in fallback (Hindi or English)
+    this._dictionary.set(fallbackDict);
   }
 
   private initBroadcastChannel(): void {

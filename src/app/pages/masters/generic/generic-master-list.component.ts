@@ -15,8 +15,8 @@ import { DialogModule } from 'primeng/dialog';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
 import { MasterListComponent, MasterListPaginationEvent, RowActionClickEvent, RowActionConfig } from '@/shared';
 import { MasterFieldConfigService } from '@/shared/dynamic-form';
-import { GeoMastersService, GeoMasterType } from '../geo-masters.service';
-import { GlobalMastersService, GlobalMasterType } from '../global-masters.service';
+import { GeoMastersService, GeoMasterType } from '@pages/masters/geo-masters.service';
+import { GlobalMastersService, GlobalMasterType } from '@pages/masters/global-masters.service';
 
 /**
  * Universal Master List Screen for Global and Geo Master entities.

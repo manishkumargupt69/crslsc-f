@@ -1,4 +1,16 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
 .form-shell-card {
+  height: 100%;
+  min-height: 0;
+  flex: 1;
   background: var(--surface-card);
   border: 1px solid var(--surface-border);
   border-radius: 16px;
@@ -14,26 +26,28 @@
   height: 4px;
   background: var(--primary-gradient);
   width: 100%;
+  flex-shrink: 0;
 }
 
 .form-shell-header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.5rem;
+  padding: 0.4rem 1rem;
   border-bottom: 1px solid var(--surface-border);
   background: var(--surface-section);
-  gap: 1rem;
-  flex-wrap: wrap;
+  gap: 0.75rem;
+  flex-wrap: nowrap;
 
   .header-left {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 0.65rem;
 
     .shell-back-btn {
-      width: 36px;
-      height: 36px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       border: 1px solid var(--app-btn-border);
       background: var(--app-btn-bg);
@@ -41,7 +55,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.875rem;
+      font-size: 0.78125rem;
       cursor: pointer;
       box-shadow: var(--app-btn-shadow);
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -61,32 +75,30 @@
     .title-group {
       display: flex;
       flex-direction: column;
-      gap: 0.15rem;
+      gap: 0.1rem;
 
       .title-badge-row {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
+        gap: 0.6rem;
 
         .form-title {
-          font-size: 1.25rem;
+          font-size: 1.05rem;
           font-weight: 700;
           margin: 0;
           color: var(--text-color);
           line-height: 1.2;
-          letter-spacing: -0.02em;
+          letter-spacing: -0.01em;
         }
 
         .mode-badge {
-          font-size: 0.75rem;
+          font-size: 0.71875rem;
           font-weight: 600;
         }
       }
 
       .form-subtitle {
-        font-size: 0.8125rem;
-        color: var(--text-color-secondary);
-        margin: 0;
+        display: none !important;
       }
     }
   }
@@ -98,30 +110,30 @@
     .form-company-pill {
       display: inline-flex;
       align-items: center;
-      gap: 0.45rem;
-      padding: 0.2rem 0.65rem 0.2rem 0.35rem;
+      gap: 0.4rem;
+      padding: 0.15rem 0.55rem 0.15rem 0.3rem;
       border-radius: 9999px;
       background: var(--surface-card);
       border: 1px solid var(--surface-border);
-      font-size: 0.75rem;
+      font-size: 0.71875rem;
       font-weight: 600;
       color: var(--text-color);
       box-shadow: var(--shadow-sm);
 
       .company-logo-mini {
-        width: 20px;
-        height: 20px;
-        border-radius: 5px;
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
         background: var(--primary-gradient);
         color: #ffffff;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.68rem;
-        box-shadow: 0 1px 4px rgba(234, 88, 12, 0.3);
+        font-size: 0.65rem;
+        box-shadow: 0 1px 3px rgba(234, 88, 12, 0.3);
 
         i {
-          font-size: 0.68rem;
+          font-size: 0.65rem;
           color: #ffffff;
         }
       }
@@ -136,18 +148,21 @@
 }
 
 .form-shell-body {
-  padding: 0.875rem 1.25rem;
-  flex: 1 1 auto;
+  padding: 0.5rem 1rem;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .form-shell-sticky-actions {
-  position: sticky;
-  bottom: 0;
+  flex-shrink: 0;
+  position: static;
   z-index: 20;
   background: var(--surface-card);
   border-top: 1px solid var(--surface-border);
   border-radius: 0 0 12px 12px;
-  padding: 0.625rem 1.25rem;
+  padding: 0.4rem 1rem;
   margin-top: 0;
   box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.04);
 
@@ -156,7 +171,7 @@
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: 0.5rem;
 
     .actions-left-group {
       display: flex;
@@ -167,7 +182,7 @@
         display: flex;
         align-items: center;
         gap: 0.35rem;
-        font-size: 0.8125rem;
+        font-size: 0.75rem;
         color: var(--text-color-secondary);
       }
     }
@@ -175,53 +190,116 @@
     .actions-right-group {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.4rem;
     }
 
-    /* Universal Form Action Buttons (Cancel, Reset, Save, Save and Exit, Submit, Close, and any future actions) */
+    /* Universal Form Action Buttons (Cancel, Reset, Save, Save and Exit, Submit, Close) */
     ::ng-deep .p-button {
-      background: var(--app-btn-bg) !important;
-      border: 1px solid var(--app-btn-border) !important;
-      color: var(--app-btn-text) !important;
+      height: 30px !important;
       border-radius: 6px !important;
       font-family: var(--primary-font) !important;
-      font-weight: 500 !important;
-      font-size: 0.8125rem !important;
-      box-shadow: var(--app-btn-shadow) !important;
-      transition: all 0.15s ease !important;
-
-      .p-button-icon,
-      .p-button-label,
-      i,
-      span {
-        color: var(--app-btn-text) !important;
-      }
+      font-weight: 600 !important;
+      font-size: 0.78125rem !important;
+      padding: 0 0.85rem !important;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
 
       &:hover:not(:disabled) {
-        background: var(--app-btn-bg-hover) !important;
-        border-color: var(--app-btn-bg-hover) !important;
-        color: var(--app-btn-text) !important;
         transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35) !important;
-
-        .p-button-icon,
-        .p-button-label,
-        i,
-        span {
-          color: var(--app-btn-text) !important;
-        }
-      }
-
-      &:active:not(:disabled) {
-        background: var(--primary-active) !important;
-        border-color: var(--primary-active) !important;
-        transform: translateY(0);
       }
 
       &:disabled {
         opacity: 0.45 !important;
         cursor: not-allowed !important;
         box-shadow: none !important;
+        transform: none !important;
+      }
+    }
+
+    /* Cancel & Close Button (Clean Slate) */
+    ::ng-deep .cancel-btn .p-button,
+    ::ng-deep .close-btn .p-button {
+      background: #f1f5f9 !important;
+      border: 1px solid #cbd5e1 !important;
+      color: #475569 !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+
+      i, span {
+        color: #475569 !important;
+      }
+
+      &:hover:not(:disabled) {
+        background: #e2e8f0 !important;
+        border-color: #94a3b8 !important;
+        color: #1e293b !important;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+
+        i, span {
+          color: #1e293b !important;
+        }
+      }
+    }
+
+    /* Reset Button (Warning Soft Amber) */
+    ::ng-deep .reset-btn .p-button {
+      background: #fefce8 !important;
+      border: 1px solid #fef08a !important;
+      color: #a16207 !important;
+      box-shadow: 0 1px 2px rgba(161, 98, 7, 0.06) !important;
+
+      i, span {
+        color: #a16207 !important;
+      }
+
+      &:hover:not(:disabled) {
+        background: #fef08a !important;
+        border-color: #eab308 !important;
+        color: #713f12 !important;
+
+        i, span {
+          color: #713f12 !important;
+        }
+      }
+    }
+
+    /* Save Button (Warm Amber Outlined) */
+    ::ng-deep .save-btn .p-button {
+      background: #fff7ed !important;
+      border: 1px solid #fed7aa !important;
+      color: #c2410c !important;
+      box-shadow: 0 1px 2px rgba(234, 88, 12, 0.08) !important;
+
+      i, span {
+        color: #c2410c !important;
+      }
+
+      &:hover:not(:disabled) {
+        background: #ea580c !important;
+        border-color: #ea580c !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 8px rgba(234, 88, 12, 0.35) !important;
+
+        i, span {
+          color: #ffffff !important;
+        }
+      }
+    }
+
+    /* Save and Exit & Submit Buttons (Vibrant Primary Orange Gradient) */
+    ::ng-deep .save-exit-btn .p-button,
+    ::ng-deep .submit-btn .p-button {
+      background: var(--primary-gradient) !important;
+      border: 1px solid var(--primary-color) !important;
+      color: #ffffff !important;
+      box-shadow: 0 2px 8px rgba(234, 88, 12, 0.35) !important;
+
+      i, span {
+        color: #ffffff !important;
+      }
+
+      &:hover:not(:disabled) {
+        background: var(--primary-hover) !important;
+        border-color: var(--primary-hover) !important;
+        box-shadow: 0 4px 12px rgba(234, 88, 12, 0.45) !important;
       }
     }
   }

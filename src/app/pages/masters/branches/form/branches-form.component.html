@@ -1,0 +1,456 @@
+<div class="branch-form-page">
+  <app-form-shell
+    [title]="pageTitle()"
+    [subtitle]="'Configure branch code, address, tax registration, and state-wise GST credentials.'"
+    [mode]="mode()"
+    [loading]="isSubmitting()"
+    [formGroup]="form"
+    [backUrl]="returnUrl()"
+    (save)="onSave(false)"
+    (saveAndExit)="onSave(true)"
+    (cancel)="onCancel()"
+    (reset)="onReset()"
+  >
+    <div class="branch-form-layout">
+
+      <!-- ── Group 1: Branch Information ────────────────────────────────── -->
+      <section class="form-section-card">
+        <header class="section-card-header">
+          <div class="header-icon-wrapper">
+            <i class="pi pi-sitemap"></i>
+          </div>
+          <div class="header-text">
+            <h3 class="section-card-title">{{ 'group.basicInformation' | appTranslate }}</h3>
+            <p class="section-card-subtitle">Branch identification, type classification, and contact details</p>
+          </div>
+        </header>
+
+        <form [formGroup]="form">
+          <div class="form-grid">
+            <!-- Branch Code (25%) -->
+            <div class="form-col col-3">
+              <app-form-field [control]="form.controls['branchCode']" label="label.branchCode">
+                <input
+                  pInputText
+                  id="branchCode"
+                  formControlName="branchCode"
+                  type="text"
+                  [placeholder]="'placeholder.enterBranchCode' | appTranslate"
+                  [readOnly]="isReadOnly()"
+                />
+              </app-form-field>
+            </div>
+
+            <!-- Branch Name (25%) -->
+            <div class="form-col col-3">
+              <app-form-field [control]="form.controls['branchName']" label="label.branchName">
+                <input
+                  pInputText
+                  id="branchName"
+                  formControlName="branchName"
+                  type="text"
+                  [placeholder]="'placeholder.enterBranchName' | appTranslate"
+                  [readOnly]="isReadOnly()"
+                />
+              </app-form-field>
+            </div>
+
+            <!-- Branch Type (25%) -->
+            <div class="form-col col-3">
+              <app-form-field [control]="form.controls['branchType']" label="label.branchType">
+                <p-select
+                  id="branchType"
+                  formControlName="branchType"
+                  [options]="branchTypeOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Select Branch Type"
+                  styleClass="w-full"
+                  [disabled]="isReadOnly()"
+                ></p-select>
+              </app-form-field>
+            </div>
+
+            <!-- Active Status (25%) -->
+            <div class="form-col col-3 flex-align-center">
+              <div class="status-toggle-card">
+                <div class="status-info">
+                  <span class="status-title">{{ 'label.activeStatus' | appTranslate }}</span>
+                  <span class="status-desc">Active in system</span>
+                </div>
+                <p-checkbox
+                  id="isActive"
+                  formControlName="isActive"
+                  [binary]="true"
+                  [disabled]="isReadOnly()"
+                ></p-checkbox>
+              </div>
+            </div>
+
+            <!-- Phone (33%) -->
+            <div class="form-col col-4">
+              <app-form-field [control]="form.controls['phone']" label="label.phone">
+                <input
+                  pInputText
+                  id="phone"
+                  formControlName="phone"
+                  type="text"
+                  [placeholder]="'placeholder.enterPhone' | appTranslate"
+                  [readOnly]="isReadOnly()"
+                />
+              </app-form-field>
+            </div>
+
+            <!-- Email (33%) -->
+            <div class="form-col col-4">
+              <app-form-field [control]="form.controls['email']" label="label.email">
+                <input
+                  pInputText
+                  id="email"
+                  formControlName="email"
+                  type="email"
+                  [placeholder]="'placeholder.enterEmail' | appTranslate"
+                  [readOnly]="isReadOnly()"
+                />
+              </app-form-field>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- ── Group 2: Address Information ────────────────────────────────── -->
+      <section class="form-section-card">
+        <header class="section-card-header">
+          <div class="header-icon-wrapper">
+            <i class="pi pi-map-marker"></i>
+          </div>
+          <div class="header-text">
+            <h3 class="section-card-title">{{ 'group.addressInfo' | appTranslate }}</h3>
+            <p class="section-card-subtitle">Branch registered address, state jurisdiction, and postal details</p>
+          </div>
+        </header>
+
+        <form [formGroup]="form">
+          <div class="form-grid">
+            <!-- Address 1 (50%) -->
+            <div class="form-col col-6">
+              <app-form-field [control]="form.controls['address1']" label="label.address1">
+                <input
+                  pInputText
+                  id="address1"
+                  formControlName="address1"
+                  type="text"
+                  [placeholder]="'placeholder.enterAddress' | appTranslate"
+                  [readOnly]="isReadOnly()"
+                />
+              </app-form-field>
+            </div>
+
+            <!-- Address 2 (50%) -->
+            <div class="form-col col-6">
+              <app-form-field [control]="form.controls['address2']" label="label.address2">
+                <input
+                  pInputText
+                  id="address2"
+                  formControlName="address2"
+                  type="text"
+                  placeholder="Suite, Unit, Landmark (optional)"
+                  [readOnly]="isReadOnly()"
+                />
+              </app-form-field>
+            </div>
+
+            <!-- State Dropdown (33.33%) -->
+            <div class="form-col col-4">
+              <app-form-field [control]="form.controls['stateId']" label="label.stateName">
+                <p-select
+                  id="stateId"
+                  formControlName="stateId"
+                  [options]="states()"
+                  optionLabel="nameCode"
+                  optionValue="id"
+                  [filter]="true"
+                  filterBy="nameCode,name"
+                  placeholder="Select State"
+                  styleClass="w-full"
+                  [disabled]="isReadOnly()"
+                ></p-select>
+              </app-form-field>
+            </div>
+
+            <!-- City Dropdown (33.33%) -->
+            <div class="form-col col-4">
+              <app-form-field [control]="form.controls['cityId']" label="label.cityName">
+                <p-select
+                  id="cityId"
+                  formControlName="cityId"
+                  [options]="cities()"
+                  optionLabel="name"
+                  optionValue="id"
+                  [filter]="true"
+                  filterBy="name"
+                  [loading]="loadingCities()"
+                  placeholder="Select City"
+                  styleClass="w-full"
+                  [disabled]="isReadOnly() || !form.get('stateId')?.value"
+                ></p-select>
+              </app-form-field>
+            </div>
+
+            <!-- Postal Code Dropdown (33.33%) -->
+            <div class="form-col col-4">
+              <app-form-field [control]="form.controls['postalCodeId']" label="label.postalCode">
+                <p-select
+                  id="postalCodeId"
+                  formControlName="postalCodeId"
+                  [options]="postalCodes()"
+                  optionLabel="code"
+                  optionValue="id"
+                  [filter]="true"
+                  filterBy="code"
+                  [loading]="loadingPostalCodes()"
+                  placeholder="Select Postal Code"
+                  styleClass="w-full"
+                  [disabled]="isReadOnly() || !form.get('cityId')?.value"
+                ></p-select>
+              </app-form-field>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- ── Group 3: Tax & Registration ────────────────────────────────── -->
+      <section class="form-section-card">
+        <header class="section-card-header">
+          <div class="header-icon-wrapper">
+            <i class="pi pi-id-card"></i>
+          </div>
+          <div class="header-text">
+            <h3 class="section-card-title">{{ 'group.taxRegistration' | appTranslate }}</h3>
+            <p class="section-card-subtitle">Statutory compliance and direct tax identification</p>
+          </div>
+        </header>
+
+        <form [formGroup]="form">
+          <div class="form-grid">
+            <!-- PAN No (33%) -->
+            <div class="form-col col-4">
+              <app-form-field [control]="form.controls['panNo']" label="label.panNo">
+                <input
+                  pInputText
+                  id="panNo"
+                  formControlName="panNo"
+                  type="text"
+                  placeholder="e.g. ABCDE1234F"
+                  class="uppercase"
+                  maxlength="10"
+                  [readOnly]="isReadOnly()"
+                />
+              </app-form-field>
+            </div>
+
+            <!-- TAN No (33%) -->
+            <div class="form-col col-4">
+              <app-form-field [control]="form.controls['tanNo']" label="label.tanNo">
+                <input
+                  pInputText
+                  id="tanNo"
+                  formControlName="tanNo"
+                  type="text"
+                  placeholder="e.g. ABCD12345E"
+                  class="uppercase"
+                  maxlength="10"
+                  [readOnly]="isReadOnly()"
+                />
+              </app-form-field>
+            </div>
+
+            <!-- CIN (33%) -->
+            <div class="form-col col-4">
+              <app-form-field [control]="form.controls['CIN']" label="label.cin">
+                <input
+                  pInputText
+                  id="CIN"
+                  formControlName="CIN"
+                  type="text"
+                  placeholder="e.g. L12345MH2020PLC123456"
+                  class="uppercase"
+                  maxlength="21"
+                  [readOnly]="isReadOnly()"
+                />
+              </app-form-field>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- ── Group 4: GST Details (Inline Tabular Input) ─────────────────────── -->
+      <section class="form-section-card gst-details-section">
+        <header class="section-card-header gst-section-header clickable-header" (click)="toggleGstSection()">
+          <div class="gst-header-left">
+            <i [class]="isGstSectionExpanded() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="gst-chevron-icon"></i>
+            <h3 class="section-card-title">{{ 'group.stateGstDetails' | appTranslate }}</h3>
+            <i class="pi pi-link gst-link-icon" pTooltip="State GST Details" tooltipPosition="top"></i>
+          </div>
+        </header>
+
+        @if (isGstSectionExpanded()) {
+          <!-- GST Inline Entry: separate <form> context -->
+          @if (!isReadOnly()) {
+            <form [formGroup]="gstForm" class="gst-inline-entry-container" autocomplete="off">
+              <div class="gst-fields-grid">
+
+                <!-- Address * -->
+                <div class="gst-field-col">
+                  <app-form-field [control]="gstForm.controls['address1']" label="label.address">
+                    <input
+                      pInputText
+                      id="gstAddress1"
+                      formControlName="address1"
+                      type="text"
+                      placeholder="e.g. 123 Main St, Apt 4B"
+                    />
+                  </app-form-field>
+                </div>
+
+                <!-- Address 2 -->
+                <div class="gst-field-col">
+                  <app-form-field [control]="gstForm.controls['address2']" label="label.address2">
+                    <input
+                      pInputText
+                      id="gstAddress2"
+                      formControlName="address2"
+                      type="text"
+                      placeholder="e.g. 12 Main St, Apt 4C"
+                    />
+                  </app-form-field>
+                </div>
+
+                <!-- State Name * -->
+                <div class="gst-field-col">
+                  <app-form-field [control]="gstForm.controls['stateId']" label="label.stateName">
+                    <p-select
+                      id="gstStateId"
+                      formControlName="stateId"
+                      [options]="states()"
+                      optionLabel="nameCode"
+                      optionValue="id"
+                      [filter]="true"
+                      filterBy="nameCode,name"
+                      placeholder="Select a State"
+                      styleClass="w-full"
+                    ></p-select>
+                  </app-form-field>
+                </div>
+
+                <!-- GST No -->
+                <div class="gst-field-col">
+                  <app-form-field [control]="gstForm.controls['gstNo']" label="label.gstNo">
+                    <input
+                      pInputText
+                      id="gstNo"
+                      formControlName="gstNo"
+                      type="text"
+                      placeholder="e.g. 22AAAAA0000A1Z5"
+                      class="uppercase"
+                      maxlength="15"
+                    />
+                  </app-form-field>
+                </div>
+
+              </div>
+
+              <!-- Add / Update Button Row -->
+              <div class="gst-btn-row">
+                <button
+                  type="button"
+                  class="gst-btn-add"
+                  (click)="saveGstRow()"
+                >
+                  {{ editingGstIndex() !== null ? ('buttons.update' | appTranslate) : ('common.add' | appTranslate) }}
+                </button>
+
+                @if (editingGstIndex() !== null) {
+                  <button
+                    type="button"
+                    class="gst-btn-cancel"
+                    (click)="cancelGstEdit()"
+                  >
+                    {{ 'buttons.cancel' | appTranslate }}
+                  </button>
+                }
+              </div>
+            </form>
+          }
+
+          <!-- GST Records Table -->
+          <div class="gst-table-wrapper">
+            <p-table
+              [value]="gstDetails()"
+              [paginator]="true"
+              [rows]="10"
+              [rowsPerPageOptions]="[5, 10, 25]"
+              styleClass="gst-theme-table"
+              [tableStyle]="{ 'min-width': '50rem' }"
+            >
+              <ng-template pTemplate="header">
+                <tr>
+                  <th style="width: 3.5rem;">#</th>
+                  <th>{{ 'label.address' | appTranslate }}</th>
+                  <th>{{ 'label.address2' | appTranslate }}</th>
+                  <th>{{ 'label.stateName' | appTranslate }}</th>
+                  <th>{{ 'label.gstNo' | appTranslate }}</th>
+                  <th style="width: 6.5rem; text-align: center;">{{ 'common.actions' | appTranslate }}</th>
+                </tr>
+              </ng-template>
+
+              <ng-template pTemplate="body" let-gst let-i="rowIndex">
+                <tr>
+                  <td class="col-index">{{ i + 1 }}</td>
+                  <td>{{ gst.address1 }}</td>
+                  <td>{{ gst.address2 || '—' }}</td>
+                  <td>{{ getStateName(gst.stateId) }}</td>
+                  <td class="font-mono">{{ gst.gstNo || '—' }}</td>
+                  <td style="text-align: center;">
+                    <div class="gst-row-action-btns">
+                      <button
+                        type="button"
+                        class="gst-square-btn edit-btn"
+                        [disabled]="isReadOnly()"
+                        pTooltip="Edit record"
+                        tooltipPosition="top"
+                        (click)="openEditGstRow(gst, i)"
+                      >
+                        <i class="pi pi-pencil"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="gst-square-btn delete-btn"
+                        [disabled]="isReadOnly()"
+                        pTooltip="Delete record"
+                        tooltipPosition="top"
+                        (click)="deleteGstRow(i)"
+                      >
+                        <i class="pi pi-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </ng-template>
+
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <td colspan="6" class="gst-empty-message">
+                    <i class="pi pi-info-circle mr-2"></i>
+                    {{ 'info.noGstDetails' | appTranslate }}
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+        }
+      </section>
+
+    </div>
+  </app-form-shell>
+</div>

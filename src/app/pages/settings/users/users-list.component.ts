@@ -238,7 +238,7 @@ export class UsersListComponent implements OnInit {
       accept: () => {
         this.loading.set(true);
         this.usersService
-          .deleteUser(user.id)
+          .deleteUsers([user.id])
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
             next: () => {

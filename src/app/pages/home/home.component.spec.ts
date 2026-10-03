@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
-import { LayoutService } from '@/layout';
+import { LayoutService } from '@layout';
 import { HomeComponent } from './home.component';
 
 describe('HomeComponent', () => {

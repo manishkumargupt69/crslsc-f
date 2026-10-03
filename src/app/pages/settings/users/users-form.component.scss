@@ -1,5 +1,123 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
 .users-form-page {
   display: flex;
   flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
   width: 100%;
+}
+
+.users-form-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.form-section-card {
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--surface-border, #e2e8f0);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+
+  &:hover {
+    border-color: var(--surface-300, #cbd5e1);
+  }
+}
+
+.section-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--surface-border, #e2e8f0);
+
+  .header-icon-wrapper {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: rgba(234, 88, 12, 0.1);
+    color: var(--primary-color, #ea580c);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .header-text {
+    .section-card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-color, #0f172a);
+      margin: 0;
+    }
+    .section-card-subtitle {
+      font-size: 0.8125rem;
+      color: var(--text-color-secondary, #64748b);
+      margin: 0;
+    }
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 1.25rem;
+  row-gap: 1.25rem;
+  align-items: start;
+  width: 100%;
+}
+
+.form-col {
+  width: 100%;
+  &.flex-align-center { display: flex; align-items: flex-end; }
+}
+
+.col-12 { grid-column: span 12 / span 12; }
+.col-6  { grid-column: span 6  / span 12; }
+.col-4  { grid-column: span 4  / span 12; }
+
+@media (max-width: 768px) {
+  .col-4, .col-6 { grid-column: span 12 / span 12; }
+}
+
+.status-toggle-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  width: 100%;
+  padding: 0 0.875rem;
+  border-radius: 6px;
+  border: 1px solid var(--surface-border, #e2e8f0);
+  background: var(--surface-section, #f8fafc);
+
+  .status-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    .status-title {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-color, #0f172a);
+    }
+
+    .status-desc {
+      font-size: 0.75rem;
+      color: var(--text-color-secondary, #64748b);
+    }
+  }
 }

@@ -1,0 +1,24 @@
+<div class="branches-page">
+  <div class="page-header">
+    <div class="header-titles">
+      <h1 class="page-title">{{ 'navbar.branches' | appTranslate }}</h1>
+    </div>
+  </div>
+
+  <div class="master-list-wrapper">
+    <app-master-list
+      tableKey="BRANCH-MASTER"
+      [rowData]="rowData()"
+      [totalRecords]="totalRecords()"
+      [loading]="loading()"
+      [pageSize]="pageSize()"
+      exportFileName="branches"
+      [rowActions]="rowActions"
+      (search)="onSearchChange($event)"
+      (pageChange)="onPaginationChange($event)"
+      (refresh)="onRefresh()"
+      (add)="onAdd()"
+      (actionClick)="onRowAction($event)"
+    ></app-master-list>
+  </div>
+</div>

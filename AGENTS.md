@@ -25,17 +25,18 @@
 
 ---
 
-## Key Project Paths
 - Routes: `src/app.routes.ts`
+- Route Endpoints Dictionary: `src/app/routeEndPoint.ts`
 - App Config & Providers: `src/app.config.ts`
 - API Endpoints Dictionary: `src/app/apiEndPoint.ts`
-- Core Singletons & State: `src/app/core/` (Auth, Guards, Interceptors, API Client, Cache, SessionStore)
+- Core Singletons & Stores: `src/app/core/` (Auth, Guards, Interceptors, API Client, Stores: SessionStore, IndexedDbStore)
 - Universal Form Shell: `src/app/shared/components/form-shell/form-shell.component.ts`
 - Universal Form Field: `src/app/shared/components/form-field/form-field.component.ts`
-- Master List Engine: `src/app/shared/master-list.component.ts`
-- Dynamic Form Engine: `src/app/shared/dynamic-form/dynamic-form.component.ts`
+- Master List Engine: `src/app/shared/components/master-list/master-list.component.ts`
+- Dynamic Form Engine: `src/app/shared/components/dynamic-form/dynamic-form.component.ts`
 - Feature Master Pages: `src/app/pages/`
-- TS Config & Path Aliases: `tsconfig.json` (`@/*` alias enabled)
+- TS Config & Path Aliases: `tsconfig.json` (`@core`, `@layout`, `@shared`, `@pages`, `@env`, `@/*`)
+- Architecture & Folder Standards: `docs/architecture-and-folder-structure.md`
 - Docs: `docs/`
 
 ---
@@ -168,12 +169,34 @@ To eliminate boilerplate markup across individual feature forms, follow these st
 
 ---
 
-## 10. Strict Prohibitions (DO NOT)
+## 10. Centralized Route & Folder Architecture Standards
+- **Zero Hardcoded Routes**: All router definitions, navigation triggers, and link generators must strictly use `ROUTE_ENDPOINTS` from `src/app/routeEndPoint.ts`.
+- **Unified Shared Components**: All common/shared UI components (`topbar`, `sidebar`, `breadcrumb`, `footer`, `dynamic-form`, `master-list`, `form-shell`, `form-field`, `lazy-dropdown`) MUST reside together inside `src/app/shared/components/`.
+- **Dedicated Folders for Components**: Every feature form and list component must reside in its own dedicated folder (e.g. `list/` and `form/`).
+- **No Duplicate Components or Multi-Rendering**:
+  - Components must exist in exactly one canonical location.
+  - Never create duplicate root re-export files (like duplicate `master-list.component.ts`) that cause multiple imports or triple rendering.
+- **UI Hierarchy Alignment**:
+  - `pages/masters/global/` mirrors the 16 Global Masters in the navigation bar.
+  - `pages/masters/geo/` mirrors the 8 Geographic Masters in the navigation bar.
+- **Parameterized URL ID (`/form/:id`)**:
+  - Form edit and view routes must include the unique entity `:id` parameter (e.g. `/masters/global/quick-codes/form/:id`).
+  - Copy-pasting, bookmarking, or refreshing the URL must load that exact record directly.
+- **`[id]` Subfolder Convention**:
+  - Form folders supporting parameterized routes must include a `[id]/` subfolder to clearly indicate dynamic route handling.
+
+---
+
+## 11. Strict Prohibitions (DO NOT)
 - ❌ Do NOT use classic Redux (NgRx actions/reducers/selectors).
 - ❌ Do NOT call `HttpClient` directly from controllers or components.
+- ❌ Do NOT hardcode route strings or URLs in components or templates; use `ROUTE_ENDPOINTS`.
+- ❌ Do NOT hardcode user-visible strings in HTML or TypeScript.
 - ❌ Do NOT write manual action button bars or card boilerplate in feature forms; use `<app-form-shell>`.
 - ❌ Do NOT write manual validation error blocks for standard inputs; use `<app-form-field>`.
-- ❌ Do NOT hardcode user-visible strings in HTML or TypeScript.
+- ❌ Do NOT create duplicate re-export files that lead to multiple declarations or triple rendering.
+- ❌ Do NOT create loose form components outside dedicated feature folders.
+- ❌ Do NOT navigate to edit/view forms without embedding the entity `:id` in the URL.
 - ❌ Do NOT import heavy export libraries (`xlsx`, `jspdf`, etc.) at the top of shared files.
 - ❌ Do NOT load more than one font family in `angular.json`.
 - ❌ Do NOT bypass shared permission guards or authorization interceptors.
@@ -181,10 +204,11 @@ To eliminate boilerplate markup across individual feature forms, follow these st
 
 ---
 
-## 11. Verification Checklist (Run Before Every Commit)
+## 12. Verification Checklist (Run Before Every Commit)
 - [ ] `npm run build` passes with zero TypeScript or lint errors.
 - [ ] `npm test` passes for modified components and services.
 - [ ] All user-visible strings use translation keys with fallback entries present.
+- [ ] All navigation URLs and routes reference `ROUTE_ENDPOINTS`.
 - [ ] Presentational and feature components declare `ChangeDetectionStrategy.OnPush`.
 - [ ] Shared state is managed via Signal stores (no classic Redux).
 - [ ] Form templates use `<app-form-shell>` and `<app-form-field>`.

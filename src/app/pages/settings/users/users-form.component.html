@@ -1,12 +1,193 @@
 <div class="users-form-page">
-  <app-dynamic-form
-    schemaKey="user-master"
+  <app-form-shell
+    [title]="pageTitle()"
+    [subtitle]="'Create and manage user credentials, access roles, and branch assignments.'"
     [mode]="mode()"
-    [initialValue]="initialValue()"
     [loading]="isSubmitting()"
-    [title]="pageTitle() | appTranslate"
+    [formGroup]="form"
     [backUrl]="returnUrl()"
-    (formSubmit)="onSubmit($event)"
-    (formCancel)="onCancel()"
-  ></app-dynamic-form>
+    (save)="onSave(false)"
+    (saveAndExit)="onSave(true)"
+    (cancel)="onCancel()"
+    (reset)="onReset()"
+  >
+    <div class="users-form-layout">
+
+      <!-- ── Section 1: Identity & Contact ──────────────────────────────────── -->
+      <section class="form-section-card">
+        <header class="section-card-header">
+          <div class="header-icon-wrapper">
+            <i class="pi pi-user"></i>
+          </div>
+          <div class="header-text">
+            <h3 class="section-card-title">{{ 'group.userIdentity' | appTranslate }}</h3>
+            <p class="section-card-subtitle">Full name, email address, and contact information</p>
+          </div>
+        </header>
+
+        <form [formGroup]="form">
+          <div class="form-grid">
+            <!-- Full Name (50%) -->
+            <div class="form-col col-6">
+              <app-form-field [control]="form.controls['fullName']" label="label.fullName">
+                <input
+                  pInputText
+                  id="fullName"
+                  formControlName="fullName"
+                  type="text"
+                  [placeholder]="'placeholder.enterFullName' | appTranslate"
+                  [readOnly]="isReadOnly()"
+                />
+              </app-form-field>
+            </div>
+
+            <!-- Email (50%) -->
+            <div class="form-col col-6">
+              <app-form-field [control]="form.controls['email']" label="label.email">
+                <input
+                  pInputText
+                  id="email"
+                  formControlName="email"
+                  type="email"
+                  [placeholder]="'placeholder.enterEmail' | appTranslate"
+                  [readOnly]="isReadOnly()"
+                />
+              </app-form-field>
+            </div>
+
+            <!-- Phone (33%) -->
+            <div class="form-col col-4">
+              <app-form-field [control]="form.controls['phone']" label="label.phone">
+                <input
+                  pInputText
+                  id="phone"
+                  formControlName="phone"
+                  type="text"
+                  [placeholder]="'placeholder.enterPhone' | appTranslate"
+                  [readOnly]="isReadOnly()"
+                />
+              </app-form-field>
+            </div>
+
+            <!-- Active Status (33%) -->
+            <div class="form-col col-4 flex-align-center">
+              <div class="status-toggle-card">
+                <div class="status-info">
+                  <span class="status-title">{{ 'label.activeStatus' | appTranslate }}</span>
+                  <span class="status-desc">Active in system</span>
+                </div>
+                <p-checkbox
+                  id="isActive"
+                  formControlName="isActive"
+                  [binary]="true"
+                  [disabled]="isReadOnly()"
+                ></p-checkbox>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- ── Section 2: Access & Assignment ────────────────────────────────── -->
+      <section class="form-section-card">
+        <header class="section-card-header">
+          <div class="header-icon-wrapper">
+            <i class="pi pi-shield"></i>
+          </div>
+          <div class="header-text">
+            <h3 class="section-card-title">{{ 'group.accessAssignment' | appTranslate }}</h3>
+            <p class="section-card-subtitle">Role-based access control and branch assignment</p>
+          </div>
+        </header>
+
+        <form [formGroup]="form">
+          <div class="form-grid">
+            <!-- Role (50%) -->
+            <div class="form-col col-6">
+              <app-form-field [control]="form.controls['roleId']" label="label.assignedRole">
+                <p-select
+                  id="roleId"
+                  formControlName="roleId"
+                  [options]="roles()"
+                  optionLabel="roleName"
+                  optionValue="id"
+                  [filter]="true"
+                  filterBy="roleName,roleCode"
+                  [loading]="loadingRoles()"
+                  [placeholder]="'placeholder.selectRole' | appTranslate"
+                  styleClass="w-full"
+                  [disabled]="isReadOnly()"
+                ></p-select>
+              </app-form-field>
+            </div>
+
+            <!-- Branch (50%) -->
+            <div class="form-col col-6">
+              <app-form-field [control]="form.controls['branchId']" label="label.assignedBranch">
+                <p-select
+                  id="branchId"
+                  formControlName="branchId"
+                  [options]="branches()"
+                  optionLabel="branchName"
+                  optionValue="id"
+                  [filter]="true"
+                  filterBy="branchName,branchCode"
+                  [loading]="loadingBranches()"
+                  [placeholder]="'placeholder.selectBranch' | appTranslate"
+                  styleClass="w-full"
+                  [disabled]="isReadOnly()"
+                ></p-select>
+              </app-form-field>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- ── Section 3: Security (Add Mode Only) ────────────────────────────── -->
+      @if (mode() === 'add') {
+        <section class="form-section-card">
+          <header class="section-card-header">
+            <div class="header-icon-wrapper">
+              <i class="pi pi-lock"></i>
+            </div>
+            <div class="header-text">
+              <h3 class="section-card-title">{{ 'group.securityCredentials' | appTranslate }}</h3>
+              <p class="section-card-subtitle">Initial password setup for the new user account</p>
+            </div>
+          </header>
+
+          <form [formGroup]="form">
+            <div class="form-grid">
+              <!-- Password (50%) -->
+              <div class="form-col col-6">
+                <app-form-field [control]="form.controls['password']" label="label.password">
+                  <input
+                    pInputText
+                    id="password"
+                    formControlName="password"
+                    type="password"
+                    [placeholder]="'placeholder.enterPassword' | appTranslate"
+                  />
+                </app-form-field>
+              </div>
+
+              <!-- Confirm Password (50%) -->
+              <div class="form-col col-6">
+                <app-form-field [control]="form.controls['confirmPassword']" label="label.confirmPassword">
+                  <input
+                    pInputText
+                    id="confirmPassword"
+                    formControlName="confirmPassword"
+                    type="password"
+                    placeholder="Re-enter password"
+                  />
+                </app-form-field>
+              </div>
+            </div>
+          </form>
+        </section>
+      }
+
+    </div>
+  </app-form-shell>
 </div>
