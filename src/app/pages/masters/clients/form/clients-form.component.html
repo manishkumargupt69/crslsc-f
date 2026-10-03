@@ -1,12 +1,18 @@
 <div class="clients-form-page">
   <app-dynamic-form
-    schemaKey="client-master"
+    schemaKey="client"
     [mode]="mode()"
     [initialValue]="initialValue()"
     [loading]="isSubmitting()"
     [title]="pageTitle() | appTranslate"
     [backUrl]="returnUrl()"
-    (formSubmit)="onSubmit($event)"
+    [showSave]="mode() === 'add'"
+    [showSaveAndExit]="true"
+    [showSubmit]="false"
+    (formSaveAndStay)="onSaveAndStay($event)"
+    (formSaveAndExit)="onSaveAndExit($event)"
+    (formSubmit)="onSaveAndExit($event)"
     (formCancel)="onCancel()"
+    (formReset)="onReset()"
   ></app-dynamic-form>
 </div>

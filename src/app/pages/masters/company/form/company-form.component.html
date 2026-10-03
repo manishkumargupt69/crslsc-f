@@ -1,32 +1,30 @@
-<div class="company-form-page">
-  <app-form-shell
-    [title]="pageTitle()"
-    [subtitle]="'Configure enterprise basic information, addresses, tax registration, and state-wise GST credentials.'"
-    [mode]="mode()"
-    [loading]="isSubmitting()"
-    [formGroup]="form"
-    [backUrl]="returnUrl()"
-    (save)="onSave(false)"
-    (saveAndExit)="onSave(true)"
-    (cancel)="onCancel()"
-    (reset)="onReset()"
-  >
-    <div class="company-form-layout">
+<app-form-shell
+  [title]="pageTitle()"
+  [subtitle]="'Configure enterprise basic information, addresses, tax registration, and state-wise GST credentials.'"
+  [mode]="mode()"
+  [loading]="isSubmitting()"
+  [formGroup]="form"
+  [backUrl]="returnUrl()"
+  (save)="onSave(false)"
+  (saveAndExit)="onSave(true)"
+  (cancel)="onCancel()"
+  (reset)="onReset()"
+>
+  <div class="company-form-layout" [formGroup]="form">
 
-      <!-- ── Group 1: Basic Information (4 Equal Columns) ────────────────── -->
-      <section class="form-section-card">
-        <header class="section-card-header">
-          <div class="header-icon-wrapper">
-            <i class="pi pi-building"></i>
-          </div>
-          <div class="header-text">
-            <h3 class="section-card-title">{{ 'group.basicInformation' | appTranslate }}</h3>
-            <p class="section-card-subtitle">Primary company identification, legal registration, and contact information</p>
-          </div>
-        </header>
+    <!-- ── Group 1: Basic Information (4 Equal Columns) ────────────────── -->
+    <section class="form-section-card">
+      <header class="section-card-header">
+        <div class="header-icon-wrapper">
+          <i class="pi pi-building"></i>
+        </div>
+        <div class="header-text">
+          <h3 class="section-card-title">{{ 'group.basicInformation' | appTranslate }}</h3>
+          <p class="section-card-subtitle">Primary company identification, legal registration, and contact information</p>
+        </div>
+      </header>
 
-        <form [formGroup]="form">
-          <div class="form-grid">
+      <div class="form-grid">
             <!-- Company Name (25%) -->
             <div class="form-col col-3">
               <app-form-field [control]="form.controls['name']" label="label.name">
@@ -83,7 +81,6 @@
               </app-form-field>
             </div>
           </div>
-        </form>
       </section>
 
       <!-- ── Group 2: Address Information ────────────────────────────────── -->
@@ -98,8 +95,7 @@
           </div>
         </header>
 
-        <form [formGroup]="form">
-          <div class="form-grid">
+        <div class="form-grid">
             <!-- Address 1 (50%) -->
             <div class="form-col col-6">
               <app-form-field [control]="form.controls['address1']" label="label.address1">
@@ -184,7 +180,6 @@
               </app-form-field>
             </div>
           </div>
-        </form>
       </section>
 
       <!-- ── Group 3: Tax & Registration (4 Equal Columns) ──────────────── -->
@@ -199,8 +194,7 @@
           </div>
         </header>
 
-        <form [formGroup]="form">
-          <div class="form-grid">
+        <div class="form-grid">
             <!-- PAN No (25%) -->
             <div class="form-col col-3">
               <app-form-field [control]="form.controls['panNo']" label="label.panNo">
@@ -265,7 +259,6 @@
               </div>
             </div>
           </div>
-        </form>
       </section>
 
       <!-- ── Group 4: GST Details (Inline Tabular Input) ─────────────────────── -->
@@ -438,4 +431,3 @@
 
     </div>
   </app-form-shell>
-</div>

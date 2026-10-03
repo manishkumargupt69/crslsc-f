@@ -7,7 +7,7 @@ import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
 import { ClientsListComponent } from './clients-list.component';
-import { ClientService } from './clients.service';
+import { ClientService } from '../clients.service';
 
 describe('ClientsListComponent', () => {
   let fixture: ComponentFixture<ClientsListComponent>;

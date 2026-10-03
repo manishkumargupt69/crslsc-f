@@ -70,6 +70,12 @@ export const DEFAULT_NAVIGATION_MENU_GROUPS: NavigationMenuGroup[] = [
                 routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.USERS.LIST,
               },
               {
+                id: 'employee',
+                labelKey: 'navbar.employeeMaster',
+                icon: 'pi pi-users',
+                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.EMPLOYEE.LIST,
+              },
+              {
                 id: 'roles',
                 labelKey: 'navbar.roleMaster',
                 icon: 'pi pi-lock',
@@ -223,10 +229,11 @@ export const DEFAULT_NAVIGATION_MENU_GROUPS: NavigationMenuGroup[] = [
                   },
                 ],
               },
-              {
-                id: 'admin',
+          {
+            id: 'admin',
             labelKey: 'navbar.admin',
             icon: 'pi pi-user',
+            expanded: false,
             items: [],
           },
           {
@@ -338,6 +345,20 @@ export const DEFAULT_NAVIGATION_MENU_GROUPS: NavigationMenuGroup[] = [
         labelKey: 'navbar.fleetMaintenance',
         icon: 'pi pi-list',
         items: [],
+      },
+      {
+        id: 'system-utilities',
+        labelKey: 'navbar.systemUtilities',
+        icon: 'pi pi-wrench',
+        expanded: true,
+        items: [
+          {
+            id: 'config-master-util',
+            labelKey: 'navbar.configMaster',
+            icon: 'pi pi-sliders-h',
+            routerLink: ROUTE_ENDPOINTS.MASTERS.CONFIG.MASTER_CONFIGS,
+          },
+        ],
       },
     ],
   },

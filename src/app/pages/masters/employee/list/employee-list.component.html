@@ -1,0 +1,28 @@
+<div class="employee-page">
+  <div class="page-header">
+    <div class="header-titles">
+      <h1 class="page-title">{{ 'label.employee' | appTranslate }}</h1>
+    </div>
+  </div>
+
+  <div class="master-list-wrapper">
+    <app-master-list
+      tableKey="EMPLOYEE"
+      [rowData]="rowData()"
+      [columnDefs]="columnDefs"
+      [totalRecords]="totalRecords()"
+      [loading]="loading()"
+      [pageSize]="pageSize()"
+      [showDelete]="false"
+      exportFileName="employees"
+      [rowActions]="rowActions"
+      (search)="onSearch($event)"
+      (pageChange)="onPageChange($event)"
+      (refresh)="onRefresh()"
+      (add)="onAdd()"
+      (view)="onView($event)"
+      (edit)="onEdit($event)"
+      (actionClick)="onRowActionClick($event)"
+    ></app-master-list>
+  </div>
+</div>

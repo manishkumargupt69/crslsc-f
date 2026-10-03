@@ -26,6 +26,9 @@
           @if (group.titleKey) {
             <header class="group-header">
               <div class="group-header-left">
+                <div class="section-icon-box">
+                  <i class="pi pi-th-large"></i>
+                </div>
                 <div class="group-title-col">
                   <h3 class="group-title">{{ group.titleKey | appTranslate }}</h3>
                   @if (group.descriptionKey) {
@@ -38,8 +41,9 @@
 
           <div class="group-grid">
             @for (field of group.fields; track field.name) {
-              <div [class]="getColSpanClass(field.colSpan)">
-                <app-form-field
+              @if (isFieldVisible(field)) {
+                <div [class]="getColSpanClass(field.colSpan)">
+                  <app-form-field
                     [control]="form.get(field.name)"
                     [label]="field.labelKey"
                   >
@@ -106,6 +110,8 @@
                         [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
                         styleClass="w-full"
                         dateFormat="yy-mm-dd"
+                        [minDate]="field.name === 'dob' ? minDobDate : null"
+                        [maxDate]="field.name === 'dob' ? maxDobDate : null"
                       ></p-datepicker>
                     }
 
@@ -132,6 +138,7 @@
                   </app-form-field>
                 </div>
               }
+            }
           </div>
         </section>
       }

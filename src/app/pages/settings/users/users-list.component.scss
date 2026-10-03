@@ -89,6 +89,40 @@
       border: 1px solid rgba(100, 116, 139, 0.25);
     }
   }
+
+  .user-type-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+
+    &.type-employee {
+      background: rgba(59, 130, 246, 0.1);
+      color: #2563eb;
+      border-color: rgba(59, 130, 246, 0.2);
+    }
+    &.type-vendor {
+      background: rgba(168, 85, 247, 0.1);
+      color: #9333ea;
+      border-color: rgba(168, 85, 247, 0.2);
+    }
+    &.type-driver {
+      background: rgba(245, 158, 11, 0.1);
+      color: #d97706;
+      border-color: rgba(245, 158, 11, 0.2);
+    }
+    &.type-customer {
+      background: rgba(16, 185, 129, 0.1);
+      color: #059669;
+      border-color: rgba(16, 185, 129, 0.2);
+    }
+  }
 }
 
 :host-context(.app-dark) {

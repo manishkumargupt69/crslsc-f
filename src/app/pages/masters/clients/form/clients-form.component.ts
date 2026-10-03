@@ -17,13 +17,19 @@ import {
   FormNavigationState,
 } from '@/core/guards';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
+import { SessionStore } from '@/core/session';
 import { DynamicFormComponent } from '@/shared/dynamic-form';
 import { ClientItem } from '@pages/masters/clients/clients.models';
 import { ClientService } from '@pages/masters/clients/clients.service';
 
 /**
  * Unified Add/Edit/View Master Form for Clients.
- * Uses <app-dynamic-form> with schemaKey="client-master" (supporting repeating tabular addresses).
+ * Uses <app-dynamic-form> with schemaKey="client".
+ * Supports:
+ * - Save (Save and Stay) on Add: creates record and resets form.
+ * - Save and Exit on Add: creates record and navigates to returnUrl.
+ * - Update on Edit: updates record and navigates to returnUrl.
+ * - View mode: read-only fields and hidden action footer.
  */
 @Component({
   selector: 'app-clients-form',
@@ -39,6 +45,7 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
   private readonly clientService = inject(ClientService);
   private readonly messageService = inject(MessageService);
   private readonly translationService = inject(TranslationService);
+  private readonly sessionStore = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly dynamicFormRef = viewChild(DynamicFormComponent);
@@ -74,34 +81,33 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
       : null) as FormNavigationState<ClientItem> | null;
 
     const state = navState ?? historyState ?? {};
+    const info = (state as any).info ?? state;
 
     const routeId = this.route.snapshot.paramMap.get('id');
     const queryMode = this.route.snapshot.queryParamMap.get('mode') as FormNavigationMode | null;
 
     if (queryMode) {
       this.mode.set(queryMode);
-    } else if (state.mode) {
-      this.mode.set(state.mode);
-    } else if (state.viewOnly) {
+    } else if (info.mode) {
+      this.mode.set(info.mode);
+    } else if (info.viewOnly) {
       this.mode.set('view');
     } else if (routeId) {
       this.mode.set('edit');
     }
 
-    if (state.returnUrl) {
-      this.returnUrl.set(state.returnUrl);
+    if (info.returnUrl) {
+      this.returnUrl.set(info.returnUrl);
     }
 
-    const effectiveId = routeId ?? state.id ?? null;
+    const effectiveId = routeId ?? info.id ?? (info.initialValue as any)?.id ?? null;
     if (effectiveId) {
       this.itemId.set(String(effectiveId));
     }
 
-    if (state.initialValue && Object.keys(state.initialValue).length > 0) {
-      this.initialValue.set(state.initialValue);
-      if (!this.itemId() && state.initialValue.id) {
-        this.itemId.set(state.initialValue.id);
-      }
+    const initVal = info.initialValue;
+    if (initVal && Object.keys(initVal).length > 0) {
+      this.initialValue.set(initVal);
     } else if (effectiveId) {
       this.clientService
         .getClientById(String(effectiveId))
@@ -119,19 +125,66 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
     }
   }
 
-  onSubmit(formData: Record<string, any>): void {
-    this.isSubmitting.set(true);
-
-    const payload: Partial<ClientItem> = {
-      clientCode: formData['clientCode'],
-      clientName: formData['clientName'],
+  private buildPayload(formData: Record<string, any>): Record<string, any> {
+    const payload: Record<string, any> = {
+      name: formData['name'],
+      displayName: formData['displayName'],
+      mobile: formData['mobile'],
       email: formData['email'],
-      phone: formData['phone'],
+      employeeCount: formData['employeeCount'] !== undefined && formData['employeeCount'] !== null ? Number(formData['employeeCount']) : undefined,
+      address1: formData['address1'],
+      address2: formData['address2'],
+      stateId: formData['stateId'],
+      cityId: formData['cityId'],
+      panNo: formData['panNo'],
+      gstNo: formData['gstNo'],
+      tanNo: formData['tanNo'],
       isActive: formData['isActive'] ?? true,
-      addresses: formData['addresses'] || [],
     };
 
+    // Special client 1000 components mapping payload support
+    const currentClientId = String(this.sessionStore.clientId() ?? '');
+    if (currentClientId === '1000' && formData['components']) {
+      payload['components'] = formData['components'];
+    }
+
+    return payload;
+  }
+
+  onSaveAndStay(formData: Record<string, any>): void {
+    this.isSubmitting.set(true);
+    const payload = this.buildPayload(formData);
+
+    this.clientService
+      .createClient(payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isSubmitting.set(false);
+          this.messageService.add({
+            severity: 'success',
+            summary: this.translationService.translate('dialogs.successTitle', 'Success'),
+            detail: this.translationService.translate('common.createdSuccessfully', 'Client created successfully'),
+          });
+          // Reset form to remain on screen for another entry
+          this.dynamicFormRef()?.onReset();
+        },
+        error: () => {
+          this.isSubmitting.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: this.translationService.translate('dialogs.errorTitle', 'Error'),
+            detail: this.translationService.translate('common.somethingWentWrong', 'Failed to create client'),
+          });
+        },
+      });
+  }
+
+  onSaveAndExit(formData: Record<string, any>): void {
+    this.isSubmitting.set(true);
+    const payload = this.buildPayload(formData);
     const isEdit = this.mode() === 'edit' && !!this.itemId();
+
     const request$ = isEdit
       ? this.clientService.updateClient(this.itemId()!, payload)
       : this.clientService.createClient(payload);
@@ -146,8 +199,8 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
 
         this.messageService.add({
           severity: 'success',
-          summary: this.translationService.t('dialogs.successTitle', 'Success'),
-          detail: this.translationService.t(
+          summary: this.translationService.translate('dialogs.successTitle', 'Success'),
+          detail: this.translationService.translate(
             isEdit ? 'common.updatedSuccessfully' : 'common.createdSuccessfully',
             'Client saved successfully',
           ),
@@ -159,11 +212,8 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
         this.isSubmitting.set(false);
         this.messageService.add({
           severity: 'error',
-          summary: this.translationService.t('dialogs.errorTitle', 'Error'),
-          detail: this.translationService.t(
-            'common.somethingWentWrong',
-            'Failed to save client',
-          ),
+          summary: this.translationService.translate('dialogs.errorTitle', 'Error'),
+          detail: this.translationService.translate('common.somethingWentWrong', 'Failed to save client'),
         });
       },
     });
@@ -171,5 +221,9 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
 
   onCancel(): void {
     void this.router.navigateByUrl(this.returnUrl());
+  }
+
+  onReset(): void {
+    this.dynamicFormRef()?.onReset();
   }
 }

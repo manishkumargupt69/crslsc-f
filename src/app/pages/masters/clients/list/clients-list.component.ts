@@ -1,20 +1,30 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   OnInit,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ColDef, ICellRendererParams } from 'ag-grid-community';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
+import { RoleManagementService } from '@/core/services';
+import { SessionStore } from '@/core/session';
 import {
+  FormFieldComponent,
   MasterListComponent,
   MasterListPaginationEvent,
+  MasterListToolbarAction,
   RowActionClickEvent,
   RowActionConfig,
 } from '@/shared';
@@ -24,13 +34,23 @@ import { ClientService } from '@pages/masters/clients/clients.service';
 /**
  * Client Master List Screen.
  * Fulfills:
- * - AGENTS.md Rule 7: Reuses <app-master-list> with tableKey="CLIENT-MASTER".
- * - AGENTS.md Rule 7: Unified Form Routing.
+ * - AGENTS.md Rule 7: Reuses <app-master-list> with stable tableKey="CLIENT".
+ * - TMS parity: showDelete = false (Client Delete not exposed).
+ * - Client Actions: Menu Access (client 1000), API Assignments, Update Status (superAdmin), Logo Upload.
  */
 @Component({
   selector: 'app-clients-list',
   standalone: true,
-  imports: [MasterListComponent, ButtonModule, TranslatePipe],
+  imports: [
+    ReactiveFormsModule,
+    MasterListComponent,
+    ButtonModule,
+    DialogModule,
+    InputTextModule,
+    TextareaModule,
+    ToggleSwitchModule,
+    TranslatePipe,
+  ],
   templateUrl: './clients-list.component.html',
   styleUrl: './clients-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,55 +58,160 @@ import { ClientService } from '@pages/masters/clients/clients.service';
 export class ClientsListComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly router = inject(Router);
-  private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
   private readonly translationService = inject(TranslationService);
+  private readonly roleManagementService = inject(RoleManagementService);
+  private readonly sessionStore = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder);
 
   readonly rowData = signal<ClientItem[]>([]);
   readonly totalRecords = signal<number>(0);
   readonly loading = signal<boolean>(false);
   readonly currentPage = signal<number>(1);
-  readonly pageSize = signal<number>(10);
+  readonly pageSize = signal<number>(25);
   readonly currentSearch = signal<string>('');
+  readonly selectedRow = signal<ClientItem | null>(null);
+
+  // ── Permissions ─────────────────────────────────────────────────────────────
+  readonly permissions = signal<{ read: boolean; write: boolean; delete: boolean }>({
+    read: true,
+    write: true,
+    delete: false,
+  });
+
+  // ── Dialog States ───────────────────────────────────────────────────────────
+  readonly showStatusDialog = signal<boolean>(false);
+  readonly isSubmittingStatus = signal<boolean>(false);
+  readonly statusForm: FormGroup = this.fb.group({
+    isActive: [true],
+    reason: ['', [Validators.required, Validators.maxLength(250)]],
+    remarks: ['', [Validators.maxLength(500)]],
+  });
+
+  readonly showLogoDialog = signal<boolean>(false);
+  readonly isSubmittingLogo = signal<boolean>(false);
+  readonly selectedLogoFile = signal<File | null>(null);
+
+  readonly showApiAssignmentsDialog = signal<boolean>(false);
+  readonly showMenuAccessDialog = signal<boolean>(false);
+
+  // ── Toolbar Actions (TMS-Compliant) ─────────────────────────────────────────
+  readonly customActions = computed<MasterListToolbarAction[]>(() => {
+    const actions: MasterListToolbarAction[] = [];
+    const currentClientId = String(this.sessionStore.clientId() ?? '');
+    const user = this.sessionStore.user();
+    const isSuperAdmin = user?.['isSuperAdmin'] === true || (this.sessionStore.roleName() || '').toLowerCase().includes('super');
+    const hasWrite = this.permissions().write;
+
+    if (currentClientId === '1000') {
+      actions.push({
+        id: 'menuAccess',
+        label: 'label.menuAccess',
+        icon: 'pi pi-bars',
+        tooltip: 'label.menuAccess',
+      });
+    }
+
+    if (hasWrite) {
+      actions.push({
+        id: 'apiAssignments',
+        label: 'label.apiAssignments',
+        icon: 'pi pi-list',
+        tooltip: 'label.apiAssignments',
+      });
+    }
+
+    if (hasWrite && isSuperAdmin) {
+      actions.push({
+        id: 'updateStatus',
+        label: 'label.changeStatus',
+        icon: 'pi pi-sync',
+        tooltip: 'label.changeStatus',
+      });
+    }
+
+    if (hasWrite) {
+      actions.push({
+        id: 'uploadLogo',
+        label: 'label.uploadLogo',
+        icon: 'pi pi-upload',
+        tooltip: 'label.uploadLogo',
+      });
+    }
+
+    return actions;
+  });
 
   readonly columnDefs: ColDef[] = [
     {
-      field: 'clientCode',
-      headerName: 'Code',
-      width: 160,
+      field: 'name',
+      headerName: this.translationService.translate('label.clientName', 'Client Name'),
+      minWidth: 200,
+      flex: 1.5,
       sortable: true,
       filter: true,
     },
     {
-      field: 'clientName',
-      headerName: 'Client Name',
-      minWidth: 220,
-      flex: 1,
+      field: 'displayName',
+      headerName: this.translationService.translate('label.displayName', 'Legal / Display Name'),
+      minWidth: 180,
+      flex: 1.2,
       sortable: true,
       filter: true,
     },
     {
       field: 'email',
-      headerName: 'Email Address',
-      width: 220,
+      headerName: this.translationService.translate('label.email', 'Email Address'),
+      minWidth: 200,
       sortable: true,
       filter: true,
     },
     {
-      field: 'phone',
-      headerName: 'Phone Number',
-      width: 160,
+      field: 'mobile',
+      headerName: this.translationService.translate('label.mobile', 'Mobile Number'),
+      minWidth: 140,
+      sortable: true,
+      filter: true,
+    },
+    {
+      field: 'state',
+      headerName: this.translationService.translate('label.state', 'State'),
+      valueGetter: (params) => params.data?.state?.nameCode || params.data?.stateName || '',
+      minWidth: 130,
+      sortable: true,
+      filter: true,
+    },
+    {
+      field: 'city',
+      headerName: this.translationService.translate('label.city', 'City'),
+      valueGetter: (params) => params.data?.city?.name || params.data?.cityName || '',
+      minWidth: 130,
+      sortable: true,
+      filter: true,
+    },
+    {
+      field: 'panNo',
+      headerName: this.translationService.translate('label.panNo', 'PAN Number'),
+      minWidth: 130,
+      sortable: true,
+    },
+    {
+      field: 'gstNo',
+      headerName: this.translationService.translate('label.gstNo', 'GST No'),
+      minWidth: 150,
       sortable: true,
     },
     {
       field: 'isActive',
-      headerName: 'Status',
-      width: 130,
+      headerName: this.translationService.translate('label.status', 'Status'),
+      width: 120,
       sortable: true,
       cellRenderer: (params: ICellRendererParams<ClientItem>) => {
         const isActive = params.value === true;
-        const label = isActive ? 'Active' : 'Inactive';
+        const label = isActive
+          ? this.translationService.translate('common.active', 'Active')
+          : this.translationService.translate('common.inactive', 'Inactive');
         const cssClass = isActive ? 'status-active' : 'status-inactive';
         return `<span class="status-badge ${cssClass}">${label}</span>`;
       },
@@ -105,19 +230,24 @@ export class ClientsListComponent implements OnInit {
       icon: 'pi pi-pencil',
       tooltip: 'common.edit',
       severity: 'info',
-      permission: 'CLIENT_EDIT',
-    },
-    {
-      action: 'delete',
-      icon: 'pi pi-trash',
-      tooltip: 'common.delete',
-      severity: 'danger',
-      permission: 'CLIENT_DELETE',
     },
   ];
 
   ngOnInit(): void {
+    this.resolvePermissions();
     this.loadData();
+  }
+
+  private resolvePermissions(): void {
+    const perms = this.roleManagementService.getPermissionsForComponent(
+      'global',
+      'client',
+    );
+    this.permissions.set({
+      read: perms.read,
+      write: perms.write,
+      delete: false, // Explicitly no Delete on Client
+    });
   }
 
   loadData(): void {
@@ -142,8 +272,8 @@ export class ClientsListComponent implements OnInit {
           this.loading.set(false);
           this.messageService.add({
             severity: 'error',
-            summary: this.translationService.t('dialogs.errorTitle', 'Error'),
-            detail: this.translationService.t(
+            summary: this.translationService.translate('dialogs.errorTitle', 'Error'),
+            detail: this.translationService.translate(
               'common.somethingWentWrong',
               'Failed to load clients',
             ),
@@ -168,12 +298,48 @@ export class ClientsListComponent implements OnInit {
     this.loadData();
   }
 
+  onRowClick(row: ClientItem): void {
+    this.selectedRow.set(row);
+  }
+
+  onSelectionChange(rows: ClientItem[]): void {
+    this.selectedRow.set(rows && rows.length > 0 ? rows[0] : null);
+  }
+
   onAdd(): void {
     void this.router.navigate(['/masters/clients/form'], {
       state: {
-        mode: 'add',
-        returnUrl: '/masters/clients',
-        initialValue: null,
+        info: {
+          master: 'client',
+          initialValue: {},
+          returnUrl: '/masters/clients',
+        },
+      },
+    });
+  }
+
+  onView(row: ClientItem): void {
+    void this.router.navigate(['/masters/clients/form', row.id], {
+      queryParams: { mode: 'view' },
+      state: {
+        info: {
+          master: 'client',
+          initialValue: row,
+          returnUrl: '/masters/clients',
+          viewOnly: true,
+        },
+      },
+    });
+  }
+
+  onEdit(row: ClientItem): void {
+    void this.router.navigate(['/masters/clients/form', row.id], {
+      state: {
+        info: {
+          master: 'client',
+          initialValue: row,
+          returnUrl: '/masters/clients',
+        },
       },
     });
   }
@@ -182,80 +348,175 @@ export class ClientsListComponent implements OnInit {
     const item = event.data as ClientItem;
     if (!item) return;
 
-    switch (event.action) {
-      case 'view':
-        void this.router.navigate(['/masters/clients/form'], {
-          state: {
-            mode: 'view',
-            returnUrl: '/masters/clients',
-            initialValue: item,
-            viewOnly: true,
-            id: item.id,
-          },
-        });
+    if (event.action === 'view') {
+      this.onView(item);
+    } else if (event.action === 'edit') {
+      this.onEdit(item);
+    }
+  }
+
+  onCustomActionClick(event: { action: MasterListToolbarAction; row: any }): void {
+    const selected = event.row ?? this.selectedRow();
+    if (!selected) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: this.translationService.translate('dialogs.warningTitle', 'Warning'),
+        detail: this.translationService.translate('common.selectRowToProceed', 'Please select a row first.'),
+      });
+      return;
+    }
+
+    this.selectedRow.set(selected);
+
+    switch (event.action.id) {
+      case 'menuAccess':
+        this.showMenuAccessDialog.set(true);
         break;
 
-      case 'edit':
-        void this.router.navigate(['/masters/clients/form'], {
-          state: {
-            mode: 'edit',
-            returnUrl: '/masters/clients',
-            initialValue: item,
-            id: item.id,
-          },
-        });
+      case 'apiAssignments':
+        this.showApiAssignmentsDialog.set(true);
         break;
 
-      case 'delete':
-        this.confirmDelete(item);
+      case 'updateStatus':
+        this.openStatusDialog(selected);
+        break;
+
+      case 'uploadLogo':
+        this.openLogoDialog(selected);
         break;
     }
   }
 
-  private confirmDelete(item: ClientItem): void {
-    this.confirmationService.confirm({
-      header: this.translationService.t('dialogs.confirmDeleteTitle', 'Confirm Delete'),
-      message: this.translationService.t(
-        'dialogs.confirmDeleteMessage',
-        'Are you sure you want to delete this record? This action cannot be undone.',
-      ),
-      icon: 'pi pi-exclamation-triangle',
-      acceptButtonProps: {
-        severity: 'danger',
-        label: this.translationService.t('common.delete', 'Delete'),
-      },
-      rejectButtonProps: {
-        severity: 'secondary',
-        label: this.translationService.t('common.cancel', 'Cancel'),
-      },
-      accept: () => {
-        this.clientService
-          .deleteClient(item.id)
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: () => {
-              this.messageService.add({
-                severity: 'success',
-                summary: this.translationService.t('dialogs.successTitle', 'Success'),
-                detail: this.translationService.t(
-                  'common.deletedSuccessfully',
-                  'Client deleted successfully',
-                ),
-              });
-              this.loadData();
-            },
-            error: () => {
-              this.messageService.add({
-                severity: 'error',
-                summary: this.translationService.t('dialogs.errorTitle', 'Error'),
-                detail: this.translationService.t(
-                  'common.somethingWentWrong',
-                  'Failed to delete client',
-                ),
-              });
-            },
-          });
-      },
+  // ── Status Dialog Flow ──────────────────────────────────────────────────────
+  private openStatusDialog(client: ClientItem): void {
+    const user = this.sessionStore.user();
+    const isSuperAdmin = user?.['isSuperAdmin'] === true || (this.sessionStore.roleName() || '').toLowerCase().includes('super');
+    if (!isSuperAdmin) {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.translationService.translate('dialogs.errorTitle', 'Error'),
+        detail: this.translationService.translate('errorMessages.unauthorized', 'Only super administrators can change client status.'),
+      });
+      return;
+    }
+
+    this.statusForm.reset({
+      isActive: client.isActive ?? true,
+      reason: '',
+      remarks: '',
     });
+    this.showStatusDialog.set(true);
+  }
+
+  submitStatusChange(): void {
+    if (this.statusForm.invalid) {
+      this.statusForm.markAllAsTouched();
+      return;
+    }
+
+    const client = this.selectedRow();
+    if (!client) return;
+
+    this.isSubmittingStatus.set(true);
+    const formVal = this.statusForm.getRawValue();
+
+    this.clientService
+      .updateStatus(client.id, {
+        isActive: formVal.isActive,
+        reason: formVal.reason,
+        remarks: formVal.remarks || undefined,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isSubmittingStatus.set(false);
+          this.showStatusDialog.set(false);
+          this.messageService.add({
+            severity: 'success',
+            summary: this.translationService.translate('dialogs.successTitle', 'Success'),
+            detail: this.translationService.translate('common.updatedSuccessfully', 'Status updated successfully'),
+          });
+          this.loadData();
+        },
+        error: () => {
+          this.isSubmittingStatus.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: this.translationService.translate('dialogs.errorTitle', 'Error'),
+            detail: this.translationService.translate('common.somethingWentWrong', 'Failed to update status'),
+          });
+        },
+      });
+  }
+
+  // ── Logo Upload Flow ────────────────────────────────────────────────────────
+  private openLogoDialog(client: ClientItem): void {
+    const currentClientId = String(this.sessionStore.clientId() ?? '');
+    const clientEntityId = String(client.clientId ?? client.id);
+
+    if (currentClientId !== clientEntityId) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: this.translationService.translate('dialogs.warningTitle', 'Warning'),
+        detail: this.translationService.translate(
+          'errorMessages.clientOwnershipMismatch',
+          'You can only upload a logo for your own active client company.',
+        ),
+      });
+      return;
+    }
+
+    this.selectedLogoFile.set(null);
+    this.showLogoDialog.set(true);
+  }
+
+  onLogoFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+      if (file.size > 2000000) {
+        this.messageService.add({
+          severity: 'error',
+          summary: this.translationService.translate('dialogs.errorTitle', 'Error'),
+          detail: this.translationService.translate('errorMessages.fileTooLarge', 'File size exceeds maximum limit of 2MB'),
+        });
+        input.value = '';
+        this.selectedLogoFile.set(null);
+        return;
+      }
+      this.selectedLogoFile.set(file);
+    }
+  }
+
+  submitLogoUpload(): void {
+    const file = this.selectedLogoFile();
+    const client = this.selectedRow();
+    if (!file || !client) return;
+
+    this.isSubmittingLogo.set(true);
+
+    this.clientService
+      .uploadLogo(client.id, file)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isSubmittingLogo.set(false);
+          this.showLogoDialog.set(false);
+          this.messageService.add({
+            severity: 'success',
+            summary: this.translationService.translate('dialogs.successTitle', 'Success'),
+            detail: this.translationService.translate('dialogs.logoUploadSuccess', 'Client logo uploaded successfully'),
+          });
+          this.loadData();
+        },
+        error: () => {
+          this.isSubmittingLogo.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: this.translationService.translate('dialogs.errorTitle', 'Error'),
+            detail: this.translationService.translate('common.somethingWentWrong', 'Failed to upload logo'),
+          });
+        },
+      });
   }
 }

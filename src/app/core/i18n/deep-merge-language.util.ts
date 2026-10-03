@@ -20,6 +20,15 @@ function deepMergeObjects(
     }
 
     if (typeof overrideValue === 'string' && overrideValue.trim().length > 0) {
+      // If base value already has a Devanagari Hindi translation, do not let an ASCII English
+      // backend override or stale cache downgrade it to English!
+      if (
+        typeof baseValue === 'string' &&
+        /[\u0900-\u097F]/.test(baseValue) &&
+        !/[\u0900-\u097F]/.test(overrideValue)
+      ) {
+        continue;
+      }
       result[key] = overrideValue;
     }
   }
@@ -34,10 +43,39 @@ export function sanitizeLanguagePayload(payload: unknown): Partial<LanguageDicti
 
   const sanitized: Partial<LanguageDictionary> = {};
 
+  // 1. Process recognized nested sections (e.g. payload.buttons = { save: '...' })
   for (const rootKey of LANGUAGE_ROOT_KEYS) {
     const section = payload[rootKey];
     if (isRecord(section)) {
-      sanitized[rootKey] = section as Record<string, string>;
+      sanitized[rootKey] = { ...(section as Record<string, string>) };
+    }
+  }
+
+  // 2. Process flat and dot-notated entries from payload (e.g. payload['buttons.save'] or payload['save'])
+  for (const [key, val] of Object.entries(payload)) {
+    if (typeof val !== 'string' || !val.trim()) continue;
+
+    if (key.includes('.')) {
+      const parts = key.split('.');
+      const root = parts[0] as keyof LanguageDictionary;
+      const subKey = parts.slice(1).join('.');
+      if (LANGUAGE_ROOT_KEYS.includes(root)) {
+        if (!sanitized[root]) {
+          sanitized[root] = {};
+        }
+        (sanitized[root] as Record<string, string>)[subKey] = val;
+      }
+    } else if (!LANGUAGE_ROOT_KEYS.includes(key as any)) {
+      // Flat key: find matching section in DEFAULT_LANGUAGE
+      for (const rootKey of LANGUAGE_ROOT_KEYS) {
+        const defaultSection = DEFAULT_LANGUAGE[rootKey];
+        if (defaultSection && typeof defaultSection === 'object' && key in defaultSection) {
+          if (!sanitized[rootKey]) {
+            sanitized[rootKey] = {};
+          }
+          (sanitized[rootKey] as Record<string, string>)[key] = val;
+        }
+      }
     }
   }
 

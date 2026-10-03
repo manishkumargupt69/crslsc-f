@@ -19,12 +19,11 @@
       }
       <div class="title-group">
         <div class="title-badge-row">
-          <h1 class="form-title">{{ title() | appTranslate }}</h1>
-          <p-badge
-            [value]="badgeConfig().label"
-            [severity]="badgeConfig().severity"
-            class="mode-badge"
-          />
+          <h1 class="form-title">{{ title() | appTranslate: title() }}</h1>
+          <div class="mode-badge-pill" [class]="'mode-' + mode()">
+            <i [class]="badgeConfig().icon"></i>
+            <span>{{ badgeConfig().labelKey | appTranslate: badgeConfig().defaultLabel }}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -40,7 +39,26 @@
   </header>
 
   <!-- Form Content Area (Projected) -->
-  <main class="form-shell-body">
+  <main class="form-shell-body" [class.is-view-mode]="isReadOnly()">
+    @if (isReadOnly()) {
+      <div class="view-mode-banner">
+        <div class="banner-left">
+          <div class="banner-icon-circle">
+            <i class="pi pi-lock"></i>
+          </div>
+          <div class="banner-text-group">
+            <span class="banner-heading">{{ 'info.viewOnlyTitle' | appTranslate }}</span>
+            <span class="banner-subtext">{{ 'info.viewOnlyNotice' | appTranslate }}</span>
+          </div>
+        </div>
+        <div class="banner-right">
+          <span class="banner-status-tag">
+            <i class="pi pi-shield"></i>
+            <span>{{ 'common.readOnly' | appTranslate }}</span>
+          </span>
+        </div>
+      </div>
+    }
     <ng-content />
   </main>
 

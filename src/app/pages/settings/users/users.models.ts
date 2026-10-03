@@ -1,14 +1,40 @@
 /**
  * User Management — Data Models
- * Matches TMS user/search-user and user/details-user API contracts.
+ * Matches TMS user/search-user, user/details-user, and full relational API contracts.
  */
+
+export type UserType = 'VENDOR' | 'CUSTOMER' | 'EMPLOYEE' | 'DRIVER' | 'VENDORTEAM';
+
+export interface UserCompanyAssignment {
+  companyId: string;
+  userBranch: string[];
+  userRole: string[];
+}
 
 export interface UserItem {
   id: string;
+  userId?: string;
   username?: string;
-  fullName: string;
+  name: string;
+  fullName?: string;
+  userType: UserType;
   email: string;
+  mobile?: string;
   phone?: string;
+  countryId?: string;
+  dob?: string | Date;
+  employeeId?: string;
+  vendorId?: string;
+  vendorTeamId?: string;
+  driverId?: string;
+  customerId?: string;
+  departmentId?: string;
+  stateId?: string;
+  cityId?: string;
+  postalCodeId?: string;
+  userVendor?: string[];
+  userCustomer?: string[];
+  userCompany?: UserCompanyAssignment[];
   roleId?: string;
   roleName?: string;
   locationId?: string;
@@ -16,8 +42,17 @@ export interface UserItem {
   branchName?: string;
   companyId?: string;
   isActive: boolean;
+  employee?: any;
+  vendor?: any;
+  driver?: any;
+  customer?: any;
+  department?: any;
+  state?: any;
+  city?: any;
+  postalCode?: any;
   createdAt?: string;
   updatedAt?: string;
+  [key: string]: unknown;
 }
 
 export interface UserQueryFilter {
@@ -39,16 +74,30 @@ export interface UserListResponse {
 }
 
 export interface CreateUserPayload {
-  fullName: string;
+  userType: UserType;
+  name: string;
   email: string;
-  phone?: string;
-  roleId?: string;
-  branchId?: string;
-  password?: string;
+  userId: string;
+  countryId?: string;
+  mobile?: string;
+  pwdHash?: string;
+  dob?: string;
+  employeeId?: string;
+  vendorId?: string;
+  vendorTeamId?: string;
+  driverId?: string;
+  customerId?: string;
+  departmentId?: string;
+  stateId?: string;
+  cityId?: string;
+  postalCodeId?: string;
+  userVendor?: string[];
+  userCustomer?: string[];
+  userCompany?: UserCompanyAssignment[];
   isActive?: boolean;
 }
 
-export type UpdateUserPayload = Partial<Omit<CreateUserPayload, 'password'>>;
+export type UpdateUserPayload = Partial<Omit<CreateUserPayload, 'pwdHash'>>;
 
 export interface RoleLookupItem {
   id: string;
@@ -60,4 +109,50 @@ export interface BranchLookupItem {
   id: string;
   branchName: string;
   branchCode?: string;
+}
+
+export interface CompanyLookupItem {
+  id: string;
+  name: string;
+  companyName?: string;
+  companyCode?: string;
+}
+
+export interface DepartmentLookupItem {
+  id: string;
+  name: string;
+  nameCode?: string;
+}
+
+export interface StateLookupItem {
+  id: string;
+  name: string;
+  nameCode?: string;
+  stateCode?: string;
+}
+
+export interface CityLookupItem {
+  id: string;
+  name: string;
+  nameCode?: string;
+}
+
+export interface PostalCodeLookupItem {
+  id: string;
+  code: string;
+  name?: string;
+}
+
+export interface PartyLookupItem {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  mobile?: string;
+  dob?: string | Date;
+  departmentId?: string;
+  stateId?: string;
+  cityId?: string;
+  postalCodeId?: string;
+  [key: string]: unknown;
 }

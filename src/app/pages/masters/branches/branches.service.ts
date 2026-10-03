@@ -1,18 +1,29 @@
 import { inject, Injectable } from '@angular/core';
 import { map, Observable, of, tap } from 'rxjs';
 import {
-  BRANCH_ENDPOINTS,
   CITY_ENDPOINTS,
+  COUNTRY_ENDPOINTS,
+  ITEM_ENDPOINTS,
+  LOCATION_ENDPOINTS,
   POSTALCODE_ENDPOINTS,
+  QUICK_CODE_ENDPOINTS,
   STATE_ENDPOINTS,
+  USER_ENDPOINTS,
+  ZONE_ENDPOINTS,
 } from '@/apiEndPoint';
 import { ApiClientService } from '@/core/api/api-client.service';
 import {
   BranchItem,
   BranchListResponse,
   BranchQueryFilter,
+  BranchStatusLookupItem,
+  BranchTypeLookupItem,
+  CountryLookupItem,
   CreateBranchPayload,
+  OfferedServiceLookupItem,
   UpdateBranchPayload,
+  UserManagerLookupItem,
+  ZoneLookupItem,
 } from './branches.models';
 
 export interface StateLookupItem {
@@ -31,12 +42,14 @@ export interface PostalCodeLookupItem {
   id: string;
   code: string;
   cityId?: string;
+  areaId?: string;
+  name?: string;
 }
 
 /**
- * Feature Domain Service for Branch Master.
+ * Feature Domain Service for Branch Master (Location API).
  * Follows AGENTS.md Rule 4 (Strict API Call Flow: Component → Feature Service → ApiClientService).
- * Uses exact TMS BRANCH_ENDPOINTS with client-side lookup caching.
+ * Uses backend LOCATION_ENDPOINTS mirroring TMS frontend with client-side caching.
  */
 @Injectable({
   providedIn: 'root',
@@ -47,9 +60,16 @@ export class BranchService {
   private cachedStates: StateLookupItem[] | null = null;
   private readonly cachedCities = new Map<string, CityLookupItem[]>();
   private readonly cachedPostalCodes = new Map<string, PostalCodeLookupItem[]>();
+  private cachedBranchStatuses: BranchStatusLookupItem[] | null = null;
+  private cachedBranchTypes: BranchTypeLookupItem[] | null = null;
+  private cachedManagers: UserManagerLookupItem[] | null = null;
+  private cachedServices: OfferedServiceLookupItem[] | null = null;
+  private cachedZones: ZoneLookupItem[] | null = null;
+  private cachedCountries: CountryLookupItem[] | null = null;
 
   /**
    * Fetches paginated, filtered branches from backend API.
+   * Matches TMS AdminService.getLocation payload.
    */
   getBranches(filter?: BranchQueryFilter): Observable<BranchListResponse> {
     const payload = {
@@ -57,16 +77,21 @@ export class BranchService {
       limit: filter?.pageSize ?? 25,
       sortBy: filter?.sortBy || 'createdAt',
       sortOrder: filter?.sortOrder || 'desc',
-      ...(filter?.search ? { search: { branchName: filter.search } } : {}),
-      filters: filter?.branchType ? { branchType: filter.branchType } : {},
+      ...(filter?.search ? { search: { name: filter.search } } : {}),
+      ...(filter?.branchType ? { filters: { branchType: filter.branchType } } : {}),
       include: {
-        state: { select: { name: true } },
+        branchStatus: { select: { codeValue: true } },
+        branchTypes: { include: { type: { select: { codeValue: true } } } },
+        postalCode: { select: { code: true } },
+        state: { select: { nameCode: true } },
         city: { select: { name: true } },
+        branchManager: { select: { nameCode: true } },
+        zone: { select: { nameCode: true } },
       },
     };
 
     return this.apiClient
-      .post<any>(BRANCH_ENDPOINTS.GET_ALL, payload)
+      .post<any>(LOCATION_ENDPOINTS.GET_ALL, payload)
       .pipe(
         map((res) => {
           const body = res?.data ?? res;
@@ -75,7 +100,7 @@ export class BranchService {
             : Array.isArray(body)
             ? body
             : [];
-          const totalRecords = body?.total ?? body?.totalRecords ?? items.length;
+          const totalRecords = body?.totalRecords ?? body?.total ?? items.length;
 
           return {
             items,
@@ -88,150 +113,316 @@ export class BranchService {
   }
 
   /**
-   * Fetches branch details by ID.
+   * Fetches full branch details by ID matching TMS LOCATION_ENDPOINTS.GET_DETAIL.
    */
   getBranchById(id: string): Observable<{ status: string; data: BranchItem }> {
-    return this.apiClient.post<{ status: string; data: BranchItem }>(
-      `${BRANCH_ENDPOINTS.GET_DETAIL}/${id}`,
-      {
-        include: {
-          state: { select: { id: true, name: true } },
-          city: { select: { id: true, name: true } },
-          postalCode: { select: { id: true, code: true } },
-          gstDetail: {
-            include: { state: { select: { id: true, nameCode: true } } },
-          },
-        },
+    const payload = {
+      include: {
+        branchStatus: { select: { id: true, codeValue: true } },
+        branchTypes: { include: { type: { select: { id: true, codeValue: true } } } },
+        offeredService: { include: { service: { select: { id: true, nameCode: true } } } },
+        postalCode: { select: { id: true, code: true } },
+        state: { select: { id: true, nameCode: true } },
+        city: { select: { id: true, name: true } },
+        branchManager: { select: { id: true, nameCode: true } },
+        zone: { select: { id: true, nameCode: true } },
+        country: { select: { id: true, nameCode: true } },
       },
-    );
+    };
+
+    return this.apiClient
+      .post<any>(`${LOCATION_ENDPOINTS.GET_DETAIL}/${id}`, payload)
+      .pipe(
+        map((res: any) => ({
+          status: res?.status || 'success',
+          data: res?.data?.data || res?.data || res,
+        })),
+      );
   }
 
   /**
-   * Creates a new branch.
+   * Creates a new branch record.
    */
   createBranch(data: CreateBranchPayload): Observable<{ status: string; message: string; data: BranchItem }> {
     return this.apiClient.post<{ status: string; message: string; data: BranchItem }>(
-      BRANCH_ENDPOINTS.ADD,
+      LOCATION_ENDPOINTS.ADD,
       data,
     );
   }
 
   /**
-   * Updates an existing branch.
+   * Updates an existing branch record.
    */
   updateBranch(
     id: string,
     data: UpdateBranchPayload,
   ): Observable<{ status: string; message: string; data: BranchItem }> {
     return this.apiClient.put<{ status: string; message: string; data: BranchItem }>(
-      `${BRANCH_ENDPOINTS.UPDATE}/${id}`,
+      `${LOCATION_ENDPOINTS.UPDATE}/${id}`,
       data,
     );
   }
 
   /**
-   * Soft-deletes branches by ID list.
+   * Deletes branch records by ID array.
    */
   deleteBranches(ids: string[]): Observable<{ status: string; message: string }> {
     return this.apiClient.delete<{ status: string; message: string }>(
-      BRANCH_ENDPOINTS.DELETE,
+      LOCATION_ENDPOINTS.DELETE,
       'api',
       { body: { ids } },
     );
   }
 
-  // ── Lookup Services with Client-Side Caching (AGENTS.md Rule 4) ────────────
+  // ── Lookups ────────────────────────────────────────────────────────────────
+
+  getBranchStatuses(): Observable<BranchStatusLookupItem[]> {
+    if (this.cachedBranchStatuses) {
+      return of(this.cachedBranchStatuses);
+    }
+    const payload = {
+      filters: { codeType: 'BranchStatus', codeValue: { not: 'Close' } },
+      sortBy: 'codeValue',
+      sortOrder: 'asc',
+      page: 1,
+      limit: 100,
+    };
+    return this.apiClient
+      .post<any>(QUICK_CODE_ENDPOINTS.GET_ALL, payload)
+      .pipe(
+        map((res) => {
+          const list = res?.data?.data || res?.data || [];
+          return list.map((item: any) => ({
+            id: item.id,
+            codeValue: item.codeValue,
+          }));
+        }),
+        tap((items) => (this.cachedBranchStatuses = items)),
+      );
+  }
+
+  getBranchTypes(): Observable<BranchTypeLookupItem[]> {
+    if (this.cachedBranchTypes) {
+      return of(this.cachedBranchTypes);
+    }
+    const payload = {
+      filters: { codeType: 'BranchType' },
+      sortBy: 'codeValue',
+      sortOrder: 'asc',
+      page: 1,
+      limit: 100,
+    };
+    return this.apiClient
+      .post<any>(QUICK_CODE_ENDPOINTS.GET_ALL, payload)
+      .pipe(
+        map((res) => {
+          const list = res?.data?.data || res?.data || [];
+          return list.map((item: any) => ({
+            id: item.id,
+            codeValue: item.codeValue,
+          }));
+        }),
+        tap((items) => (this.cachedBranchTypes = items)),
+      );
+  }
+
+  getBranchManagers(): Observable<UserManagerLookupItem[]> {
+    if (this.cachedManagers) {
+      return of(this.cachedManagers);
+    }
+    const payload = {
+      sortBy: 'nameCode',
+      sortOrder: 'asc',
+      page: 1,
+      limit: 200,
+    };
+    return this.apiClient
+      .post<any>(USER_ENDPOINTS.GET_ALL, payload)
+      .pipe(
+        map((res) => {
+          const list = res?.data?.data || res?.data || [];
+          return list.map((item: any) => ({
+            id: item.id,
+            nameCode: item.nameCode || item.name || item.username,
+            name: item.name || item.username,
+          }));
+        }),
+        tap((items) => (this.cachedManagers = items)),
+      );
+  }
+
+  getOfferedServices(): Observable<OfferedServiceLookupItem[]> {
+    if (this.cachedServices) {
+      return of(this.cachedServices);
+    }
+    const payload = {
+      sortBy: 'nameCode',
+      sortOrder: 'asc',
+      filters: { goodsService: { codeValue: 'Services' } },
+      include: { goodsService: { select: { codeValue: true } } },
+      page: 1,
+      limit: 200,
+    };
+    return this.apiClient
+      .post<any>(ITEM_ENDPOINTS.GET_ALL, payload)
+      .pipe(
+        map((res) => {
+          const list = res?.data?.data || res?.data || [];
+          return list.map((item: any) => ({
+            id: item.id,
+            nameCode: item.nameCode || item.name,
+            name: item.name || item.nameCode,
+          }));
+        }),
+        tap((items) => (this.cachedServices = items)),
+      );
+  }
 
   getStates(): Observable<StateLookupItem[]> {
     if (this.cachedStates) {
       return of(this.cachedStates);
     }
+    const payload = {
+      sortBy: 'nameCode',
+      sortOrder: 'asc',
+      page: 1,
+      limit: 200,
+    };
     return this.apiClient
-      .post<{ status: string; data: { data: StateLookupItem[] } }>(STATE_ENDPOINTS.GET_ALL, {
-        page: 1,
-        limit: 100,
-        sortBy: 'nameCode',
-        sortOrder: 'asc',
-      })
+      .post<any>(STATE_ENDPOINTS.GET_ALL, payload)
       .pipe(
-        tap((res) => {
-          const list = res?.data?.data || (Array.isArray(res?.data) ? (res.data as any) : []);
-          this.cachedStates = (list as any[]).map((s: any) => ({
-            id: s.id,
-            name: s.name,
-            nameCode: s.nameCode || s.name,
+        map((res) => {
+          const list = res?.data?.data || res?.data || [];
+          return list.map((item: any) => ({
+            id: item.id,
+            name: item.name || item.nameCode,
+            nameCode: item.nameCode || item.name,
           }));
         }),
-      ) as unknown as Observable<StateLookupItem[]>;
+        tap((items) => (this.cachedStates = items)),
+      );
   }
 
-  getCities(stateId?: string): Observable<CityLookupItem[]> {
-    const key = stateId || '__all__';
-    if (this.cachedCities.has(key)) {
-      return of(this.cachedCities.get(key)!);
+  getCities(stateId: string): Observable<CityLookupItem[]> {
+    if (this.cachedCities.has(stateId)) {
+      return of(this.cachedCities.get(stateId)!);
     }
     const payload = {
-      page: 1,
-      limit: 150,
+      filters: stateId ? { stateId } : {},
       sortBy: 'name',
       sortOrder: 'asc',
-      ...(stateId ? { filters: { stateId } } : {}),
+      page: 1,
+      limit: 300,
     };
     return this.apiClient
-      .post<{ status: string; data: { data: CityLookupItem[] } }>(CITY_ENDPOINTS.GET_ALL, payload)
+      .post<any>(CITY_ENDPOINTS.GET_ALL, payload)
       .pipe(
-        tap((res) => {
-          const list = res?.data?.data || (Array.isArray(res?.data) ? (res.data as any) : []);
-          const mapped = (list as any[]).map((c: any) => ({
-            id: c.id,
-            name: c.name,
-            stateId: c.stateId,
+        map((res) => {
+          const list = res?.data?.data || res?.data || [];
+          return list.map((item: any) => ({
+            id: item.id,
+            name: item.name,
+            stateId: item.stateId,
           }));
-          this.cachedCities.set(key, mapped);
         }),
-      ) as unknown as Observable<CityLookupItem[]>;
+        tap((items) => this.cachedCities.set(stateId, items)),
+      );
   }
 
-  getPostalCodes(cityId?: string): Observable<PostalCodeLookupItem[]> {
-    const key = cityId || '__all__';
-    if (this.cachedPostalCodes.has(key)) {
-      return of(this.cachedPostalCodes.get(key)!);
+  getPostalCodes(cityId: string): Observable<PostalCodeLookupItem[]> {
+    if (this.cachedPostalCodes.has(cityId)) {
+      return of(this.cachedPostalCodes.get(cityId)!);
     }
     const payload = {
+      filters: cityId ? { cityId } : {},
+      include: { area: true },
       page: 1,
-      limit: 150,
-      sortBy: 'code',
-      sortOrder: 'asc',
-      ...(cityId ? { filters: { cityId } } : {}),
+      limit: 300,
     };
     return this.apiClient
-      .post<{ status: string; data: { data: PostalCodeLookupItem[] } }>(
-        POSTALCODE_ENDPOINTS.GET_ALL,
-        payload,
-      )
+      .post<any>(POSTALCODE_ENDPOINTS.GET_ALL, payload)
       .pipe(
-        tap((res) => {
-          const list = res?.data?.data || (Array.isArray(res?.data) ? (res.data as any) : []);
-          const mapped: PostalCodeLookupItem[] = [];
-          (list as any[]).forEach((p: any) => {
-            if (Array.isArray(p.area) && p.area.length > 0) {
-              p.area.forEach((a: any) => {
-                mapped.push({
-                  id: a.id,
-                  code: a.code ? `${a.code}${a.name ? ' - ' + String(a.name).trim() : ''}` : String(a.id),
-                  cityId: p.cityId,
+        map((res) => {
+          const postalCodes = res?.data?.data || res?.data || [];
+          if (!Array.isArray(postalCodes)) return [];
+
+          const flattenedAreas: PostalCodeLookupItem[] = [];
+          postalCodes.forEach((pc: any) => {
+            if (Array.isArray(pc?.area) && pc.area.length > 0) {
+              pc.area.forEach((a: any) => {
+                flattenedAreas.push({
+                  id: a.id || pc.id,
+                  areaId: a.id,
+                  code: a.code || pc.code,
+                  name: a.name,
+                  cityId: pc.cityId,
                 });
               });
             } else {
-              mapped.push({
-                id: p.id,
-                code: p.code || String(p.id),
-                cityId: p.cityId,
+              flattenedAreas.push({
+                id: pc.id,
+                code: pc.code,
+                name: pc.name || pc.code,
+                cityId: pc.cityId,
               });
             }
           });
-          this.cachedPostalCodes.set(key, mapped);
+
+          return flattenedAreas.sort((a, b) =>
+            String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }),
+          );
         }),
-      ) as unknown as Observable<PostalCodeLookupItem[]>;
+        tap((items) => this.cachedPostalCodes.set(cityId, items)),
+      );
+  }
+
+  getZones(): Observable<ZoneLookupItem[]> {
+    if (this.cachedZones) {
+      return of(this.cachedZones);
+    }
+    const payload = {
+      sortBy: 'nameCode',
+      sortOrder: 'asc',
+      page: 1,
+      limit: 100,
+    };
+    return this.apiClient
+      .post<any>(ZONE_ENDPOINTS.GET_ALL, payload)
+      .pipe(
+        map((res) => {
+          const list = res?.data?.data || res?.data || [];
+          return list.map((item: any) => ({
+            id: item.id,
+            nameCode: item.nameCode || item.name,
+            name: item.name || item.nameCode,
+          }));
+        }),
+        tap((items) => (this.cachedZones = items)),
+      );
+  }
+
+  getCountries(): Observable<CountryLookupItem[]> {
+    if (this.cachedCountries) {
+      return of(this.cachedCountries);
+    }
+    const payload = {
+      sortBy: 'nameCode',
+      sortOrder: 'asc',
+      page: 1,
+      limit: 100,
+    };
+    return this.apiClient
+      .post<any>(COUNTRY_ENDPOINTS.GET_ALL, payload)
+      .pipe(
+        map((res) => {
+          const list = res?.data?.data || res?.data || [];
+          return list.map((item: any) => ({
+            id: item.id,
+            nameCode: item.nameCode || item.name,
+            name: item.name || item.nameCode,
+          }));
+        }),
+        tap((items) => (this.cachedCountries = items)),
+      );
   }
 }

@@ -43,3 +43,88 @@ export class TranslateDirective {
     });
   }
 }
+
+@Directive({
+  selector: '[appTranslatePlaceholder]',
+  standalone: true,
+})
+export class TranslatePlaceholderDirective {
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly renderer = inject(Renderer2);
+  private readonly translation = inject(TranslationService);
+
+  readonly appTranslatePlaceholder = input.required<string>();
+  readonly appTranslateDefault = input<string>('');
+  readonly appTranslateParams = input<TranslationParams | undefined>();
+
+  constructor() {
+    effect(() => {
+      this.translation.dictionary();
+      this.translation.languageCode();
+
+      const key = this.appTranslatePlaceholder();
+      const fallback = this.appTranslateDefault() || undefined;
+      const params = this.appTranslateParams();
+
+      const text = this.translation.translate(key, fallback, params);
+      this.renderer.setAttribute(this.host.nativeElement, 'placeholder', text);
+    });
+  }
+}
+
+@Directive({
+  selector: '[appTranslateTooltip]',
+  standalone: true,
+})
+export class TranslateTooltipDirective {
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly renderer = inject(Renderer2);
+  private readonly translation = inject(TranslationService);
+
+  readonly appTranslateTooltip = input.required<string>();
+  readonly appTranslateDefault = input<string>('');
+  readonly appTranslateParams = input<TranslationParams | undefined>();
+
+  constructor() {
+    effect(() => {
+      this.translation.dictionary();
+      this.translation.languageCode();
+
+      const key = this.appTranslateTooltip();
+      const fallback = this.appTranslateDefault() || undefined;
+      const params = this.appTranslateParams();
+
+      const text = this.translation.translate(key, fallback, params);
+      this.renderer.setAttribute(this.host.nativeElement, 'pTooltip', text);
+      this.renderer.setAttribute(this.host.nativeElement, 'title', text);
+    });
+  }
+}
+
+@Directive({
+  selector: '[appTranslateTitle]',
+  standalone: true,
+})
+export class TranslateTitleDirective {
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly renderer = inject(Renderer2);
+  private readonly translation = inject(TranslationService);
+
+  readonly appTranslateTitle = input.required<string>();
+  readonly appTranslateDefault = input<string>('');
+  readonly appTranslateParams = input<TranslationParams | undefined>();
+
+  constructor() {
+    effect(() => {
+      this.translation.dictionary();
+      this.translation.languageCode();
+
+      const key = this.appTranslateTitle();
+      const fallback = this.appTranslateDefault() || undefined;
+      const params = this.appTranslateParams();
+
+      const text = this.translation.translate(key, fallback, params);
+      this.renderer.setAttribute(this.host.nativeElement, 'title', text);
+    });
+  }
+}

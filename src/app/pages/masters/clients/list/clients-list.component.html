@@ -7,19 +7,192 @@
 
   <div class="master-list-wrapper">
     <app-master-list
-      tableKey="CLIENT-MASTER"
+      tableKey="CLIENT"
       [rowData]="rowData()"
       [columnDefs]="columnDefs"
       [totalRecords]="totalRecords()"
       [loading]="loading()"
       [pageSize]="pageSize()"
+      [showDelete]="false"
+      [customActions]="customActions()"
       exportFileName="clients"
       [rowActions]="rowActions"
       (search)="onSearch($event)"
       (pageChange)="onPageChange($event)"
       (refresh)="onRefresh()"
       (add)="onAdd()"
+      (view)="onView($event)"
+      (edit)="onEdit($event)"
+      (rowClick)="onRowClick($event)"
+      (selectionChange)="onSelectionChange($event)"
+      (customActionClick)="onCustomActionClick($event)"
       (actionClick)="onRowActionClick($event)"
     ></app-master-list>
   </div>
+
+  <!-- Status Update Dialog -->
+  <p-dialog
+    [(visible)]="showStatusDialog"
+    [header]="'dialogs.statusUpdateTitle' | appTranslate"
+    [modal]="true"
+    [style]="{ width: '480px' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <form [formGroup]="statusForm" class="status-dialog-form">
+      <div class="field-row">
+        <label class="font-semibold block mb-2">{{ 'label.status' | appTranslate }}</label>
+        <div class="flex items-center gap-2">
+          <p-toggleswitch formControlName="isActive"></p-toggleswitch>
+          <span>{{ statusForm.get('isActive')?.value ? ('common.active' | appTranslate) : ('common.inactive' | appTranslate) }}</span>
+        </div>
+      </div>
+
+      <div class="field-row mt-4">
+        <label class="font-semibold block mb-2">
+          {{ 'label.reason' | appTranslate }} <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          pInputText
+          formControlName="reason"
+          [placeholder]="'placeholder.enterReason' | appTranslate"
+          class="w-full"
+        />
+        @if (statusForm.get('reason')?.invalid && statusForm.get('reason')?.touched) {
+          <small class="p-error block mt-1">{{ 'errorMessages.reasonRequired' | appTranslate }}</small>
+        }
+      </div>
+
+      <div class="field-row mt-4">
+        <label class="font-semibold block mb-2">{{ 'label.remarks' | appTranslate }}</label>
+        <textarea
+          pTextarea
+          formControlName="remarks"
+          [rows]="3"
+          [placeholder]="'placeholder.enterRemarks' | appTranslate"
+          class="w-full"
+        ></textarea>
+      </div>
+
+      <div class="dialog-actions flex justify-end gap-2 mt-6">
+        <p-button
+          [label]="'buttons.cancel' | appTranslate"
+          icon="pi pi-times"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="showStatusDialog.set(false)"
+        ></p-button>
+        <p-button
+          [label]="'buttons.confirm' | appTranslate"
+          icon="pi pi-check"
+          severity="primary"
+          [loading]="isSubmittingStatus()"
+          (onClick)="submitStatusChange()"
+        ></p-button>
+      </div>
+    </form>
+  </p-dialog>
+
+  <!-- Logo Upload Dialog -->
+  <p-dialog
+    [(visible)]="showLogoDialog"
+    [header]="'dialogs.logoUploadTitle' | appTranslate"
+    [modal]="true"
+    [style]="{ width: '480px' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div class="logo-upload-content">
+      <p class="mb-4 text-sm text-gray-600">
+        {{ 'label.uploadLogo' | appTranslate }} (PNG, JPG, SVG, max 2MB)
+      </p>
+      <input
+        type="file"
+        accept="image/*"
+        (change)="onLogoFileSelected($event)"
+        class="w-full p-2 border border-gray-300 rounded"
+      />
+      <div class="dialog-actions flex justify-end gap-2 mt-6">
+        <p-button
+          [label]="'buttons.cancel' | appTranslate"
+          icon="pi pi-times"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="showLogoDialog.set(false)"
+        ></p-button>
+        <p-button
+          [label]="'buttons.upload' | appTranslate"
+          icon="pi pi-upload"
+          severity="primary"
+          [disabled]="!selectedLogoFile()"
+          [loading]="isSubmittingLogo()"
+          (onClick)="submitLogoUpload()"
+        ></p-button>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- API Assignments Dialog -->
+  <p-dialog
+    [(visible)]="showApiAssignmentsDialog"
+    [header]="'dialogs.apiAssignmentsTitle' | appTranslate"
+    [modal]="true"
+    [style]="{ width: '600px' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div class="api-assignments-content">
+      @if (selectedRow()?.apiModules && selectedRow()!.apiModules!.length > 0) {
+        <ul class="list-disc pl-5 space-y-2">
+          @for (mod of selectedRow()!.apiModules!; track mod.id || mod.apiName) {
+            <li>
+              <strong>{{ mod.apiName || mod.name || mod }}</strong>
+              @if (mod.endpoint) {
+                <span class="text-xs text-gray-500 block">{{ mod.endpoint }}</span>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="text-gray-500 py-4 text-center">{{ 'common.noData' | appTranslate }}</p>
+      }
+      <div class="dialog-actions flex justify-end mt-6">
+        <p-button
+          [label]="'buttons.close' | appTranslate"
+          icon="pi pi-times"
+          severity="secondary"
+          (onClick)="showApiAssignmentsDialog.set(false)"
+        ></p-button>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- Menu Access Dialog (Client 1000) -->
+  <p-dialog
+    [(visible)]="showMenuAccessDialog"
+    [header]="'dialogs.menuAccessTitle' | appTranslate"
+    [modal]="true"
+    [style]="{ width: '650px' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div class="menu-access-content">
+      <p class="mb-4 text-sm text-gray-600">
+        {{ 'label.roleMenuMapping' | appTranslate }} for client: <strong>{{ selectedRow()?.name }}</strong>
+      </p>
+      <div class="p-4 bg-gray-50 rounded border border-gray-200 text-sm">
+        <i class="pi pi-info-circle mr-2 text-blue-500"></i>
+        <span>Special Role Menu Mapping is active for Super Client #1000.</span>
+      </div>
+      <div class="dialog-actions flex justify-end mt-6">
+        <p-button
+          [label]="'buttons.close' | appTranslate"
+          icon="pi pi-times"
+          severity="secondary"
+          (onClick)="showMenuAccessDialog.set(false)"
+        ></p-button>
+      </div>
+    </div>
+  </p-dialog>
 </div>

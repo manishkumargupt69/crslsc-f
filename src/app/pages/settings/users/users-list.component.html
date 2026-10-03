@@ -7,19 +7,159 @@
 
   <div class="master-list-wrapper">
     <app-master-list
-      tableKey="USERS-LIST"
+      tableKey="USER"
       [rowData]="rowData()"
       [columnDefs]="columnDefs"
       [totalRecords]="totalRecords()"
       [loading]="loading()"
       [pageSize]="pageSize()"
+      [showDelete]="permissions().delete"
+      [customActions]="customActions()"
       exportFileName="users"
       [rowActions]="rowActions"
-      (search)="onSearchChange($event)"
-      (pageChange)="onPaginationChange($event)"
+      (search)="onSearch($event)"
+      (pageChange)="onPageChange($event)"
       (refresh)="onRefresh()"
       (add)="onAdd()"
+      (view)="onView($event)"
+      (edit)="onEdit($event)"
+      (rowClick)="onRowClick($event)"
+      (selectionChange)="onSelectionChange($event)"
+      (customActionClick)="onCustomActionClick($event)"
       (actionClick)="onRowAction($event)"
     ></app-master-list>
   </div>
+
+  <!-- Password Reset Dialog (Client Admin Only) -->
+  <p-dialog
+    [(visible)]="showPasswordDialog"
+    [header]="'buttons.resetPassword' | appTranslate"
+    [modal]="true"
+    [style]="{ width: '440px' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <form [formGroup]="passwordForm" class="password-dialog-form">
+      <div class="field-row">
+        <label class="font-semibold block mb-1 text-xs">
+          {{ 'label.password' | appTranslate }} <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="password"
+          pInputText
+          formControlName="newPassword"
+          [placeholder]="'placeholder.enterPassword' | appTranslate"
+          class="w-full"
+        />
+        @if (passwordForm.get('newPassword')?.invalid && passwordForm.get('newPassword')?.touched) {
+          <small class="p-error block mt-1">
+            {{ 'errorMessages.passwordRequired' | appTranslate }}
+          </small>
+        }
+      </div>
+
+      <div class="field-row mt-4">
+        <label class="font-semibold block mb-1 text-xs">
+          {{ 'label.confirmPassword' | appTranslate }} <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="password"
+          pInputText
+          formControlName="confirmPassword"
+          placeholder="Re-enter password"
+          class="w-full"
+        />
+        @if (passwordForm.get('confirmPassword')?.touched && passwordForm.value.newPassword !== passwordForm.value.confirmPassword) {
+          <small class="p-error block mt-1">
+            {{ 'errorMessages.passwordsMismatch' | appTranslate }}
+          </small>
+        }
+      </div>
+
+      <div class="dialog-actions flex justify-end gap-2 mt-6">
+        <p-button
+          [label]="'buttons.cancel' | appTranslate"
+          icon="pi pi-times"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="showPasswordDialog.set(false)"
+        ></p-button>
+        <p-button
+          [label]="'buttons.confirm' | appTranslate"
+          icon="pi pi-check"
+          severity="primary"
+          [loading]="isSubmittingPassword()"
+          (onClick)="submitPasswordReset()"
+        ></p-button>
+      </div>
+    </form>
+  </p-dialog>
+
+  <!-- Status Update Dialog -->
+  <p-dialog
+    [(visible)]="showStatusDialog"
+    [header]="'dialogs.statusUpdateTitle' | appTranslate"
+    [modal]="true"
+    [style]="{ width: '480px' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <form [formGroup]="statusForm" class="status-dialog-form">
+      <div class="field-row">
+        <label class="font-semibold block mb-2 text-xs">{{ 'label.status' | appTranslate }}</label>
+        <div class="flex items-center gap-2">
+          <p-toggleswitch formControlName="isActive"></p-toggleswitch>
+          <span class="text-sm font-medium">
+            {{ statusForm.get('isActive')?.value ? ('common.active' | appTranslate) : ('common.inactive' | appTranslate) }}
+          </span>
+        </div>
+      </div>
+
+      <div class="field-row mt-4">
+        <label class="font-semibold block mb-1 text-xs">
+          {{ 'label.reason' | appTranslate }} <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          pInputText
+          formControlName="reason"
+          [placeholder]="'placeholder.enterReason' | appTranslate"
+          class="w-full"
+        />
+        @if (statusForm.get('reason')?.invalid && statusForm.get('reason')?.touched) {
+          <small class="p-error block mt-1">
+            {{ 'errorMessages.reasonRequired' | appTranslate }}
+          </small>
+        }
+      </div>
+
+      <div class="field-row mt-4">
+        <label class="font-semibold block mb-1 text-xs">{{ 'label.remarks' | appTranslate }}</label>
+        <textarea
+          pTextarea
+          formControlName="remark"
+          [rows]="3"
+          [placeholder]="'placeholder.enterRemarks' | appTranslate"
+          class="w-full"
+        ></textarea>
+      </div>
+
+      <div class="dialog-actions flex justify-end gap-2 mt-6">
+        <p-button
+          [label]="'buttons.cancel' | appTranslate"
+          icon="pi pi-times"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="showStatusDialog.set(false)"
+        ></p-button>
+        <p-button
+          [label]="'buttons.confirm' | appTranslate"
+          icon="pi pi-check"
+          severity="primary"
+          [loading]="isSubmittingStatus()"
+          (onClick)="submitStatusChange()"
+        ></p-button>
+      </div>
+    </form>
+  </p-dialog>
 </div>

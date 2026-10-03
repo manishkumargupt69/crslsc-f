@@ -25,6 +25,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
+import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import {
   FormFieldComponent,
   FormShellComponent,
@@ -209,64 +210,90 @@ export class CompanyFormComponent implements OnInit {
     const navState = (typeof window !== 'undefined' ? history.state : null) || {};
     const info = (navState.info || {}) as any;
 
-    const returnUrl = navState.returnUrl || info.returnUrl || '/masters/company';
+    const returnUrl =
+      navState.returnUrl ||
+      info.returnUrl ||
+      ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.LIST;
     this.returnUrl.set(returnUrl);
 
+    const queryMode = this.route.snapshot.queryParamMap.get('mode');
     const routeMode = this.route.snapshot.data?.['mode'];
+    const initVal = navState.initialValue || info.initialValue || navState.row || info.row;
+    const target = Array.isArray(initVal) ? initVal[0] : initVal;
+
+    const id = this.route.snapshot.paramMap.get('id') || this.route.snapshot.params?.['id'] || target?.id;
+    if (id) {
+      this.currentCompanyId.set(id);
+    }
+
     const mode =
+      queryMode ||
       routeMode ||
       navState.mode ||
       info.mode ||
-      (navState.viewOnly || info.viewOnly ? 'view' : 'add');
-    this.mode.set(mode);
-
-    const initVal = navState.initialValue || info.initialValue;
-    const target = Array.isArray(initVal) ? initVal[0] : initVal;
+      (navState.viewOnly || info.viewOnly ? 'view' : id ? 'edit' : 'add');
+    this.mode.set(mode as any);
 
     if (target && typeof target === 'object' && Object.keys(target).length > 0) {
       this.patchFormValues(target);
-    } else {
-      const id = this.route.snapshot.params?.['id'];
-      if (id) {
-        this.currentCompanyId.set(id);
-        this.companyService
-          .getCompanyById(id)
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: (res) => {
-              if (res?.data) {
-                this.patchFormValues(res.data);
-              }
-            },
-            error: () => {
+    }
+
+    if (id) {
+      this.companyService
+        .getCompanyById(id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (res: any) => {
+            const data = res?.data?.data || res?.data || res;
+            if (data && typeof data === 'object') {
+              this.patchFormValues(data);
+            }
+          },
+          error: () => {
+            if (!target) {
               this.messageService.add({
                 severity: 'error',
                 summary: 'Error',
                 detail: 'Failed to load company details.',
               });
-            },
-          });
-      }
+            }
+          },
+        });
     }
   }
 
-  patchFormValues(rawCompany: CompanyItem | any): void {
-    const company: CompanyItem = Array.isArray(rawCompany) ? rawCompany[0] : rawCompany;
+  patchFormValues(rawCompany: any): void {
+    const compData = rawCompany?.data?.data || rawCompany?.data || rawCompany;
+    const company: CompanyItem = Array.isArray(compData) ? compData[0] : compData;
     if (!company) return;
 
     if (company.id) {
       this.currentCompanyId.set(company.id);
     }
 
+    const stateId = company.stateId || company.state?.id || '';
+    const cityId = company.cityId || company.city?.id || '';
+    const postalCodeId = company.postalCodeId || company.postalCode?.id || '';
+
     // Preload cascaded dropdowns for existing values
-    if (company.stateId) {
-      this.companyService.getCities(company.stateId).subscribe((cities) => {
-        this.cities.set(cities || []);
-        if (company.cityId) {
-          this.companyService.getPostalCodes(company.cityId).subscribe((postals) => {
-            this.postalCodes.set(postals || []);
-          });
-        }
+    if (stateId) {
+      this.loadingCities.set(true);
+      this.companyService.getCities(stateId).subscribe({
+        next: (cities) => {
+          this.loadingCities.set(false);
+          this.cities.set(cities || []);
+          if (cityId) {
+            this.loadingPostalCodes.set(true);
+            this.companyService.getPostalCodes(cityId).subscribe({
+              next: (postals) => {
+                this.loadingPostalCodes.set(false);
+                this.postalCodes.set(postals || []);
+              },
+              error: () => this.loadingPostalCodes.set(false),
+            });
+          }
+        },
+        error: () => this.loadingCities.set(false),
       });
     }
 
@@ -277,9 +304,9 @@ export class CompanyFormComponent implements OnInit {
       email: company.email || '',
       address1: company.address1 || '',
       address2: company.address2 || '',
-      stateId: company.stateId || '',
-      cityId: company.cityId || '',
-      postalCodeId: company.postalCodeId || '',
+      stateId,
+      cityId,
+      postalCodeId,
       panNo: company.panNo || '',
       tanNo: company.tanNo || '',
       CIN: company.CIN || '',

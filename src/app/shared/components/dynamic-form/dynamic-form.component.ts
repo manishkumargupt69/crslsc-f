@@ -204,6 +204,13 @@ export class DynamicFormComponent {
     }
   }
 
+  readonly minDobDate = new Date(1900, 0, 1);
+  readonly maxDobDate = new Date(
+    new Date().getFullYear() - 18,
+    new Date().getMonth(),
+    new Date().getDate(),
+  );
+
   private applySchema(schema: DynamicFormSchema): void {
     // Clear existing controls
     Object.keys(this.form.controls).forEach((key) => {
@@ -213,8 +220,12 @@ export class DynamicFormComponent {
     for (const group of schema.groups) {
       for (const field of group.fields) {
         const control = new FormControl(
-          field.defaultValue ??
-            (field.type === 'switch' || field.type === 'checkbox' ? false : null),
+          {
+            value:
+              field.defaultValue ??
+              (field.type === 'switch' || field.type === 'checkbox' ? false : null),
+            disabled: !!field.disabled,
+          },
           this.buildValidators(field),
         );
         this.form.addControl(field.name, control);
@@ -235,11 +246,92 @@ export class DynamicFormComponent {
 
     // Set up cascading / dependent dropdowns
     this.setupFieldDependencies(schema);
+
+    // Special Employee dynamics: auto fullName and autoCodeGenerated toggle
+    if (schema.schemaKey === 'employee') {
+      const updateFullName = () => {
+        const first = (this.form.get('firstName')?.value || '').trim();
+        const mid = (this.form.get('middleName')?.value || '').trim();
+        const last = (this.form.get('lastName')?.value || '').trim();
+        const full = mid ? `${first} ${mid} ${last}`.trim() : `${first} ${last}`.trim();
+        this.form.get('fullName')?.setValue(full, { emitEvent: false });
+      };
+      this.form.get('firstName')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(updateFullName);
+      this.form.get('middleName')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(updateFullName);
+      this.form.get('lastName')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(updateFullName);
+
+      const autoCodeCtrl = this.form.get('autoCodeGenerated');
+      const codeCtrl = this.form.get('employeeCode');
+      if (autoCodeCtrl && codeCtrl) {
+        const handleAutoCode = (isAuto: boolean) => {
+          if (isAuto) {
+            codeCtrl.clearValidators();
+          } else {
+            codeCtrl.setValidators([Validators.required, Validators.maxLength(50)]);
+          }
+          codeCtrl.updateValueAndValidity({ emitEvent: false });
+        };
+        handleAutoCode(autoCodeCtrl.value ?? true);
+        autoCodeCtrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+          handleAutoCode(val ?? true);
+        });
+      }
+    }
+
+    // Special Client dynamics: uppercase tax fields and capitalized names
+    if (schema.schemaKey === 'client') {
+      const panCtrl = this.form.get('panNo');
+      const gstCtrl = this.form.get('gstNo');
+      const tanCtrl = this.form.get('tanNo');
+
+      [panCtrl, gstCtrl, tanCtrl].forEach((ctrl) => {
+        ctrl?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => {
+          if (typeof v === 'string' && v !== v.toUpperCase()) {
+            ctrl.setValue(v.toUpperCase(), { emitEvent: false });
+          }
+        });
+      });
+
+      const nameCtrl = this.form.get('name');
+      const dispCtrl = this.form.get('displayName');
+      [nameCtrl, dispCtrl].forEach((ctrl) => {
+        ctrl?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => {
+          if (typeof v === 'string' && v.length > 0) {
+            const cap = v.charAt(0).toUpperCase() + v.slice(1);
+            if (cap !== v) {
+              ctrl.setValue(cap, { emitEvent: false });
+            }
+          }
+        });
+      });
+    }
+  }
+
+  isFieldVisible(field: DynamicFieldConfig): boolean {
+    if (field.name === 'employeeCode') {
+      return !this.form.get('autoCodeGenerated')?.value;
+    }
+    return true;
   }
 
   private buildValidators(field: DynamicFieldConfig): ValidatorFn[] {
     const validators: ValidatorFn[] = [];
     const v = field.validations;
+
+    if (field.name === 'dob') {
+      validators.push((ctrl: any) => {
+        if (!ctrl.value) return null;
+        const d = new Date(ctrl.value);
+        if (isNaN(d.getTime())) return null;
+        const earliest = new Date(1900, 0, 1);
+        if (d < earliest) return { invalidDob: true };
+        const today = new Date();
+        const min18 = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+        if (d > min18) return { atLeast18: true };
+        return null;
+      });
+    }
+
     if (!v) return validators;
 
     if (v.required) validators.push(Validators.required);
@@ -399,6 +491,23 @@ export class DynamicFormComponent {
     return null;
   }
 
+  private cleanPayload(raw: Record<string, any>): Record<string, any> {
+    const isAdd = this.mode() === 'add';
+    const cleaned: Record<string, any> = {};
+    for (const [key, val] of Object.entries(raw)) {
+      if (isAdd) {
+        if (val === null || val === undefined || val === '' || val === 0) {
+          continue;
+        }
+        if (Array.isArray(val) && val.length === 0) {
+          continue;
+        }
+      }
+      cleaned[key] = val;
+    }
+    return cleaned;
+  }
+
   onSave(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -406,7 +515,7 @@ export class DynamicFormComponent {
     }
 
     const payload = {
-      ...this.form.getRawValue(),
+      ...this.cleanPayload(this.form.getRawValue()),
       submit: false,
     };
     this.formSave.emit(payload);
@@ -420,7 +529,7 @@ export class DynamicFormComponent {
     }
 
     const payload = {
-      ...this.form.getRawValue(),
+      ...this.cleanPayload(this.form.getRawValue()),
       submit: false,
     };
     this.formSaveAndExit.emit(payload);
@@ -433,7 +542,7 @@ export class DynamicFormComponent {
     }
 
     const payload = {
-      ...this.form.getRawValue(),
+      ...this.cleanPayload(this.form.getRawValue()),
       submit: true,
     };
     this.formSubmit.emit(payload);

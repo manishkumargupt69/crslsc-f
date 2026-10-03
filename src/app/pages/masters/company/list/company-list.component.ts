@@ -11,6 +11,7 @@ import { Router } from '@angular/router';
 import { ColDef } from 'ag-grid-community';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
+import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import {
   MasterListComponent,
   MasterListPaginationEvent,
@@ -141,16 +142,16 @@ export class CompanyListComponent implements OnInit {
   }
 
   onAdd(): void {
-    this.router.navigate(['/masters/company/form'], {
+    void this.router.navigate([ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.FORM], {
       state: {
         mode: 'add',
-        returnUrl: '/masters/company',
+        returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.LIST,
       },
       info: {
         master: 'company',
         mode: 'add',
         initialValue: {},
-        returnUrl: '/masters/company',
+        returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.LIST,
       },
     } as any);
   }
@@ -165,17 +166,24 @@ export class CompanyListComponent implements OnInit {
       });
       return;
     }
-    this.router.navigate(['/masters/company/form'], {
+    const id = target.id;
+    const navPath = id
+      ? [ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.FORM, id]
+      : [ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.FORM];
+
+    void this.router.navigate(navPath, {
       state: {
         mode: 'edit',
+        id,
         initialValue: target,
-        returnUrl: '/masters/company',
+        returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.LIST,
       },
       info: {
         master: 'company',
         mode: 'edit',
+        id,
         initialValue: target,
-        returnUrl: '/masters/company',
+        returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.LIST,
       },
     } as any);
   }
@@ -190,19 +198,27 @@ export class CompanyListComponent implements OnInit {
       });
       return;
     }
-    this.router.navigate(['/masters/company/form'], {
+    const id = target.id;
+    const navPath = id
+      ? [ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.FORM, id]
+      : [ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.FORM];
+
+    void this.router.navigate(navPath, {
+      queryParams: { mode: 'view' },
       state: {
         mode: 'view',
+        id,
         initialValue: target,
         viewOnly: true,
-        returnUrl: '/masters/company',
+        returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.LIST,
       },
       info: {
         master: 'company',
         mode: 'view',
+        id,
         initialValue: target,
         viewOnly: true,
-        returnUrl: '/masters/company',
+        returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.LIST,
       },
     } as any);
   }

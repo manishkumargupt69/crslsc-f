@@ -5,3 +5,4 @@ export * from './i18n';
 export * from './interceptors';
 export * from './session';
 export * from './store';
+export * from './services';

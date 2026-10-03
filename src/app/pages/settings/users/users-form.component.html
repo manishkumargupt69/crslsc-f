@@ -1,192 +1,587 @@
 <div class="users-form-page">
   <app-form-shell
     [title]="pageTitle()"
-    [subtitle]="'Create and manage user credentials, access roles, and branch assignments.'"
+    [subtitle]="'Create and manage user accounts, party mappings, authentication credentials, and company access.'"
     [mode]="mode()"
     [loading]="isSubmitting()"
     [formGroup]="form"
     [backUrl]="returnUrl()"
-    (save)="onSave(false)"
-    (saveAndExit)="onSave(true)"
+    [showSave]="true"
+    [showSaveAndExit]="false"
+    [saveLabel]="mode() === 'edit' ? 'buttons.update' : 'buttons.save'"
+    (save)="onSubmit()"
     (cancel)="onCancel()"
     (reset)="onReset()"
   >
-    <div class="users-form-layout">
+    <div class="users-form-layout" [formGroup]="form">
 
-      <!-- ── Section 1: Identity & Contact ──────────────────────────────────── -->
+      <!-- ── Section 1: User Type & Identity Mapping ────────────────────────── -->
       <section class="form-section-card">
         <header class="section-card-header">
           <div class="header-icon-wrapper">
-            <i class="pi pi-user"></i>
+            <i class="pi pi-user-plus"></i>
           </div>
           <div class="header-text">
-            <h3 class="section-card-title">{{ 'group.userIdentity' | appTranslate }}</h3>
-            <p class="section-card-subtitle">Full name, email address, and contact information</p>
+            <h3 class="section-card-title">{{ 'label.userType' | appTranslate }}</h3>
+            <p class="section-card-subtitle">Select user classification and link the associated organizational party</p>
           </div>
         </header>
 
-        <form [formGroup]="form">
-          <div class="form-grid">
-            <!-- Full Name (50%) -->
+        <div class="form-grid">
+          <!-- User Type (50%) -->
+          <div class="form-col col-6">
+            <app-form-field [control]="form.controls['userType']" label="label.userType">
+              <p-select
+                id="userType"
+                formControlName="userType"
+                [options]="userTypes"
+                optionLabel="label"
+                optionValue="value"
+                [placeholder]="'placeholder.select' | appTranslate"
+                styleClass="w-full"
+                [disabled]="isReadOnly()"
+              ></p-select>
+            </app-form-field>
+          </div>
+
+          <!-- Conditional Party Reference (50%) -->
+          @if (form.get('userType')?.value === 'EMPLOYEE') {
             <div class="form-col col-6">
-              <app-form-field [control]="form.controls['fullName']" label="label.fullName">
-                <input
-                  pInputText
-                  id="fullName"
-                  formControlName="fullName"
-                  type="text"
-                  [placeholder]="'placeholder.enterFullName' | appTranslate"
-                  [readOnly]="isReadOnly()"
-                />
+              <app-form-field [control]="form.controls['employeeId']" label="label.employee">
+                <p-select
+                  id="employeeId"
+                  formControlName="employeeId"
+                  [options]="partyOptions()"
+                  optionLabel="name"
+                  optionValue="id"
+                  [filter]="true"
+                  filterBy="name,code"
+                  [placeholder]="'placeholder.select' | appTranslate"
+                  styleClass="w-full"
+                  [disabled]="isReadOnly()"
+                ></p-select>
               </app-form-field>
             </div>
+          }
 
-            <!-- Email (50%) -->
+          @if (form.get('userType')?.value === 'VENDOR') {
             <div class="form-col col-6">
-              <app-form-field [control]="form.controls['email']" label="label.email">
-                <input
-                  pInputText
-                  id="email"
-                  formControlName="email"
-                  type="email"
-                  [placeholder]="'placeholder.enterEmail' | appTranslate"
-                  [readOnly]="isReadOnly()"
-                />
+              <app-form-field [control]="form.controls['vendorId']" label="label.vendor">
+                <p-select
+                  id="vendorId"
+                  formControlName="vendorId"
+                  [options]="partyOptions()"
+                  optionLabel="name"
+                  optionValue="id"
+                  [filter]="true"
+                  filterBy="name,code"
+                  [placeholder]="'placeholder.select' | appTranslate"
+                  styleClass="w-full"
+                  [disabled]="isReadOnly()"
+                ></p-select>
+              </app-form-field>
+            </div>
+          }
+
+          @if (form.get('userType')?.value === 'VENDORTEAM') {
+            <div class="form-col col-3">
+              <app-form-field [control]="form.controls['vendorId']" label="label.vendor">
+                <p-select
+                  id="vendorTeamVendorId"
+                  formControlName="vendorId"
+                  [options]="vendorOptions()"
+                  optionLabel="name"
+                  optionValue="id"
+                  [filter]="true"
+                  filterBy="name,code"
+                  [placeholder]="'placeholder.select' | appTranslate"
+                  styleClass="w-full"
+                  [disabled]="isReadOnly()"
+                ></p-select>
               </app-form-field>
             </div>
 
-            <!-- Phone (33%) -->
-            <div class="form-col col-4">
-              <app-form-field [control]="form.controls['phone']" label="label.phone">
-                <input
-                  pInputText
-                  id="phone"
-                  formControlName="phone"
-                  type="text"
-                  [placeholder]="'placeholder.enterPhone' | appTranslate"
-                  [readOnly]="isReadOnly()"
-                />
+            <div class="form-col col-3">
+              <app-form-field [control]="form.controls['vendorTeamId']" label="label.vendorTeam">
+                <p-select
+                  id="vendorTeamId"
+                  formControlName="vendorTeamId"
+                  [options]="vendorTeamOptions()"
+                  optionLabel="name"
+                  optionValue="id"
+                  [filter]="true"
+                  filterBy="name,code"
+                  [placeholder]="'placeholder.select' | appTranslate"
+                  styleClass="w-full"
+                  [disabled]="isReadOnly() || !form.get('vendorId')?.value"
+                ></p-select>
               </app-form-field>
             </div>
+          }
 
-            <!-- Active Status (33%) -->
-            <div class="form-col col-4 flex-align-center">
-              <div class="status-toggle-card">
-                <div class="status-info">
-                  <span class="status-title">{{ 'label.activeStatus' | appTranslate }}</span>
-                  <span class="status-desc">Active in system</span>
+          @if (form.get('userType')?.value === 'DRIVER') {
+            <div class="form-col col-6">
+              <app-form-field [control]="form.controls['driverId']" label="label.driver">
+                <p-select
+                  id="driverId"
+                  formControlName="driverId"
+                  [options]="partyOptions()"
+                  optionLabel="name"
+                  optionValue="id"
+                  [filter]="true"
+                  filterBy="name,code"
+                  [placeholder]="'placeholder.select' | appTranslate"
+                  styleClass="w-full"
+                  [disabled]="isReadOnly()"
+                ></p-select>
+              </app-form-field>
+            </div>
+          }
+
+          @if (form.get('userType')?.value === 'CUSTOMER') {
+            <div class="form-col col-6">
+              <app-form-field [control]="form.controls['customerId']" label="label.customer">
+                <p-select
+                  id="customerId"
+                  formControlName="customerId"
+                  [options]="partyOptions()"
+                  optionLabel="name"
+                  optionValue="id"
+                  [filter]="true"
+                  filterBy="name,code"
+                  [placeholder]="'placeholder.select' | appTranslate"
+                  styleClass="w-full"
+                  [disabled]="isReadOnly()"
+                ></p-select>
+              </app-form-field>
+            </div>
+          }
+
+          <!-- Status Switch -->
+          <div class="form-col col-12 flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40">
+            <div class="flex flex-col">
+              <span class="font-medium text-slate-800 dark:text-slate-100 text-sm">{{ 'label.status' | appTranslate }}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400">Controls whether this user account can authenticate and access the system</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-semibold" [class.text-emerald-600]="form.get('isActive')?.value" [class.text-slate-400]="!form.get('isActive')?.value">
+                {{ form.get('isActive')?.value ? ('common.active' | appTranslate) : ('common.inactive' | appTranslate) }}
+              </span>
+              <p-toggleswitch formControlName="isActive" [disabled]="isReadOnly()"></p-toggleswitch>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Section 2: Account Details & Credentials ───────────────────────── -->
+      <section class="form-section-card">
+        <header class="section-card-header">
+          <div class="header-icon-wrapper">
+            <i class="pi pi-id-card"></i>
+          </div>
+          <div class="header-text">
+            <h3 class="section-card-title">{{ 'group.securityCredentials' | appTranslate }}</h3>
+            <p class="section-card-subtitle">User credentials, login ID, and contact details</p>
+          </div>
+        </header>
+
+        <div class="form-grid">
+          <!-- Full Name (50%) -->
+          <div class="form-col col-6">
+            <app-form-field [control]="form.controls['name']" label="label.fullName">
+              <input
+                pInputText
+                id="name"
+                formControlName="name"
+                type="text"
+                [placeholder]="'placeholder.enterFullName' | appTranslate"
+                [readOnly]="isReadOnly()"
+                class="w-full"
+              />
+            </app-form-field>
+          </div>
+
+          <!-- User ID with Suggestions & Debounce Availability Check (50%) -->
+          <div class="form-col col-6">
+            <app-form-field [control]="form.controls['userId']" label="label.userId">
+              <div class="user-id-input-wrap">
+                <div class="input-with-actions">
+                  <input
+                    pInputText
+                    id="userId"
+                    formControlName="userId"
+                    type="text"
+                    [placeholder]="'placeholder.enterUsername' | appTranslate"
+                    [readOnly]="isReadOnly() || (!isCustomUserId() && userIdSuggestions().length > 0)"
+                    class="w-full"
+                  />
+                  @if (isCheckingUserId()) {
+                    <i class="pi pi-spin pi-spinner checking-spinner" pTooltip="Checking availability..."></i>
+                  }
+                  @if (!isReadOnly()) {
+                    <p-button
+                      type="button"
+                      icon="pi pi-sparkles"
+                      [label]="'buttons.generateSuggestions' | appTranslate"
+                      [outlined]="true"
+                      size="small"
+                      styleClass="suggestions-btn"
+                      (onClick)="generateUserIdSuggestions()"
+                      [disabled]="!form.get('name')?.value"
+                    ></p-button>
+                  }
                 </div>
-                <p-checkbox
-                  id="isActive"
-                  formControlName="isActive"
-                  [binary]="true"
-                  [disabled]="isReadOnly()"
-                ></p-checkbox>
+
+                <!-- Suggestions Pills -->
+                @if (userIdSuggestions().length > 0 && !isReadOnly()) {
+                  <div class="suggestions-container">
+                    <span class="suggestions-label text-xs font-semibold text-slate-500">
+                      {{ 'label.suggestedIds' | appTranslate }}:
+                    </span>
+                    <div class="suggestions-pills">
+                      @for (sug of userIdSuggestions(); track sug) {
+                        <button
+                          type="button"
+                          class="suggestion-pill"
+                          [class.selected]="form.get('userId')?.value === sug"
+                          (click)="selectUserIdSuggestion(sug)"
+                        >
+                          <i class="pi pi-check text-xs mr-1" *ngIf="form.get('userId')?.value === sug"></i>
+                          {{ sug }}
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="customize-btn"
+                        (click)="toggleCustomUserId()"
+                      >
+                        <i class="pi pi-pencil text-xs mr-1"></i>
+                        {{ 'buttons.customizeId' | appTranslate }}
+                      </button>
+                    </div>
+                  </div>
+                }
+
+                @if (form.get('userId')?.hasError('userIdTaken') && form.get('userId')?.touched) {
+                  <small class="p-error block mt-1 font-medium">
+                    {{ 'errorMessages.userIdTaken' | appTranslate }}
+                  </small>
+                }
               </div>
-            </div>
+            </app-form-field>
           </div>
-        </form>
+
+          <!-- Password (Add Mode Only) (50%) -->
+          @if (mode() === 'add') {
+            <div class="form-col col-6">
+              <app-form-field [control]="form.controls['pwdHash']" label="label.password">
+                <input
+                  pInputText
+                  id="pwdHash"
+                  formControlName="pwdHash"
+                  type="password"
+                  [placeholder]="'placeholder.enterPassword' | appTranslate"
+                  class="w-full"
+                />
+              </app-form-field>
+            </div>
+          }
+
+          <!-- Email (50%) -->
+          <div class="form-col col-6">
+            <app-form-field [control]="form.controls['email']" label="label.email">
+              <input
+                pInputText
+                id="email"
+                formControlName="email"
+                type="email"
+                [placeholder]="'placeholder.enterEmail' | appTranslate"
+                [readOnly]="isReadOnly()"
+                class="w-full"
+              />
+            </app-form-field>
+          </div>
+
+          <!-- Mobile Phone (50%) -->
+          <div class="form-col col-6">
+            <app-form-field [control]="form.controls['mobile']" label="label.phoneNumber">
+              <input
+                pInputText
+                id="mobile"
+                formControlName="mobile"
+                type="text"
+                [placeholder]="'placeholder.enterPhone' | appTranslate"
+                [readOnly]="isReadOnly()"
+                class="w-full"
+              />
+            </app-form-field>
+          </div>
+
+          <!-- Date of Birth (50%) -->
+          <div class="form-col col-6">
+            <app-form-field [control]="form.controls['dob']" label="label.dob">
+              <p-datepicker
+                id="dob"
+                formControlName="dob"
+                [showIcon]="true"
+                dateFormat="yy-mm-dd"
+                [placeholder]="'placeholder.selectDate' | appTranslate"
+                styleClass="w-full"
+                [disabled]="isReadOnly()"
+              ></p-datepicker>
+            </app-form-field>
+          </div>
+        </div>
       </section>
 
-      <!-- ── Section 2: Access & Assignment ────────────────────────────────── -->
+      <!-- ── Section 3: Department & Geography ──────────────────────────────── -->
       <section class="form-section-card">
         <header class="section-card-header">
           <div class="header-icon-wrapper">
-            <i class="pi pi-shield"></i>
+            <i class="pi pi-map-marker"></i>
           </div>
           <div class="header-text">
-            <h3 class="section-card-title">{{ 'group.accessAssignment' | appTranslate }}</h3>
-            <p class="section-card-subtitle">Role-based access control and branch assignment</p>
+            <h3 class="section-card-title">{{ 'label.geo' | appTranslate }}</h3>
+            <p class="section-card-subtitle">Assigned functional department and cascading location hierarchy</p>
           </div>
         </header>
 
-        <form [formGroup]="form">
-          <div class="form-grid">
-            <!-- Role (50%) -->
-            <div class="form-col col-6">
-              <app-form-field [control]="form.controls['roleId']" label="label.assignedRole">
-                <p-select
-                  id="roleId"
-                  formControlName="roleId"
-                  [options]="roles()"
-                  optionLabel="roleName"
-                  optionValue="id"
-                  [filter]="true"
-                  filterBy="roleName,roleCode"
-                  [loading]="loadingRoles()"
-                  [placeholder]="'placeholder.selectRole' | appTranslate"
-                  styleClass="w-full"
-                  [disabled]="isReadOnly()"
-                ></p-select>
-              </app-form-field>
-            </div>
-
-            <!-- Branch (50%) -->
-            <div class="form-col col-6">
-              <app-form-field [control]="form.controls['branchId']" label="label.assignedBranch">
-                <p-select
-                  id="branchId"
-                  formControlName="branchId"
-                  [options]="branches()"
-                  optionLabel="branchName"
-                  optionValue="id"
-                  [filter]="true"
-                  filterBy="branchName,branchCode"
-                  [loading]="loadingBranches()"
-                  [placeholder]="'placeholder.selectBranch' | appTranslate"
-                  styleClass="w-full"
-                  [disabled]="isReadOnly()"
-                ></p-select>
-              </app-form-field>
-            </div>
+        <div class="form-grid">
+          <!-- Department (25%) -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['departmentId']" label="label.department">
+              <p-select
+                id="departmentId"
+                formControlName="departmentId"
+                [options]="departments()"
+                optionLabel="name"
+                optionValue="id"
+                [filter]="true"
+                filterBy="name,code"
+                [placeholder]="'placeholder.select' | appTranslate"
+                styleClass="w-full"
+                [disabled]="isReadOnly()"
+              ></p-select>
+            </app-form-field>
           </div>
-        </form>
+
+          <!-- State (25%) -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['stateId']" label="label.state">
+              <p-select
+                id="stateId"
+                formControlName="stateId"
+                [options]="states()"
+                optionLabel="name"
+                optionValue="id"
+                [filter]="true"
+                filterBy="name,code"
+                [placeholder]="'placeholder.select' | appTranslate"
+                styleClass="w-full"
+                [disabled]="isReadOnly()"
+              ></p-select>
+            </app-form-field>
+          </div>
+
+          <!-- City (25%) -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['cityId']" label="label.city">
+              <p-select
+                id="cityId"
+                formControlName="cityId"
+                [options]="cities()"
+                optionLabel="name"
+                optionValue="id"
+                [filter]="true"
+                filterBy="name,code"
+                [placeholder]="'placeholder.select' | appTranslate"
+                styleClass="w-full"
+                [disabled]="isReadOnly() || !form.get('stateId')?.value"
+              ></p-select>
+            </app-form-field>
+          </div>
+
+          <!-- Postal Code (25%) -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['postalCodeId']" label="label.postalCode">
+              <p-select
+                id="postalCodeId"
+                formControlName="postalCodeId"
+                [options]="postalCodes()"
+                optionLabel="name"
+                optionValue="id"
+                [filter]="true"
+                filterBy="name,code"
+                [placeholder]="'placeholder.select' | appTranslate"
+                styleClass="w-full"
+                [disabled]="isReadOnly() || !form.get('cityId')?.value"
+              ></p-select>
+            </app-form-field>
+          </div>
+        </div>
       </section>
 
-      <!-- ── Section 3: Security (Add Mode Only) ────────────────────────────── -->
-      @if (mode() === 'add') {
-        <section class="form-section-card">
-          <header class="section-card-header">
+      <!-- ── Section 4: External Party Associations ─────────────────────────── -->
+      <section class="form-section-card">
+        <header class="section-card-header">
+          <div class="header-icon-wrapper">
+            <i class="pi pi-users"></i>
+          </div>
+          <div class="header-text">
+            <h3 class="section-card-title">{{ 'label.vendor' | appTranslate }} & {{ 'label.customer' | appTranslate }}</h3>
+            <p class="section-card-subtitle">Optional multi-entity mapping associations</p>
+          </div>
+        </header>
+
+        <div class="form-grid">
+          <!-- Associated Vendors (50%) -->
+          <div class="form-col col-6">
+            <app-form-field [control]="form.controls['userVendor']" label="label.vendor">
+              <p-multiselect
+                id="userVendor"
+                formControlName="userVendor"
+                [options]="vendorOptions()"
+                optionLabel="name"
+                optionValue="id"
+                [filter]="true"
+                filterBy="name,code"
+                [placeholder]="'placeholder.select' | appTranslate"
+                styleClass="w-full"
+                [disabled]="isReadOnly()"
+              ></p-multiselect>
+            </app-form-field>
+          </div>
+
+          <!-- Associated Customers (50%) -->
+          <div class="form-col col-6">
+            <app-form-field [control]="form.controls['userCustomer']" label="label.customer">
+              <p-multiselect
+                id="userCustomer"
+                formControlName="userCustomer"
+                [options]="customerOptions()"
+                optionLabel="name"
+                optionValue="id"
+                [filter]="true"
+                filterBy="name,code"
+                [placeholder]="'placeholder.select' | appTranslate"
+                styleClass="w-full"
+                [disabled]="isReadOnly()"
+              ></p-multiselect>
+            </app-form-field>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Section 5: Company & Branch/Role Assignments (FormArray) ────────── -->
+      <section class="form-section-card">
+        <header class="section-card-header flex items-center justify-between">
+          <div class="flex items-center gap-3">
             <div class="header-icon-wrapper">
-              <i class="pi pi-lock"></i>
+              <i class="pi pi-building"></i>
             </div>
             <div class="header-text">
-              <h3 class="section-card-title">{{ 'group.securityCredentials' | appTranslate }}</h3>
-              <p class="section-card-subtitle">Initial password setup for the new user account</p>
+              <h3 class="section-card-title">{{ 'label.companyAssignments' | appTranslate }}</h3>
+              <p class="section-card-subtitle">Assign operating companies, branches, and authorized roles</p>
             </div>
-          </header>
+          </div>
 
-          <form [formGroup]="form">
-            <div class="form-grid">
-              <!-- Password (50%) -->
-              <div class="form-col col-6">
-                <app-form-field [control]="form.controls['password']" label="label.password">
-                  <input
-                    pInputText
-                    id="password"
-                    formControlName="password"
-                    type="password"
-                    [placeholder]="'placeholder.enterPassword' | appTranslate"
-                  />
-                </app-form-field>
+          @if (!isReadOnly()) {
+            <p-button
+              type="button"
+              [label]="'buttons.addCompany' | appTranslate"
+              icon="pi pi-plus"
+              severity="primary"
+              [outlined]="true"
+              size="small"
+              (onClick)="addCompanyRow()"
+            ></p-button>
+          }
+        </header>
+
+        <div class="company-assignments-table" formArrayName="userCompany">
+          @for (compGroup of userCompanyArray.controls; track $index; let i = $index) {
+            <div class="company-row-card" [formGroupName]="i">
+              <div class="row-header">
+                <span class="row-badge font-semibold text-xs">#{{ i + 1 }}</span>
+                @if (!isReadOnly() && userCompanyArray.length > 1) {
+                  <button
+                    type="button"
+                    pButton
+                    icon="pi pi-trash"
+                    severity="danger"
+                    [text]="true"
+                    size="small"
+                    pTooltip="Remove assignment"
+                    (click)="removeCompanyRow(i)"
+                  ></button>
+                }
               </div>
 
-              <!-- Confirm Password (50%) -->
-              <div class="form-col col-6">
-                <app-form-field [control]="form.controls['confirmPassword']" label="label.confirmPassword">
-                  <input
-                    pInputText
-                    id="confirmPassword"
-                    formControlName="confirmPassword"
-                    type="password"
-                    placeholder="Re-enter password"
-                  />
-                </app-form-field>
+              <div class="form-grid">
+                <!-- Company Select (33%) -->
+                <div class="form-col col-4">
+                  <div class="field-container">
+                    <label class="field-label font-semibold text-xs block mb-1">
+                      {{ 'label.company' | appTranslate }} <span class="text-red-500">*</span>
+                    </label>
+                    <p-select
+                      formControlName="companyId"
+                      [options]="companies()"
+                      optionLabel="name"
+                      optionValue="id"
+                      [filter]="true"
+                      filterBy="name,companyCode"
+                      [placeholder]="'placeholder.selectCompany' | appTranslate"
+                      styleClass="w-full"
+                      [disabled]="isReadOnly()"
+                    ></p-select>
+                  </div>
+                </div>
+
+                <!-- Assigned Branches (33%) -->
+                <div class="form-col col-4">
+                  <div class="field-container">
+                    <label class="field-label font-semibold text-xs block mb-1">
+                      {{ 'label.branches' | appTranslate }}
+                    </label>
+                    <p-multiselect
+                      formControlName="userBranch"
+                      [options]="getBranchesForCompany(compGroup.get('companyId')?.value)"
+                      optionLabel="name"
+                      optionValue="id"
+                      [filter]="true"
+                      filterBy="name,code"
+                      [placeholder]="'placeholder.selectBranch' | appTranslate"
+                      styleClass="w-full"
+                      [disabled]="isReadOnly() || !compGroup.get('companyId')?.value"
+                    ></p-multiselect>
+                  </div>
+                </div>
+
+                <!-- Assigned Roles (33%) -->
+                <div class="form-col col-4">
+                  <div class="field-container">
+                    <label class="field-label font-semibold text-xs block mb-1">
+                      {{ 'label.role' | appTranslate }}
+                    </label>
+                    <p-multiselect
+                      formControlName="userRole"
+                      [options]="getRolesForCompany(compGroup.get('companyId')?.value)"
+                      optionLabel="name"
+                      optionValue="id"
+                      [filter]="true"
+                      filterBy="name,code"
+                      [placeholder]="'placeholder.selectRole' | appTranslate"
+                      styleClass="w-full"
+                      [disabled]="isReadOnly() || !compGroup.get('companyId')?.value"
+                    ></p-multiselect>
+                  </div>
+                </div>
               </div>
             </div>
-          </form>
-        </section>
-      }
+          }
+        </div>
+      </section>
 
     </div>
   </app-form-shell>

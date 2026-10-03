@@ -1,14 +1,9 @@
 <div class="branches-page">
-  <div class="page-header">
-    <div class="header-titles">
-      <h1 class="page-title">{{ 'navbar.branches' | appTranslate }}</h1>
-    </div>
-  </div>
-
   <div class="master-list-wrapper">
     <app-master-list
-      tableKey="BRANCH-MASTER"
+      [tableKey]="'LOCATION'"
       [rowData]="rowData()"
+      [columnDefs]="columnDefs()"
       [totalRecords]="totalRecords()"
       [loading]="loading()"
       [pageSize]="pageSize()"
@@ -18,6 +13,11 @@
       (pageChange)="onPaginationChange($event)"
       (refresh)="onRefresh()"
       (add)="onAdd()"
+      (view)="onView($event)"
+      (edit)="onEdit($event)"
+      (delete)="onDelete($event)"
+      (rowClick)="onRowClick($event)"
+      (selectionChange)="onSelectionChange($event)"
       (actionClick)="onRowAction($event)"
     ></app-master-list>
   </div>

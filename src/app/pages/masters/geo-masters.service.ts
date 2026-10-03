@@ -82,4 +82,74 @@ export class GeoMastersService {
     const ep = this.getEndpoints(master);
     return this.apiClient.post(ep.FACILITY, payload);
   }
+
+  getLocations(payload: any = { page: 1, limit: 1000, sortBy: 'nameCode', sortOrder: 'asc' }): Observable<any> {
+    return this.apiClient.post(LOCATION_ENDPOINTS.GET_ALL, payload);
+  }
+
+  searchCountries(payload: any = { page: 1, limit: 1000, sortBy: 'nameCode', sortOrder: 'asc' }): Observable<any> {
+    return this.search('country', payload);
+  }
+
+  searchStates(countryId?: string | number, payload: any = { page: 1, limit: 1000, sortBy: 'nameCode', sortOrder: 'asc' }): Observable<any> {
+    const body = { ...payload };
+    if (countryId) {
+      body.countryId = countryId;
+    }
+    return this.search('state', body);
+  }
+
+  searchCities(stateId?: string | number, payload: any = { page: 1, limit: 1000, sortBy: 'name', sortOrder: 'asc' }): Observable<any> {
+    const body = { ...payload };
+    if (stateId) {
+      body.stateId = stateId;
+    }
+    return this.search('city', body);
+  }
+
+  searchQuickCodes(codeType: string = 'Geo', payload: any = {}): Observable<any> {
+    const body = {
+      page: 1,
+      limit: 1000,
+      sortBy: 'codeValue',
+      sortOrder: 'asc',
+      filters: { codeType },
+      ...payload,
+    };
+    return this.apiClient.post('quick/search-generalCode', body);
+  }
+
+  searchPostalCodes(cityId?: string | number, payload: any = {}): Observable<any> {
+    const body = {
+      page: 1,
+      limit: 1000,
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
+      include: { area: true },
+      ...payload,
+    };
+    if (cityId) {
+      body.cityId = cityId;
+    }
+    return this.search('postal-code', body);
+  }
+
+  searchShipPoints(payload: any = { page: 1, limit: 1000, sortBy: 'nameCode', sortOrder: 'asc' }): Observable<any> {
+    return this.apiClient.post('shipPoint/search-shipPoint', payload);
+  }
+
+  getGeoOptions(geoType: string, payload: any = {}): Observable<any> {
+    const normalized = (geoType || '').toLowerCase().replace(/\s+/g, '');
+    switch (normalized) {
+      case 'state':
+        return this.searchStates(undefined, { page: 1, limit: 1000, sortBy: 'nameCode', sortOrder: 'asc', ...payload });
+      case 'city':
+        return this.searchCities(undefined, { page: 1, limit: 1000, sortBy: 'name', sortOrder: 'asc', ...payload });
+      case 'country':
+        return this.searchCountries({ page: 1, limit: 1000, sortBy: 'nameCode', sortOrder: 'asc', ...payload });
+      case 'shippoint':
+      default:
+        return this.getLocations({ page: 1, limit: 1000, sortBy: 'nameCode', sortOrder: 'asc', ...payload });
+    }
+  }
 }

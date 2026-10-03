@@ -237,6 +237,9 @@ export class MasterListComponent implements OnInit {
       if (this.gridApi && !this.gridApi.isDestroyed()) {
         this.gridApi.setGridOption('rowData', rows || []);
       }
+      if (rows && rows.length > 0 && this.activeColumnDefs().length === 0) {
+        this.generateColumnsFromRowData(rows[0]);
+      }
     });
 
     // Reactively refresh AG Grid headers & cell renderers when language changes
@@ -593,7 +596,7 @@ export class MasterListComponent implements OnInit {
         if (parsedCached && !Array.isArray(parsedCached) && Array.isArray(parsedCached.settings)) {
           parsedCached = parsedCached.settings;
         }
-        if (Array.isArray(parsedCached)) {
+        if (Array.isArray(parsedCached) && parsedCached.length > 0) {
           settings = parsedCached;
         }
       } catch {
@@ -640,11 +643,6 @@ export class MasterListComponent implements OnInit {
           }
         } else {
           settings = [];
-          try {
-            await this.indexedDbStore.saveTableSetting(tableKey, []);
-          } catch {
-            // non-critical
-          }
         }
       } catch (err) {
         console.warn(`[MasterList] Network/HTTP error querying table settings for "${tableKey}":`, err);
@@ -697,15 +695,84 @@ export class MasterListComponent implements OnInit {
       this.activeColumnDefs.set(generatedCols);
       this.tableSettingsMissing.set(false);
     } else {
-      // STRICT: AG Grid must NEVER auto-generate columns from rowData!
-      // If table settings API has not returned columns, leave activeColumnDefs empty
-      // and flag tableSettingsMissing so user sees the configuration prompt.
-      this.activeColumnDefs.set([]);
-      this.tableSettingsMissing.set(true);
+      // Mirroring TMS-frontend: If backend table settings are not yet saved for this tableKey,
+      // fallback to component-supplied columnDefs with translated headers and standard formatters.
+      const customDefs = this.columnDefs() || [];
+      if (customDefs.length > 0) {
+        const fallbackCols: ColDef[] = customDefs.map((col) => {
+          const field = col.field || col.colId || '';
+          const originalHeader = col.headerName || field;
+          const translatedHeader = this.getTranslatedHeader(field, originalHeader);
+          return {
+            ...col,
+            headerName: translatedHeader,
+            cellRenderer: col.cellRenderer ?? this.resolveDefaultCellRenderer(field),
+            valueGetter: col.valueGetter ?? this.resolveDefaultValueGetter(field),
+            valueFormatter: col.valueFormatter ?? this.resolveDefaultValueFormatter(field),
+            _originalHeaderName: originalHeader,
+          } as ColDef;
+        });
+        this.activeColumnDefs.set(fallbackCols);
+        this.tableSettingsMissing.set(false);
+      } else if (this.rowData() && this.rowData().length > 0) {
+        this.generateColumnsFromRowData(this.rowData()[0]);
+      } else {
+        this.activeColumnDefs.set([]);
+        this.tableSettingsMissing.set(true);
+      }
     }
 
     this.isLoadingTableSettings = false;
     this.columnsLoaded.set(true);
+  }
+
+  private generateColumnsFromRowData(sample: any): void {
+    if (!sample || typeof sample !== 'object') return;
+    const excluded = new Set([
+      'id',
+      '_id',
+      'clientId',
+      'companyId',
+      'createdById',
+      'deleted',
+      'isDeleted',
+      'deletedAt',
+      'deletedBy',
+      'templateId',
+      'baseSystemLevelId',
+      'baseProcessLevelId',
+      'WorkEngineHistory',
+      'WorkEngineLevel',
+    ]);
+    const fields = Object.keys(sample).filter(
+      (k) => !excluded.has(k) && typeof sample[k] !== 'function',
+    );
+    if (fields.length === 0) return;
+
+    const generated: ColDef[] = fields.map((field) => {
+      const formattedHeader = field
+        .replace(/([A-Z])/g, ' $1')
+        .replace(/_/g, ' ')
+        .trim();
+      const readableHeader =
+        formattedHeader.charAt(0).toUpperCase() + formattedHeader.slice(1);
+      return {
+        field,
+        headerName: this.getTranslatedHeader(field, readableHeader),
+        sortable: true,
+        filter: true,
+        resizable: true,
+        minWidth: 140,
+        flex: 1,
+        cellRenderer: this.resolveDefaultCellRenderer(field),
+        valueGetter: this.resolveDefaultValueGetter(field),
+        valueFormatter: this.resolveDefaultValueFormatter(field),
+        _originalHeaderName: readableHeader,
+      } as ColDef;
+    });
+
+    this.activeColumnDefs.set(generated);
+    this.tableSettingsMissing.set(false);
   }
 
   getTranslatedHeader(field: string, rawHeader?: string): string {
@@ -823,6 +890,31 @@ export class MasterListComponent implements OnInit {
     return undefined;
   }
 
+  private formatComplexValue(val: any): string {
+    if (val === null || val === undefined) return '';
+    if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
+      return String(val);
+    }
+    if (Array.isArray(val)) {
+      if (val.length === 0) return '-';
+      const formattedItems = val
+        .map((item) => {
+          if (!item || typeof item !== 'object') return String(item);
+          if (item.nextStatus?.codeValue) return item.nextStatus.codeValue;
+          if (item.level?.codeValue) return item.level.codeValue;
+          if (item.department?.nameCode) return item.department.nameCode;
+          if (item.role?.role?.nameCode) return item.role.role.nameCode;
+          return item.codeValue || item.nameCode || item.name || item.label || item.field || '';
+        })
+        .filter(Boolean);
+      return formattedItems.length > 0 ? formattedItems.join(', ') : `${val.length} item(s)`;
+    }
+    if (typeof val === 'object') {
+      return val.codeValue || val.nameCode || val.name || val.label || val.title || '';
+    }
+    return String(val);
+  }
+
   private resolveDefaultValueFormatter(field: string): any {
     if (field === 'createdAt' || field === 'updateAt' || field === 'updatedAt') {
       return (params: any) => {
@@ -836,7 +928,7 @@ export class MasterListComponent implements OnInit {
         return `${day}-${month}-${year}`;
       };
     }
-    return undefined;
+    return (params: any) => this.formatComplexValue(params.value);
   }
 }
 

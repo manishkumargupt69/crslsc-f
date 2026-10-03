@@ -1,0 +1,100 @@
+<app-form-shell
+  [title]="pageTitle() | appTranslate"
+  [mode]="mode()"
+  [loading]="isSubmitting()"
+  [formGroup]="form"
+  [backUrl]="returnUrl()"
+  (save)="onSave()"
+  (saveAndExit)="onSaveAndExit()"
+  (cancel)="onCancel()"
+  (reset)="onReset()"
+>
+  <div class="form-grid-container" [formGroup]="form">
+    <section class="form-section">
+      <header class="section-header">
+        <div class="section-header-left">
+          <div class="section-icon-box">
+            <i class="pi pi-building"></i>
+          </div>
+          <h3 class="section-title">{{ 'group.basicInformation' | appTranslate }}</h3>
+        </div>
+      </header>
+      <div class="section-grid">
+        <!-- Country Selector -->
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['countryId']" label="label.country">
+            <p-select
+              formControlName="countryId"
+              [options]="countryOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [filter]="true"
+              filterBy="label"
+              [showClear]="true"
+              [placeholder]="'placeholder.selectCountry' | appTranslate"
+              styleClass="w-full"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- State Selector (Cascading) -->
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['stateId']" label="label.state">
+            <p-select
+              formControlName="stateId"
+              [options]="stateOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [filter]="true"
+              filterBy="label"
+              [showClear]="true"
+              [placeholder]="'placeholder.selectState' | appTranslate"
+              styleClass="w-full"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- City Name -->
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['name']" label="label.cityName">
+            <input
+              type="text"
+              pInputText
+              formControlName="name"
+              [placeholder]="'placeholder.enterCityName' | appTranslate"
+              class="w-full"
+            />
+          </app-form-field>
+        </div>
+
+        <!-- Latitude -->
+        <div class="field-col col-span-3">
+          <app-form-field [control]="form.controls['latitude']" label="label.latitude">
+            <p-inputnumber
+              formControlName="latitude"
+              [min]="0"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="6"
+              [placeholder]="'0.0'"
+              styleClass="w-full"
+            ></p-inputnumber>
+          </app-form-field>
+        </div>
+
+        <!-- Longitude -->
+        <div class="field-col col-span-3">
+          <app-form-field [control]="form.controls['longitude']" label="label.longitude">
+            <p-inputnumber
+              formControlName="longitude"
+              [min]="0"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="6"
+              [placeholder]="'0.0'"
+              styleClass="w-full"
+            ></p-inputnumber>
+          </app-form-field>
+        </div>
+      </div>
+    </section>
+  </div>
+</app-form-shell>

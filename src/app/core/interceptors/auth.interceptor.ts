@@ -111,15 +111,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     headersToSet['Authorization'] = rawToken;
   }
   if (company) {
-    headersToSet['Company'] = String(company);
+    headersToSet['company'] = String(company);
     headersToSet['companyId'] = String(company);
   }
   if (branch) {
-    headersToSet['Branch'] = String(branch);
+    headersToSet['branch'] = String(branch);
     headersToSet['branchId'] = String(branch);
   }
   if (roleId) {
-    headersToSet['Role'] = String(roleId);
     headersToSet['role'] = String(roleId);
     headersToSet['roleId'] = String(roleId);
   }

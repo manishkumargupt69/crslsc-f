@@ -1,21 +1,46 @@
 import { inject, Injectable } from '@angular/core';
-import { map, Observable, of, tap } from 'rxjs';
-import { BRANCH_ENDPOINTS, ROLE_ENDPOINTS, USER_ENDPOINTS } from '@/apiEndPoint';
+import { catchError, map, Observable, of, tap } from 'rxjs';
+import {
+  BRANCH_ENDPOINTS,
+  CITY_ENDPOINTS,
+  COMPANY_ENDPOINTS,
+  CUSTOMER_ENDPOINTS,
+  DEPARTMENT_ENDPOINTS,
+  DRIVER_ENDPOINTS,
+  EMPLOYEE_ENDPOINTS,
+  POSTALCODE_ENDPOINTS,
+  ROLE_ENDPOINTS,
+  STATE_ENDPOINTS,
+  USER_ENDPOINTS,
+  VENDOR_ENDPOINTS,
+  VENDOR_TEAM_ENDPOINTS,
+} from '@/apiEndPoint';
 import { ApiClientService } from '@/core/api/api-client.service';
 import {
   BranchLookupItem,
+  CityLookupItem,
+  CompanyLookupItem,
   CreateUserPayload,
+  DepartmentLookupItem,
+  PartyLookupItem,
+  PostalCodeLookupItem,
   RoleLookupItem,
+  StateLookupItem,
   UpdateUserPayload,
   UserItem,
   UserListResponse,
   UserQueryFilter,
+  UserType,
 } from './users.models';
 
 /**
  * Feature Domain Service for User Management.
  * Follows AGENTS.md Rule 4 (Strict API Call Flow: Component → Feature Service → ApiClientService).
- * Includes client-side lookup caching for roles and branches.
+ * Implements:
+ * - Full CRUD & status change
+ * - Admin password reset
+ * - Debounced/focused userId availability search
+ * - Relational lookups (companies, branches, roles, departments, locations, parties)
  */
 @Injectable({
   providedIn: 'root',
@@ -25,23 +50,29 @@ export class UsersService {
 
   private cachedRoles: RoleLookupItem[] | null = null;
   private cachedBranches: BranchLookupItem[] | null = null;
+  private cachedCompanies: CompanyLookupItem[] | null = null;
+  private cachedDepartments: DepartmentLookupItem[] | null = null;
 
   getUsers(filter?: UserQueryFilter): Observable<UserListResponse> {
-    const payload = {
+    const payload: Record<string, any> = {
       page: filter?.page ?? 1,
       limit: filter?.pageSize ?? 25,
-      sortBy: filter?.sortBy || 'createdAt',
-      sortOrder: filter?.sortOrder || 'desc',
-      ...(filter?.search ? { search: { fullName: filter.search } } : {}),
-      filters: {
-        ...(filter?.roleId ? { roleId: filter.roleId } : {}),
-        ...(filter?.branchId ? { branchId: filter.branchId } : {}),
-      },
+      search: filter?.search?.trim() || '',
+      sortBy: filter?.sortBy || '',
+      sortOrder: filter?.sortOrder || '',
+      filters: filter?.isActive !== undefined ? { isActive: filter.isActive } : {},
     };
 
     return this.apiClient
       .post<any>(USER_ENDPOINTS.GET_ALL, payload)
       .pipe(
+        catchError((err) => {
+          console.warn('[UsersService] Search with default payload failed, retrying minimal payload:', err);
+          return this.apiClient.post<any>(USER_ENDPOINTS.GET_ALL, {
+            page: payload['page'],
+            limit: payload['limit'],
+          });
+        }),
         map((res) => {
           const body = res?.data ?? res;
           const items: UserItem[] = Array.isArray(body?.data)
@@ -50,16 +81,40 @@ export class UsersService {
             ? body
             : [];
           const totalRecords = body?.total ?? body?.totalRecords ?? items.length;
-          return { items, totalRecords, page: payload.page, pageSize: payload.limit };
+          return { items, totalRecords, page: payload['page'], pageSize: payload['limit'] };
         }),
       );
   }
 
   getUserById(id: string): Observable<{ status: string; data: UserItem }> {
-    return this.apiClient.post<{ status: string; data: UserItem }>(
-      `${USER_ENDPOINTS.GET_DETAIL}/${id}`,
-      {},
-    );
+    const payload = {
+      include: [
+        'company',
+        'postalCode',
+        'state',
+        'city',
+        'department',
+        'country',
+        'employee',
+        'vendor',
+        'driver',
+        'customer',
+        'userVendor',
+        'userCustomer',
+        'userCompany',
+      ],
+    };
+
+    return this.apiClient
+      .post<{ status: string; data: UserItem }>(`${USER_ENDPOINTS.GET_DETAIL}/${id}`, payload)
+      .pipe(
+        catchError(() => {
+          return this.apiClient.post<{ status: string; data: UserItem }>(
+            `${USER_ENDPOINTS.GET_DETAIL}/${id}`,
+            {},
+          );
+        }),
+      );
   }
 
   createUser(data: CreateUserPayload): Observable<{ status: string; message: string; data: UserItem }> {
@@ -80,60 +135,320 @@ export class UsersService {
   }
 
   deleteUsers(ids: string[]): Observable<{ status: string; message: string }> {
+    // Sends raw ID array per TMS AdminService contract
     return this.apiClient.delete<{ status: string; message: string }>(
       USER_ENDPOINTS.DELETE,
       'api',
-      { body: { ids } },
+      { body: ids },
     );
   }
 
-  updateStatus(id: string, data: { isActive: boolean }): Observable<any> {
+  updateStatus(id: string, data: { isActive: boolean; reason: string; remark?: string }): Observable<any> {
     return this.apiClient.put(`${USER_ENDPOINTS.UPDATE_STATUS}/${id}`, data);
   }
 
-  // ── Lookup Caches ──────────────────────────────────────────────────────────
-
-  getRoles(): Observable<RoleLookupItem[]> {
-    if (this.cachedRoles) return of(this.cachedRoles);
-    return this.apiClient
-      .post<any>(ROLE_ENDPOINTS.GET_ALL, {
-        page: 1,
-        limit: 100,
-        sortBy: 'roleName',
-        sortOrder: 'asc',
-        filters: { isActive: true },
-      })
-      .pipe(
-        tap((res) => {
-          const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
-          this.cachedRoles = (list as any[]).map((r: any) => ({
-            id: r.id,
-            roleName: r.roleName || r.name || '',
-            roleCode: r.roleCode || '',
-          }));
-        }),
-      ) as unknown as Observable<RoleLookupItem[]>;
+  adminChangePassword(payload: { id: string; newPassword: string; iv: string }): Observable<any> {
+    return this.apiClient.post(USER_ENDPOINTS.ADMIN_CHANGE_PASSWORD, payload);
   }
 
-  getBranches(): Observable<BranchLookupItem[]> {
-    if (this.cachedBranches) return of(this.cachedBranches);
+  /**
+   * Checks userId availability against user/search-user.
+   * Fails open (returns true on error) to match source behavior.
+   */
+  checkUserIdAvailability(candidate: string): Observable<boolean> {
+    if (!candidate || !candidate.trim()) {
+      return of(true);
+    }
+
+    const payload = {
+      page: 1,
+      limit: 10,
+      filters: { userId: { equals: candidate.trim() } },
+    };
+
+    return this.apiClient.post<any>(USER_ENDPOINTS.GET_ALL, payload).pipe(
+      map((res) => {
+        const body = res?.data ?? res;
+        const items = Array.isArray(body?.data)
+          ? body.data
+          : Array.isArray(body)
+          ? body
+          : [];
+        return items.length === 0;
+      }),
+      catchError(() => of(true)), // Fails open per TMS source behavior
+    );
+  }
+
+  // ── Lookup APIs ────────────────────────────────────────────────────────────
+
+  getCompanies(): Observable<CompanyLookupItem[]> {
+    if (this.cachedCompanies) return of(this.cachedCompanies);
     return this.apiClient
-      .post<any>(BRANCH_ENDPOINTS.GET_ALL, {
+      .post<any>(COMPANY_ENDPOINTS.GET_ALL, {
         page: 1,
-        limit: 200,
-        sortBy: 'branchName',
+        limit: 150,
+        sortBy: 'name',
         sortOrder: 'asc',
         filters: { isActive: true },
       })
       .pipe(
-        tap((res) => {
+        map((res) => {
           const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
-          this.cachedBranches = (list as any[]).map((b: any) => ({
-            id: b.id,
-            branchName: b.branchName || b.name || '',
-            branchCode: b.branchCode || '',
+          return (list as any[]).map((c) => ({
+            id: c.id,
+            name: c.name || c.companyName || '',
+            companyCode: c.companyCode || '',
           }));
         }),
-      ) as unknown as Observable<BranchLookupItem[]>;
+        tap((companies) => (this.cachedCompanies = companies)),
+        catchError(() => of([])),
+      );
+  }
+
+  getBranches(companyId?: string): Observable<BranchLookupItem[]> {
+    const payload: Record<string, any> = {
+      page: 1,
+      limit: 200,
+      sortBy: 'name',
+      sortOrder: 'asc',
+      filters: { isActive: true, ...(companyId ? { companyId } : {}) },
+    };
+
+    return this.apiClient.post<any>(BRANCH_ENDPOINTS.GET_ALL, payload).pipe(
+      map((res) => {
+        const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+        return (list as any[]).map((b) => ({
+          id: b.id,
+          branchName: b.name || b.branchName || '',
+          branchCode: b.branchCode || '',
+        }));
+      }),
+      catchError(() => of([])),
+    );
+  }
+
+  getRoles(companyId?: string): Observable<RoleLookupItem[]> {
+    const payload: Record<string, any> = {
+      page: 1,
+      limit: 150,
+      sortBy: 'roleName',
+      sortOrder: 'asc',
+      filters: { isActive: true, ...(companyId ? { companyId } : {}) },
+    };
+
+    return this.apiClient.post<any>(ROLE_ENDPOINTS.GET_ALL, payload).pipe(
+      map((res) => {
+        const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+        return (list as any[]).map((r) => ({
+          id: r.id,
+          roleName: r.roleName || r.name || '',
+          roleCode: r.roleCode || '',
+        }));
+      }),
+      catchError(() => of([])),
+    );
+  }
+
+  getDepartments(): Observable<DepartmentLookupItem[]> {
+    if (this.cachedDepartments) return of(this.cachedDepartments);
+    return this.apiClient
+      .post<any>(DEPARTMENT_ENDPOINTS.GET_ALL, {
+        page: 1,
+        limit: 150,
+        sortBy: 'nameCode',
+        sortOrder: 'asc',
+        filters: { isActive: true },
+      })
+      .pipe(
+        map((res) => {
+          const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+          return (list as any[]).map((d) => ({
+            id: d.id,
+            name: d.nameCode || d.name || '',
+          }));
+        }),
+        tap((depts) => (this.cachedDepartments = depts)),
+        catchError(() => of([])),
+      );
+  }
+
+  getStates(): Observable<StateLookupItem[]> {
+    return this.apiClient
+      .post<any>(STATE_ENDPOINTS.GET_ALL, {
+        page: 1,
+        limit: 150,
+        sortBy: 'nameCode',
+        sortOrder: 'asc',
+      })
+      .pipe(
+        map((res) => {
+          const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+          return (list as any[]).map((s) => ({
+            id: s.id,
+            name: s.nameCode || s.name || '',
+            stateCode: s.stateCode || '',
+          }));
+        }),
+        catchError(() => of([])),
+      );
+  }
+
+  getCities(stateId?: string): Observable<CityLookupItem[]> {
+    const payload: Record<string, any> = {
+      page: 1,
+      limit: 200,
+      sortBy: 'name',
+      sortOrder: 'asc',
+      filters: stateId ? { stateId } : {},
+    };
+
+    return this.apiClient.post<any>(CITY_ENDPOINTS.GET_ALL, payload).pipe(
+      map((res) => {
+        const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+        return (list as any[]).map((c) => ({
+          id: c.id,
+          name: c.name || '',
+          nameCode: c.nameCode || c.name || '',
+        }));
+      }),
+      catchError(() => of([])),
+    );
+  }
+
+  getPostalCodes(cityId?: string): Observable<PostalCodeLookupItem[]> {
+    const payload: Record<string, any> = {
+      page: 1,
+      limit: 200,
+      sortBy: 'code',
+      sortOrder: 'asc',
+      filters: cityId ? { cityId } : {},
+    };
+
+    return this.apiClient.post<any>(POSTALCODE_ENDPOINTS.GET_ALL, payload).pipe(
+      map((res) => {
+        const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+        return (list as any[]).map((p) => ({
+          id: p.id,
+          code: p.code || '',
+          name: p.areaName || p.name || p.code || '',
+        }));
+      }),
+      catchError(() => of([])),
+    );
+  }
+
+  getParties(userType: UserType, vendorId?: string): Observable<PartyLookupItem[]> {
+    let endpoint = '';
+    const payload: Record<string, any> = {
+      page: 1,
+      limit: 150,
+      sortBy: 'name',
+      sortOrder: 'asc',
+      filters: { isActive: true },
+    };
+
+    switch (userType) {
+      case 'EMPLOYEE':
+        endpoint = EMPLOYEE_ENDPOINTS.GET_ALL;
+        payload['sortBy'] = 'firstName';
+        break;
+      case 'VENDOR':
+        endpoint = VENDOR_ENDPOINTS.GET_ALL;
+        break;
+      case 'VENDORTEAM':
+        endpoint = VENDOR_TEAM_ENDPOINTS.GET_ALL;
+        if (vendorId) {
+          payload['filters']['vendorId'] = vendorId;
+        }
+        break;
+      case 'DRIVER':
+        endpoint = DRIVER_ENDPOINTS.GET_ALL;
+        break;
+      case 'CUSTOMER':
+        endpoint = CUSTOMER_ENDPOINTS.GET_ALL;
+        break;
+    }
+
+    if (!endpoint) return of([]);
+
+    return this.apiClient.post<any>(endpoint, payload).pipe(
+      map((res) => {
+        const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+        return (list as any[]).map((item) => ({
+          id: item.id,
+          name:
+            item.fullName ||
+            item.name ||
+            `${item.firstName || ''} ${item.lastName || ''}`.trim() ||
+            item.vendorName ||
+            item.customerName ||
+            item.driverName ||
+            item.code ||
+            '',
+          email: item.email,
+          phone: item.phoneNumber || item.phone || item.mobile,
+          mobile: item.phoneNumber || item.phone || item.mobile,
+          dob: item.dob,
+          departmentId: item.departmentId,
+          stateId: item.stateId,
+          cityId: item.cityId,
+          postalCodeId: item.postalCodeId,
+          ...item,
+        }));
+      }),
+      catchError(() => of([])),
+    );
+  }
+
+  getPartyDetail(userType: UserType, partyId: string): Observable<PartyLookupItem | null> {
+    let endpoint = '';
+    switch (userType) {
+      case 'EMPLOYEE':
+        endpoint = `${EMPLOYEE_ENDPOINTS.GET_DETAIL}/${partyId}`;
+        break;
+      case 'VENDOR':
+        endpoint = `${VENDOR_ENDPOINTS.GET_DETAIL}/${partyId}`;
+        break;
+      case 'VENDORTEAM':
+        endpoint = `${VENDOR_TEAM_ENDPOINTS.GET_DETAIL}/${partyId}`;
+        break;
+      case 'DRIVER':
+        endpoint = `${DRIVER_ENDPOINTS.GET_DETAIL}/${partyId}`;
+        break;
+      case 'CUSTOMER':
+        endpoint = `${CUSTOMER_ENDPOINTS.GET_DETAIL}/${partyId}`;
+        break;
+    }
+
+    if (!endpoint) return of(null);
+
+    return this.apiClient.post<any>(endpoint, {}).pipe(
+      map((res) => {
+        const item = res?.data?.data || res?.data || res;
+        if (!item) return null;
+        return {
+          id: item.id || partyId,
+          name:
+            item.fullName ||
+            item.name ||
+            `${item.firstName || ''} ${item.lastName || ''}`.trim() ||
+            item.vendorName ||
+            item.customerName ||
+            item.driverName ||
+            '',
+          email: item.email,
+          phone: item.phoneNumber || item.phone || item.mobile,
+          mobile: item.phoneNumber || item.phone || item.mobile,
+          dob: item.dob,
+          departmentId: item.departmentId || item.department?.id,
+          stateId: item.stateId || item.state?.id,
+          cityId: item.cityId || item.city?.id,
+          postalCodeId: item.postalCodeId || item.postalCode?.id,
+          ...item,
+        };
+      }),
+      catchError(() => of(null)),
+    );
   }
 }

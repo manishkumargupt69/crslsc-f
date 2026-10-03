@@ -62,10 +62,18 @@ export const ROUTE_ENDPOINTS = {
 
       CLIENTS: {
         PATH: 'clients',
-        LIST: '/masters/global/clients',
-        FORM: '/masters/global/clients/form',
-        EDIT: (id: string | number) => `/masters/global/clients/form/${id}`,
-        VIEW: (id: string | number) => `/masters/global/clients/form/${id}?mode=view`,
+        LIST: '/masters/clients',
+        FORM: '/masters/clients/form',
+        EDIT: (id: string | number) => `/masters/clients/form/${id}`,
+        VIEW: (id: string | number) => `/masters/clients/form/${id}?mode=view`,
+      },
+
+      EMPLOYEE: {
+        PATH: 'employee',
+        LIST: '/masters/employee',
+        FORM: '/masters/employee/form',
+        EDIT: (id: string | number) => `/masters/employee/form/${id}`,
+        VIEW: (id: string | number) => `/masters/employee/form/${id}?mode=view`,
       },
 
       ROLES: {
@@ -78,10 +86,10 @@ export const ROUTE_ENDPOINTS = {
 
       USERS: {
         PATH: 'users',
-        LIST: '/masters/global/users',
-        FORM: '/masters/global/users/form',
-        EDIT: (id: string | number) => `/masters/global/users/form/${id}`,
-        VIEW: (id: string | number) => `/masters/global/users/form/${id}?mode=view`,
+        LIST: '/settings/users',
+        FORM: '/settings/users/form',
+        EDIT: (id: string | number) => `/settings/users/form/${id}`,
+        VIEW: (id: string | number) => `/settings/users/form/${id}?mode=view`,
       },
 
       MENU_MASTER: {
@@ -264,6 +272,20 @@ export const ROUTE_ENDPOINTS = {
       LIST: '/masters/table-setting',
       FORM: '/masters/table-setting/form',
     },
+
+    // ── Configuration Master Workspace & Forms ────────────────────────────────
+    CONFIG: {
+      ROOT: 'masters/config',
+      MASTER_CONFIGS: '/masters/config/master-configs',
+      PROCESS_LEVEL_FORM: '/masters/config/master-configs/process-level-form',
+      ACCESS_MANAGEMENT_FORM: '/masters/config/access-management-table/access-management-table-form',
+    },
+  },
+
+  // ── System Utilities Module ────────────────────────────────────────────────
+  SYSTEM_UTILITIES: {
+    ROOT: 'system-utilities',
+    CONFIG_MASTER: '/masters/config/master-configs',
   },
 } as const;
 

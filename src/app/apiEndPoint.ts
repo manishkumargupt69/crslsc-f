@@ -78,6 +78,35 @@ export const USER_ENDPOINTS = {
   DELETE: 'user/delete-user',
   GET_DETAIL: 'user/details-user',
   UPDATE_STATUS: 'user/active-inactive-user',
+  ADMIN_CHANGE_PASSWORD: 'user/admin-user-change-password',
+} as const;
+
+export const EMPLOYEE_ENDPOINTS = {
+  ADD: 'employee/add-employee',
+  GET_ALL: 'employee/search-employee',
+  UPDATE: 'employee/update-employee',
+  DELETE: 'employee/delete-employee',
+  GET_DETAIL: 'employee/details-employee',
+} as const;
+
+export const VENDOR_ENDPOINTS = {
+  GET_ALL: 'vendor/search-vendor',
+  GET_DETAIL: 'vendor/details-vendor',
+} as const;
+
+export const DRIVER_ENDPOINTS = {
+  GET_ALL: 'driver/search-driver',
+  GET_DETAIL: 'driver/details-driver',
+} as const;
+
+export const CUSTOMER_ENDPOINTS = {
+  GET_ALL: 'customer/search-customer',
+  GET_DETAIL: 'creditControl/details-customer',
+} as const;
+
+export const VENDOR_TEAM_ENDPOINTS = {
+  GET_ALL: 'vendorTeam/search-vendorTeam',
+  GET_DETAIL: 'vendorTeam/details-vendorTeam',
 } as const;
 
 export const ROLE_ENDPOINTS = {
@@ -236,12 +265,28 @@ export const SUB_ZONE_ENDPOINTS = {
   GET_DETAIL: 'subzone/details-subzone',
 } as const;
 
+export const SHIP_POINT_ENDPOINTS = {
+  ADD: 'shipPoint/add-shipPoint',
+  GET_ALL: 'shipPoint/search-shipPoint',
+  UPDATE: 'shipPoint/update-shipPoint',
+  DELETE: 'shipPoint/delete-shipPoint',
+  GET_DETAIL: 'shipPoint/details-shipPoint',
+} as const;
+
 export const DISTRICT_ENDPOINTS = {
   ADD: 'district/add-district',
   GET_ALL: 'district/search-district',
   UPDATE: 'district/update-district',
   DELETE: 'district/delete-district',
   GET_DETAIL: 'district/details-district',
+} as const;
+
+export const ITEM_ENDPOINTS = {
+  ADD: 'item/add-item',
+  GET_ALL: 'item/search-item',
+  UPDATE: 'item/update-item',
+  DELETE: 'item/delete-item',
+  GET_DETAIL: 'item/details-item',
 } as const;
 
 // ── Branch, Company, Settings, & Utilities ────────────────────────────────────
@@ -273,6 +318,122 @@ export const TABLE_SETTING_ENDPOINTS = {
   SAVE: 'tableSetting/save-tableSetting',
   SEARCH: 'tableSetting/search-tableSetting',
   GET_EFFECTIVE_SETTING: 'tableSetting/get-effective-setting',
+} as const;
+
+// ── Configuration Master Endpoints ──────────────────────────────────────────
+export const SYSTEM_LEVEL_ENDPOINTS = {
+  ADD: 'systemLevel/add-systemLevel',
+  GET_ALL: 'systemLevel/search-systemLevel',
+  UPDATE: 'systemLevel/update-systemLevel',
+  DELETE: 'systemLevel/delete-systemLevel',
+  GET_DETAIL: 'systemLevel/details-systemLevel',
+} as const;
+
+export const PROCESS_LEVEL_ENDPOINTS = {
+  ADD: 'processLevel/add-processLevel',
+  GET_ALL: 'processLevel/search-processLevel',
+  UPDATE: 'processLevel/update-processLevel',
+  DELETE: 'processLevel/delete-processLevel',
+  GET_DETAIL: 'processLevel/details-processLevel',
+} as const;
+
+export const FINANCIAL_YEAR_ENDPOINTS = {
+  ADD: 'financialYear/add-financialYear',
+  GET_ALL: 'financialYear/search-financialYear',
+  UPDATE: 'financialYear/update-financialYear',
+  DELETE: 'financialYear/delete-financialYear',
+  GET_DETAIL: 'financialYear/details-financialYear',
+} as const;
+
+export const FORMULA_MASTER_ENDPOINTS = {
+  GET_ALL: 'rateFormula/search-rateFormula',
+  ADD: 'rateFormula/add-rateFormula',
+  UPDATE: 'rateFormula/update-rateFormula',
+  DELETE: 'rateFormula/delete-rateFormula',
+  GET_DETAIL: 'rateFormula/details-rateFormula',
+} as const;
+
+export const ROLE_BASED_DATA_SECURITY_ENDPOINTS = {
+  ADD: 'roleBaseDataSecurity/add-role-base-data-security',
+  GET_ALL: 'roleBaseDataSecurity/search-role-base-data-security',
+  UPDATE: 'roleBaseDataSecurity/update-role-base-data-security',
+  DELETE: 'roleBaseDataSecurity/delete-role-base-data-security',
+  GET_DETAIL: 'roleBaseDataSecurity/details-role-base-data-security',
+} as const;
+
+export const DYNAMIC_FORM_CONFIG_ENDPOINTS = {
+  ADD: 'formConfig/add-formConfig',
+  GET_ALL: 'formConfig/search-formConfig',
+  UPDATE: 'formConfig/update-formConfig',
+  DELETE: 'formConfig/delete-formConfig',
+} as const;
+
+export const SLA_MASTER_ENDPOINTS = {
+  ADD: 'slaMaster/add-slaMaster',
+  GET_ALL: 'slaMaster/search-slaMaster',
+  UPDATE: 'slaMaster/update-slaMaster',
+  DELETE: 'slaMaster/delete-slaMaster',
+  GET_DETAIL: 'slaMaster/details-slaMaster',
+} as const;
+
+export const LANGUAGE_ENDPOINTS = {
+  ADD: 'language/add-language',
+  GET_ALL: 'language/search-language',
+  UPDATE: 'language/update-language',
+  DELETE: 'language/delete-language',
+  GET_DETAIL: 'language/details-language',
+} as const;
+
+export const WORK_ENGINE_ENDPOINTS = {
+  GET_ALL: 'WorkEngine/search-WorkEngine',
+  ADD: 'WorkEngine/add-WorkEngine',
+  UPDATE: 'WorkEngine/update-WorkEngine',
+  DELETE: 'WorkEngine/delete-WorkEngine',
+  GET_DETAIL: 'WorkEngine/details-WorkEngine',
+} as const;
+
+export const CHANGE_LOG_CONFIG_ENDPOINTS = {
+  ADD: 'changeLogConfig/save-changeLogConfig',
+  GET_ALL: 'changeLogConfig/search-changeLogConfig',
+  GET_DETAIL: 'changeLogConfig/details-changeLogConfig',
+} as const;
+
+export const STATUS_MANAGEMENT_ENDPOINTS = {
+  ADD: 'statusHandler/add-status-handler',
+  GET_ALL: 'statusHandler/search-status-handler',
+  UPDATE: 'statusHandler/update-status-handler',
+  DELETE: 'statusHandler/delete-status-handler',
+  GET_DETAIL: 'statusHandler/details-status-handler',
+} as const;
+
+export const DOCTYPE_STATUS_ENDPOINTS = {
+  ADD: 'docTypeStatusLink/add-docTypeStatusLink',
+  GET_ALL: 'docTypeStatusLink/search-docTypeStatusLink',
+  UPDATE: 'docTypeStatusLink/update-docTypeStatusLink',
+  DELETE: 'docTypeStatusLink/delete-docTypeStatusLink',
+  GET_DETAIL: 'docTypeStatusLink/details-docTypeStatusLink',
+} as const;
+
+export const CHARGE_HIERARCHY_ENDPOINTS = {
+  ADD: 'chargeHierarchy/save-hierarchy',
+  GET_ALL: 'chargeHierarchy/get-hierarchy',
+} as const;
+
+export const TRANSACTION_ENDPOINTS = {
+  ADD: 'transactionConfiguration/add-transactionConfiguration',
+  GET_ALL: 'transactionConfiguration/search-transactionConfiguration',
+  UPDATE: 'transactionConfiguration/update-transactionConfiguration',
+  DELETE: 'transactionConfiguration/delete-transactionConfiguration',
+  GET_DETAIL: 'transactionConfiguration/details-transactionConfiguration',
+} as const;
+
+export const AUTO_MAIL_CONFIG_ENDPOINTS = {
+  ADD: 'autoMailConfig/add-autoMailConfig',
+  GET_ALL: 'autoMailConfig/search-autoMailConfig',
+  UPDATE: 'autoMailConfig/update-autoMailConfig',
+  DELETE: 'autoMailConfig/delete-autoMailConfig',
+  GET_DETAIL: 'autoMailConfig/details-autoMailConfig',
+  STATUS: 'autoMailConfig/status-autoMailConfig',
 } as const;
 
 export const COMMON_ENDPOINTS = {

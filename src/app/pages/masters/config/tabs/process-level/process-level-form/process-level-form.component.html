@@ -1,0 +1,105 @@
+<app-form-shell
+  [title]="addEditType === 'Update' ? 'buttons.edit' : 'buttons.add'"
+  [subtitle]="'tabs.processParameters'"
+  [mode]="isReadOnly ? 'view' : (addEditType === 'Update' ? 'edit' : 'add')"
+  [loading]="isSubmitting"
+  [autoNavigateOnCancel]="false"
+  (save)="onSubmit()"
+  (saveAndExit)="onSubmit()"
+  (cancel)="onCancel()"
+  (back)="onCancel()">
+
+  <form [formGroup]="editForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+    <!-- Module -->
+    <app-form-field [control]="editForm.controls['moduleId']" label="Module">
+      <p-select
+        [options]="moduleOptions"
+        formControlName="moduleId"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select Module"
+        [filter]="true"
+        class="w-full">
+      </p-select>
+    </app-form-field>
+
+    <!-- Sub-Module -->
+    <app-form-field [control]="editForm.controls['subModuleId']" label="Sub-Module">
+      <p-select
+        [options]="subModuleOptions"
+        formControlName="subModuleId"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select Sub-Module"
+        [filter]="true"
+        [disabled]="!editForm.value.moduleId"
+        class="w-full">
+      </p-select>
+    </app-form-field>
+
+    <!-- Component -->
+    <app-form-field [control]="editForm.controls['componentId']" label="Component">
+      <p-select
+        [options]="componentOptions"
+        formControlName="componentId"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select Component"
+        [filter]="true"
+        [disabled]="!editForm.value.subModuleId"
+        class="w-full">
+      </p-select>
+    </app-form-field>
+
+    <!-- Process Scope -->
+    <app-form-field [control]="editForm.controls['processScope']" label="Process Scope">
+      <p-select
+        [options]="processScopeOptions"
+        formControlName="processScope"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select Scope"
+        class="w-full">
+      </p-select>
+    </app-form-field>
+
+    <!-- Parameter Name -->
+    <app-form-field [control]="editForm.controls['parameterName']" label="Parameter Name">
+      <input
+        pInputText
+        formControlName="parameterName"
+        placeholder="Enter Parameter Name"
+        class="w-full" />
+    </app-form-field>
+
+    <!-- Parameter Value -->
+    <app-form-field [control]="editForm.controls['parameterValue']" label="Parameter Value">
+      <input
+        pInputText
+        formControlName="parameterValue"
+        placeholder="Enter Parameter Value"
+        class="w-full" />
+    </app-form-field>
+
+    <!-- Impact -->
+    <app-form-field [control]="editForm.controls['impact']" label="Impact">
+      <input
+        pInputText
+        formControlName="impact"
+        placeholder="Enter Impact"
+        class="w-full" />
+    </app-form-field>
+
+    <!-- Remark -->
+    <app-form-field [control]="editForm.controls['remark']" label="Remark" class="md:col-span-2">
+      <input
+        pInputText
+        formControlName="remark"
+        placeholder="Enter Remark"
+        class="w-full" />
+    </app-form-field>
+
+  </form>
+
+</app-form-shell>

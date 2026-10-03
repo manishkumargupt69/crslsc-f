@@ -37,6 +37,7 @@
 - Feature Master Pages: `src/app/pages/`
 - TS Config & Path Aliases: `tsconfig.json` (`@core`, `@layout`, `@shared`, `@pages`, `@env`, `@/*`)
 - Architecture & Folder Standards: `docs/architecture-and-folder-structure.md`
+- Multilingual Framework Architecture: `docs/i18n-framework.md`
 - Docs: `docs/`
 
 ---
@@ -128,15 +129,49 @@ To eliminate boilerplate markup across individual feature forms, follow these st
 
 ---
 
-## 6. Multilingual & Localization Rules
-- **Zero Hardcoded Strings**:
-  - No user-visible strings (labels, placeholders, buttons, toasts, tooltips, validation messages, dialog headers, empty states) may be hardcoded in HTML or TypeScript.
-- **IndexedDB Persistence**:
-  - Translations must be managed through `TranslationService` with IndexedDB persistence. Once initialized, language resolution must require 0 network calls.
-- **Key Hierarchy**:
-  - Reuse keys from standard namespaces: `label.*`, `placeholder.*`, `errorMessages.*`, `buttons.*`, `dialogs.*`, `tooltips.*`, `common.*`, `auth.*`.
-- **Default Fallback**:
-  - Every translation key used in templates must exist in the default English dictionary file as a baseline fallback before the key is referenced.
+## 6. Multilingual & Localization Rules (TMS-Standard Signals + IndexedDB Architecture)
+The multilingual system follows the exact architecture of `tms-frontend` under `src/app/core/i18n`:
+
+### A. Core Architecture & Modules
+- **Default Dictionary (`default-language.ts`)**: Defines the strongly typed English fallback dictionary (`DEFAULT_LANGUAGE`), nested root sections (`buttons`, `label`, `placeholder`, `errorMessages`, `dialogs`, `tooltips`, `navbar`, `common`, `auth`, `info`, `tabs`, `group`), and default language code (`'en'`).
+- **Safe Merging (`deep-merge-language.util.ts`)**:
+  - `sanitizeLanguagePayload()` accepts only recognized dictionary sections and safely normalizes nested objects, dot-notated keys (`"buttons.save"`), and flat keys (`"save"`).
+  - Merges translated string values over English defaults without destructive overrides. Any missing or malformed keys retain their baseline English text.
+- **Runtime State & Lookup (`TranslationService`)**:
+  - Holds active language code and active dictionary in native Angular signals (`dictionary = signal(...)`).
+  - Resolves dot-separated keys (`buttons.save`), supports interpolation parameters (`{count}`, `{name}`), and returns fallback or default English value when keys are missing.
+  - Changing language updates the UI in-place without triggering full page reloads.
+- **Offline Persistence (`indexeddb-store.service.ts`)**:
+  - Persists dictionaries (`languages`), menus (`language_menus`), and active language code (`meta`) in IndexedDB.
+  - Once hydrated, language resolution requires 0 network calls.
+- **Startup Pre-Bootstrap Hydration (`src/app.config.ts`)**:
+  - `provideAppInitializer` calls `TranslationService.initLanguage()` before Angular mounts the root component to eliminate raw-key flickering.
+- **Role-Scoped Menu Caching (`MenuService`)**:
+  - Sidebar menus vary by user role and are stored separately from UI labels.
+  - Cached in IndexedDB with a composite key: `menu_${roleId}_${langCode}` so roles never share or corrupt translated menu structures.
+
+### B. Directives & Notification Services
+- **Reactive Directives**:
+  - `[appTranslate]`: In-place text translation reacting to dictionary signal changes.
+  - `[appPlaceholder]` / `[appTranslatePlaceholder]`: Input placeholder attribute translation.
+  - `[appTooltipTranslate]` / `[appTranslateTooltip]`: PrimeNG tooltip text translation.
+  - `[appTitleTranslate]` / `[appTranslateTitle]`: HTML title attribute translation.
+- **Notifications & Dialogs**:
+  - Toast messages MUST use `NotificationService` (or `TranslationService.translate()`) for translated summaries and details.
+  - Confirmation and error dialogs must use translation keys.
+
+### C. Topbar Language Switch Lifecycle
+- Topbar retrieves supported languages from login metadata (`languageData`).
+- On selection, it normalizes the language code, immediately applies cached dictionary/menu for snappy UX, and calls backend `auth/change-language` with `{ langCode }`.
+- On API success, sanitized `uiLabels` are persisted to IndexedDB and merged into `TranslationService`.
+- Translated role menu is persisted under `menu_${roleId}_${langCode}` and applied to `MenuService`.
+- Cross-tab updates are broadcast by `TranslationService` via `BroadcastChannel` or `storage` events.
+
+### D. Strict Prohibitions & Standards
+- ❌ **Zero Hardcoded Strings**: No user-visible strings (labels, placeholders, buttons, toasts, tooltips, validation messages, dialog headers, empty states) may be hardcoded in HTML or TypeScript.
+- ❌ **No Legacy Pipes**: Do not use legacy impure translation pipes; use reactive directives (`[appTranslate]`), `TranslationService` signals, or helper functions.
+- ❌ **Always Provide English Fallback**: Every key referenced in templates or TypeScript must exist in `default-language.ts` first.
+- See full documentation in `docs/i18n-framework.md`.
 
 ---
 

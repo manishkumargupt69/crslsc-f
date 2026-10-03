@@ -416,6 +416,11 @@ export const ALL_GENERIC_ROUTES: Routes = [
         loadChildren: () =>
           import('../../settings/roles/roles.routes').then((m) => m.ROLES_ROUTES),
       },
+      {
+        path: 'employee',
+        loadChildren: () =>
+          import('../employee/employee.routes').then((m) => m.EMPLOYEE_ROUTES),
+      },
       ...GENERIC_GLOBAL_ROUTES,
     ],
   },

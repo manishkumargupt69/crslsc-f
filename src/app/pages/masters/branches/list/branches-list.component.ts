@@ -8,9 +8,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { ColDef } from 'ag-grid-community';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
+import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import {
   MasterListComponent,
   MasterListPaginationEvent,
@@ -23,14 +25,14 @@ import { BranchService } from '@pages/masters/branches/branches.service';
 /**
  * Branch Master List Screen.
  * AGENTS.md Rule 7:
- * - Reuses <app-master-list> with tableKey="BRANCH-MASTER" (backend-driven columns, no hardcoded ColDef[]).
- * - Unified Form Routing to a single static form page.
- * - Server-side pagination.
+ * - Uses <app-master-list> with tableKey="LOCATION" and strong columnDefs fallback.
+ * - Unified Form Routing to a single static form page with :id parameter.
+ * - Server-side pagination and real-time search.
  */
 @Component({
   selector: 'app-branches-list',
   standalone: true,
-  imports: [MasterListComponent, ButtonModule, TranslatePipe],
+  imports: [MasterListComponent, ButtonModule],
   templateUrl: './branches-list.component.html',
   styleUrl: './branches-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,11 +48,37 @@ export class BranchesListComponent implements OnInit {
   readonly rowData = signal<BranchItem[]>([]);
   readonly totalRecords = signal<number>(0);
   readonly loading = signal<boolean>(false);
+  readonly selectedRow = signal<BranchItem | null>(null);
   readonly currentPage = signal<number>(1);
   readonly pageSize = signal<number>(25);
   readonly currentSearch = signal<string>('');
 
-  // Row actions — columns fetched from backend via tableKey
+  readonly columnDefs = signal<ColDef[]>([
+    { field: 'branchCode', headerName: 'Branch Code', minWidth: 140, flex: 1 },
+    { field: 'branchName', headerName: 'Branch Name', minWidth: 180, flex: 1 },
+    {
+      field: 'branchStatus',
+      headerName: 'Status',
+      minWidth: 130,
+      valueGetter: (p: any) => p.data?.branchStatus?.codeValue || p.data?.branchStatusId || '',
+    },
+    {
+      field: 'state',
+      headerName: 'State',
+      minWidth: 140,
+      valueGetter: (p: any) => p.data?.state?.nameCode || p.data?.state?.name || '',
+    },
+    {
+      field: 'city',
+      headerName: 'City',
+      minWidth: 140,
+      valueGetter: (p: any) => p.data?.city?.name || '',
+    },
+    { field: 'contactPerson', headerName: 'Contact Person', minWidth: 150 },
+    { field: 'contactPhone', headerName: 'Phone', minWidth: 130 },
+    { field: 'contactEmail', headerName: 'Email', minWidth: 180 },
+  ]);
+
   readonly rowActions: RowActionConfig[] = [
     {
       action: 'view',
@@ -121,13 +149,112 @@ export class BranchesListComponent implements OnInit {
     this.loadBranches();
   }
 
+  onRowClick(row: any): void {
+    const item = Array.isArray(row) ? row[0] : row;
+    this.selectedRow.set(item || null);
+  }
+
+  onSelectionChange(rows: any[]): void {
+    if (Array.isArray(rows) && rows.length > 0) {
+      this.selectedRow.set(rows[0]);
+    } else {
+      this.selectedRow.set(null);
+    }
+  }
+
   onAdd(): void {
-    void this.router.navigate(['/masters/branches/form'], {
+    void this.router.navigate([ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.FORM], {
       state: {
         mode: 'add',
-        returnUrl: '/masters/branches',
+        returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.LIST,
       },
-    });
+      info: {
+        master: 'branch',
+        mode: 'add',
+        initialValue: {},
+        returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.LIST,
+      },
+    } as any);
+  }
+
+  onEdit(row?: any): void {
+    const target = Array.isArray(row) ? row[0] : (row || this.selectedRow());
+    if (!target) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Selection Required',
+        detail: 'Please select a branch to edit.',
+      });
+      return;
+    }
+    const id = target.id;
+    const navPath = id
+      ? [ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.FORM, id]
+      : [ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.FORM];
+
+    void this.router.navigate(navPath, {
+      state: {
+        mode: 'edit',
+        id,
+        initialValue: target,
+        returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.LIST,
+      },
+      info: {
+        master: 'branch',
+        mode: 'edit',
+        id,
+        initialValue: target,
+        returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.LIST,
+      },
+    } as any);
+  }
+
+  onView(row?: any): void {
+    const target = Array.isArray(row) ? row[0] : (row || this.selectedRow());
+    if (!target) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Selection Required',
+        detail: 'Please select a branch to view.',
+      });
+      return;
+    }
+    const id = target.id;
+    const navPath = id
+      ? [ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.FORM, id]
+      : [ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.FORM];
+
+    void this.router.navigate(navPath, {
+      queryParams: { mode: 'view' },
+      state: {
+        mode: 'view',
+        id,
+        initialValue: target,
+        returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.LIST,
+        viewOnly: true,
+      },
+      info: {
+        master: 'branch',
+        mode: 'view',
+        id,
+        initialValue: target,
+        returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.LIST,
+        viewOnly: true,
+      },
+    } as any);
+  }
+
+  onDelete(row?: any): void {
+    const target = Array.isArray(row) ? row[0] : (row || this.selectedRow());
+    if (!target) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Selection Required',
+        detail: 'Please select a branch to delete.',
+      });
+      return;
+    }
+    this.confirmDelete(target);
   }
 
   onRowAction(event: RowActionClickEvent): void {
@@ -136,26 +263,11 @@ export class BranchesListComponent implements OnInit {
 
     switch (event.action) {
       case 'view':
-        void this.router.navigate(['/masters/branches/form'], {
-          state: {
-            mode: 'view',
-            id: branch.id,
-            initialValue: branch,
-            returnUrl: '/masters/branches',
-            viewOnly: true,
-          },
-        });
+        this.onView(branch);
         break;
 
       case 'edit':
-        void this.router.navigate(['/masters/branches/form'], {
-          state: {
-            mode: 'edit',
-            id: branch.id,
-            initialValue: branch,
-            returnUrl: '/masters/branches',
-          },
-        });
+        this.onEdit(branch);
         break;
 
       case 'delete':

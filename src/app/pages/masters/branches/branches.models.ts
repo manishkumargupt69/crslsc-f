@@ -1,38 +1,73 @@
 /**
  * Branch Master — Data Models
- * Matches TMS branch/search-branch and branch/details-branch API contracts.
+ * Matches TMS location/search-location, location/details-location API contracts.
  */
 
-export interface BranchGstDetail {
-  address1: string;
-  address2?: string | null;
-  stateId: string;
-  stateName?: string;
-  gstNo?: string;
+export interface BranchStatusLookupItem {
+  id: string;
+  codeValue: string;
+}
+
+export interface BranchTypeLookupItem {
+  id: string;
+  codeValue: string;
+}
+
+export interface UserManagerLookupItem {
+  id: string;
+  nameCode?: string;
+  name?: string;
+}
+
+export interface OfferedServiceLookupItem {
+  id: string;
+  nameCode?: string;
+  name?: string;
+}
+
+export interface ZoneLookupItem {
+  id: string;
+  nameCode?: string;
+  name?: string;
+}
+
+export interface CountryLookupItem {
+  id: string;
+  nameCode?: string;
+  name?: string;
 }
 
 export interface BranchItem {
   id: string;
   branchCode: string;
   branchName: string;
-  branchType: string;
-  companyId?: string;
-  phone?: string;
-  email?: string;
-  address1?: string;
-  address2?: string;
+  branchStatusId?: string;
+  branchStatus?: { id?: string; codeValue?: string };
+  branchTypes?: Array<{ id?: string; typeId?: string; type?: { id?: string; codeValue?: string } }>;
+  branchOpenDate?: string | Date;
+  branchManagerId?: string;
+  branchManager?: { id?: string; nameCode?: string; name?: string };
+  offeredService?: Array<{ id?: string; serviceId?: string; service?: { id?: string; nameCode?: string; name?: string } }>;
+  branchAddress1?: string;
+  branchAddress2?: string;
   stateId?: string;
-  stateName?: string;
+  state?: { id?: string; nameCode?: string; name?: string };
   cityId?: string;
-  cityName?: string;
+  city?: { id?: string; name?: string };
   postalCodeId?: string;
-  postalCode?: string;
-  country?: string;
-  panNo?: string;
-  tanNo?: string;
-  CIN?: string;
-  isActive: boolean;
-  gstDetail?: BranchGstDetail[];
+  postalCode?: { id?: string; code?: string; area?: any[] };
+  latitude?: number | null;
+  longitude?: number | null;
+  zoneId?: string;
+  zone?: { id?: string; nameCode?: string; name?: string };
+  contactPerson?: string;
+  contactPhone?: string;
+  phone?: string;
+  contactEmail?: string;
+  email?: string;
+  countryId?: string;
+  country?: { id?: string; nameCode?: string; name?: string };
+  clientId?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -57,25 +92,23 @@ export interface BranchListResponse {
 export interface CreateBranchPayload {
   branchCode: string;
   branchName: string;
-  branchType: string;
-  companyId?: string;
-  phone?: string;
-  email?: string;
-  address1?: string;
-  address2?: string;
-  stateId?: string;
-  cityId?: string;
-  postalCodeId?: string;
-  panNo?: string;
-  tanNo?: string;
-  CIN?: string;
-  isActive?: boolean;
-  gstDetail?: Array<{
-    address1: string;
-    address2?: string;
-    stateId: string;
-    gstNo?: string;
-  }>;
+  branchStatusId: string;
+  branchTypes: Array<{ typeId: string }>;
+  branchOpenDate: string;
+  branchManagerId: string;
+  offeredService?: Array<{ serviceId: string }>;
+  branchAddress1: string;
+  branchAddress2?: string;
+  stateId: string;
+  cityId: string;
+  postalCodeId: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  zoneId?: string | null;
+  contactPerson: string;
+  contactPhone: string;
+  contactEmail: string;
+  countryId?: string | null;
 }
 
-export type UpdateBranchPayload = Partial<CreateBranchPayload>;
+export type UpdateBranchPayload = Partial<CreateBranchPayload> & { id: string };

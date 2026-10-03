@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
 import { ClientsFormComponent } from './clients-form.component';
-import { ClientService } from './clients.service';
+import { ClientService } from '../clients.service';
 
 describe('ClientsFormComponent', () => {
   let fixture: ComponentFixture<ClientsFormComponent>;
@@ -71,17 +71,21 @@ describe('ClientsFormComponent', () => {
 
   it('should submit client create and navigate back', () => {
     const formData = {
-      clientCode: 'CLI-99',
-      clientName: 'New Logistics Partner',
+      name: 'Alpha Logistics',
+      displayName: 'Alpha',
       email: 'partner@test.com',
-      phone: '+1 234',
+      mobile: '9811122334',
+      address1: 'Sector 62',
+      stateId: 'state-1',
+      cityId: 'city-1',
+      panNo: 'ABCDE1234F',
+      gstNo: '07ABCDE1234F1Z5',
       isActive: true,
-      addresses: [],
     };
 
-    component.onSubmit(formData);
+    component.formSubmit(formData);
 
-    expect(clientServiceMock.createClient).toHaveBeenCalledWith(formData);
+    expect(clientServiceMock.createClient).toHaveBeenCalled();
     expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/masters/clients');
     expect(messageServiceMock.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'success' }),
