@@ -29,6 +29,7 @@ export const appConfig: ApplicationConfig = {
     ConfirmationService,
     providePrimeNG({
       ripple: true,
+      overlayAppendTo: 'body',
       theme: {
         preset: AppAuraPreset,
         options: {
@@ -36,10 +37,10 @@ export const appConfig: ApplicationConfig = {
         },
       },
       zIndex: {
-        modal: 1100,
-        overlay: 1000,
-        menu: 1000,
-        tooltip: 1100,
+        modal: 11000,
+        overlay: 99999,
+        menu: 99999,
+        tooltip: 100000,
       },
     }),
   ],

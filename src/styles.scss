@@ -450,4 +450,56 @@ html.app-dark,
   }
 }
 
+/* ── Universal Form Shell & Dynamic Form Layout ───────────────────────────── */
+app-form-shell,
+app-dynamic-form {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 0% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  overflow: hidden !important;
+}
+
+/* Ensure form shell card always fills height and anchors sticky footer at bottom */
+.form-shell-card {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 0% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  width: 100% !important;
+}
+
+.form-shell-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+.form-shell-sticky-actions {
+  flex-shrink: 0 !important;
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 10 !important;
+  margin-top: auto !important;
+}
+
+/* ── Universal PrimeNG Overlay Elevation & Dropdown Floating ──────────────── */
+/* Ensures all dropdowns, datepickers, and overlays float cleanly above sticky footers universally */
+.p-select-overlay,
+.p-multiselect-overlay,
+.p-datepicker-panel,
+.p-dropdown-panel,
+.p-select-panel,
+.p-autocomplete-panel,
+.p-overlay,
+.p-popover,
+.p-menu-overlay,
+.p-contextmenu {
+  z-index: 99999 !important;
+}
+
 

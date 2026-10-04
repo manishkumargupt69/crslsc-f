@@ -1,0 +1,17 @@
+<p-select
+  [options]="effectiveOptions()"
+  [ngModel]="innerValue()"
+  [ngModelOptions]="{ standalone: true }"
+  (ngModelChange)="onValueChange($event)"
+  [optionLabel]="optionLabel()"
+  [optionValue]="optionValue()"
+  [placeholder]="placeholder() | appTranslate"
+  [filter]="filter()"
+  [filterBy]="filterBy()"
+  (onFilter)="onFilter($event)"
+  [loading]="loading()"
+  [showClear]="showClear()"
+  [disabled]="isDisabled()"
+  [appendTo]="appendTo()"
+  [class]="'w-full lazy-dropdown-select ' + styleClass()"
+></p-select>

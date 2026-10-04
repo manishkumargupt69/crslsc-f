@@ -110,7 +110,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     const rawToken = String(token).startsWith('Bearer ') ? String(token).slice(7).trim() : String(token).trim();
     headersToSet['Authorization'] = rawToken;
   }
-  if (company) {
+  if (company && !req.headers.has('company')) {
     headersToSet['company'] = String(company);
     headersToSet['companyId'] = String(company);
   }

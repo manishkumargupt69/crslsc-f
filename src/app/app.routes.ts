@@ -55,6 +55,42 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'masters/global/menu-master',
+        loadChildren: () =>
+          import('./pages/masters/menu-master/menu-master.routes').then(
+            (m) => m.MENU_MASTER_ROUTES,
+          ),
+      },
+      {
+        path: 'masters/menu-master',
+        redirectTo: 'masters/global/menu-master',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masters/global/roles',
+        loadChildren: () =>
+          import('./pages/masters/roles/roles.routes').then(
+            (m) => m.ROLES_ROUTES,
+          ),
+      },
+      {
+        path: 'masters/roles',
+        redirectTo: 'masters/global/roles',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masters/global/role-menu-mapping',
+        loadChildren: () =>
+          import('./pages/masters/role-menu-mapping/role-menu-mapping.routes').then(
+            (m) => m.ROLE_MENU_MAPPING_ROUTES,
+          ),
+      },
+      {
+        path: 'masters/role-menu-mapping',
+        redirectTo: 'masters/global/role-menu-mapping',
+        pathMatch: 'prefix',
+      },
+      {
         path: 'masters/clients',
         loadChildren: () =>
           import('./pages/masters/clients/clients.routes').then(
@@ -170,6 +206,31 @@ export const routes: Routes = [
       {
         path: 'masterData/global/client',
         redirectTo: 'masters/clients',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterData/global/role/role-form',
+        redirectTo: 'masters/global/roles/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterData/global/role',
+        redirectTo: 'masters/global/roles',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterData/global/role-menu-mapping',
+        redirectTo: 'masters/global/role-menu-mapping',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterData/global/menu-master/menu-master-form',
+        redirectTo: 'masters/global/menu-master/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterData/global/menu-master',
+        redirectTo: 'masters/global/menu-master',
         pathMatch: 'prefix',
       },
       {
