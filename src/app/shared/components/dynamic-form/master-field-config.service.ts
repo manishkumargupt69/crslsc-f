@@ -183,6 +183,50 @@ export class MasterFieldConfigService {
       ],
     });
 
+    // Global Role Master Schema (TMS Aligned: MasterFieldConfigService case 'role')
+    const roleSchema: DynamicFormSchema = {
+      schemaKey: 'role',
+      titleKey: 'navbar.roleMaster',
+      groups: [
+        {
+          groupKey: 'basic-information',
+          titleKey: 'group.basicInformation',
+          fields: [
+            {
+              name: 'roleName',
+              labelKey: 'label.roleName',
+              type: 'select',
+              colSpan: 6,
+              placeholderKey: 'placeholder.selectRole',
+              validations: { required: true },
+              customErrorMessages: {
+                required: 'errorMessages.roleRequired',
+              },
+              options: {
+                type: 'dynamic',
+                endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
+                payload: {
+                  filters: { codeType: 'Role' },
+                  sort: { codeValue: 'asc' },
+                },
+                optionLabel: 'codeValue',
+                optionValue: 'codeValue',
+              },
+            },
+            {
+              name: 'admin',
+              labelKey: 'label.admin',
+              type: 'checkbox',
+              colSpan: 6,
+              defaultValue: false,
+            },
+          ],
+        },
+      ],
+    };
+    this.registerSchema('role', roleSchema);
+    this.registerSchema('roles', { ...roleSchema, schemaKey: 'roles' });
+
     // Client Master Schema (Matches TMS Client schema and MasterFieldConfigService)
     const clientSchema: DynamicFormSchema = {
       schemaKey: 'client',

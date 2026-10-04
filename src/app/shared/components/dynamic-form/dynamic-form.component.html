@@ -46,6 +46,7 @@
                   <app-form-field
                     [control]="form.get(field.name)"
                     [label]="field.labelKey"
+                    [customErrorMessages]="field.customErrorMessages ?? {}"
                   >
                     <!-- Text Input -->
                     @if (field.type === 'text') {
@@ -87,6 +88,7 @@
                         optionValue="value"
                         [showClear]="true"
                         [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        appendTo="body"
                         styleClass="w-full"
                       ></p-select>
                     }
@@ -99,6 +101,7 @@
                         optionLabel="label"
                         optionValue="value"
                         [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        appendTo="body"
                         styleClass="w-full"
                       ></p-multiselect>
                     }
@@ -108,6 +111,7 @@
                       <p-datepicker
                         [formControlName]="field.name"
                         [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        appendTo="body"
                         styleClass="w-full"
                         dateFormat="yy-mm-dd"
                         [minDate]="field.name === 'dob' ? minDobDate : null"

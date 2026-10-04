@@ -83,7 +83,7 @@ describe('ClientsFormComponent', () => {
       isActive: true,
     };
 
-    component.formSubmit(formData);
+    component.onSaveAndExit(formData);
 
     expect(clientServiceMock.createClient).toHaveBeenCalled();
     expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/masters/clients');

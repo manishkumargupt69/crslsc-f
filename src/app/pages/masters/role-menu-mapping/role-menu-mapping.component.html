@@ -1,0 +1,176 @@
+<div [class]="embedMode() ? 'role-menu-mapping-embedded' : 'role-menu-mapping-card'">
+  <!-- Standalone Header -->
+  @if (!embedMode()) {
+    <div class="mapping-header">
+      <div class="header-left">
+        <div class="header-title">
+          <i class="pi pi-sitemap"></i>
+          <h1>{{ 'navbar.roleMenuMapping' | appTranslate }}</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <p-button
+          [label]="'buttons.reset' | appTranslate"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="isSubmitting() || !roleControl.value"
+          (onClick)="onReset()"
+        ></p-button>
+        <p-button
+          [label]="'buttons.submit' | appTranslate"
+          icon="pi pi-check"
+          severity="primary"
+          [loading]="isSubmitting()"
+          [disabled]="roleControl.invalid || isSubmitting() || treeNodes().length === 0"
+          (onClick)="submitForm()"
+        ></p-button>
+      </div>
+    </div>
+  }
+
+  <!-- Access Denied State (when showRoleDropdown is false) -->
+  @if (!showRoleDropdown()) {
+    <div class="access-denied-box">
+      <div class="access-denied-icon">
+        <i class="pi pi-ban"></i>
+      </div>
+      <h3>{{ 'dialogs.accessDenied' | appTranslate:'Access Denied' }}</h3>
+      <p>{{ 'errorMessages.roleMenuMappingAccessDenied' | appTranslate }}</p>
+    </div>
+  } @else {
+    <!-- Role Selector Control -->
+    <div class="role-selector-row">
+      <div class="role-control-group">
+        <label class="role-label">
+          {{ 'label.roleName' | appTranslate }} <span class="required-star">*</span>
+        </label>
+        <p-select
+          [options]="roleOptions()"
+          [formControl]="roleControl"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="'placeholder.selectRole' | appTranslate"
+          [filter]="currentClientId() !== 1000"
+          filterBy="label"
+          (onFilter)="onRoleSearch($event)"
+          [loading]="isLoadingRoles()"
+          [showClear]="true"
+          styleClass="role-select"
+        ></p-select>
+      </div>
+    </div>
+
+    <!-- Tree Loading State -->
+    @if (isLoadingTree()) {
+      <div class="loading-state-box">
+        <i class="pi pi-spin pi-spinner"></i>
+        <p>{{ 'common.loading' | appTranslate:'Loading permission tree...' }}</p>
+      </div>
+    }
+
+    <!-- Empty Role Selection Hint -->
+    @if (!isLoadingTree() && !roleControl.value) {
+      <div class="empty-state-box">
+        <i class="pi pi-shield"></i>
+        <p>{{ 'placeholder.selectRoleToConfigure' | appTranslate:'Please select a role above to view and configure component permissions.' }}</p>
+      </div>
+    }
+
+    <!-- Permission Tree Container -->
+    @if (!isLoadingTree() && roleControl.value && treeNodes().length > 0) {
+      <div class="tree-card">
+        <div class="tree-card-header">
+          <div class="col-hierarchy">
+            <i class="pi pi-list"></i>
+            <span>{{ 'label.componentMenuHierarchy' | appTranslate:'Menu / Component Hierarchy' }}</span>
+          </div>
+          <div class="col-actions">
+            <i class="pi pi-sliders-h"></i>
+            <span>{{ 'label.assignedActions' | appTranslate:'Granular Actions' }}</span>
+          </div>
+        </div>
+
+        <div class="tree-scroll-container">
+          <p-tree
+            [value]="treeNodes()"
+            selectionMode="checkbox"
+            [selection]="selectedNodes()"
+            (selectionChange)="onSelectionChange($event)"
+            [propagateSelectionDown]="false"
+            [propagateSelectionUp]="false"
+            (onNodeSelect)="onNodeSelect($event)"
+            (onNodeUnselect)="onNodeUnselect($event)"
+            [filter]="true"
+            filterBy="label"
+            [filterPlaceholder]="'placeholder.searchComponents' | appTranslate:'Search components or menus...'"
+            styleClass="permission-tree"
+          >
+            <ng-template #node let-node>
+              <div class="tree-node-row">
+                <span class="node-title" [class.node-parent]="node.children?.length > 0">
+                  {{ node.label }}
+                </span>
+
+                @if (node.data?.hasAccess && node.data?.availableActions?.length > 0) {
+                  <div class="node-actions" (click)="$event.stopPropagation()">
+                    <p-multiselect
+                      [options]="getActionOptions(node)"
+                      [ngModel]="node.data.assignedActions"
+                      (ngModelChange)="onActionsChange(node, $event)"
+                      optionLabel="label"
+                      optionValue="value"
+                      [placeholder]="'placeholder.actions' | appTranslate"
+                      [showClear]="false"
+                      [showToggleAll]="false"
+                      styleClass="actions-multiselect"
+                      display="chip"
+                      appendTo="body"
+                    ></p-multiselect>
+                  </div>
+                }
+              </div>
+            </ng-template>
+          </p-tree>
+        </div>
+      </div>
+    }
+
+    <!-- Empty Tree for Selected Role -->
+    @if (!isLoadingTree() && roleControl.value && treeNodes().length === 0) {
+      <div class="empty-state-box">
+        <i class="pi pi-info-circle"></i>
+        <p>{{ 'common.noComponentsFound' | appTranslate:'No menu components available for the selected role.' }}</p>
+      </div>
+    }
+
+    <!-- Bottom Actions for Embedded Mode -->
+    @if (embedMode()) {
+      <div class="embedded-footer">
+        <p-button
+          [label]="'buttons.cancel' | appTranslate"
+          icon="pi pi-times"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="onCancel()"
+        ></p-button>
+        <p-button
+          [label]="'buttons.reset' | appTranslate"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="isSubmitting() || !roleControl.value"
+          (onClick)="onReset()"
+        ></p-button>
+        <p-button
+          [label]="'buttons.confirm' | appTranslate"
+          icon="pi pi-check"
+          severity="primary"
+          [disabled]="roleControl.invalid || isSubmitting() || treeNodes().length === 0"
+          (onClick)="submitForm()"
+        ></p-button>
+      </div>
+    }
+  }
+</div>

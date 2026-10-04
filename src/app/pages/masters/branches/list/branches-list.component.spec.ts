@@ -7,7 +7,7 @@ import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
 import { BranchesListComponent } from './branches-list.component';
-import { BranchService } from './branches.service';
+import { BranchService } from '../branches.service';
 
 describe('BranchesListComponent', () => {
   let fixture: ComponentFixture<BranchesListComponent>;
