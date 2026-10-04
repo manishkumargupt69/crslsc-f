@@ -4,7 +4,7 @@ export const environment = {
   production: false,
   useDummyTrackingData: false,
   baseUrls: {
-    api: '/csrlsc-api/',
+    api: "http://34.100.253.156/csrlsc-api/",
     ai: 'http://34.100.253.156:8000/',
   },
   secretKey,
