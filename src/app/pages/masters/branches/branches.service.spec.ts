@@ -84,9 +84,9 @@ describe('BranchService', () => {
       .createBranch({
         branchCode: 'BR-HYD-06',
         branchName: 'Hyderabad Logistics Center',
-        branchType: 'Hub',
-        city: 'Hyderabad',
-      })
+        branchTypes: [{ typeId: 'Hub' }],
+        cityId: 'Hyderabad',
+      } as any)
       .subscribe((res) => {
         result = res;
       });
@@ -102,13 +102,13 @@ describe('BranchService', () => {
     mockApiClient.put.mockReturnValue(of({ status: 'success' }));
 
     let result: any;
-    service.updateBranch('br-1', { branchName: 'Updated' }).subscribe((res) => {
+    service.updateBranch('br-1', { id: 'br-1', branchName: 'Updated' }).subscribe((res) => {
       result = res;
     });
 
     expect(mockApiClient.put).toHaveBeenCalledWith(
       `${LOCATION_ENDPOINTS.UPDATE}/br-1`,
-      { branchName: 'Updated' },
+      { id: 'br-1', branchName: 'Updated' },
     );
     expect(result.status).toBe('success');
   });
@@ -117,7 +117,7 @@ describe('BranchService', () => {
     mockApiClient.delete.mockReturnValue(of(true));
 
     let result: any;
-    service.deleteBranch('br-1').subscribe((success) => {
+    service.deleteBranches(['br-1']).subscribe((success: any) => {
       result = success;
     });
 

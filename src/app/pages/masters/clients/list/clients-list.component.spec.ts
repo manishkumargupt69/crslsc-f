@@ -6,6 +6,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
+import { RoleMenuMappingService } from '@pages/masters/role-menu-mapping';
 import { ClientsListComponent } from './clients-list.component';
 import { ClientService } from '../clients.service';
 
@@ -15,6 +16,11 @@ describe('ClientsListComponent', () => {
   let clientServiceMock: {
     getClients: ReturnType<typeof vi.fn>;
     deleteClient: ReturnType<typeof vi.fn>;
+  };
+  let roleMenuMappingServiceMock: {
+    saveRoleComponentMap: ReturnType<typeof vi.fn>;
+    getRoles: ReturnType<typeof vi.fn>;
+    getRoleComponentMap: ReturnType<typeof vi.fn>;
   };
   let routerMock: {
     navigate: ReturnType<typeof vi.fn>;
@@ -46,6 +52,11 @@ describe('ClientsListComponent', () => {
       ),
       deleteClient: vi.fn().mockReturnValue(of(undefined)),
     };
+    roleMenuMappingServiceMock = {
+      saveRoleComponentMap: vi.fn().mockReturnValue(of({ status: 'success', message: 'Saved successfully' })),
+      getRoles: vi.fn().mockReturnValue(of({ data: [] })),
+      getRoleComponentMap: vi.fn().mockReturnValue(of([])),
+    };
     routerMock = {
       navigate: vi.fn().mockResolvedValue(true),
     };
@@ -64,6 +75,7 @@ describe('ClientsListComponent', () => {
         SessionStore,
         TranslationService,
         { provide: ClientService, useValue: clientServiceMock },
+        { provide: RoleMenuMappingService, useValue: roleMenuMappingServiceMock },
         { provide: Router, useValue: routerMock },
         { provide: ConfirmationService, useValue: confirmationServiceMock },
         { provide: MessageService, useValue: messageServiceMock },
@@ -106,5 +118,37 @@ describe('ClientsListComponent', () => {
         id: 'cl-1',
       },
     });
+  });
+
+  it('should open menu access dialog when a single client is selected', () => {
+    const client = { id: 101, name: 'Client 101' } as any;
+    component.openMenuAccessDialog(client);
+    expect(component.selectedRow()).toEqual(client);
+    expect(component.showMenuAccessDialog()).toBe(true);
+  });
+
+  it('should warn when opening menu access dialog without a selected client', () => {
+    component.selectedRow.set(null);
+    component.openMenuAccessDialog(null);
+    expect(messageServiceMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'warn' }),
+    );
+    expect(component.showMenuAccessDialog()).toBe(false);
+  });
+
+  it('should save role component map on menu access confirm and reload data', () => {
+    const payload = { roleId: 'r-1', components: [{ componentId: 1, actions: ['READ'] }] };
+    component.onMenuAccessConfirm(payload);
+    expect(roleMenuMappingServiceMock.saveRoleComponentMap).toHaveBeenCalledWith(payload);
+    expect(component.showMenuAccessDialog()).toBe(false);
+    expect(clientServiceMock.getClients).toHaveBeenCalled();
+  });
+
+  it('should close dialog and clear selected client on menu access cancel when not saving', () => {
+    component.selectedRow.set({ id: 101 } as any);
+    component.showMenuAccessDialog.set(true);
+    component.onMenuAccessCancel();
+    expect(component.showMenuAccessDialog()).toBe(false);
+    expect(component.selectedRow()).toBeNull();
   });
 });

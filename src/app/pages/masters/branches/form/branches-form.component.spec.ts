@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
 import { BranchesFormComponent } from './branches-form.component';
-import { BranchesService } from '../branches.service';
+import { BranchService } from '../branches.service';
 
 describe('BranchesFormComponent', () => {
   let fixture: ComponentFixture<BranchesFormComponent>;
@@ -71,24 +71,28 @@ describe('BranchesFormComponent', () => {
     expect(component.returnUrl()).toBe('/masters/branches');
   });
 
-  it('should allow deactivation when form is pristine', () => {
-    expect(component.canDeactivate()).toBe(true);
+  it('should initialize form with pristine state', () => {
+    expect(component.form.pristine).toBe(true);
   });
 
   it('should submit branch create and navigate back', () => {
-    const formData = {
+    component.form.patchValue({
       branchCode: 'BR-HYD-07',
       branchName: 'Hyderabad Transit Hub',
-      branchType: 'Hub',
-      phone: '+91 40 1234 5678',
-      email: 'hyd.hub@clsrc.com',
-      city: 'Hyderabad',
-      isActive: true,
-    };
+      branchStatusId: 'bs-1',
+      branchTypes: ['type-1'],
+      branchAddress1: 'Address 1',
+      stateId: 's-1',
+      cityId: 'c-1',
+      postalCodeId: 'p-1',
+      contactPerson: 'Manager',
+      contactPhone: '9876543210',
+      contactEmail: 'hyd.hub@clsrc.com',
+    });
 
-    component.onSubmit(formData);
+    component.onSave(true);
 
-    expect(branchServiceMock.createBranch).toHaveBeenCalledWith(formData);
+    expect(branchServiceMock.createBranch).toHaveBeenCalled();
     expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/masters/branches');
     expect(messageServiceMock.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'success' }),

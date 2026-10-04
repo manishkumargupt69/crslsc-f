@@ -7,8 +7,8 @@ import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
 import { QuickCodesListComponent } from './quick-codes-list.component';
-import { QuickCodeItem } from './quick-codes.models';
-import { QuickCodeService } from './quick-codes.service';
+import { QuickCodeItem } from '../quick-codes.models';
+import { QuickCodeService } from '../quick-codes.service';
 
 describe('QuickCodesListComponent', () => {
   let fixture: ComponentFixture<QuickCodesListComponent>;

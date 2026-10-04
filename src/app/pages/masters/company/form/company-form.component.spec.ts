@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
 import { CompanyFormComponent } from './company-form.component';
-import { CompanyService } from './company.service';
+import { CompanyService } from '../company.service';
 
 describe('CompanyFormComponent', () => {
   let component: CompanyFormComponent;
