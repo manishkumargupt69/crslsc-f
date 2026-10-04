@@ -1,0 +1,77 @@
+@if (mode() === 'list') {
+  <app-master-list
+    tableKey="FINANCIAL-YEAR"
+    [rowData]="rowData"
+    [columnDefs]="columnDefs"
+    [totalRecords]="totalItems"
+    [pageSize]="lastPayload.limit"
+    [showAdd]="showAdd"
+    [showEdit]="showEdit"
+    [showDelete]="showDelete"
+    [showView]="showView"
+    (add)="addData()"
+    (edit)="editData($event)"
+    (delete)="confirmDelete($event)"
+    (view)="viewData($event)"
+    (pageChange)="onPageChange($event)"
+    (search)="onSearch($event)"
+    (refresh)="onRefresh()">
+  </app-master-list>
+} @else {
+  <app-form-shell
+    [title]="t('tabs.financialYear', 'Financial Year')"
+    [mode]="formMode()"
+    [loading]="isSubmitting"
+    [autoNavigateOnCancel]="false"
+    (save)="onSubmit()"
+    (saveAndExit)="onSubmit()"
+    (cancel)="onCancel()"
+    (back)="onCancel()"
+    (reset)="onReset()">
+    <form [formGroup]="form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <app-form-field label="label.code" [control]="form.controls['code']">
+        <input
+          pInputText
+          type="text"
+          formControlName="code"
+          placeholder="e.g. 2026-27"
+          class="w-full" />
+      </app-form-field>
+
+      <app-form-field label="label.label" [control]="form.controls['label']">
+        <input
+          pInputText
+          type="text"
+          formControlName="label"
+          placeholder="e.g. FY 2026-27"
+          class="w-full" />
+      </app-form-field>
+
+      <app-form-field label="label.startDate" [control]="form.controls['startDate']">
+        <input
+          pInputText
+          type="date"
+          formControlName="startDate"
+          class="w-full" />
+      </app-form-field>
+
+      <app-form-field label="label.endDate" [control]="form.controls['endDate']">
+        <input
+          pInputText
+          type="date"
+          formControlName="endDate"
+          class="w-full" />
+      </app-form-field>
+
+      <div class="flex items-center gap-2 mt-2 md:col-span-2">
+        <p-checkbox
+          formControlName="isActive"
+          [binary]="true"
+          inputId="fyActiveCheck" />
+        <label for="fyActiveCheck" class="font-medium cursor-pointer text-surface-700 dark:text-surface-200">
+          {{ t('label.isActive', 'Is Active') }}
+        </label>
+      </div>
+    </form>
+  </app-form-shell>
+}

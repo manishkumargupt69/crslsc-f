@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { formAccessGuard, unsavedChangesGuard } from '@/core/guards';
-import { BranchesFormComponent } from './branches-form.component';
-import { BranchesListComponent } from './branches-list.component';
+import { BranchesFormComponent } from './form/branches-form.component';
+import { BranchesListComponent } from './list/branches-list.component';
 
 export const BRANCHES_ROUTES: Routes = [
   {
@@ -14,6 +14,16 @@ export const BRANCHES_ROUTES: Routes = [
   },
   {
     path: 'form',
+    component: BranchesFormComponent,
+    canActivate: [formAccessGuard],
+    canDeactivate: [unsavedChangesGuard],
+    data: {
+      title: 'label.branch',
+      breadcrumb: 'label.branch',
+    },
+  },
+  {
+    path: 'form/:id',
     component: BranchesFormComponent,
     canActivate: [formAccessGuard],
     canDeactivate: [unsavedChangesGuard],

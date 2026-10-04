@@ -1,0 +1,26 @@
+<div class="country-list-page">
+  <app-master-list
+    [tableKey]="'COUNTRY'"
+    [rowData]="rowData()"
+    [columnDefs]="columnDefs()"
+    [rowActions]="rowActions()"
+    [totalRecords]="totalRecords()"
+    [loading]="loading()"
+    [showAdd]="permissions().write"
+    [showEdit]="permissions().write"
+    [showDelete]="permissions().delete"
+    [showView]="permissions().read"
+    [addLabel]="'buttons.add' | appTranslate"
+    [exportFileName]="'countries'"
+    (search)="onSearch($event)"
+    (pageChange)="onPageChange($event)"
+    (refresh)="onRefresh()"
+    (add)="onAdd()"
+    (view)="onView($event)"
+    (edit)="onEdit($event)"
+    (delete)="onDelete($event)"
+    (actionClick)="onRowAction($event)"
+    (rowClick)="onRowClick($event)"
+    (selectionChange)="onSelectionChange($event)"
+  ></app-master-list>
+</div>

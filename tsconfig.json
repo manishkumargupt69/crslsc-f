@@ -14,9 +14,60 @@
     "target": "ES2022",
     "module": "preserve",
     "paths": {
-      "@/*": ["./src/app/*"],
-      "@env/*": ["./src/environment/*"],
-      "src/*": ["./src/*"]
+      "@/*": [
+        "./src/app/*"
+      ],
+      "@app/*": [
+        "./src/app/*"
+      ],
+      "@/app/*": [
+        "./src/app/*"
+      ],
+      "@core": [
+        "./src/app/core/index.ts"
+      ],
+      "@core/*": [
+        "./src/app/core/*"
+      ],
+      "@layout": [
+        "./src/app/pages/main/index.ts"
+      ],
+      "@layout/*": [
+        "./src/app/pages/main/*"
+      ],
+      "@/layout": [
+        "./src/app/pages/main/index.ts"
+      ],
+      "@/layout/*": [
+        "./src/app/pages/main/*"
+      ],
+      "@shared": [
+        "./src/app/shared/index.ts"
+      ],
+      "@shared/*": [
+        "./src/app/shared/*"
+      ],
+      "@shared/dynamic-form": [
+        "./src/app/shared/components/dynamic-form/index.ts"
+      ],
+      "@shared/master-list": [
+        "./src/app/shared/components/master-list/index.ts"
+      ],
+      "@/shared/dynamic-form": [
+        "./src/app/shared/components/dynamic-form/index.ts"
+      ],
+      "@/shared/master-list": [
+        "./src/app/shared/components/master-list/index.ts"
+      ],
+      "@pages/*": [
+        "./src/app/pages/*"
+      ],
+      "@env/*": [
+        "./src/environment/*"
+      ],
+      "src/*": [
+        "./src/*"
+      ]
     }
   },
   "angularCompilerOptions": {

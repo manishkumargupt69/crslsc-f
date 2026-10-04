@@ -1,0 +1,18 @@
+<div class="employee-form-page">
+  <app-dynamic-form
+    schemaKey="employee"
+    [mode]="mode()"
+    [initialValue]="initialValue()"
+    [loading]="isSubmitting()"
+    [title]="pageTitle() | appTranslate"
+    [backUrl]="returnUrl()"
+    [showSave]="mode() === 'add'"
+    [showSaveAndExit]="mode() !== 'view'"
+    [showSubmit]="false"
+    (formSaveAndStay)="onSaveAndStay($event)"
+    (formSaveAndExit)="onSaveAndExit($event)"
+    (formSubmit)="onSaveAndExit($event)"
+    (formCancel)="onCancel()"
+    (formReset)="onReset()"
+  ></app-dynamic-form>
+</div>

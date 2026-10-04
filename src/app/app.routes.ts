@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from '@/core/guards';
-import { AppLayoutComponent } from './layout';
+import { AppLayoutComponent } from '@layout';
 
 export const routes: Routes = [
   // ── Public Landing Showcase Route ───────────────────────────────────────────
@@ -39,7 +39,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('./pages/dashboard/dashboard.component').then(
+          import('./pages/main/dashboard/dashboard.component').then(
             (m) => m.DashboardComponent,
           ),
         data: {
@@ -78,6 +78,189 @@ export const routes: Routes = [
       {
         path: 'masterData/admin/company',
         redirectTo: 'masters/company',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masters/geo',
+        loadChildren: () =>
+          import('./pages/masters/geo/geo-masters.routes').then(
+            (m) => m.GEO_MASTERS_ROUTES,
+          ),
+      },
+      {
+        path: 'masters/employee',
+        loadChildren: () =>
+          import('./pages/masters/employee/employee.routes').then(
+            (m) => m.EMPLOYEE_ROUTES,
+          ),
+      },
+      {
+        path: 'masters/global/employee',
+        redirectTo: 'masters/employee',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masters/config',
+        loadChildren: () =>
+          import('./pages/masters/config/config.routes').then(
+            (m) => m.CONFIG_ROUTES,
+          ),
+      },
+      // ── TMS Legacy Route Redirects for Masters ──────────────────────────────
+      {
+        path: 'master/config/master-configs/process-level-form',
+        redirectTo: 'masters/config/master-configs/process-level-form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'master/config/master-configs',
+        redirectTo: 'masters/config/master-configs',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'master/config/access-management-table/access-management-table-form',
+        redirectTo: 'masters/config/access-management-table/access-management-table-form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'master/config/access-management-table',
+        redirectTo: 'masters/config/master-configs',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'master/config/employee/employee-form',
+        redirectTo: 'masters/employee/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'master/config/employee',
+        redirectTo: 'masters/employee',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'master/config',
+        redirectTo: 'masters/config/master-configs',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'system-utilities/config-master',
+        redirectTo: 'masters/config/master-configs',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'system-utilities',
+        redirectTo: 'masters/config/master-configs',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'utilities/config-master',
+        redirectTo: 'masters/config/master-configs',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'utilities',
+        redirectTo: 'masters/config/master-configs',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterData/global/client/client-form',
+        redirectTo: 'masters/clients/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterData/global/client',
+        redirectTo: 'masters/clients',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterData/admin/user/user-form',
+        redirectTo: 'settings/users/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterData/admin/user',
+        redirectTo: 'settings/users',
+        pathMatch: 'prefix',
+      },
+      // ── TMS Legacy Route Redirects for Operation & Geo Masters ──────────────
+      {
+        path: 'masterData/operation/country/country-form',
+        redirectTo: 'masters/geo/country/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterData/operation/country',
+        redirectTo: 'masters/geo/country',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterData/operation/state/state-form',
+        redirectTo: 'masters/geo/state/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterData/operation/state',
+        redirectTo: 'masters/geo/state',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterData/operation/city/city-form',
+        redirectTo: 'masters/geo/city/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterData/operation/city',
+        redirectTo: 'masters/geo/city',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'operations/geo/postal-code/postal-code-form',
+        redirectTo: 'masters/geo/postal-code/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'operations/geo/postal-code',
+        redirectTo: 'masters/geo/postal-code',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'operations/geo/suburb/suburb-form',
+        redirectTo: 'masters/geo/suburb/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'operations/geo/suburb',
+        redirectTo: 'masters/geo/suburb',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'operations/geo/region/region-form',
+        redirectTo: 'masters/geo/region/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'operations/geo/region',
+        redirectTo: 'masters/geo/region',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'operations/geo/zone/zone-form',
+        redirectTo: 'masters/geo/zone/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'operations/geo/zone',
+        redirectTo: 'masters/geo/zone',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'operations/geo/sub-zone/sub-zone-form',
+        redirectTo: 'masters/geo/sub-zone/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'operations/geo/sub-zone',
+        redirectTo: 'masters/geo/sub-zone',
         pathMatch: 'prefix',
       },
       {

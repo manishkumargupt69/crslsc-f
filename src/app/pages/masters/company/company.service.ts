@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable, of, tap } from 'rxjs';
+import { map, Observable, of, tap } from 'rxjs';
 import {
   CITY_ENDPOINTS,
   COMPANY_ENDPOINTS,
@@ -74,9 +74,8 @@ export class CompanyService {
   }
 
   getCompanyById(id: string): Observable<{ status: string; data: CompanyItem }> {
-    return this.apiClient.post<{ status: string; data: CompanyItem }>(
-      `${COMPANY_ENDPOINTS.GET_DETAIL}/${id}`,
-      {
+    return this.apiClient
+      .post<any>(`${COMPANY_ENDPOINTS.GET_DETAIL}/${id}`, {
         include: {
           state: { select: { id: true, name: true } },
           city: { select: { id: true, name: true } },
@@ -85,8 +84,13 @@ export class CompanyService {
             include: { state: { select: { id: true, nameCode: true } } },
           },
         },
-      },
-    );
+      })
+      .pipe(
+        map((res: any) => ({
+          status: res?.status || 'success',
+          data: res?.data?.data || res?.data || res,
+        })),
+      );
   }
 
   createCompany(data: CreateCompanyPayload): Observable<{ status: string; message: string; data: CompanyItem }> {
@@ -121,14 +125,14 @@ export class CompanyService {
       return of(this.cachedStates);
     }
     return this.apiClient
-      .post<{ status: string; data: { data: StateLookupItem[] } }>(STATE_ENDPOINTS.GET_ALL, {
+      .post<any>(STATE_ENDPOINTS.GET_ALL, {
         page: 1,
         limit: 100,
         sortBy: 'nameCode',
         sortOrder: 'asc',
       })
       .pipe(
-        tap((res) => {
+        tap((res: any) => {
           const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
           this.cachedStates = list.map((s: any) => ({
             id: s.id,
@@ -152,9 +156,9 @@ export class CompanyService {
       ...(stateId ? { filters: { stateId } } : {}),
     };
     return this.apiClient
-      .post<{ status: string; data: { data: CityLookupItem[] } }>(CITY_ENDPOINTS.GET_ALL, payload)
+      .post<any>(CITY_ENDPOINTS.GET_ALL, payload)
       .pipe(
-        tap((res) => {
+        tap((res: any) => {
           const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
           const mapped = list.map((c: any) => ({
             id: c.id,
@@ -179,12 +183,9 @@ export class CompanyService {
       ...(cityId ? { filters: { cityId } } : {}),
     };
     return this.apiClient
-      .post<{ status: string; data: { data: PostalCodeLookupItem[] } }>(
-        POSTALCODE_ENDPOINTS.GET_ALL,
-        payload,
-      )
+      .post<any>(POSTALCODE_ENDPOINTS.GET_ALL, payload)
       .pipe(
-        tap((res) => {
+        tap((res: any) => {
           const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
           const mapped: PostalCodeLookupItem[] = [];
           list.forEach((p: any) => {

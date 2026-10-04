@@ -52,6 +52,7 @@ export class FormShellComponent implements ComponentCanDeactivate {
   readonly showSaveAndExit = input<boolean>(true);
   readonly showSubmit = input<boolean>(false);
   readonly showSubmitButton = input<boolean>(false);
+  readonly autoNavigateOnCancel = input<boolean>(true);
   readonly saveLabel = input<string>();
   readonly saveAndExitLabel = input<string>();
   readonly submitLabel = input<string>();
@@ -97,12 +98,27 @@ export class FormShellComponent implements ComponentCanDeactivate {
   readonly badgeConfig = computed(() => {
     switch (this.mode()) {
       case 'edit':
-        return { label: 'Edit Mode', severity: 'warn' as const, key: 'common.edit' };
+        return {
+          labelKey: 'common.edit',
+          defaultLabel: 'Edit',
+          severity: 'warn' as const,
+          icon: 'pi pi-pencil',
+        };
       case 'view':
-        return { label: 'View Only', severity: 'secondary' as const, key: 'common.view' };
+        return {
+          labelKey: 'common.view',
+          defaultLabel: 'View Only',
+          severity: 'secondary' as const,
+          icon: 'pi pi-lock',
+        };
       case 'add':
       default:
-        return { label: 'New Record', severity: 'info' as const, key: 'common.add' };
+        return {
+          labelKey: 'common.add',
+          defaultLabel: 'Add',
+          severity: 'success' as const,
+          icon: 'pi pi-plus-circle',
+        };
     }
   });
 
@@ -128,7 +144,9 @@ export class FormShellComponent implements ComponentCanDeactivate {
 
   onCancel(): void {
     this.cancel.emit();
-    this.handleNavigationBack();
+    if (this.autoNavigateOnCancel()) {
+      this.handleNavigationBack();
+    }
   }
 
   onReset(): void {
@@ -143,7 +161,9 @@ export class FormShellComponent implements ComponentCanDeactivate {
 
   onBack(): void {
     this.back.emit();
-    this.handleNavigationBack();
+    if (this.autoNavigateOnCancel()) {
+      this.handleNavigationBack();
+    }
   }
 
   private handleNavigationBack(): void {

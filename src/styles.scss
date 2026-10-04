@@ -15,8 +15,8 @@
 :root {
   /* Typography */
   --primary-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --app-body-font-size: 0.875rem;
-  --app-label-font-size: 0.875rem;
+  --app-body-font-size: 0.8125rem;
+  --app-label-font-size: 0.8125rem;
   --app-body-font-weight: 400;
   --app-label-font-weight: 500;
   --app-button-font-weight: 500;
@@ -77,7 +77,10 @@
 
   /* AG Grid Quartz Theme (Light Mode) */
   --ag-font-family: var(--primary-font);
-  --ag-font-size: 0.875rem;
+  --ag-font-size: 0.8125rem;
+  --ag-grid-size: 4px;
+  --ag-row-height: 34px;
+  --ag-header-height: 34px;
   --ag-background-color: #ffffff;
   --ag-header-background-color: #1e293b;
   --ag-header-foreground-color: #f8fafc;
@@ -417,6 +420,33 @@ html.app-dark,
     opacity: 0.45 !important;
     cursor: not-allowed !important;
     box-shadow: none !important;
+  }
+}
+
+/* ── Common Enterprise Density & Space Optimization ──────────────────────── */
+/* 4) Violet: No descriptions/subtitles across all pages and forms to reclaim lost vertical space */
+.page-subtitle,
+.form-subtitle,
+.section-card-subtitle,
+.group-desc,
+.settings-description {
+  display: none !important;
+}
+
+/* 3) Orange: Compact page headers to prevent space loss */
+.page-header {
+  margin: 0 0 0.25rem 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+
+  .header-titles {
+    .page-title {
+      font-size: 1.15rem !important;
+      font-weight: 700 !important;
+      line-height: 1.2 !important;
+      margin: 0 !important;
+      letter-spacing: -0.01em !important;
+    }
   }
 }
 

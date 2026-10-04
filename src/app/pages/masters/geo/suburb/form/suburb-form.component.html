@@ -1,0 +1,126 @@
+<app-form-shell
+  [title]="pageTitle() | appTranslate"
+  [mode]="mode()"
+  [loading]="isSubmitting()"
+  [formGroup]="form"
+  [backUrl]="returnUrl()"
+  (save)="onSave()"
+  (saveAndExit)="onSaveAndExit()"
+  (cancel)="onCancel()"
+  (reset)="onReset()"
+>
+  <div class="form-grid-container" [formGroup]="form">
+    <section class="form-section">
+      <header class="section-header">
+        <div class="section-header-left">
+          <div class="section-icon-box">
+            <i class="pi pi-building"></i>
+          </div>
+          <h3 class="section-title">{{ 'group.basicInformation' | appTranslate }}</h3>
+        </div>
+      </header>
+      <div class="section-grid">
+        <!-- Country Dropdown -->
+        <div class="field-col col-span-4">
+          <app-form-field [control]="form.controls['countryId']" label="label.country">
+            <p-select
+              formControlName="countryId"
+              [options]="countryOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [filter]="true"
+              filterBy="label"
+              [showClear]="true"
+              [placeholder]="'placeholder.selectCountry' | appTranslate"
+              styleClass="w-full"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- State Dropdown (Cascaded) -->
+        <div class="field-col col-span-4">
+          <app-form-field [control]="form.controls['stateId']" label="label.state">
+            <p-select
+              formControlName="stateId"
+              [options]="stateOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [filter]="true"
+              filterBy="label"
+              [showClear]="true"
+              [disabled]="!form.controls['countryId'].value"
+              [placeholder]="'placeholder.selectState' | appTranslate"
+              styleClass="w-full"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- City Dropdown (Cascaded) -->
+        <div class="field-col col-span-4">
+          <app-form-field [control]="form.controls['cityId']" label="label.city">
+            <p-select
+              formControlName="cityId"
+              [options]="cityOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [filter]="true"
+              filterBy="label"
+              [showClear]="true"
+              [disabled]="!form.controls['stateId'].value"
+              [placeholder]="'placeholder.selectCity' | appTranslate"
+              styleClass="w-full"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- Postal Code Area Multi-Select (Cascaded from City) -->
+        <div class="field-col col-span-12">
+          <app-form-field [control]="form.controls['postalCode']" label="label.postalCodes">
+            <p-multiselect
+              formControlName="postalCode"
+              [options]="postalCodeOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [filter]="true"
+              filterBy="label,code"
+              [showClear]="true"
+              [loading]="isPostalCodesLoading()"
+              [disabled]="!form.controls['cityId'].value"
+              [placeholder]="'placeholder.selectPostalCodes' | appTranslate"
+              styleClass="w-full"
+              [virtualScroll]="true"
+              [virtualScrollItemSize]="38"
+            ></p-multiselect>
+          </app-form-field>
+        </div>
+
+        <!-- Suburb Code -->
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['code']" label="label.suburbCode">
+            <input
+              type="text"
+              pInputText
+              formControlName="code"
+              [placeholder]="'placeholder.enterSuburbCode' | appTranslate"
+              class="w-full uppercase-input"
+              maxlength="2"
+            />
+          </app-form-field>
+        </div>
+
+        <!-- Suburb Name -->
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['name']" label="label.suburbName">
+            <input
+              type="text"
+              pInputText
+              formControlName="name"
+              [placeholder]="'placeholder.enterSuburbName' | appTranslate"
+              class="w-full"
+            />
+          </app-form-field>
+        </div>
+      </div>
+    </section>
+  </div>
+</app-form-shell>

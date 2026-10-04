@@ -20,7 +20,7 @@ interface TableSettingRecord {
 }
 
 const DB_NAME = 'clsrc_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const LANGUAGE_STORE = 'languages';
 const META_STORE = 'meta';
 const TABLE_SETTINGS_STORE = 'table_settings';
@@ -188,11 +188,16 @@ export class IndexedDbStoreService {
       this.dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
         const openRequest = indexedDB.open(DB_NAME, DB_VERSION);
 
-        openRequest.onupgradeneeded = () => {
+        openRequest.onupgradeneeded = (event: IDBVersionChangeEvent) => {
           const db = openRequest.result;
 
           if (!db.objectStoreNames.contains(LANGUAGE_STORE)) {
             db.createObjectStore(LANGUAGE_STORE, { keyPath: 'code' });
+          } else if (event.oldVersion < 2) {
+            const tx = openRequest.transaction;
+            if (tx) {
+              tx.objectStore(LANGUAGE_STORE).clear();
+            }
           }
 
           if (!db.objectStoreNames.contains(META_STORE)) {
