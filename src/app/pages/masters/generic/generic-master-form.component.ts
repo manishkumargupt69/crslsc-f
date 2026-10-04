@@ -14,8 +14,8 @@ import { MessageService } from 'primeng/api';
 import { ComponentCanDeactivate, FormNavigationMode } from '@/core/guards';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
 import { DynamicFormComponent } from '@/shared/dynamic-form';
-import { GeoMastersService, GeoMasterType } from '../geo-masters.service';
-import { GlobalMastersService, GlobalMasterType } from '../global-masters.service';
+import { GeoMastersService, GeoMasterType } from '@pages/masters/geo-masters.service';
+import { GlobalMastersService, GlobalMasterType } from '@pages/masters/global-masters.service';
 
 /**
  * Universal Master Form Screen for Global and Geo Master entities.

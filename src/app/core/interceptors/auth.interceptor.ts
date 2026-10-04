@@ -92,7 +92,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const year =
     sessionStore.year() ||
     (typeof localStorage !== 'undefined' ? localStorage.getItem('selectedYear') : null) ||
-    '2025-26';
+    '2026-27';
 
   const language =
     sessionStore.language() ||
@@ -111,15 +111,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     headersToSet['Authorization'] = rawToken;
   }
   if (company) {
-    headersToSet['Company'] = String(company);
+    headersToSet['company'] = String(company);
     headersToSet['companyId'] = String(company);
   }
   if (branch) {
-    headersToSet['Branch'] = String(branch);
+    headersToSet['branch'] = String(branch);
     headersToSet['branchId'] = String(branch);
   }
   if (roleId) {
-    headersToSet['Role'] = String(roleId);
+    headersToSet['role'] = String(roleId);
     headersToSet['roleId'] = String(roleId);
   }
   if (clientId) {

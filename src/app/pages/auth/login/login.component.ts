@@ -28,7 +28,7 @@ import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
 import { AuthService } from '@/core/auth';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
-import { LayoutService } from '@/layout';
+import { LayoutService } from '@layout';
 
 export interface LanguageOption {
   code: string;
@@ -429,7 +429,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
           this.isSubmitting.set(false);
           const rawReturnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
           const targetUrl =
-            rawReturnUrl && !rawReturnUrl.startsWith('/auth') ? rawReturnUrl : '/';
+            rawReturnUrl && !rawReturnUrl.startsWith('/auth') ? rawReturnUrl : '/dashboard';
 
           void this.router.navigateByUrl(targetUrl);
         },

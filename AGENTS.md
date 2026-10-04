@@ -25,17 +25,19 @@
 
 ---
 
-## Key Project Paths
 - Routes: `src/app.routes.ts`
+- Route Endpoints Dictionary: `src/app/routeEndPoint.ts`
 - App Config & Providers: `src/app.config.ts`
 - API Endpoints Dictionary: `src/app/apiEndPoint.ts`
-- Core Singletons & State: `src/app/core/` (Auth, Guards, Interceptors, API Client, Cache, SessionStore)
+- Core Singletons & Stores: `src/app/core/` (Auth, Guards, Interceptors, API Client, Stores: SessionStore, IndexedDbStore)
 - Universal Form Shell: `src/app/shared/components/form-shell/form-shell.component.ts`
 - Universal Form Field: `src/app/shared/components/form-field/form-field.component.ts`
-- Master List Engine: `src/app/shared/master-list.component.ts`
-- Dynamic Form Engine: `src/app/shared/dynamic-form/dynamic-form.component.ts`
+- Master List Engine: `src/app/shared/components/master-list/master-list.component.ts`
+- Dynamic Form Engine: `src/app/shared/components/dynamic-form/dynamic-form.component.ts`
 - Feature Master Pages: `src/app/pages/`
-- TS Config & Path Aliases: `tsconfig.json` (`@/*` alias enabled)
+- TS Config & Path Aliases: `tsconfig.json` (`@core`, `@layout`, `@shared`, `@pages`, `@env`, `@/*`)
+- Architecture & Folder Standards: `docs/architecture-and-folder-structure.md`
+- Multilingual Framework Architecture: `docs/i18n-framework.md`
 - Docs: `docs/`
 
 ---
@@ -127,15 +129,49 @@ To eliminate boilerplate markup across individual feature forms, follow these st
 
 ---
 
-## 6. Multilingual & Localization Rules
-- **Zero Hardcoded Strings**:
-  - No user-visible strings (labels, placeholders, buttons, toasts, tooltips, validation messages, dialog headers, empty states) may be hardcoded in HTML or TypeScript.
-- **IndexedDB Persistence**:
-  - Translations must be managed through `TranslationService` with IndexedDB persistence. Once initialized, language resolution must require 0 network calls.
-- **Key Hierarchy**:
-  - Reuse keys from standard namespaces: `label.*`, `placeholder.*`, `errorMessages.*`, `buttons.*`, `dialogs.*`, `tooltips.*`, `common.*`, `auth.*`.
-- **Default Fallback**:
-  - Every translation key used in templates must exist in the default English dictionary file as a baseline fallback before the key is referenced.
+## 6. Multilingual & Localization Rules (TMS-Standard Signals + IndexedDB Architecture)
+The multilingual system follows the exact architecture of `tms-frontend` under `src/app/core/i18n`:
+
+### A. Core Architecture & Modules
+- **Default Dictionary (`default-language.ts`)**: Defines the strongly typed English fallback dictionary (`DEFAULT_LANGUAGE`), nested root sections (`buttons`, `label`, `placeholder`, `errorMessages`, `dialogs`, `tooltips`, `navbar`, `common`, `auth`, `info`, `tabs`, `group`), and default language code (`'en'`).
+- **Safe Merging (`deep-merge-language.util.ts`)**:
+  - `sanitizeLanguagePayload()` accepts only recognized dictionary sections and safely normalizes nested objects, dot-notated keys (`"buttons.save"`), and flat keys (`"save"`).
+  - Merges translated string values over English defaults without destructive overrides. Any missing or malformed keys retain their baseline English text.
+- **Runtime State & Lookup (`TranslationService`)**:
+  - Holds active language code and active dictionary in native Angular signals (`dictionary = signal(...)`).
+  - Resolves dot-separated keys (`buttons.save`), supports interpolation parameters (`{count}`, `{name}`), and returns fallback or default English value when keys are missing.
+  - Changing language updates the UI in-place without triggering full page reloads.
+- **Offline Persistence (`indexeddb-store.service.ts`)**:
+  - Persists dictionaries (`languages`), menus (`language_menus`), and active language code (`meta`) in IndexedDB.
+  - Once hydrated, language resolution requires 0 network calls.
+- **Startup Pre-Bootstrap Hydration (`src/app.config.ts`)**:
+  - `provideAppInitializer` calls `TranslationService.initLanguage()` before Angular mounts the root component to eliminate raw-key flickering.
+- **Role-Scoped Menu Caching (`MenuService`)**:
+  - Sidebar menus vary by user role and are stored separately from UI labels.
+  - Cached in IndexedDB with a composite key: `menu_${roleId}_${langCode}` so roles never share or corrupt translated menu structures.
+
+### B. Directives & Notification Services
+- **Reactive Directives**:
+  - `[appTranslate]`: In-place text translation reacting to dictionary signal changes.
+  - `[appPlaceholder]` / `[appTranslatePlaceholder]`: Input placeholder attribute translation.
+  - `[appTooltipTranslate]` / `[appTranslateTooltip]`: PrimeNG tooltip text translation.
+  - `[appTitleTranslate]` / `[appTranslateTitle]`: HTML title attribute translation.
+- **Notifications & Dialogs**:
+  - Toast messages MUST use `NotificationService` (or `TranslationService.translate()`) for translated summaries and details.
+  - Confirmation and error dialogs must use translation keys.
+
+### C. Topbar Language Switch Lifecycle
+- Topbar retrieves supported languages from login metadata (`languageData`).
+- On selection, it normalizes the language code, immediately applies cached dictionary/menu for snappy UX, and calls backend `auth/change-language` with `{ langCode }`.
+- On API success, sanitized `uiLabels` are persisted to IndexedDB and merged into `TranslationService`.
+- Translated role menu is persisted under `menu_${roleId}_${langCode}` and applied to `MenuService`.
+- Cross-tab updates are broadcast by `TranslationService` via `BroadcastChannel` or `storage` events.
+
+### D. Strict Prohibitions & Standards
+- ❌ **Zero Hardcoded Strings**: No user-visible strings (labels, placeholders, buttons, toasts, tooltips, validation messages, dialog headers, empty states) may be hardcoded in HTML or TypeScript.
+- ❌ **No Legacy Pipes**: Do not use legacy impure translation pipes; use reactive directives (`[appTranslate]`), `TranslationService` signals, or helper functions.
+- ❌ **Always Provide English Fallback**: Every key referenced in templates or TypeScript must exist in `default-language.ts` first.
+- See full documentation in `docs/i18n-framework.md`.
 
 ---
 
@@ -168,12 +204,34 @@ To eliminate boilerplate markup across individual feature forms, follow these st
 
 ---
 
-## 10. Strict Prohibitions (DO NOT)
+## 10. Centralized Route & Folder Architecture Standards
+- **Zero Hardcoded Routes**: All router definitions, navigation triggers, and link generators must strictly use `ROUTE_ENDPOINTS` from `src/app/routeEndPoint.ts`.
+- **Unified Shared Components**: All common/shared UI components (`topbar`, `sidebar`, `breadcrumb`, `footer`, `dynamic-form`, `master-list`, `form-shell`, `form-field`, `lazy-dropdown`) MUST reside together inside `src/app/shared/components/`.
+- **Dedicated Folders for Components**: Every feature form and list component must reside in its own dedicated folder (e.g. `list/` and `form/`).
+- **No Duplicate Components or Multi-Rendering**:
+  - Components must exist in exactly one canonical location.
+  - Never create duplicate root re-export files (like duplicate `master-list.component.ts`) that cause multiple imports or triple rendering.
+- **UI Hierarchy Alignment**:
+  - `pages/masters/global/` mirrors the 16 Global Masters in the navigation bar.
+  - `pages/masters/geo/` mirrors the 8 Geographic Masters in the navigation bar.
+- **Parameterized URL ID (`/form/:id`)**:
+  - Form edit and view routes must include the unique entity `:id` parameter (e.g. `/masters/global/quick-codes/form/:id`).
+  - Copy-pasting, bookmarking, or refreshing the URL must load that exact record directly.
+- **`[id]` Subfolder Convention**:
+  - Form folders supporting parameterized routes must include a `[id]/` subfolder to clearly indicate dynamic route handling.
+
+---
+
+## 11. Strict Prohibitions (DO NOT)
 - ❌ Do NOT use classic Redux (NgRx actions/reducers/selectors).
 - ❌ Do NOT call `HttpClient` directly from controllers or components.
+- ❌ Do NOT hardcode route strings or URLs in components or templates; use `ROUTE_ENDPOINTS`.
+- ❌ Do NOT hardcode user-visible strings in HTML or TypeScript.
 - ❌ Do NOT write manual action button bars or card boilerplate in feature forms; use `<app-form-shell>`.
 - ❌ Do NOT write manual validation error blocks for standard inputs; use `<app-form-field>`.
-- ❌ Do NOT hardcode user-visible strings in HTML or TypeScript.
+- ❌ Do NOT create duplicate re-export files that lead to multiple declarations or triple rendering.
+- ❌ Do NOT create loose form components outside dedicated feature folders.
+- ❌ Do NOT navigate to edit/view forms without embedding the entity `:id` in the URL.
 - ❌ Do NOT import heavy export libraries (`xlsx`, `jspdf`, etc.) at the top of shared files.
 - ❌ Do NOT load more than one font family in `angular.json`.
 - ❌ Do NOT bypass shared permission guards or authorization interceptors.
@@ -181,10 +239,11 @@ To eliminate boilerplate markup across individual feature forms, follow these st
 
 ---
 
-## 11. Verification Checklist (Run Before Every Commit)
+## 12. Verification Checklist (Run Before Every Commit)
 - [ ] `npm run build` passes with zero TypeScript or lint errors.
 - [ ] `npm test` passes for modified components and services.
 - [ ] All user-visible strings use translation keys with fallback entries present.
+- [ ] All navigation URLs and routes reference `ROUTE_ENDPOINTS`.
 - [ ] Presentational and feature components declare `ChangeDetectionStrategy.OnPush`.
 - [ ] Shared state is managed via Signal stores (no classic Redux).
 - [ ] Form templates use `<app-form-shell>` and `<app-form-field>`.

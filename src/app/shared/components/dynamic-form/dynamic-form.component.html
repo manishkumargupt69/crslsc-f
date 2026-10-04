@@ -1,0 +1,147 @@
+<app-form-shell
+  [title]="resolvedTitle() | appTranslate"
+  [subtitle]="resolvedSubtitle() | appTranslate"
+  [company]="company()"
+  [mode]="mode()"
+  [loading]="loading()"
+  [disabled]="loading()"
+  [formGroup]="form"
+  [backUrl]="backUrl()"
+  [showSave]="showSave()"
+  [showSaveAndExit]="showSaveAndExit()"
+  [showSubmit]="showSubmit() || showSubmitButton()"
+  [saveLabel]="saveLabel()"
+  [saveAndExitLabel]="saveAndExitLabel()"
+  [submitLabel]="submitLabel()"
+  (save)="onSave()"
+  (saveAndExit)="onSaveAndExit()"
+  (submit)="onSubmit()"
+  (cancel)="onCancel()"
+  (reset)="onReset()"
+>
+  @if (currentSchema(); as schema) {
+    <div class="dynamic-form-container" [formGroup]="form">
+      @for (group of schema.groups; track group.groupKey) {
+        <section class="dynamic-form-group">
+          @if (group.titleKey) {
+            <header class="group-header">
+              <div class="group-header-left">
+                <div class="section-icon-box">
+                  <i class="pi pi-th-large"></i>
+                </div>
+                <div class="group-title-col">
+                  <h3 class="group-title">{{ group.titleKey | appTranslate }}</h3>
+                  @if (group.descriptionKey) {
+                    <p class="group-desc">{{ group.descriptionKey | appTranslate }}</p>
+                  }
+                </div>
+              </div>
+            </header>
+          }
+
+          <div class="group-grid">
+            @for (field of group.fields; track field.name) {
+              @if (isFieldVisible(field)) {
+                <div [class]="getColSpanClass(field.colSpan)">
+                  <app-form-field
+                    [control]="form.get(field.name)"
+                    [label]="field.labelKey"
+                  >
+                    <!-- Text Input -->
+                    @if (field.type === 'text') {
+                      <input
+                        type="text"
+                        pInputText
+                        [formControlName]="field.name"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        class="w-full"
+                      />
+                    }
+
+                    <!-- Number Input -->
+                    @if (field.type === 'number') {
+                      <p-inputnumber
+                        [formControlName]="field.name"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        styleClass="w-full"
+                      ></p-inputnumber>
+                    }
+
+                    <!-- Textarea -->
+                    @if (field.type === 'textarea') {
+                      <textarea
+                        pTextarea
+                        [formControlName]="field.name"
+                        [rows]="3"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        class="w-full"
+                      ></textarea>
+                    }
+
+                    <!-- Select Dropdown -->
+                    @if (field.type === 'select') {
+                      <p-select
+                        [formControlName]="field.name"
+                        [options]="getFieldOptions(field.name)"
+                        optionLabel="label"
+                        optionValue="value"
+                        [showClear]="true"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        styleClass="w-full"
+                      ></p-select>
+                    }
+
+                    <!-- MultiSelect Dropdown -->
+                    @if (field.type === 'multiselect') {
+                      <p-multiselect
+                        [formControlName]="field.name"
+                        [options]="getFieldOptions(field.name)"
+                        optionLabel="label"
+                        optionValue="value"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        styleClass="w-full"
+                      ></p-multiselect>
+                    }
+
+                    <!-- Date Picker -->
+                    @if (field.type === 'date') {
+                      <p-datepicker
+                        [formControlName]="field.name"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        styleClass="w-full"
+                        dateFormat="yy-mm-dd"
+                        [minDate]="field.name === 'dob' ? minDobDate : null"
+                        [maxDate]="field.name === 'dob' ? maxDobDate : null"
+                      ></p-datepicker>
+                    }
+
+                    <!-- Checkbox -->
+                    @if (field.type === 'checkbox') {
+                      <div class="checkbox-wrapper">
+                        <p-checkbox
+                          [binary]="true"
+                          [formControlName]="field.name"
+                          [inputId]="'chk_' + field.name"
+                        ></p-checkbox>
+                      </div>
+                    }
+
+                    <!-- Toggle Switch -->
+                    @if (field.type === 'switch') {
+                      <div class="switch-wrapper">
+                        <p-toggleswitch
+                          [formControlName]="field.name"
+                          [inputId]="'swt_' + field.name"
+                        ></p-toggleswitch>
+                      </div>
+                    }
+                  </app-form-field>
+                </div>
+              }
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</app-form-shell>

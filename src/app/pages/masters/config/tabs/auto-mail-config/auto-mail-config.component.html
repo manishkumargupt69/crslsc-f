@@ -1,0 +1,93 @@
+@if (mode() === 'list') {
+  <app-master-list
+    tableKey="AUTO-MAIL-CONFIG"
+    [rowData]="rowData"
+    [columnDefs]="columnDefs"
+    [totalRecords]="totalItems"
+    [pageSize]="lastPayload.limit"
+    [showAdd]="showAdd"
+    [showEdit]="showEdit"
+    [showDelete]="showDelete"
+    [showView]="showView"
+    (add)="addData()"
+    (edit)="editData($event)"
+    (delete)="confirmDelete($event)"
+    (view)="viewData($event)"
+    (pageChange)="onPageChange($event)"
+    (search)="onSearch($event)"
+    (refresh)="onRefresh()">
+  </app-master-list>
+} @else {
+  <app-form-shell
+    [title]="t('tabs.autoMailConfig', 'Auto Mail Config')"
+    [mode]="formMode()"
+    [loading]="isSubmitting"
+    [autoNavigateOnCancel]="false"
+    (save)="onSubmit()"
+    (saveAndExit)="onSubmit()"
+    (cancel)="onCancel()"
+    (back)="onCancel()"
+    (reset)="onReset()">
+    <form [formGroup]="form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <app-form-field label="label.mailType" [control]="form.controls['mailType']">
+        <p-select
+          formControlName="mailType"
+          [options]="mailTypeOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select Mail Type"
+          class="w-full" />
+      </app-form-field>
+
+      <app-form-field label="label.frequency" [control]="form.controls['frequency']">
+        <p-select
+          formControlName="frequency"
+          [options]="frequencyOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select Frequency"
+          class="w-full" />
+      </app-form-field>
+
+      <app-form-field label="label.sendTime" [control]="form.controls['sendTime']">
+        <input
+          pInputText
+          type="time"
+          formControlName="sendTime"
+          class="w-full" />
+      </app-form-field>
+
+      <app-form-field label="label.dayOfWeek" [control]="form.controls['dayOfWeek']">
+        <input
+          pInputText
+          type="number"
+          formControlName="dayOfWeek"
+          min="1"
+          max="7"
+          placeholder="Day of week (1-7)"
+          class="w-full" />
+      </app-form-field>
+
+      <app-form-field label="label.dayOfMonth" [control]="form.controls['dayOfMonth']">
+        <input
+          pInputText
+          type="number"
+          formControlName="dayOfMonth"
+          min="1"
+          max="31"
+          placeholder="Day of month (1-31)"
+          class="w-full" />
+      </app-form-field>
+
+      <div class="flex items-center gap-2 mt-4 md:col-span-2">
+        <p-checkbox
+          formControlName="isActive"
+          [binary]="true"
+          inputId="mailActiveCheck" />
+        <label for="mailActiveCheck" class="font-medium cursor-pointer text-surface-700 dark:text-surface-200">
+          {{ t('label.isActive', 'Is Active') }}
+        </label>
+      </div>
+    </form>
+  </app-form-shell>
+}

@@ -1,0 +1,60 @@
+@if (mode() === 'list') {
+  <app-master-list
+    tableKey="ROLE-BASED-DATA-SECURITY"
+    [rowData]="rowData"
+    [columnDefs]="columnDefs"
+    [totalRecords]="totalItems"
+    [pageSize]="lastPayload.limit"
+    [showAdd]="showAdd"
+    [showEdit]="showEdit"
+    [showDelete]="showDelete"
+    [showView]="showView"
+    (add)="addData()"
+    (edit)="editData($event)"
+    (delete)="confirmDelete($event)"
+    (view)="viewData($event)"
+    (pageChange)="onPageChange($event)"
+    (search)="onSearch($event)"
+    (refresh)="onRefresh()">
+  </app-master-list>
+} @else {
+  <app-form-shell
+    [title]="t('tabs.roleBasedDataSecurity', 'Role Based Data Security')"
+    [mode]="formMode()"
+    [loading]="isSubmitting"
+    [autoNavigateOnCancel]="false"
+    (save)="onSubmit()"
+    (saveAndExit)="onSubmit()"
+    (cancel)="onCancel()"
+    (back)="onCancel()"
+    (reset)="onReset()">
+    <form [formGroup]="form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <app-form-field label="label.processId" [control]="form.controls['processId']">
+        <input
+          pInputText
+          type="text"
+          formControlName="processId"
+          placeholder="Enter Process ID"
+          class="w-full" />
+      </app-form-field>
+
+      <app-form-field label="label.subProcessId" [control]="form.controls['subProcessId']">
+        <input
+          pInputText
+          type="text"
+          formControlName="subProcessId"
+          placeholder="Enter Sub Process ID"
+          class="w-full" />
+      </app-form-field>
+
+      <app-form-field label="label.securedFields" [control]="form.controls['field']" class="md:col-span-2">
+        <input
+          pInputText
+          type="text"
+          formControlName="field"
+          placeholder="Comma-separated field names, e.g. chargeRate, chargeValue"
+          class="w-full" />
+      </app-form-field>
+    </form>
+  </app-form-shell>
+}

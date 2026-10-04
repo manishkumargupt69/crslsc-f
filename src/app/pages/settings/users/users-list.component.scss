@@ -1,35 +1,51 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
 .users-page {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  gap: 0.25rem;
 
   .page-header {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
 
     .header-titles {
       .page-title {
-        font-size: 1.5rem;
+        font-size: 1.125rem;
         font-weight: 700;
         color: var(--text-color, #0f172a);
-        margin: 0 0 0.25rem 0;
-        letter-spacing: -0.02em;
+        margin: 0;
+        letter-spacing: -0.01em;
       }
 
       .page-subtitle {
-        font-size: 0.875rem;
-        color: var(--text-color-secondary, #64748b);
-        margin: 0;
+        display: none !important;
       }
     }
   }
 
   .master-list-wrapper {
-    background: var(--surface-card, #ffffff);
-    border-radius: 0.75rem;
-    border: 1px solid var(--surface-border, #e2e8f0);
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
+    background: transparent;
+    border: none;
   }
 }
 
@@ -71,6 +87,40 @@
       background: rgba(100, 116, 139, 0.12);
       color: #64748b;
       border: 1px solid rgba(100, 116, 139, 0.25);
+    }
+  }
+
+  .user-type-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+
+    &.type-employee {
+      background: rgba(59, 130, 246, 0.1);
+      color: #2563eb;
+      border-color: rgba(59, 130, 246, 0.2);
+    }
+    &.type-vendor {
+      background: rgba(168, 85, 247, 0.1);
+      color: #9333ea;
+      border-color: rgba(168, 85, 247, 0.2);
+    }
+    &.type-driver {
+      background: rgba(245, 158, 11, 0.1);
+      color: #d97706;
+      border-color: rgba(245, 158, 11, 0.2);
+    }
+    &.type-customer {
+      background: rgba(16, 185, 129, 0.1);
+      color: #059669;
+      border-color: rgba(16, 185, 129, 0.2);
     }
   }
 }

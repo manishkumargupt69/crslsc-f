@@ -1,0 +1,71 @@
+<div class="card p-0">
+  <p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+    <p-tablist>
+      @for (tab of masterTabs; track tab.selector) {
+        <p-tab [value]="tab.selector">
+          {{ t(tab.titleKey, tab.title) }}
+        </p-tab>
+      }
+    </p-tablist>
+    <p-tabpanels>
+      @for (tab of masterTabs; track tab.selector) {
+        <p-tabpanel [value]="tab.selector">
+          @if (tab.loaded) {
+            @switch (tab.selector) {
+              @case ('system-level') {
+                <app-system-level />
+              }
+              @case ('config-form') {
+                <app-config-form-list />
+              }
+              @case ('language') {
+                <app-language />
+              }
+              @case ('process-level') {
+                <app-process-level />
+              }
+              @case ('financial-year') {
+                <app-financial-year />
+              }
+              @case ('charge-hierarchy') {
+                <app-charge-hierarchy />
+              }
+              @case ('status-management') {
+                <app-status-management />
+              }
+              @case ('role-based-data-security') {
+                <app-role-based-data-security />
+              }
+              @case ('transaction') {
+                <app-transaction />
+              }
+              @case ('work-engine') {
+                <app-work-engine />
+              }
+              @case ('change-log-configuration') {
+                <app-change-log-configuration />
+              }
+              @case ('access-management-table') {
+                <app-access-management-table />
+              }
+              @case ('formula-master-list') {
+                <app-formula-master-list />
+              }
+              @case ('auto-mail-config') {
+                <app-auto-mail-config />
+              }
+              @case ('sla-master') {
+                <app-sla-master />
+              }
+            }
+          } @else {
+            <div class="flex items-center justify-center p-8 text-surface-500">
+              <i class="pi pi-spin pi-spinner mr-2 text-xl"></i>
+              <span>{{ t('dialogs.loadingTab', 'Loading tab content...') }}</span>
+            </div>
+          }
+        </p-tabpanel>
+      }
+    </p-tabpanels>
+  </p-tabs>
+</div>

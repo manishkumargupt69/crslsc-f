@@ -12,14 +12,31 @@ export interface ClientAddress {
 
 export interface ClientItem {
   id: string;
-  clientCode: string;
-  clientName: string;
+  clientId?: string | number;
+  name: string;
+  displayName: string;
+  clientCode?: string;
+  clientName?: string;
   email: string;
+  mobile?: string;
   phone?: string;
+  employeeCount?: number;
+  address1?: string;
+  address2?: string;
+  stateId?: string;
+  cityId?: string;
+  state?: { id: string; nameCode: string; stateCode?: string };
+  city?: { id: string; name: string };
+  panNo?: string;
+  gstNo?: string;
+  tanNo?: string;
   isActive: boolean;
-  addresses?: ClientAddress[];
+  apiModules?: any[];
+  statusHistory?: any[];
+  components?: any[];
   createdAt?: string;
   updatedAt?: string;
+  [key: string]: unknown;
 }
 
 export interface ClientQueryFilter {

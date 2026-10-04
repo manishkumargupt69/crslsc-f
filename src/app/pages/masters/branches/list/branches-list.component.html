@@ -1,0 +1,24 @@
+<div class="branches-page">
+  <div class="master-list-wrapper">
+    <app-master-list
+      [tableKey]="'LOCATION'"
+      [rowData]="rowData()"
+      [columnDefs]="columnDefs()"
+      [totalRecords]="totalRecords()"
+      [loading]="loading()"
+      [pageSize]="pageSize()"
+      exportFileName="branches"
+      [rowActions]="rowActions"
+      (search)="onSearchChange($event)"
+      (pageChange)="onPaginationChange($event)"
+      (refresh)="onRefresh()"
+      (add)="onAdd()"
+      (view)="onView($event)"
+      (edit)="onEdit($event)"
+      (delete)="onDelete($event)"
+      (rowClick)="onRowClick($event)"
+      (selectionChange)="onSelectionChange($event)"
+      (actionClick)="onRowAction($event)"
+    ></app-master-list>
+  </div>
+</div>

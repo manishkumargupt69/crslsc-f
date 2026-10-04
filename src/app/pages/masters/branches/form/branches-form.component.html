@@ -1,0 +1,384 @@
+<app-form-shell
+  [title]="pageTitle()"
+  [subtitle]="'Configure branch location codes, management roles, operation types, addresses, and dispatch contacts.'"
+  [mode]="mode()"
+  [loading]="isSubmitting()"
+  [formGroup]="form"
+  [backUrl]="returnUrl()"
+  (save)="onSave(false)"
+  (saveAndExit)="onSave(true)"
+  (cancel)="onCancel()"
+  (reset)="onReset()"
+>
+  <div class="branch-form-layout" [formGroup]="form">
+
+      <!-- ── Group 1: Basic Information ──────────────────────────────────────── -->
+      <section class="form-section-card">
+        <header class="section-card-header">
+          <div class="header-icon-wrapper">
+            <i class="pi pi-building"></i>
+          </div>
+          <div class="header-text">
+            <h3 class="section-card-title">{{ 'group.basicInformation' | appTranslate }}</h3>
+            <p class="section-card-subtitle">Identification, operating status, branch types, and management assignment</p>
+          </div>
+        </header>
+
+        <div class="form-grid">
+          <!-- Branch Code -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['branchCode']" label="label.code">
+              <input
+                pInputText
+                id="branchCode"
+                formControlName="branchCode"
+                type="text"
+                placeholder="e.g. BR-DEL-01"
+                class="uppercase-input"
+                [readOnly]="isReadOnly()"
+              />
+            </app-form-field>
+          </div>
+
+          <!-- Branch Name -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['branchName']" label="label.name">
+              <input
+                pInputText
+                id="branchName"
+                formControlName="branchName"
+                type="text"
+                placeholder="e.g. Delhi Central Hub"
+                [readOnly]="isReadOnly()"
+              />
+            </app-form-field>
+          </div>
+
+          <!-- Branch Status -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['branchStatusId']" label="label.status">
+              <p-select
+                id="branchStatusId"
+                formControlName="branchStatusId"
+                [options]="branchStatuses()"
+                optionLabel="codeValue"
+                optionValue="id"
+                [filter]="true"
+                filterBy="codeValue"
+                placeholder="Select Branch Status"
+                [disabled]="isReadOnly()"
+                class="w-full"
+              ></p-select>
+            </app-form-field>
+          </div>
+
+          <!-- Branch Types -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['branchTypes']" label="label.type">
+              <p-multiselect
+                id="branchTypes"
+                formControlName="branchTypes"
+                [options]="branchTypes()"
+                optionLabel="codeValue"
+                optionValue="id"
+                [filter]="true"
+                filterBy="codeValue"
+                placeholder="Select Branch Types"
+                display="chip"
+                [disabled]="isReadOnly()"
+                class="w-full"
+              ></p-multiselect>
+            </app-form-field>
+          </div>
+
+          <!-- Open Date -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['branchOpenDate']" label="label.openDate">
+              <p-datepicker
+                id="branchOpenDate"
+                formControlName="branchOpenDate"
+                dateFormat="dd/mm/yy"
+                [showIcon]="true"
+                placeholder="Select Open Date"
+                [disabled]="isReadOnly()"
+                class="w-full"
+              ></p-datepicker>
+            </app-form-field>
+          </div>
+
+          <!-- Branch Manager -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['branchManagerId']" label="label.manager">
+              <p-select
+                id="branchManagerId"
+                formControlName="branchManagerId"
+                [options]="branchManagers()"
+                optionLabel="nameCode"
+                optionValue="id"
+                [filter]="true"
+                filterBy="nameCode,name"
+                placeholder="Select Branch Manager"
+                [disabled]="isReadOnly()"
+                class="w-full"
+              ></p-select>
+            </app-form-field>
+          </div>
+
+          <!-- Offered Service -->
+          <div class="form-col col-6">
+            <app-form-field [control]="form.controls['offeredService']" label="label.offeredService">
+              <p-multiselect
+                id="offeredService"
+                formControlName="offeredService"
+                [options]="offeredServices()"
+                optionLabel="nameCode"
+                optionValue="id"
+                [filter]="true"
+                filterBy="nameCode,name"
+                placeholder="Select Offered Services"
+                display="chip"
+                [disabled]="isReadOnly()"
+                class="w-full"
+              ></p-multiselect>
+            </app-form-field>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Group 2: Address Information ────────────────────────────────────── -->
+      <section class="form-section-card">
+        <header class="section-card-header">
+          <div class="header-icon-wrapper">
+            <i class="pi pi-map-marker"></i>
+          </div>
+          <div class="header-text">
+            <h3 class="section-card-title">{{ 'group.addressInfo' | appTranslate }}</h3>
+            <p class="section-card-subtitle">Physical premise location, state jurisdiction, city, and postal code</p>
+          </div>
+        </header>
+
+        <div class="form-grid">
+          <!-- Address Line 1 -->
+          <div class="form-col col-6">
+            <app-form-field [control]="form.controls['branchAddress1']" label="label.address1">
+              <input
+                pInputText
+                id="branchAddress1"
+                formControlName="branchAddress1"
+                type="text"
+                placeholder="e.g. Plot No. 42, Logistics Park"
+                [readOnly]="isReadOnly()"
+              />
+            </app-form-field>
+          </div>
+
+          <!-- Address Line 2 -->
+          <div class="form-col col-6">
+            <app-form-field [control]="form.controls['branchAddress2']" label="label.address2">
+              <input
+                pInputText
+                id="branchAddress2"
+                formControlName="branchAddress2"
+                type="text"
+                placeholder="e.g. Near Toll Plaza, Sector 18"
+                [readOnly]="isReadOnly()"
+              />
+            </app-form-field>
+          </div>
+
+          <!-- State -->
+          <div class="form-col col-4">
+            <app-form-field [control]="form.controls['stateId']" label="label.state">
+              <p-select
+                id="stateId"
+                formControlName="stateId"
+                [options]="states()"
+                optionLabel="name"
+                optionValue="id"
+                [filter]="true"
+                filterBy="name,nameCode"
+                placeholder="Select State"
+                [disabled]="isReadOnly()"
+                class="w-full"
+              ></p-select>
+            </app-form-field>
+          </div>
+
+          <!-- City -->
+          <div class="form-col col-4">
+            <app-form-field [control]="form.controls['cityId']" label="label.city">
+              <p-select
+                id="cityId"
+                formControlName="cityId"
+                [options]="cities()"
+                optionLabel="name"
+                optionValue="id"
+                [filter]="true"
+                filterBy="name"
+                [placeholder]="loadingCities() ? 'Loading cities...' : 'Select City'"
+                [disabled]="isReadOnly() || !form.get('stateId')?.value"
+                class="w-full"
+              ></p-select>
+            </app-form-field>
+          </div>
+
+          <!-- Postal Code -->
+          <div class="form-col col-4">
+            <app-form-field [control]="form.controls['postalCodeId']" label="label.postalCode">
+              <p-select
+                id="postalCodeId"
+                formControlName="postalCodeId"
+                [options]="postalCodes()"
+                optionLabel="code"
+                optionValue="id"
+                [filter]="true"
+                filterBy="code,name"
+                [placeholder]="loadingPostalCodes() ? 'Loading postal codes...' : 'Select Postal Code'"
+                [disabled]="isReadOnly() || !form.get('cityId')?.value"
+                class="w-full"
+              ></p-select>
+            </app-form-field>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Group 3: Geographical Information ───────────────────────────────── -->
+      <section class="form-section-card">
+        <header class="section-card-header">
+          <div class="header-icon-wrapper">
+            <i class="pi pi-compass"></i>
+          </div>
+          <div class="header-text">
+            <h3 class="section-card-title">{{ 'group.geographicalInformation' | appTranslate }}</h3>
+            <p class="section-card-subtitle">GPS coordinates and regional zone boundary assignment</p>
+          </div>
+        </header>
+
+        <div class="form-grid">
+          <!-- Latitude -->
+          <div class="form-col col-4">
+            <app-form-field [control]="form.controls['latitude']" label="label.latitude">
+              <p-inputnumber
+                id="latitude"
+                formControlName="latitude"
+                [minFractionDigits]="2"
+                [maxFractionDigits]="6"
+                placeholder="e.g. 28.6139"
+                [disabled]="isReadOnly()"
+                class="w-full"
+              ></p-inputnumber>
+            </app-form-field>
+          </div>
+
+          <!-- Longitude -->
+          <div class="form-col col-4">
+            <app-form-field [control]="form.controls['longitude']" label="label.longitude">
+              <p-inputnumber
+                id="longitude"
+                formControlName="longitude"
+                [minFractionDigits]="2"
+                [maxFractionDigits]="6"
+                placeholder="e.g. 77.2090"
+                [disabled]="isReadOnly()"
+                class="w-full"
+              ></p-inputnumber>
+            </app-form-field>
+          </div>
+
+          <!-- Zone -->
+          <div class="form-col col-4">
+            <app-form-field [control]="form.controls['zoneId']" label="label.zone">
+              <p-select
+                id="zoneId"
+                formControlName="zoneId"
+                [options]="zones()"
+                optionLabel="nameCode"
+                optionValue="id"
+                [filter]="true"
+                filterBy="nameCode,name"
+                placeholder="Select Zone"
+                [disabled]="isReadOnly()"
+                class="w-full"
+              ></p-select>
+            </app-form-field>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Group 4: Contact Information ────────────────────────────────────── -->
+      <section class="form-section-card">
+        <header class="section-card-header">
+          <div class="header-icon-wrapper">
+            <i class="pi pi-phone"></i>
+          </div>
+          <div class="header-text">
+            <h3 class="section-card-title">{{ 'group.contactInformation' | appTranslate }}</h3>
+            <p class="section-card-subtitle">Branch point of contact, corporate phone, and dispatch email</p>
+          </div>
+        </header>
+
+        <div class="form-grid">
+          <!-- Contact Person -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['contactPerson']" label="label.contactPerson">
+              <input
+                pInputText
+                id="contactPerson"
+                formControlName="contactPerson"
+                type="text"
+                placeholder="e.g. Rajesh Kumar"
+                [readOnly]="isReadOnly()"
+              />
+            </app-form-field>
+          </div>
+
+          <!-- Contact Phone -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['contactPhone']" label="label.phone">
+              <input
+                pInputText
+                id="contactPhone"
+                formControlName="contactPhone"
+                type="text"
+                placeholder="e.g. +91 9876543210"
+                [readOnly]="isReadOnly()"
+              />
+            </app-form-field>
+          </div>
+
+          <!-- Contact Email -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['contactEmail']" label="label.email">
+              <input
+                pInputText
+                id="contactEmail"
+                formControlName="contactEmail"
+                type="email"
+                placeholder="e.g. branch.delhi@csrlsc.com"
+                [readOnly]="isReadOnly()"
+              />
+            </app-form-field>
+          </div>
+
+          <!-- Country -->
+          <div class="form-col col-3">
+            <app-form-field [control]="form.controls['countryId']" label="label.country">
+              <p-select
+                id="countryId"
+                formControlName="countryId"
+                [options]="countries()"
+                optionLabel="nameCode"
+                optionValue="id"
+                [filter]="true"
+                filterBy="nameCode,name"
+                placeholder="Select Country"
+                [disabled]="isReadOnly()"
+                class="w-full"
+              ></p-select>
+            </app-form-field>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </app-form-shell>

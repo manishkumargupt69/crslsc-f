@@ -1,0 +1,380 @@
+<div class="master-list-container">
+  <!-- Master List Toolbar -->
+  <header class="master-list-toolbar" role="toolbar" aria-label="Table Actions">
+    <div class="toolbar-start">
+      @if (showSearch()) {
+        <div class="search-field">
+          <i class="pi pi-search search-icon" aria-hidden="true"></i>
+          <input
+            type="text"
+            pInputText
+            class="search-input"
+            [placeholder]="'placeholder.searchTable' | appTranslate"
+            [(ngModel)]="searchValue"
+            (ngModelChange)="onSearchInput($event)"
+            aria-label="Search records"
+          />
+          @if (searchValue) {
+            <button
+              type="button"
+              class="clear-btn"
+              (click)="onClearSearch()"
+              [pTooltip]="'tooltips.clear' | appTranslate"
+              tooltipPosition="top"
+              aria-label="Clear search"
+            >
+              <i class="pi pi-times"></i>
+            </button>
+          }
+        </div>
+      }
+
+      @if (showAdd()) {
+        <p-button
+          icon="pi pi-plus"
+          [label]="addLabel() | appTranslate"
+          size="small"
+          [pTooltip]="'tooltips.add' | appTranslate"
+          tooltipPosition="top"
+          (onClick)="onAdd()"
+          styleClass="toolbar-primary-btn toolbar-add-btn"
+        ></p-button>
+      }
+
+      <!-- Selection-Aware CRUD Actions -->
+      @if (showView()) {
+        <button
+          type="button"
+          class="icon-action-btn toolbar-view-btn"
+          [pTooltip]="'tooltips.view' | appTranslate"
+          tooltipPosition="top"
+          (click)="onView()"
+          aria-label="View record"
+        >
+          <i class="pi pi-eye"></i>
+        </button>
+      }
+
+      @if (showEdit()) {
+        <button
+          type="button"
+          class="icon-action-btn toolbar-edit-btn"
+          [pTooltip]="'tooltips.edit' | appTranslate"
+          tooltipPosition="top"
+          (click)="onEdit()"
+          aria-label="Edit record"
+        >
+          <i class="pi pi-pencil"></i>
+        </button>
+      }
+
+      @if (showDelete()) {
+        <button
+          type="button"
+          class="icon-action-btn icon-delete-btn toolbar-delete-btn"
+          [pTooltip]="'tooltips.delete' | appTranslate"
+          tooltipPosition="top"
+          (click)="onDelete()"
+          aria-label="Delete record"
+        >
+          <i class="pi pi-trash"></i>
+        </button>
+      }
+
+      @if (showClearFilters()) {
+        <button
+          type="button"
+          class="icon-action-btn toolbar-clear-filters-btn"
+          [pTooltip]="'tooltips.clearFilters' | appTranslate"
+          tooltipPosition="top"
+          (click)="onClearFilters()"
+          aria-label="Clear table filters"
+        >
+          <i class="pi pi-filter-slash"></i>
+        </button>
+      }
+
+      <!-- Contextual Custom Action Buttons (e.g. + Add CodeType, Alias) -->
+      @for (action of customActions(); track action.id) {
+        <button
+          type="button"
+          class="action-pill-btn"
+          [disabled]="action.disabled"
+          [pTooltip]="action.tooltip ? (action.tooltip | appTranslate) : ''"
+          tooltipPosition="top"
+          (click)="onCustomActionClick(action)"
+        >
+          <i [class]="action.icon"></i>
+          @if (action.label) {
+            <span>{{ action.label | appTranslate }}</span>
+          }
+        </button>
+      }
+    </div>
+
+    <div class="toolbar-end">
+      <!-- Multi / Single Sort Toggle -->
+      @if (showSortToggle()) {
+        <div class="sort-mode-container" [pTooltip]="'tooltips.sortToggle' | appTranslate" tooltipPosition="top">
+          <i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i>
+          <span class="sort-mode-label">{{ isMultiSortEnabled() ? ('common.multi' | appTranslate) : ('common.single' | appTranslate) }}</span>
+          <button
+            type="button"
+            class="sort-toggle-switch"
+            [class.active]="isMultiSortEnabled()"
+            (click)="onSortModeToggle()"
+            [attr.aria-checked]="isMultiSortEnabled()"
+            role="switch"
+            aria-label="Toggle sort mode"
+          >
+            <span class="switch-handle"></span>
+          </button>
+          <span class="sort-state-text">{{ isMultiSortEnabled() ? ('common.on' | appTranslate) : ('common.off' | appTranslate) }}</span>
+
+          <button
+            type="button"
+            class="clear-sort-btn"
+            (click)="clearAllSorting()"
+            [pTooltip]="'Clear all sorting'"
+            tooltipPosition="left"
+            aria-label="Clear all sorting"
+          >
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+      }
+
+      @if (showRefresh()) {
+        <button
+          type="button"
+          class="icon-action-btn toolbar-refresh-btn"
+          [pTooltip]="'tooltips.refresh' | appTranslate"
+          tooltipPosition="top"
+          (click)="onRefresh()"
+          aria-label="Refresh records"
+        >
+          <i class="pi pi-refresh"></i>
+        </button>
+      }
+
+      @if (showExport()) {
+        <button
+          type="button"
+          class="icon-action-btn toolbar-export-btn"
+          [pTooltip]="'tooltips.export' | appTranslate"
+          tooltipPosition="top"
+          (click)="exportData('csv')"
+          aria-label="Export records"
+        >
+          <i class="pi pi-download"></i>
+        </button>
+      }
+
+      @if (showColumnSettings()) {
+        <button
+          type="button"
+          class="icon-action-btn toolbar-settings-btn"
+          [pTooltip]="'tooltips.columns' | appTranslate"
+          tooltipPosition="top"
+          (click)="openColumnSettings()"
+          aria-label="Configure columns"
+        >
+          <i class="pi pi-sliders-h"></i>
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- Master List Grid Body -->
+  <main class="grid-body">
+    @if (!columnsLoaded()) {
+      <!-- Loading state: Table Settings API in-flight. AG Grid NOT in DOM, eliminating auto-generated columns. -->
+      <div class="table-settings-loading">
+        <i class="pi pi-spin pi-spinner"></i>
+        <span>Loading table configuration...</span>
+      </div>
+    } @else if (tableSettingsMissing() || activeColumnDefs().length === 0) {
+      <!-- No table settings configured for this tableKey. Strictly NO auto-generated fallback. -->
+      <div class="table-settings-missing">
+        <i class="pi pi-table"></i>
+        <p class="missing-title">Table columns not configured</p>
+        <p class="missing-sub">
+          No table settings found for key <strong>{{ tableKey() }}</strong>.<br />
+          Go to <strong>Table Settings</strong> and configure the columns for this table.
+        </p>
+      </div>
+    } @else {
+      <ag-grid-angular
+        class="master-list-grid-table"
+        style="position: absolute; inset: 0; width: 100%; height: 100%; display: block;"
+        [theme]="theme"
+        [rowHeight]="34"
+        [headerHeight]="34"
+        [rowData]="rowData()"
+        [columnDefs]="activeColumnDefs()"
+        [defaultColDef]="defaultColDef"
+        [getRowId]="getRowId"
+        [loading]="loading()"
+        [rowSelection]="rowSelection"
+        [suppressAutoSize]="true"
+        [suppressFieldDotNotation]="false"
+        (gridReady)="onGridReady($event)"
+        (rowClicked)="onRowClicked($event)"
+        (rowDoubleClicked)="onRowDoubleClicked($event)"
+        (cellClicked)="onCellClicked($event)"
+        (selectionChanged)="onSelectionChanged($event)"
+      ></ag-grid-angular>
+    }
+  </main>
+
+  <!-- Master List Footer with Export Limit & Pagination -->
+  <footer class="master-list-footer">
+    <div class="footer-left">
+      <span class="record-counter">
+        {{ 'common.showing' | appTranslate }} <strong>{{ totalRecords() > 0 ? firstRowIndex() + 1 : 0 }}</strong> {{ 'common.to' | appTranslate }} <strong>{{ Math.min(firstRowIndex() + pageSize(), totalRecords()) }}</strong> {{ 'common.of' | appTranslate }} <strong>{{ totalRecords() }}</strong> {{ 'common.entries' | appTranslate }}
+      </span>
+    </div>
+
+    @if (showExport()) {
+      <div class="footer-center">
+        <!-- Export Limit Dropdown -->
+        <div class="export-limit-wrapper">
+          <button
+            type="button"
+            class="export-limit-toggle"
+            (click)="toggleLimitDropdown($event)"
+            aria-haspopup="listbox"
+            [attr.aria-expanded]="isLimitDropdownOpen()"
+          >
+            <span>{{ 'buttons.exportLimit' | appTranslate }}: <strong>{{ selectedExportLimit() === 'all' ? 'All' : selectedExportLimit() }}</strong></span>
+            <i class="pi pi-chevron-down"></i>
+          </button>
+
+          @if (isLimitDropdownOpen()) {
+            <ul class="dropdown-popup-menu" role="listbox">
+              @for (opt of exportLimits(); track opt) {
+                <li
+                  (click)="onExportLimitSelect(opt, $event)"
+                  [class.selected]="selectedExportLimit() === opt"
+                  role="option"
+                >
+                  {{ opt }}
+                </li>
+              }
+              <li
+                (click)="onExportLimitSelect('all', $event)"
+                [class.selected]="selectedExportLimit() === 'all'"
+                role="option"
+              >
+                All
+              </li>
+            </ul>
+          }
+        </div>
+
+        <!-- Download Split Button -->
+        <div class="download-wrapper">
+          <button
+            type="button"
+            class="download-btn-toggle"
+            (click)="toggleDownloadDropdown($event)"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="isDownloadDropdownOpen()"
+          >
+            <i class="pi pi-download"></i>
+            <span>{{ 'buttons.download' | appTranslate }}</span>
+            <i
+              class="pi"
+              [class.pi-chevron-up]="isDownloadDropdownOpen()"
+              [class.pi-chevron-down]="!isDownloadDropdownOpen()"
+            ></i>
+          </button>
+
+          @if (isDownloadDropdownOpen()) {
+            <ul class="dropdown-popup-menu" role="menu">
+              <li (click)="onDownloadFormat('csv', $event)" role="menuitem">
+                <i class="pi pi-file"></i>
+                <span>CSV</span>
+              </li>
+              <li (click)="onDownloadFormat('excel', $event)" role="menuitem">
+                <i class="pi pi-file-excel"></i>
+                <span>Excel</span>
+              </li>
+            </ul>
+          }
+        </div>
+      </div>
+    }
+
+    @if (pagination()) {
+      <div class="footer-right">
+        <p-paginator
+          [rows]="pageSize()"
+          [totalRecords]="totalRecords()"
+          [rowsPerPageOptions]="pageSizeOptions()"
+          [first]="firstRowIndex()"
+          (onPageChange)="onPageChange($event)"
+        ></p-paginator>
+      </div>
+    }
+  </footer>
+
+  <!-- Column Settings Dialog -->
+  <p-dialog
+    [visible]="isColumnSettingsOpen()"
+    (visibleChange)="isColumnSettingsOpen.set($event)"
+    [modal]="true"
+    [header]="'dialogs.columnSettingsTitle' | appTranslate"
+    [style]="{ width: '440px', maxWidth: '90vw' }"
+    [draggable]="false"
+    [resizable]="false"
+    styleClass="column-settings-dialog"
+  >
+    <p class="settings-description">
+      {{ 'dialogs.columnSettingsSubtitle' | appTranslate }}
+    </p>
+
+    <div class="settings-list" role="group" aria-label="Available Columns">
+      @for (col of columnSettingsList(); track col.field) {
+        <div class="setting-item">
+          <p-checkbox
+            [binary]="true"
+            [ngModel]="col.visible"
+            (ngModelChange)="toggleColumnVisibility(col, $event)"
+            [inputId]="'col_' + col.field"
+          ></p-checkbox>
+          <label [for]="'col_' + col.field" class="setting-label">
+            {{ col.headerName }}
+          </label>
+        </div>
+      }
+    </div>
+
+    <div class="settings-dialog-footer">
+      <p-button
+        [label]="'buttons.reset' | appTranslate"
+        severity="secondary"
+        [text]="true"
+        size="small"
+        icon="pi pi-refresh"
+        (onClick)="resetColumnSettings()"
+      ></p-button>
+
+      <div class="footer-action-group">
+        <p-button
+          [label]="'buttons.cancel' | appTranslate"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="isColumnSettingsOpen.set(false)"
+        ></p-button>
+        <p-button
+          [label]="'buttons.apply' | appTranslate"
+          size="small"
+          icon="pi pi-check"
+          (onClick)="saveColumnSettings()"
+        ></p-button>
+      </div>
+    </div>
+  </p-dialog>
+</div>
