@@ -180,8 +180,8 @@
 }
 
 .form-shell-body {
-  padding: 0.85rem 1rem 1.5rem 1rem;
-  flex: 1 1 0%;
+  padding: 0.85rem 1.25rem 3rem 1.25rem;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto !important;
   overflow-x: hidden !important;
@@ -387,14 +387,15 @@
 
 .form-shell-sticky-actions {
   flex-shrink: 0;
-  position: static;
-  z-index: 20;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
   background: var(--surface-card);
   border-top: 1px solid var(--surface-border);
-  border-radius: 0 0 12px 12px;
-  padding: 0.4rem 1rem;
-  margin-top: 0;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.04);
+  border-radius: 0 0 16px 16px;
+  padding: 0.5rem 1.25rem;
+  margin-top: auto;
+  box-shadow: 0 -3px 12px rgba(0, 0, 0, 0.05);
 
   .actions-wrapper {
     display: flex;

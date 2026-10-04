@@ -30,6 +30,11 @@ import {
 } from '@/shared';
 import { ClientItem, ClientQueryFilter } from '@pages/masters/clients/clients.models';
 import { ClientService } from '@pages/masters/clients/clients.service';
+import {
+  RoleMenuMappingComponent,
+  RoleMenuMappingPayload,
+  RoleMenuMappingService,
+} from '@pages/masters/role-menu-mapping';
 
 /**
  * Client Master List Screen.
@@ -49,6 +54,7 @@ import { ClientService } from '@pages/masters/clients/clients.service';
     InputTextModule,
     TextareaModule,
     ToggleSwitchModule,
+    RoleMenuMappingComponent,
     TranslatePipe,
   ],
   templateUrl: './clients-list.component.html',
@@ -57,6 +63,7 @@ import { ClientService } from '@pages/masters/clients/clients.service';
 })
 export class ClientsListComponent implements OnInit {
   private readonly clientService = inject(ClientService);
+  private readonly roleMenuMappingService = inject(RoleMenuMappingService);
   private readonly router = inject(Router);
   private readonly messageService = inject(MessageService);
   private readonly translationService = inject(TranslationService);
@@ -72,6 +79,7 @@ export class ClientsListComponent implements OnInit {
   readonly pageSize = signal<number>(25);
   readonly currentSearch = signal<string>('');
   readonly selectedRow = signal<ClientItem | null>(null);
+  readonly selectedClientAdminRoleId = computed<string | number | null>(() => (this.selectedRow() as any)?.clientAdminRoleId ?? null);
 
   // ── Permissions ─────────────────────────────────────────────────────────────
   readonly permissions = signal<{ read: boolean; write: boolean; delete: boolean }>({
@@ -95,6 +103,7 @@ export class ClientsListComponent implements OnInit {
 
   readonly showApiAssignmentsDialog = signal<boolean>(false);
   readonly showMenuAccessDialog = signal<boolean>(false);
+  readonly isSubmittingMenuAccess = signal<boolean>(false);
 
   // ── Toolbar Actions (TMS-Compliant) ─────────────────────────────────────────
   readonly customActions = computed<MasterListToolbarAction[]>(() => {
@@ -370,7 +379,7 @@ export class ClientsListComponent implements OnInit {
 
     switch (event.action.id) {
       case 'menuAccess':
-        this.showMenuAccessDialog.set(true);
+        this.openMenuAccessDialog(selected);
         break;
 
       case 'apiAssignments':
@@ -518,5 +527,72 @@ export class ClientsListComponent implements OnInit {
           });
         },
       });
+  }
+
+  // ── Menu Access Dialog Flow (Role Menu Mapping) ─────────────────────────────
+  openMenuAccessDialog(selected?: ClientItem | null): void {
+    const client = selected ?? this.selectedRow();
+    if (!client) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: this.translationService.translate('dialogs.warningTitle', 'Warning'),
+        detail: this.translationService.translate(
+          'dialogs.menuAccessSelectOneClient',
+          'Please select exactly one client to configure Menu Access.',
+        ),
+      });
+      return;
+    }
+
+    this.selectedRow.set(client);
+    this.showMenuAccessDialog.set(true);
+  }
+
+  onMenuAccessConfirm(payload: RoleMenuMappingPayload): void {
+    this.isSubmittingMenuAccess.set(true);
+
+    this.roleMenuMappingService
+      .saveRoleComponentMap(payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.isSubmittingMenuAccess.set(false);
+          this.showMenuAccessDialog.set(false);
+          const successMsg =
+            res?.message ||
+            this.translationService.translate(
+              'dialogs.roleMenuMappingSaveSuccess',
+              'Role menu mapping saved successfully',
+            );
+          this.messageService.add({
+            severity: 'success',
+            summary: this.translationService.translate('dialogs.successTitle', 'Success'),
+            detail: successMsg,
+          });
+          this.loadData();
+        },
+        error: (err) => {
+          this.isSubmittingMenuAccess.set(false);
+          const errMsg =
+            err?.error?.message ||
+            this.translationService.translate(
+              'errorMessages.errorSavingRoleComponentMap',
+              'Error saving role component map.',
+            );
+          this.messageService.add({
+            severity: 'error',
+            summary: this.translationService.translate('dialogs.errorTitle', 'Error'),
+            detail: errMsg,
+          });
+        },
+      });
+  }
+
+  onMenuAccessCancel(): void {
+    if (this.isSubmittingMenuAccess()) {
+      return;
+    }
+    this.showMenuAccessDialog.set(false);
+    this.selectedRow.set(null);
   }
 }

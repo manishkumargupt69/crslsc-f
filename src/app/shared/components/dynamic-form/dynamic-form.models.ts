@@ -50,6 +50,7 @@ export interface DynamicFieldConfig {
   editable?: boolean;
   disabled?: boolean;
   validations?: DynamicFieldValidation;
+  customErrorMessages?: Record<string, string>;
   options?: DynamicOptionSource;
   dependsOn?: string;
 }

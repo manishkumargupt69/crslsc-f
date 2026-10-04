@@ -1,0 +1,24 @@
+<div class="menu-master-list-page">
+  <app-master-list
+    tableKey="COMPONENT"
+    [rowData]="rowData()"
+    [totalRecords]="totalRecords()"
+    [columnDefs]="columnDefs()"
+    [loading]="loading()"
+    [rowActions]="rowActions()"
+    [showAdd]="permissions().write"
+    [showEdit]="permissions().write"
+    [showView]="permissions().read"
+    [showDelete]="permissions().delete"
+    (add)="onAdd()"
+    (edit)="onEdit($event)"
+    (view)="onView($event)"
+    (delete)="onDelete($event)"
+    (actionClick)="onRowAction($event)"
+    (search)="onSearch($event)"
+    (pageChange)="onPageChange($event)"
+    (refresh)="onRefresh()"
+    (rowClick)="onRowClick($event)"
+    (selectionChange)="onSelectionChange($event)"
+  />
+</div>

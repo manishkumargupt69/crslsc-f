@@ -1,0 +1,233 @@
+<app-form-shell
+  [title]="pageTitle() | appTranslate"
+  [mode]="mode()"
+  [loading]="isSubmitting() || isLoadingDetail()"
+  [disabled]="form.invalid || isSubmitting()"
+  [showSave]="!isReadOnly()"
+  [showSaveAndExit]="false"
+  [saveLabel]="saveButtonLabel()"
+  [formGroup]="form"
+  [backUrl]="returnUrl()"
+  (save)="onSubmit()"
+  (cancel)="onCancel()"
+  (reset)="onReset()"
+>
+  <div class="form-grid-container" [formGroup]="form">
+    <!-- Group 1: Component Definition & Hierarchy -->
+    <section class="form-section">
+      <header class="section-header">
+        <div class="section-header-left">
+          <div class="section-icon-box">
+            <i class="pi pi-sitemap"></i>
+          </div>
+          <h3 class="section-title">{{ 'group.basicInformation' | appTranslate }}</h3>
+        </div>
+      </header>
+
+      <div class="section-grid">
+        <!-- Component Type -->
+        <div class="field-col col-span-4">
+          <app-form-field
+            [control]="form.controls['componentType']"
+            label="label.componentType"
+            [customErrorMessages]="{ required: 'errorMessages.componentTypeRequired' }"
+          >
+            <app-lazy-dropdown
+              formControlName="componentType"
+              [options]="componentTypeOptions()"
+              [selectedOption]="selectedComponentTypeOption()"
+              [loading]="isLoadingComponentType()"
+              placeholder="placeholder.selectComponentType"
+              (searchChange)="loadComponentTypeOptions($event)"
+              (optionSelect)="onComponentTypeSelected($event)"
+            />
+          </app-form-field>
+        </div>
+
+        <!-- Module Name -->
+        <div class="field-col col-span-4">
+          <app-form-field [control]="form.controls['moduleName']" label="label.moduleName">
+            <app-lazy-dropdown
+              formControlName="moduleName"
+              [options]="moduleOptions()"
+              [selectedOption]="selectedModuleOption()"
+              [loading]="isLoadingModule()"
+              placeholder="placeholder.selectModuleName"
+              (searchChange)="loadModuleOptions(hierarchyRules().moduleCodeType, $event)"
+            />
+          </app-form-field>
+        </div>
+
+        <!-- Component Name -->
+        <div class="field-col col-span-4">
+          <app-form-field [control]="form.controls['componentName']" label="label.componentName">
+            <app-lazy-dropdown
+              formControlName="componentName"
+              [options]="componentOptions()"
+              [selectedOption]="selectedComponentOption()"
+              [loading]="isLoadingComponent()"
+              placeholder="placeholder.selectComponentName"
+              (searchChange)="loadComponentOptions(hierarchyRules().componentCodeType, $event)"
+            />
+          </app-form-field>
+        </div>
+
+        <!-- Parent Component (Only when hasParent is true) -->
+        @if (hasParent()) {
+          <div class="field-col col-span-6">
+            <app-form-field [control]="form.controls['parentId']" label="label.parentComponent" [required]="true">
+              <app-lazy-dropdown
+                formControlName="parentId"
+                [options]="parentOptions()"
+                [selectedOption]="selectedParentOption()"
+                [loading]="isLoadingParent()"
+                placeholder="placeholder.selectParent"
+                (searchChange)="loadParentOptions(hierarchyRules().parentComponentType, $event)"
+              />
+            </app-form-field>
+          </div>
+        }
+
+        <!-- Order Number -->
+        <div [class]="hasParent() ? 'field-col col-span-6' : 'field-col col-span-4'">
+          <app-form-field [control]="form.controls['orderNo']" label="label.orderNumber">
+            <p-inputnumber
+              formControlName="orderNo"
+              [placeholder]="'placeholder.enterOrderNumber' | appTranslate"
+              [min]="0"
+              styleClass="w-full"
+              class="w-full"
+            />
+          </app-form-field>
+        </div>
+
+        <!-- Route Link (Only when hasRoute is true) -->
+        @if (hasRoute()) {
+          <div class="field-col col-span-6">
+            <app-form-field
+              [control]="form.controls['routeLink']"
+              label="label.routerPath"
+              [required]="true"
+              [customErrorMessages]="{ required: 'errorMessages.routerPathRequired' }"
+            >
+              <input
+                type="text"
+                pInputText
+                formControlName="routeLink"
+                [placeholder]="'placeholder.enterRouterPath' | appTranslate"
+                class="w-full"
+                [readonly]="isReadOnly()"
+              />
+            </app-form-field>
+          </div>
+        }
+
+        <!-- Icon Class -->
+        <div [class]="hasRoute() ? 'field-col col-span-6' : 'field-col col-span-4'">
+          <app-form-field [control]="form.controls['icon']" label="label.iconClass">
+            <input
+              type="text"
+              pInputText
+              formControlName="icon"
+              [placeholder]="'placeholder.enterIconClass' | appTranslate"
+              class="w-full"
+            />
+          </app-form-field>
+        </div>
+
+        <!-- Description -->
+        <div class="field-col col-span-12">
+          <app-form-field [control]="form.controls['description']" label="label.description">
+            <textarea
+              pTextarea
+              formControlName="description"
+              [placeholder]="'placeholder.enterDescription' | appTranslate"
+              rows="2"
+              class="w-full"
+            ></textarea>
+          </app-form-field>
+        </div>
+      </div>
+    </section>
+
+    <!-- Group 2: Channel & Deployment Settings -->
+    <section class="form-section">
+      <header class="section-header">
+        <div class="section-header-left">
+          <div class="section-icon-box">
+            <i class="pi pi-sliders-h"></i>
+          </div>
+          <h3 class="section-title">{{ 'group.additionalInformation' | appTranslate }}</h3>
+        </div>
+      </header>
+
+      <div class="section-grid">
+        <!-- Checkboxes row: Web, Mobile, Bulk Upload -->
+        <div class="field-col col-span-12 flex-checkboxes">
+          <div class="checkbox-item">
+            <p-checkbox
+              formControlName="web"
+              [binary]="true"
+              inputId="menu-web-chk"
+            />
+            <label for="menu-web-chk" class="checkbox-label">{{ 'label.web' | appTranslate }}</label>
+          </div>
+
+          <div class="checkbox-item">
+            <p-checkbox
+              formControlName="mobile"
+              [binary]="true"
+              inputId="menu-mobile-chk"
+            />
+            <label for="menu-mobile-chk" class="checkbox-label">{{ 'label.mobile' | appTranslate }}</label>
+          </div>
+
+          <div class="checkbox-item">
+            <p-checkbox
+              formControlName="bulkUpload"
+              [binary]="true"
+              inputId="menu-bulk-chk"
+            />
+            <label for="menu-bulk-chk" class="checkbox-label">{{ 'label.bulkUpload' | appTranslate }}</label>
+          </div>
+        </div>
+
+        <!-- Mobile Icon (When mobile is true) -->
+        @if (isMobileEnabled()) {
+          <div class="field-col col-span-6">
+            <app-form-field [control]="form.controls['mobileIcon']" label="label.mobileIconClass" [required]="true">
+              <input
+                type="text"
+                pInputText
+                formControlName="mobileIcon"
+                [placeholder]="'placeholder.enterMobileIconClass' | appTranslate"
+                class="w-full"
+              />
+            </app-form-field>
+          </div>
+        }
+
+        <!-- Mobile Route Link (When mobile is true AND hasRoute is true) -->
+        @if (isMobileEnabled() && hasRoute()) {
+          <div class="field-col col-span-6">
+            <app-form-field
+              [control]="form.controls['mobileRouteLink']"
+              label="label.mobileRouterPath"
+              [required]="true"
+              [customErrorMessages]="{ required: 'errorMessages.mobileRouteLinkRequired' }"
+            >
+              <input
+                type="text"
+                pInputText
+                formControlName="mobileRouteLink"
+                [placeholder]="'placeholder.enterMobileRouterPath' | appTranslate"
+                class="w-full"
+                [readonly]="isReadOnly()"
+              />
+            </app-form-field>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+</app-form-shell>
