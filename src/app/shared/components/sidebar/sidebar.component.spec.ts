@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SessionStore } from '@/core/session';
-import { LayoutService } from '../../layout.service';
+import { LayoutService } from '@layout';
 import { SidebarComponent } from './sidebar.component';
 
 describe('SidebarComponent', () => {

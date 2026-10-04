@@ -100,22 +100,6 @@ export const GLOBAL_MASTER_CONFIGS: GenericMasterRouteDef[] = [
     masterType: 'doc-type',
   },
   {
-    path: 'menu-master',
-    tableKey: 'MENU-MASTER',
-    schemaKey: 'MENU_MASTER',
-    titleKey: 'navbar.menuMaster',
-    masterCategory: 'global',
-    masterType: 'menu-master',
-  },
-  {
-    path: 'role-menu-mapping',
-    tableKey: 'ROLE-MENU-MAPPING',
-    schemaKey: 'ROLE_MENU_MAPPING',
-    titleKey: 'navbar.roleMenuMapping',
-    masterCategory: 'global',
-    masterType: 'role-menu-mapping',
-  },
-  {
     path: 'api-module',
     tableKey: 'API-MODULE',
     schemaKey: 'API_MODULE',

@@ -5,7 +5,7 @@ import { of, throwError } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
 import { QuickCodesFormComponent } from './quick-codes-form.component';
-import { QuickCodeService } from './quick-codes.service';
+import { QuickCodeService } from '../quick-codes.service';
 
 describe('QuickCodesFormComponent', () => {
   let fixture: ComponentFixture<QuickCodesFormComponent>;

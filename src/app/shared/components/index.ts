@@ -6,3 +6,4 @@ export * from './breadcrumb/breadcrumb.component';
 export * from './footer/footer.component';
 export * from './dynamic-form';
 export * from './master-list';
+export * from './lazy-dropdown/lazy-dropdown.component';

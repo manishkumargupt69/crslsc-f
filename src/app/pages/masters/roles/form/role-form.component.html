@@ -1,0 +1,13 @@
+<div class="roles-form-page">
+  <app-dynamic-form
+    [schemaKey]="schemaKey()"
+    [mode]="mode()"
+    [initialValue]="initialValue()"
+    [loading]="isSubmitting()"
+    [title]="pageTitle()"
+    [backUrl]="returnUrl()"
+    (formSave)="onSave($event)"
+    (formSaveAndExit)="onSaveAndExit($event)"
+    (formCancel)="onCancel()"
+  ></app-dynamic-form>
+</div>

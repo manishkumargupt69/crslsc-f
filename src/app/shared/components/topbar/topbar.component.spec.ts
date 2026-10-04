@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
-import { LayoutService } from '../../layout.service';
+import { LayoutService } from '@layout';
 import { TopbarComponent } from './topbar.component';
 
 describe('TopbarComponent', () => {

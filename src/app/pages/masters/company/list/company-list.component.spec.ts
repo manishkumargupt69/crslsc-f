@@ -6,8 +6,8 @@ import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
 import { CompanyListComponent } from './company-list.component';
-import { CompanyItem } from './company.models';
-import { CompanyService } from './company.service';
+import { CompanyItem } from '../company.models';
+import { CompanyService } from '../company.service';
 
 describe('CompanyListComponent', () => {
   let component: CompanyListComponent;

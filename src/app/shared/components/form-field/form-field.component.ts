@@ -33,6 +33,7 @@ export class FormFieldComponent implements DoCheck {
   readonly label = input<string>();
   readonly hint = input<string>();
   readonly forId = input<string>();
+  readonly required = input<boolean | undefined>(undefined);
   readonly customErrorMessages = input<Record<string, string>>({});
 
   /**
@@ -45,7 +46,8 @@ export class FormFieldComponent implements DoCheck {
   ngDoCheck(): void {
     const ctrl = this.control();
     if (ctrl) {
-      const stateKey = `${ctrl.status}_${ctrl.touched}_${ctrl.dirty}_${ctrl.errors ? Object.keys(ctrl.errors).join(',') : ''}`;
+      const hasReq = ctrl.hasValidator(Validators.required);
+      const stateKey = `${ctrl.status}_${ctrl.touched}_${ctrl.dirty}_${ctrl.errors ? Object.keys(ctrl.errors).join(',') : ''}_${hasReq}`;
       if (this.lastStateKey !== stateKey) {
         this.lastStateKey = stateKey;
         this.formStateTrigger.update((v) => v + 1);
@@ -92,6 +94,9 @@ export class FormFieldComponent implements DoCheck {
    * Determines if control has Validators.required attached.
    */
   readonly isRequired = computed(() => {
+    if (this.required() !== undefined) {
+      return !!this.required();
+    }
     this.formStateTrigger();
     const ctrl = this.control();
     if (!ctrl) return false;
