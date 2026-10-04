@@ -1,7 +1,10 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  width: 100%;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
 }
 
 .generic-master-page {
@@ -10,4 +13,5 @@
   height: 100%;
   min-height: 0;
   flex: 1;
+  overflow: hidden;
 }

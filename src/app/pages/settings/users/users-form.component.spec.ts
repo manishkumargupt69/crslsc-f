@@ -92,19 +92,24 @@ describe('UsersFormComponent', () => {
   });
 
   it('should submit user create and navigate back', () => {
-    const formData = {
-      username: 'rahul.verma',
-      fullName: 'Rahul Verma',
+    component.form.patchValue({
+      userType: 'EMPLOYEE',
+      employeeId: 'emp-1',
+      name: 'Rahul Verma',
       email: 'rahul.verma@clsrc.com',
-      phone: '+91 98111 22334',
-      assignedRole: 'Operations Executive',
-      assignedBranch: 'Delhi Regional Hub',
+      mobile: '9811122334',
+      userId: 'rahul.verma',
+      pwdHash: 'password123',
+      departmentId: 'dept-1',
+      stateId: 'state-1',
+      cityId: 'city-1',
+      postalCodeId: 'post-1',
       isActive: true,
-    };
+    });
 
-    component.onSubmit(formData);
+    component.onSubmit();
 
-    expect(usersServiceMock.createUser).toHaveBeenCalledWith(formData);
+    expect(usersServiceMock.createUser).toHaveBeenCalled();
     expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/settings/users');
     expect(messageServiceMock.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'success' }),

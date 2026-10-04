@@ -94,10 +94,16 @@ describe('UsersService', () => {
     let result: any;
     service
       .createUser({
-        username: 'john.doe',
-        fullName: 'John Doe',
+        userType: 'EMPLOYEE',
+        name: 'John Doe',
+        userId: 'john.doe',
         email: 'john.doe@clsrc.com',
-        role: 'Operations Specialist',
+        mobile: '9811122334',
+        departmentId: 'd1',
+        stateId: 's1',
+        cityId: 'c1',
+        postalCodeId: 'p1',
+        userCompany: [],
       })
       .subscribe((res) => {
         result = res;
@@ -105,7 +111,7 @@ describe('UsersService', () => {
 
     expect(mockApiClient.post).toHaveBeenCalledWith(
       USER_ENDPOINTS.ADD,
-      expect.objectContaining({ username: 'john.doe' }),
+      expect.objectContaining({ userId: 'john.doe' }),
     );
     expect(result.data.id).toBe('usr-new');
     expect(result.data.username).toBe('john.doe');
@@ -115,13 +121,13 @@ describe('UsersService', () => {
     mockApiClient.put.mockReturnValue(of({ status: 'success' }));
 
     let result: any;
-    service.updateUser('usr-1', { fullName: 'Alex Updated' }).subscribe((res) => {
+    service.updateUser('usr-1', { name: 'Alex Updated' }).subscribe((res) => {
       result = res;
     });
 
     expect(mockApiClient.put).toHaveBeenCalledWith(
       `${USER_ENDPOINTS.UPDATE}/usr-1`,
-      { fullName: 'Alex Updated' },
+      { name: 'Alex Updated' },
     );
     expect(result.status).toBe('success');
   });
@@ -130,24 +136,24 @@ describe('UsersService', () => {
     mockApiClient.delete.mockReturnValue(of(true));
 
     let result: any;
-    service.deleteUser('usr-3').subscribe((success) => {
+    service.deleteUsers(['usr-3']).subscribe((success: any) => {
       result = success;
     });
 
     expect(mockApiClient.delete).toHaveBeenCalledWith(
       USER_ENDPOINTS.DELETE,
       'api',
-      { body: { ids: ['usr-3'] } },
+      { body: ['usr-3'] },
     );
     expect(result).toBe(true);
   });
 
   it('should update user status via UPDATE_STATUS endpoint', () => {
     mockApiClient.put.mockReturnValue(of({ status: 'success' }));
-    service.updateStatus('usr-1', { isActive: false }).subscribe();
+    service.updateStatus('usr-1', { isActive: false, reason: 'Deactivated' }).subscribe();
     expect(mockApiClient.put).toHaveBeenCalledWith(
       `${USER_ENDPOINTS.UPDATE_STATUS}/usr-1`,
-      { isActive: false },
+      { isActive: false, reason: 'Deactivated' },
     );
   });
 });

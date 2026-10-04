@@ -1,0 +1,83 @@
+<app-form-shell
+  [title]="pageTitle() | appTranslate"
+  [mode]="mode()"
+  [loading]="isSubmitting()"
+  [formGroup]="form"
+  [backUrl]="returnUrl()"
+  (save)="onSave()"
+  (saveAndExit)="onSaveAndExit()"
+  (cancel)="onCancel()"
+  (reset)="onReset()"
+>
+  <div class="form-grid-container" [formGroup]="form">
+    <section class="form-section">
+      <header class="section-header">
+        <div class="section-header-left">
+          <div class="section-icon-box">
+            <i class="pi pi-map"></i>
+          </div>
+          <h3 class="section-title">{{ 'group.basicInformation' | appTranslate }}</h3>
+        </div>
+      </header>
+      <div class="section-grid">
+        <!-- Country Selector -->
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['countryId']" label="label.country">
+            <p-select
+              formControlName="countryId"
+              [options]="countryOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [filter]="true"
+              filterBy="label"
+              [showClear]="true"
+              [placeholder]="'placeholder.selectCountry' | appTranslate"
+              styleClass="w-full"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- Code -->
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['code']" label="label.code">
+            <input
+              type="text"
+              pInputText
+              formControlName="code"
+              [placeholder]="'placeholder.enterStateCode' | appTranslate"
+              class="w-full uppercase-input"
+              maxlength="2"
+            />
+          </app-form-field>
+        </div>
+
+        <!-- State Code (Numeric) -->
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['stateCode']" label="label.stateCode">
+            <input
+              type="text"
+              pInputText
+              formControlName="stateCode"
+              [placeholder]="'placeholder.enterNumericCode' | appTranslate"
+              class="w-full"
+              maxlength="2"
+            />
+          </app-form-field>
+        </div>
+
+        <!-- State Name -->
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['name']" label="label.stateName">
+            <input
+              type="text"
+              pInputText
+              formControlName="name"
+              [placeholder]="'placeholder.enterStateName' | appTranslate"
+              class="w-full"
+            />
+          </app-form-field>
+        </div>
+      </div>
+    </section>
+  </div>
+</app-form-shell>

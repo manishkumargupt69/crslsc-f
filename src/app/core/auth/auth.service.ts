@@ -123,6 +123,13 @@ export class AuthService {
     return this.apiClient.get(LOGIN_ENDPOINTS.GET_USER_PROFILE_DETAILS);
   }
 
+  /**
+   * Calls auth/change-language matching reference TMS frontend.
+   */
+  changeLanguage(payload: { langCode: string }): Observable<any> {
+    return this.apiClient.post(LOGIN_ENDPOINTS.CHANGE_LANGUAGE, payload);
+  }
+
   private mapAuthResponse(raw: any): AuthResponse {
     const data = raw?.data ?? raw;
     const userData = data?.userData ?? data?.user ?? {};

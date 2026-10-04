@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { FormAccessGuard, unsavedChangesGuard } from '@/core/guards';
-import { CompanyFormComponent } from './company-form.component';
-import { CompanyListComponent } from './company-list.component';
+import { CompanyFormComponent } from './form/company-form.component';
+import { CompanyListComponent } from './list/company-list.component';
 
 export const COMPANY_ROUTES: Routes = [
   {
@@ -14,6 +14,16 @@ export const COMPANY_ROUTES: Routes = [
   },
   {
     path: 'form',
+    component: CompanyFormComponent,
+    canActivate: [FormAccessGuard],
+    canDeactivate: [unsavedChangesGuard],
+    data: {
+      title: 'label.company',
+      breadcrumb: 'label.company',
+    },
+  },
+  {
+    path: 'form/:id',
     component: CompanyFormComponent,
     canActivate: [FormAccessGuard],
     canDeactivate: [unsavedChangesGuard],

@@ -18,7 +18,7 @@ import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
-import { LayoutService } from '@/layout';
+import { LayoutService } from '@layout';
 
 export interface LanguageOption {
   code: string;
@@ -122,6 +122,11 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   private mouseMoveHandler: ((e: MouseEvent) => void) | null = null;
 
   ngOnInit(): void {
+    if (this.sessionStore.isAuthenticated()) {
+      void this.router.navigateByUrl('/dashboard');
+      return;
+    }
+
     // Start category typewriter ticker cycling
     this.categoryIntervalId = setInterval(() => {
       this.currentCategoryIndex.update((idx) => (idx + 1) % this.categories.length);

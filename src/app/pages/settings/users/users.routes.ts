@@ -22,4 +22,14 @@ export const USERS_ROUTES: Routes = [
       breadcrumb: 'label.user',
     },
   },
+  {
+    path: 'form/:id',
+    component: UsersFormComponent,
+    canActivate: [formAccessGuard],
+    canDeactivate: [unsavedChangesGuard],
+    data: {
+      title: 'label.user',
+      breadcrumb: 'label.user',
+    },
+  },
 ];

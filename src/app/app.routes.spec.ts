@@ -1,6 +1,6 @@
 import { routes } from './app.routes';
 import { authGuard, guestGuard } from '@/core/guards';
-import { AppLayoutComponent } from './layout';
+import { AppLayoutComponent } from '@layout';
 
 describe('AppRoutes Configuration', () => {
   it('should define public home landing route at path: ""', () => {

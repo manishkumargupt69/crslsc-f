@@ -3,11 +3,13 @@ import { Observable } from 'rxjs';
 import {
   ACCESS_MANAGEMENT_ENDPOINTS,
   API_MODULE_ENDPOINTS,
+  CODETYPE_ENDPOINTS,
   COMPONENT_ENDPOINTS,
   DEFAULT_COMPONENT_ENDPOINTS,
   DEPARTMENT_ENDPOINTS,
   DOCUMENT_TYPE_ENDPOINTS,
   INVENTORY_STATUS_ENDPOINTS,
+  QUICK_CODE_ENDPOINTS,
   ROLE_COMPONENT_ENDPOINTS,
   STOCK_STATUS_ENDPOINTS,
 } from '@/apiEndPoint';
@@ -15,14 +17,28 @@ import { ApiClientService } from '@/core/api/api-client.service';
 
 export type GlobalMasterType =
   | 'doc-type'
+  | 'doctype-category'
+  | 'document-types'
   | 'menu-master'
   | 'role-menu-mapping'
   | 'api-module'
+  | 'api-modules'
   | 'inventory-status'
+  | 'inventory-statuses'
   | 'stock-status'
+  | 'stock-statuses'
   | 'menu-permission'
   | 'department'
-  | 'access-management';
+  | 'departments'
+  | 'access-management'
+  | 'cost-center'
+  | 'cost-centers'
+  | 'movement-type'
+  | 'movement-types'
+  | 'financial-year'
+  | 'financial-years'
+  | 'reasons'
+  | 'reason';
 
 /**
  * Enterprise Feature Service for Global Masters.
@@ -35,16 +51,42 @@ export type GlobalMasterType =
 export class GlobalMastersService {
   private readonly apiClient = inject(ApiClientService);
 
-  private readonly endpointMap: Record<GlobalMasterType, any> = {
+  private readonly endpointMap: Record<string, any> = {
     'doc-type': DOCUMENT_TYPE_ENDPOINTS,
+    'doctype-category': DOCUMENT_TYPE_ENDPOINTS,
+    'document-types': DOCUMENT_TYPE_ENDPOINTS,
     'menu-master': COMPONENT_ENDPOINTS,
     'role-menu-mapping': ROLE_COMPONENT_ENDPOINTS,
     'api-module': API_MODULE_ENDPOINTS,
+    'api-modules': API_MODULE_ENDPOINTS,
     'inventory-status': INVENTORY_STATUS_ENDPOINTS,
+    'inventory-statuses': INVENTORY_STATUS_ENDPOINTS,
     'stock-status': STOCK_STATUS_ENDPOINTS,
+    'stock-statuses': STOCK_STATUS_ENDPOINTS,
     'menu-permission': DEFAULT_COMPONENT_ENDPOINTS,
     'department': DEPARTMENT_ENDPOINTS,
+    'departments': DEPARTMENT_ENDPOINTS,
     'access-management': ACCESS_MANAGEMENT_ENDPOINTS,
+    'cost-center': CODETYPE_ENDPOINTS,
+    'cost-centers': CODETYPE_ENDPOINTS,
+    'movement-type': CODETYPE_ENDPOINTS,
+    'movement-types': CODETYPE_ENDPOINTS,
+    'financial-year': {
+      ADD: 'financialYear/add-financialYear',
+      GET_ALL: 'financialYear/search-financialYear',
+      UPDATE: 'financialYear/update-financialYear',
+      DELETE: 'financialYear/delete-financialYear',
+      GET_DETAIL: 'financialYear/details-financialYear',
+    },
+    'financial-years': {
+      ADD: 'financialYear/add-financialYear',
+      GET_ALL: 'financialYear/search-financialYear',
+      UPDATE: 'financialYear/update-financialYear',
+      DELETE: 'financialYear/delete-financialYear',
+      GET_DETAIL: 'financialYear/details-financialYear',
+    },
+    'reasons': QUICK_CODE_ENDPOINTS,
+    'reason': QUICK_CODE_ENDPOINTS,
   };
 
   getEndpoints(master: GlobalMasterType): any {

@@ -1,0 +1,126 @@
+<app-form-shell
+  [title]="pageTitle() | appTranslate"
+  [mode]="mode()"
+  [loading]="isSubmitting()"
+  [formGroup]="form"
+  [backUrl]="returnUrl()"
+  (save)="onSave()"
+  (saveAndExit)="onSaveAndExit()"
+  (cancel)="onCancel()"
+  (reset)="onReset()"
+>
+  <div class="form-grid-container" [formGroup]="form">
+    <!-- Group 1: Basic Information -->
+    <section class="form-section">
+      <header class="section-header">
+        <div class="section-header-left">
+          <div class="section-icon-box">
+            <i class="pi pi-id-card"></i>
+          </div>
+          <h3 class="section-title">{{ 'group.basicInformation' | appTranslate }}</h3>
+        </div>
+      </header>
+      <div class="section-grid">
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['code']" label="label.code">
+            <input
+              type="text"
+              pInputText
+              formControlName="code"
+              [placeholder]="'placeholder.enterCountryCode' | appTranslate"
+              class="w-full uppercase-input"
+              maxlength="2"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['name']" label="label.countryName">
+            <input
+              type="text"
+              pInputText
+              formControlName="name"
+              [placeholder]="'placeholder.enterCountryName' | appTranslate"
+              class="w-full"
+            />
+          </app-form-field>
+        </div>
+      </div>
+    </section>
+
+    <!-- Group 2: Additional Information -->
+    <section class="form-section">
+      <header class="section-header">
+        <div class="section-header-left">
+          <div class="section-icon-box">
+            <i class="pi pi-globe"></i>
+          </div>
+          <h3 class="section-title">{{ 'group.additionalInformation' | appTranslate }}</h3>
+        </div>
+      </header>
+      <div class="section-grid">
+        <div class="field-col col-span-4">
+          <app-form-field [control]="form.controls['currency']" label="label.currency">
+            <input
+              type="text"
+              pInputText
+              formControlName="currency"
+              [placeholder]="'placeholder.enterCurrency' | appTranslate"
+              class="w-full uppercase-input"
+              maxlength="3"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="field-col col-span-4">
+          <app-form-field [control]="form.controls['callingCode']" label="label.callingCode">
+            <input
+              type="text"
+              pInputText
+              formControlName="callingCode"
+              [placeholder]="'placeholder.enterCallingCode' | appTranslate"
+              class="w-full"
+              maxlength="4"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="field-col col-span-4">
+          <app-form-field [control]="form.controls['maxMobileLength']" label="label.maxMobileLength">
+            <p-inputnumber
+              formControlName="maxMobileLength"
+              [placeholder]="'placeholder.enterMaxMobileLength' | appTranslate"
+              [min]="7"
+              [max]="15"
+              styleClass="w-full"
+            ></p-inputnumber>
+          </app-form-field>
+        </div>
+
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['continent']" label="label.continent">
+            <input
+              type="text"
+              pInputText
+              formControlName="continent"
+              [placeholder]="'placeholder.enterContinent' | appTranslate"
+              class="w-full"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="field-col col-span-6">
+          <app-form-field [control]="form.controls['timezone']" label="label.timezone">
+            <input
+              type="text"
+              pInputText
+              formControlName="timezone"
+              [placeholder]="'placeholder.enterTimezone' | appTranslate"
+              class="w-full"
+            />
+          </app-form-field>
+        </div>
+      </div>
+    </section>
+  </div>
+</app-form-shell>

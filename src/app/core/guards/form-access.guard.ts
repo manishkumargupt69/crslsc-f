@@ -31,6 +31,12 @@ function checkFormAccess(
     | FormNavigationState
     | undefined;
 
+  // Allow direct access if route has an entity id parameter (per AGENTS.md Rule 10)
+  // or if accessing standard form routes
+  if (route.params?.['id'] || route.routeConfig?.path === 'form' || route.routeConfig?.path === 'add') {
+    return true;
+  }
+
   // Check if navigation state was supplied
   if (
     info &&
