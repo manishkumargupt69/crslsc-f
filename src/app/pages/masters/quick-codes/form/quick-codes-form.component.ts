@@ -159,18 +159,18 @@ export class QuickCodesFormComponent implements OnInit, ComponentCanDeactivate {
     const isCodeType = this.schemaKey() === 'code-type';
     const payload: Partial<QuickCodeItem> = isCodeType
       ? {
-          codeType: formData['key'] || formData['codeType'] || 'GENERAL',
-          codeValue: formData['key'] || formData['codeType'] || '',
-          description: formData['description'] || '',
-          isActive: true,
-        }
+        codeType: formData['key'] || formData['codeType'] || 'GENERAL',
+        codeValue: formData['key'] || formData['codeType'] || '',
+        description: formData['description'] || '',
+        isActive: true,
+      }
       : {
-          codeType: formData['codeType'],
-          codeValue: formData['codeValue'],
-          moduleName: formData['moduleName'],
-          description: formData['description'],
-          isActive: formData['isActive'] ?? true,
-        };
+        codeType: formData['codeType'],
+        codeValue: formData['codeValue'],
+        moduleName: formData['moduleName'],
+        description: formData['description'],
+        isActive: formData['isActive'] ?? true,
+      };
 
     const isEdit = this.mode() === 'edit' && !!this.itemId();
     const request$ = isEdit

@@ -207,7 +207,8 @@ export class MasterFieldConfigService {
                 endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
                 payload: {
                   filters: { codeType: 'Role' },
-                  sort: { codeValue: 'asc' },
+                  sortBy: 'codeValue',
+                  sortOrder: 'asc',
                 },
                 optionLabel: 'codeValue',
                 optionValue: 'codeValue',
@@ -255,10 +256,11 @@ export class MasterFieldConfigService {
             {
               name: 'mobile',
               labelKey: 'label.mobile',
-              type: 'text',
+              type: 'phone',
+              countryControlName: 'countryId',
               colSpan: 3,
               placeholderKey: 'placeholder.enterMobile',
-              validations: { required: true, pattern: '^[0-9]{10,12}$' },
+              validations: { required: true },
             },
             {
               name: 'email',
@@ -308,7 +310,7 @@ export class MasterFieldConfigService {
               options: {
                 type: 'dynamic',
                 endpoint: STATE_ENDPOINTS.GET_ALL,
-                payload: { page: 1, limit: 150, sortBy: 'nameCode', sortOrder: 'asc' },
+                payload: { page: 1, limit: 1000, sortBy: 'nameCode', sortOrder: 'asc' },
                 optionLabel: 'nameCode',
                 optionValue: 'id',
               },
@@ -324,7 +326,7 @@ export class MasterFieldConfigService {
               options: {
                 type: 'dynamic',
                 endpoint: CITY_ENDPOINTS.GET_ALL,
-                payload: { page: 1, limit: 200, sortBy: 'name', sortOrder: 'asc' },
+                payload: { page: 1, limit: 1000, sortBy: 'name', sortOrder: 'asc' },
                 parentKey: 'stateId',
                 optionLabel: 'name',
                 optionValue: 'id',
@@ -342,11 +344,15 @@ export class MasterFieldConfigService {
               type: 'text',
               colSpan: 4,
               placeholderKey: 'placeholder.enterPanNo',
+              hintKey: 'placeholder.panExample',
               validations: {
                 required: true,
                 minLength: 10,
                 maxLength: 10,
-                pattern: '^[A-Z]{5}[0-9]{4}[A-Z]{1}$',
+                pattern: '^[A-Z]{5}[0-9]{4}[A-Z]$',
+              },
+              customErrorMessages: {
+                pattern: 'errorMessages.invalidPan',
               },
             },
             {
@@ -355,9 +361,15 @@ export class MasterFieldConfigService {
               type: 'text',
               colSpan: 4,
               placeholderKey: 'placeholder.enterGstNo',
+              hintKey: 'placeholder.gstExample',
               validations: {
                 required: true,
+                minLength: 15,
+                maxLength: 15,
                 pattern: '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$',
+              },
+              customErrorMessages: {
+                pattern: 'errorMessages.invalidGst',
               },
             },
             {
@@ -366,8 +378,14 @@ export class MasterFieldConfigService {
               type: 'text',
               colSpan: 4,
               placeholderKey: 'placeholder.enterTanNo',
+              hintKey: 'placeholder.tanExample',
               validations: {
-                pattern: '^[A-Z]{4}[0-9]{5}[A-Z]{1}$',
+                minLength: 10,
+                maxLength: 10,
+                pattern: '^[A-Z]{4}[0-9]{5}[A-Z]$',
+              },
+              customErrorMessages: {
+                pattern: 'errorMessages.invalidTan',
               },
             },
           ],
@@ -375,7 +393,7 @@ export class MasterFieldConfigService {
       ],
     };
     this.registerSchema('client', clientSchema);
-    this.registerSchema('client-master', clientSchema);
+    this.registerSchema('client-master', { ...clientSchema, schemaKey: 'client-master' });
 
     // Employee Master Schema (Matches TMS Employee schema and MasterFieldConfigService)
     this.registerSchema('employee', {
@@ -1064,26 +1082,42 @@ export class MasterFieldConfigService {
           titleKey: 'group.basicInformation',
           fields: [
             {
+              name: 'hodId',
+              labelKey: 'label.hod',
+              type: 'select',
+              colSpan: 4,
+              placeholderKey: 'placeholder.selectHod',
+              options: {
+                type: 'dynamic',
+                endpoint: 'employee/search-employee',
+                optionLabel: 'nameCode',
+                optionValue: 'id',
+                payload: { page: 1, limit: 1000, sortBy: 'nameCode', sortOrder: 'asc' },
+              },
+            },
+            {
               name: 'name',
-              labelKey: 'label.departmentName',
+              labelKey: 'label.name',
               type: 'text',
               colSpan: 4,
               placeholderKey: 'placeholder.enterDepartmentName',
               validations: { required: true },
-            },
-            {
-              name: 'hodId',
-              labelKey: 'label.hod',
-              type: 'text',
-              colSpan: 4,
-              placeholderKey: 'placeholder.selectHod',
+              transformType: 'firstLetterUpper',
+              customErrorMessages: {
+                required: 'Department name is required',
+              },
             },
             {
               name: 'description',
               labelKey: 'label.description',
-              type: 'text',
+              type: 'textarea',
               colSpan: 4,
               placeholderKey: 'placeholder.enterDescription',
+              validations: { maxLength: 250 },
+              transformType: 'firstLetterUpper',
+              customErrorMessages: {
+                maxLength: 'Description cannot exceed 250 characters',
+              },
             },
           ],
         },

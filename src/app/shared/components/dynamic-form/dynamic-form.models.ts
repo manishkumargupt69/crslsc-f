@@ -11,7 +11,8 @@ export type DynamicFieldType =
   | 'textarea'
   | 'checkbox'
   | 'switch'
-  | 'date';
+  | 'date'
+  | 'phone';
 
 export interface DynamicFieldValidation {
   required?: boolean;
@@ -44,15 +45,19 @@ export interface DynamicFieldConfig {
   name: string;
   labelKey: string;
   type: DynamicFieldType;
+  countryControlName?: string;
   colSpan?: number;
   placeholderKey?: string;
+  hintKey?: string;
   defaultValue?: any;
   editable?: boolean;
   disabled?: boolean;
+  filter?: boolean;
   validations?: DynamicFieldValidation;
   customErrorMessages?: Record<string, string>;
   options?: DynamicOptionSource;
   dependsOn?: string;
+  transformType?: 'uppercase' | 'lowercase' | 'firstLetterUpper';
 }
 
 export interface DynamicFieldGroup {

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
 import { ClientsFormComponent } from './clients-form.component';
@@ -51,6 +51,15 @@ describe('ClientsFormComponent', () => {
         { provide: ClientService, useValue: clientServiceMock },
         { provide: Router, useValue: routerMock },
         { provide: MessageService, useValue: messageServiceMock },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: { get: vi.fn().mockReturnValue(null) },
+              queryParamMap: { get: vi.fn().mockReturnValue(null) },
+            },
+          },
+        },
       ],
     }).compileComponents();
 
@@ -69,7 +78,7 @@ describe('ClientsFormComponent', () => {
     expect(component.canDeactivate()).toBe(true);
   });
 
-  it('should submit client create and navigate back', () => {
+  it('should submit client create with components array and navigate back', () => {
     const formData = {
       name: 'Alpha Logistics',
       displayName: 'Alpha',
@@ -85,10 +94,65 @@ describe('ClientsFormComponent', () => {
 
     component.onSaveAndExit(formData);
 
-    expect(clientServiceMock.createClient).toHaveBeenCalled();
+    expect(clientServiceMock.createClient).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Alpha Logistics',
+        components: [],
+      }),
+    );
     expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/masters/clients');
     expect(messageServiceMock.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'success' }),
+    );
+  });
+
+  it('should include existing components in payload when available', () => {
+    component.initialValue.set({
+      id: 'cl-existing',
+      name: 'Existing Client',
+      components: [{ componentId: 10, actions: ['READ', 'WRITE'] }],
+    });
+
+    const formData = {
+      name: 'Existing Client Updated',
+      displayName: 'Existing Client',
+      email: 'existing@test.com',
+      mobile: '9811122334',
+      address1: 'Sector 62',
+      stateId: 'state-1',
+      cityId: 'city-1',
+      panNo: 'ABCDE1234F',
+      gstNo: '07ABCDE1234F1Z5',
+      isActive: true,
+    };
+
+    component.onSaveAndExit(formData);
+
+    expect(clientServiceMock.createClient).toHaveBeenCalledWith(
+      expect.objectContaining({
+        components: [{ componentId: 10, actions: ['READ', 'WRITE'] }],
+      }),
+    );
+  });
+
+  it('should display backend error message when create client fails', () => {
+    clientServiceMock.createClient.mockReturnValueOnce(
+      throwError(() => ({ error: { message: 'components is required.' } })),
+    );
+
+    const formData = {
+      name: 'Fail Client',
+      displayName: 'Fail',
+      email: 'fail@test.com',
+    };
+
+    component.onSaveAndExit(formData);
+
+    expect(messageServiceMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'error',
+        detail: 'components is required.',
+      }),
     );
   });
 });

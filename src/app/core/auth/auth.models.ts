@@ -24,4 +24,5 @@ export interface AuthResponse {
   year?: string;
   language?: string;
   permissions?: string[];
+  rawRoles?: unknown[];
 }

@@ -56,6 +56,8 @@ export interface ComponentQueryFilter {
   limit: number;
   search?: Record<string, string>;
   sort?: Record<string, 'asc' | 'desc'> | Array<{ field: string; order: number }>;
+  sortBy?: string;
+  sortOrder?: string;
   filters?: Record<string, unknown>;
   include?: Record<string, unknown>;
 }

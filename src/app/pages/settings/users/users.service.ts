@@ -152,12 +152,14 @@ export class UsersService {
   }
 
   /**
-   * Checks userId availability against user/search-user.
-   * Fails open (returns true on error) to match source behavior.
+   * Checks userId availability against user/search-user endpoint.
+   * Sends { page: 1, limit: 10, filters: { userId: { equals: candidate } } }
+   * Returns true if items.length === 0 (available).
+   * Propagates API errors so caller does not falsely assume an unverified ID is available.
    */
   checkUserIdAvailability(candidate: string): Observable<boolean> {
     if (!candidate || !candidate.trim()) {
-      return of(true);
+      return of(false);
     }
 
     const payload = {
@@ -176,7 +178,6 @@ export class UsersService {
           : [];
         return items.length === 0;
       }),
-      catchError(() => of(true)), // Fails open per TMS source behavior
     );
   }
 

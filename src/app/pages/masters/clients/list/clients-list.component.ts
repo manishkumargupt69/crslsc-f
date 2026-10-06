@@ -79,7 +79,16 @@ export class ClientsListComponent implements OnInit {
   readonly pageSize = signal<number>(25);
   readonly currentSearch = signal<string>('');
   readonly selectedRow = signal<ClientItem | null>(null);
-  readonly selectedClientAdminRoleId = computed<string | number | null>(() => (this.selectedRow() as any)?.clientAdminRoleId ?? null);
+  readonly selectedClientAdminRoleId = computed<string | number | null>(() => {
+    const row = this.selectedRow() as any;
+    return (
+      row?.clientAdminRoleId ??
+      row?.roleId ??
+      row?.clientAdminRole?.id ??
+      row?.role?.id ??
+      null
+    );
+  });
 
   // ── Permissions ─────────────────────────────────────────────────────────────
   readonly permissions = signal<{ read: boolean; write: boolean; delete: boolean }>({

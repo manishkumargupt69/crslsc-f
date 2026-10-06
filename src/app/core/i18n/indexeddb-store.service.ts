@@ -8,6 +8,12 @@ interface LanguageRecord {
   updatedAt: number;
 }
 
+interface LanguageMenuRecord {
+  code: string;
+  menu: unknown[];
+  updatedAt: number;
+}
+
 interface MetaRecord {
   key: string;
   value: string;
@@ -20,8 +26,9 @@ interface TableSettingRecord {
 }
 
 const DB_NAME = 'clsrc_db';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const LANGUAGE_STORE = 'languages';
+const MENU_STORE = 'language_menus';
 const META_STORE = 'meta';
 const TABLE_SETTINGS_STORE = 'table_settings';
 const ACTIVE_LANG_KEY = 'activeLanguage';
@@ -75,6 +82,66 @@ export class IndexedDbStoreService {
 
     return this.withStore(LANGUAGE_STORE, 'readwrite', (store) => {
       store.delete(lang);
+    });
+  }
+
+  /**
+   * Saves role-scoped or language-scoped translated menu into IndexedDB.
+   */
+  saveMenu(key: string, menu: unknown[]): Promise<void> {
+    if (!this.isSupported) return Promise.resolve();
+
+    return this.withStore(MENU_STORE, 'readwrite', (store) => {
+      const record: LanguageMenuRecord = {
+        code: key,
+        menu,
+        updatedAt: Date.now(),
+      };
+      store.put(record);
+    });
+  }
+
+  /**
+   * Retrieves role-scoped or language-scoped translated menu from IndexedDB.
+   */
+  getMenu(key: string): Promise<unknown[] | null> {
+    if (!this.isSupported) return Promise.resolve(null);
+
+    return this.withStore(MENU_STORE, 'readonly', (store, resolve) => {
+      const request = store.get(key);
+      request.onsuccess = () => {
+        const result = request.result as LanguageMenuRecord | undefined;
+        resolve(Array.isArray(result?.menu) ? result.menu : null);
+      };
+      request.onerror = () => resolve(null);
+    });
+  }
+
+  /**
+   * Deletes a cached menu entry from IndexedDB.
+   */
+  deleteMenu(key: string): Promise<void> {
+    if (!this.isSupported) return Promise.resolve();
+
+    return this.withStore(MENU_STORE, 'readwrite', (store) => {
+      store.delete(key);
+    });
+  }
+
+  /**
+   * Clears only the menu cache store (used on role switch to prevent stale menu leaks).
+   */
+  async clearMenuStore(): Promise<void> {
+    if (!this.isSupported) return;
+
+    const db = await this.getDb();
+    return new Promise<void>((resolve, reject) => {
+      const tx = db.transaction([MENU_STORE], 'readwrite');
+      tx.objectStore(MENU_STORE).clear();
+
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to clear menu store'));
+      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB menu store clear was aborted'));
     });
   }
 
@@ -133,31 +200,56 @@ export class IndexedDbStoreService {
   }
 
   /**
-   * Stores the active language code in metadata.
+   * Stores metadata (e.g. activeLanguage, permissionContext).
    */
-  setActiveLanguage(lang: string): Promise<void> {
+  setMeta(key: string, value: string): Promise<void> {
     if (!this.isSupported) return Promise.resolve();
 
     return this.withStore(META_STORE, 'readwrite', (store) => {
-      const record: MetaRecord = { key: ACTIVE_LANG_KEY, value: lang };
+      const record: MetaRecord = { key, value };
       store.put(record);
     });
   }
 
   /**
-   * Retrieves the active language code from metadata.
+   * Retrieves metadata by key.
    */
-  getActiveLanguage(): Promise<string | null> {
+  getMeta(key: string): Promise<string | null> {
     if (!this.isSupported) return Promise.resolve(null);
 
     return this.withStore(META_STORE, 'readonly', (store, resolve) => {
-      const request = store.get(ACTIVE_LANG_KEY);
+      const request = store.get(key);
       request.onsuccess = () => {
         const result = request.result as MetaRecord | undefined;
         resolve(result?.value ?? null);
       };
       request.onerror = () => resolve(null);
     });
+  }
+
+  /**
+   * Deletes metadata by key.
+   */
+  deleteMeta(key: string): Promise<void> {
+    if (!this.isSupported) return Promise.resolve();
+
+    return this.withStore(META_STORE, 'readwrite', (store) => {
+      store.delete(key);
+    });
+  }
+
+  /**
+   * Stores the active language code in metadata.
+   */
+  setActiveLanguage(lang: string): Promise<void> {
+    return this.setMeta(ACTIVE_LANG_KEY, lang);
+  }
+
+  /**
+   * Retrieves the active language code from metadata.
+   */
+  getActiveLanguage(): Promise<string | null> {
+    return this.getMeta(ACTIVE_LANG_KEY);
   }
 
   /**
@@ -168,8 +260,9 @@ export class IndexedDbStoreService {
 
     const db = await this.getDb();
     return new Promise<void>((resolve, reject) => {
-      const tx = db.transaction([LANGUAGE_STORE, META_STORE, TABLE_SETTINGS_STORE], 'readwrite');
+      const tx = db.transaction([LANGUAGE_STORE, MENU_STORE, META_STORE, TABLE_SETTINGS_STORE], 'readwrite');
       tx.objectStore(LANGUAGE_STORE).clear();
+      tx.objectStore(MENU_STORE).clear();
       tx.objectStore(META_STORE).clear();
       tx.objectStore(TABLE_SETTINGS_STORE).clear();
 
@@ -198,6 +291,10 @@ export class IndexedDbStoreService {
             if (tx) {
               tx.objectStore(LANGUAGE_STORE).clear();
             }
+          }
+
+          if (!db.objectStoreNames.contains(MENU_STORE)) {
+            db.createObjectStore(MENU_STORE, { keyPath: 'code' });
           }
 
           if (!db.objectStoreNames.contains(META_STORE)) {

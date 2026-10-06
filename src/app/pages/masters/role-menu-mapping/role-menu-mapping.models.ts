@@ -11,8 +11,9 @@ export interface RoleComponentNodeItem {
   name?: string;
   title?: string;
   icon?: string;
-  hasAccess?: boolean;
+  hasAccess?: boolean | number | string;
   assignedActions?: string[];
+  actions?: string[];
   availableActions?: string[];
   children?: RoleComponentNodeItem[];
   [key: string]: any;

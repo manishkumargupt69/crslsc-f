@@ -374,3 +374,30 @@
     font-size: 1.25rem;
   }
 }
+
+.sidebar-loading-state {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.5rem 0.25rem;
+
+  .skeleton-item {
+    height: 36px;
+    background: var(--surface-border);
+    border-radius: 6px;
+    animation: sidebar-pulse 1.5s ease-in-out infinite;
+
+    &:nth-child(even) {
+      width: 80%;
+    }
+  }
+}
+
+@keyframes sidebar-pulse {
+  0%, 100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}

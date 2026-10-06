@@ -667,8 +667,7 @@ export class MasterListComponent implements OnInit {
           (d) =>
             d.field === field ||
             d.colId === field ||
-            (field === 'codeTypeModule' && d.field === 'moduleName') ||
-            (field === 'roleName' && d.field === 'createdByRole'),
+            (field === 'codeTypeModule' && d.field === 'moduleName'),
         );
 
         const originalHeader = matchingDef?.headerName || rawHeader;
@@ -855,8 +854,14 @@ export class MasterListComponent implements OnInit {
     if (field === 'codeTypeModule' || field === 'moduleName') {
       return (params: any) => params.data?.moduleName || params.data?.codeTypeModule || '';
     }
-    if (field === 'roleName' || field === 'createdByRole' || field === 'role') {
-      return (params: any) => params.data?.createdByRole || params.data?.roleName || params.data?.role || '';
+    if (field === 'roleName') {
+      return (params: any) => params.data?.roleName || params.data?.name || '';
+    }
+    if (field === 'createdByRole') {
+      return (params: any) => params.data?.createdByRole || '';
+    }
+    if (field === 'role') {
+      return (params: any) => params.data?.role?.roleName || params.data?.role?.name || params.data?.role || '';
     }
     if (field === 'clientId') {
       return (params: any) =>
