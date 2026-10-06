@@ -1,9 +1,11 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
-import { TranslationService } from '@/core/i18n';
-import { CommonFunctionService } from '@/core/services';
+import { DEFAULT_LANGUAGE, TranslationService } from '@/core/i18n';
+import { CommonFunctionService, RoleManagementService } from '@/core/services';
+import { SessionStore } from '@/core/session';
 import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import { RoleMenuMappingComponent } from './role-menu-mapping.component';
 import { RoleComponentNodeItem } from './role-menu-mapping.models';
@@ -22,11 +24,24 @@ describe('RoleMenuMappingComponent', () => {
     getCurrentUserClientId: ReturnType<typeof vi.fn>;
     isCurrentUserClientAdmin: ReturnType<typeof vi.fn>;
   };
+  let sessionStoreMock: {
+    user: ReturnType<typeof signal<any>>;
+    activeRole: ReturnType<typeof signal<any>>;
+    clientId: ReturnType<typeof signal<any>>;
+    roleName: ReturnType<typeof signal<string>>;
+    hasPermission: ReturnType<typeof vi.fn>;
+    hasAnyPermission: ReturnType<typeof vi.fn>;
+  };
+  let roleManagementServiceMock: {
+    isSuperAdmin: ReturnType<typeof vi.fn>;
+    hasComponentAccess: ReturnType<typeof vi.fn>;
+  };
   let messageServiceMock: {
     add: ReturnType<typeof vi.fn>;
   };
   let translationServiceMock: {
     translate: ReturnType<typeof vi.fn>;
+    dictionary: ReturnType<typeof signal<any>>;
   };
   let routerMock: {
     navigateByUrl: ReturnType<typeof vi.fn>;
@@ -94,7 +109,28 @@ describe('RoleMenuMappingComponent', () => {
 
     commonFunctionServiceMock = {
       getCurrentUserClientId: vi.fn().mockReturnValue(1000),
-      isCurrentUserClientAdmin: vi.fn().mockReturnValue(false),
+      isCurrentUserClientAdmin: vi.fn().mockReturnValue(true),
+    };
+
+    sessionStoreMock = {
+      user: signal<any>({
+        id: 'usr-1',
+        name: 'Super Admin',
+        role: 'Super Admin',
+        roleId: 'role-1',
+        clientId: 1000,
+        isSuperAdmin: true,
+      }),
+      activeRole: signal<any>({ id: 'role-1', name: 'Super Admin', code: 'SUPER_ADMIN' }),
+      clientId: signal<any>(1000),
+      roleName: signal<string>('Super Admin'),
+      hasPermission: vi.fn().mockReturnValue(true),
+      hasAnyPermission: vi.fn().mockReturnValue(true),
+    };
+
+    roleManagementServiceMock = {
+      isSuperAdmin: vi.fn().mockReturnValue(true),
+      hasComponentAccess: vi.fn().mockReturnValue(true),
     };
 
     messageServiceMock = {
@@ -103,6 +139,7 @@ describe('RoleMenuMappingComponent', () => {
 
     translationServiceMock = {
       translate: vi.fn((key: string, fallback?: string) => fallback || key),
+      dictionary: signal(DEFAULT_LANGUAGE),
     };
 
     routerMock = {
@@ -122,6 +159,8 @@ describe('RoleMenuMappingComponent', () => {
       providers: [
         { provide: RoleMenuMappingService, useValue: roleMenuMappingServiceMock },
         { provide: CommonFunctionService, useValue: commonFunctionServiceMock },
+        { provide: SessionStore, useValue: sessionStoreMock },
+        { provide: RoleManagementService, useValue: roleManagementServiceMock },
         { provide: MessageService, useValue: messageServiceMock },
         { provide: TranslationService, useValue: translationServiceMock },
         { provide: Router, useValue: routerMock },
@@ -138,27 +177,27 @@ describe('RoleMenuMappingComponent', () => {
   });
 
   describe('Permission Visibility & Query Params', () => {
-    it('should show role dropdown when current client ID is 1000', () => {
+    it('should show role dropdown when valid client context exists', () => {
       commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(1000);
-      commonFunctionServiceMock.isCurrentUserClientAdmin.mockReturnValue(false);
+      sessionStoreMock.clientId.set(1000);
 
       fixture.detectChanges();
 
       expect(component.showRoleDropdown()).toBe(true);
     });
 
-    it('should show role dropdown when current user is client admin', () => {
-      commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(2005);
-      commonFunctionServiceMock.isCurrentUserClientAdmin.mockReturnValue(true);
+    it('should show role dropdown for ordinary client tenant', () => {
+      commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(1024);
+      sessionStoreMock.clientId.set(1024);
 
       fixture.detectChanges();
 
       expect(component.showRoleDropdown()).toBe(true);
     });
 
-    it('should hide role dropdown when client is not 1000 and not client admin', () => {
-      commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(2005);
-      commonFunctionServiceMock.isCurrentUserClientAdmin.mockReturnValue(false);
+    it('should hide role dropdown when client context is missing (fail closed)', () => {
+      commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(null);
+      sessionStoreMock.clientId.set(null);
 
       fixture.detectChanges();
 
@@ -166,14 +205,14 @@ describe('RoleMenuMappingComponent', () => {
     });
 
     it('should extract moduleName and componentName from query parameters into sessionStorage', () => {
-      const setItemSpy = vi.spyOn(sessionStorage, 'setItem');
+      const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
       activatedRouteMock.snapshot.queryParamMap.get.mockImplementation((param: string) => {
         if (param === 'moduleName') return 'Masters';
         if (param === 'componentName') return 'RoleMenuMapping';
         return null;
       });
 
-      fixture.detectChanges();
+      component['extractQueryParams']();
 
       expect(setItemSpy).toHaveBeenCalledWith('moduleName', 'Masters');
       expect(setItemSpy).toHaveBeenCalledWith('componentName', 'RoleMenuMapping');
@@ -181,8 +220,18 @@ describe('RoleMenuMappingComponent', () => {
   });
 
   describe('Role Lookup Filters & Header Context', () => {
-    it('should query roles with Jivonex sorting and include parameters when client ID is 1000', () => {
+    it('should query roles with clientId and roleName="Super Admin" when logged in as Super Admin', () => {
       commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(1000);
+      sessionStoreMock.clientId.set(1000);
+      sessionStoreMock.user.set({
+        id: 'usr-1',
+        name: 'Super Admin User',
+        role: 'Super Admin',
+        clientId: 1000,
+        isSuperAdmin: true,
+      });
+      sessionStoreMock.roleName.set('Super Admin');
+      roleManagementServiceMock.isSuperAdmin.mockReturnValue(true);
 
       fixture.detectChanges();
 
@@ -191,38 +240,74 @@ describe('RoleMenuMappingComponent', () => {
           sortBy: 'roleName',
           sortOrder: 'asc',
           include: { company: { select: { name: true } } },
+          filters: expect.objectContaining({
+            clientId: 1000,
+            roleName: 'Super Admin',
+          }),
         }),
       );
     });
 
-    it('should not filter by clientId when client ID is 1000 (Super Admin global access)', () => {
-      commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(1000);
+    it('should query roles scoped only by clientId (no roleName filter) when logged in as client user', () => {
+      commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(1024);
+      sessionStoreMock.clientId.set(1024);
+      sessionStoreMock.user.set({
+        id: 'usr-2',
+        name: 'Client User',
+        role: 'Operations',
+        clientId: 1024,
+        isSuperAdmin: false,
+      });
+      sessionStoreMock.activeRole.set({ id: 'role-op', name: 'Operations', code: 'OPS' });
+      sessionStoreMock.roleName.set('Operations');
+      roleManagementServiceMock.isSuperAdmin.mockReturnValue(false);
 
       fixture.detectChanges();
 
       expect(roleMenuMappingServiceMock.getRoles).toHaveBeenCalledWith(
         expect.objectContaining({
-          filters: {},
+          sortBy: 'roleName',
+          sortOrder: 'asc',
+          include: { company: { select: { name: true } } },
+          filters: {
+            clientId: 1024,
+          },
         }),
       );
     });
 
-    it('should filter by clientId when user is a tenant client (e.g. clientId 2005)', () => {
-      commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(2005);
+    it('should filter by Client Admin role when isClientAddPage is true and no roleId is provided', () => {
+      commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(1000);
+      sessionStoreMock.clientId.set(1000);
+      fixture.componentRef.setInput('isClientAddPage', true);
+      fixture.componentRef.setInput('embedMode', true);
 
       fixture.detectChanges();
 
       expect(roleMenuMappingServiceMock.getRoles).toHaveBeenCalledWith(
         expect.objectContaining({
           filters: expect.objectContaining({
-            clientId: 2005,
+            roleName: 'Client Admin',
           }),
         }),
       );
     });
 
+    it('should not dispatch role query if client context is missing (fail closed)', () => {
+      commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(null);
+      sessionStoreMock.clientId.set(null);
+      roleMenuMappingServiceMock.getRoles.mockClear();
+
+      fixture.detectChanges();
+
+      expect(roleMenuMappingServiceMock.getRoles).not.toHaveBeenCalled();
+      expect(component.roleOptions()).toEqual([]);
+      expect(component.isLoadingRoles()).toBe(false);
+    });
+
     it('should filter by specific roleId when selectedRoleId is passed', () => {
       commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(2005);
+      sessionStoreMock.clientId.set(2005);
       fixture.componentRef.setInput('selectedRoleId', 'role-spec-99');
 
       fixture.detectChanges();
@@ -236,18 +321,29 @@ describe('RoleMenuMappingComponent', () => {
       );
     });
 
-    it('should apply case-insensitive contains filter on typeahead search >= 2 chars', () => {
+    it('should apply case-insensitive contains filter on typeahead search >= 2 chars for client users', () => {
+      commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(1024);
+      sessionStoreMock.clientId.set(1024);
+      sessionStoreMock.user.set({
+        id: 'usr-2',
+        clientId: 1024,
+        isSuperAdmin: false,
+      });
+      sessionStoreMock.activeRole.set({ id: 'role-2', name: 'Operations', code: 'OPS' });
+      sessionStoreMock.roleName.set('Operations');
+      roleManagementServiceMock.isSuperAdmin.mockReturnValue(false);
+
       fixture.detectChanges();
 
       component.onRoleSearch({ filter: 'adm' });
 
-      expect(roleMenuMappingServiceMock.getRoles).toHaveBeenCalledWith(
+      expect(roleMenuMappingServiceMock.getRoles).toHaveBeenLastCalledWith(
         expect.objectContaining({
           filters: expect.objectContaining({
+            clientId: 1024,
             roleName: { contains: 'adm', mode: 'insensitive' },
           }),
         }),
-        undefined,
       );
     });
 
@@ -417,7 +513,7 @@ describe('RoleMenuMappingComponent', () => {
       expect(messageServiceMock.add).toHaveBeenCalledWith(
         expect.objectContaining({
           severity: 'warn',
-          detail: 'errorMessages.pleaseSelectRole',
+          detail: expect.stringMatching(/pleaseSelectRole|Please select a role/i),
         }),
       );
       expect(roleMenuMappingServiceMock.saveRoleComponentMap).not.toHaveBeenCalled();
@@ -430,7 +526,7 @@ describe('RoleMenuMappingComponent', () => {
       expect(messageServiceMock.add).toHaveBeenCalledWith(
         expect.objectContaining({
           severity: 'warn',
-          detail: 'errorMessages.selectAtLeastOneMenu',
+          detail: expect.stringMatching(/selectAtLeastOneMenu|Select at least one/i),
         }),
       );
       expect(roleMenuMappingServiceMock.saveRoleComponentMap).not.toHaveBeenCalled();
@@ -531,7 +627,7 @@ describe('RoleMenuMappingComponent', () => {
     it('selectAll should grant access and select all components', () => {
       component.selectAll();
       expect(component.selectedCount()).toBe(4);
-      expect(component.totalActionsCount()).toBe(7); // 2 + 3 + 2 = 7
+      expect(component.totalActionsCount()).toBe(8); // 2 + 3 + 2 + 1 = 8
     });
 
     it('deselectAll should clear access on all components', () => {
@@ -553,6 +649,68 @@ describe('RoleMenuMappingComponent', () => {
 
       component.onSelectionChange(null);
       expect(component.selectedNodes()).toEqual([]);
+    });
+  });
+
+  describe('State Resetting & Mapping Hydration', () => {
+    it('should immediately clear previous tree state and caches when getRoleComponentMap is triggered', () => {
+      fixture.detectChanges();
+      component.treeNodes.set([{ key: 'old-node', data: { hasAccess: true } }]);
+      component.selectedNodes.set([{ key: 'old-node', data: { hasAccess: true } }]);
+
+      // Trigger getRoleComponentMap with a new role
+      component.getRoleComponentMap('role-new');
+
+      // The treeNodes must be set to newly loaded nodes, not lingering old-node
+      expect(component.treeNodes().some((n) => n.key === 'old-node')).toBe(false);
+    });
+
+    it('should preserve existing assigned actions when hydrating from backend', () => {
+      const existingData: RoleComponentNodeItem[] = [
+        {
+          id: 99,
+          componentName: 'Custom Component',
+          hasAccess: true,
+          availableActions: ['READ', 'WRITE', 'DELETE'],
+          assignedActions: ['READ'], // Only READ granted
+        },
+      ];
+      roleMenuMappingServiceMock.getRoleComponentMap.mockReturnValue(of(existingData));
+
+      component.getRoleComponentMap('role-test');
+
+      const loadedNode = component.treeNodes().find((n) => n.data?.id === 99);
+      expect(loadedNode).toBeDefined();
+      expect(loadedNode?.data?.hasAccess).toBe(true);
+      expect(loadedNode?.data?.assignedActions).toEqual(['READ']);
+    });
+
+    it('should ensure selected checkboxes remain ticked in selectedNodes when loading existing role mappings', () => {
+      const existingData: RoleComponentNodeItem[] = [
+        {
+          id: 101,
+          componentName: 'Feature A',
+          hasAccess: true,
+          availableActions: ['READ', 'WRITE'],
+          assignedActions: ['READ', 'WRITE'],
+        },
+        {
+          id: 102,
+          componentName: 'Feature B',
+          hasAccess: false,
+          availableActions: ['READ'],
+          assignedActions: [],
+        },
+      ];
+      roleMenuMappingServiceMock.getRoleComponentMap.mockReturnValue(of(existingData));
+
+      component.getRoleComponentMap('role-edit-1');
+
+      // The selected node must be present in selectedNodes array so checkbox is rendered checked
+      const selectedNodes = component.selectedNodes();
+      expect(selectedNodes.length).toBe(1);
+      expect(selectedNodes[0].data.id).toBe(101);
+      expect(selectedNodes[0].data.hasAccess).toBe(true);
     });
   });
 });

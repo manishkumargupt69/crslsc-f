@@ -52,7 +52,7 @@
           optionLabel="label"
           optionValue="value"
           [placeholder]="'placeholder.selectRole' | appTranslate"
-          [filter]="currentClientId() !== 1000"
+          [filter]="roleOptions().length > 1"
           filterBy="label"
           (onFilter)="onRoleSearch($event)"
           [loading]="isLoadingRoles()"

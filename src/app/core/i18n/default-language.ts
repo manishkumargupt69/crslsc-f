@@ -46,6 +46,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     processing: 'Processing, please wait...',
     noData: 'No records found',
     noRecordsFound: 'No records found matching the criteria',
+    noComponentsFound: 'No menu components available for the selected role.',
     actions: 'Actions',
     status: 'Status',
     active: 'Active',
@@ -349,6 +350,8 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     scopeAndApplicability: 'Scope & Geographic Applicability',
     apiAndServiceConfig: 'API & Service Configuration',
     recordStatus: 'Record Status',
+    componentMenuHierarchy: 'Menu / Component Hierarchy',
+    assignedActions: 'Granular Actions',
   },
 
   placeholder: {
@@ -358,6 +361,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     selectClient: 'Select Client',
     selectBranch: 'Select Branch',
     selectRole: 'Select Role',
+    selectRoleToConfigure: 'Please select a role above to view and configure component permissions.',
     actions: 'Select Actions',
     selectActions: 'Select Actions',
     selectStatus: 'Select Status',
