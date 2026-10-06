@@ -181,35 +181,43 @@ describe('RoleMenuMappingComponent', () => {
   });
 
   describe('Role Lookup Filters & Header Context', () => {
-    it('should filter by Super Admin when client ID is 1000 and not client add page', () => {
+    it('should query roles with Jivonex sorting and include parameters when client ID is 1000', () => {
       commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(1000);
 
       fixture.detectChanges();
 
       expect(roleMenuMappingServiceMock.getRoles).toHaveBeenCalledWith(
         expect.objectContaining({
-          sort: [{ field: 'roleName', order: 1 }],
-          filters: expect.objectContaining({
-            roleName: 'Super Admin',
-          }),
+          sortBy: 'roleName',
+          sortOrder: 'asc',
+          include: { company: { select: { name: true } } },
         }),
-        undefined,
       );
     });
 
-    it('should filter by Client Admin when client ID is 1000 and isClientAddPage is true', () => {
+    it('should not filter by clientId when client ID is 1000 (Super Admin global access)', () => {
       commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(1000);
-      fixture.componentRef.setInput('isClientAddPage', true);
+
+      fixture.detectChanges();
+
+      expect(roleMenuMappingServiceMock.getRoles).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filters: {},
+        }),
+      );
+    });
+
+    it('should filter by clientId when user is a tenant client (e.g. clientId 2005)', () => {
+      commonFunctionServiceMock.getCurrentUserClientId.mockReturnValue(2005);
 
       fixture.detectChanges();
 
       expect(roleMenuMappingServiceMock.getRoles).toHaveBeenCalledWith(
         expect.objectContaining({
           filters: expect.objectContaining({
-            roleName: 'Client Admin',
+            clientId: 2005,
           }),
         }),
-        undefined,
       );
     });
 
@@ -225,18 +233,6 @@ describe('RoleMenuMappingComponent', () => {
             id: 'role-spec-99',
           }),
         }),
-        undefined,
-      );
-    });
-
-    it('should send company header when selectedClient has an id', () => {
-      fixture.componentRef.setInput('selectedClient', { id: 8888, name: 'Target Client' });
-
-      fixture.detectChanges();
-
-      expect(roleMenuMappingServiceMock.getRoles).toHaveBeenCalledWith(
-        expect.anything(),
-        { company: '8888' },
       );
     });
 

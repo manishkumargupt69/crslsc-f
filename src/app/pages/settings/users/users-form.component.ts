@@ -33,7 +33,7 @@ import {
 } from '@/core/guards';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
-import { FormFieldComponent, FormShellComponent } from '@/shared';
+import { FormFieldComponent, FormShellComponent, PhoneInputComponent } from '@/shared';
 import {
   BranchLookupItem,
   CityLookupItem,
@@ -76,6 +76,7 @@ import { UsersService } from './users.service';
     TooltipModule,
     ToggleSwitchModule,
     TranslatePipe,
+    PhoneInputComponent,
   ],
   templateUrl: './users-form.component.html',
   styleUrl: './users-form.component.scss',
@@ -98,7 +99,11 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
 
   // ── User ID Mode & Suggestions ──────────────────────────────────────────────
   readonly isCustomUserId = signal<boolean>(false);
+  readonly showSuggestionPanel = signal<boolean>(false);
   readonly userIdSuggestions = signal<string[]>([]);
+  readonly userIdAvailabilityStatus = signal<'idle' | 'checking' | 'available' | 'taken' | 'error'>('idle');
+  private suggestionsGeneratedForName: string | null = null;
+  private suggestionsGeneratedForDob: string | null = null;
   private originalUserId: string | null = null;
 
   // ── Lookup Collections ──────────────────────────────────────────────────────
@@ -156,8 +161,8 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
       driverId: [null],
       customerId: [null],
       name: ['', [Validators.required, Validators.maxLength(150)]],
-      countryId: ['IN'],
-      mobile: ['', [Validators.required, Validators.pattern('^[0-9]{10,12}$')]],
+      countryId: [''],
+      mobile: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.email]],
       userId: ['', [Validators.required, Validators.maxLength(50)]],
       dob: [null],
@@ -301,40 +306,40 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
       }
     });
 
-    // 4. Custom User ID debounce check (400ms)
+    // 4. Custom User ID debounce check (350ms)
     this.form.get('userId')?.valueChanges.pipe(
-      debounceTime(400),
+      debounceTime(350),
       distinctUntilChanged(),
-      filter((val) => typeof val === 'string' && val.trim().length >= 3),
-      switchMap((candidate) => {
-        if (this.mode() === 'edit' && candidate === this.originalUserId) {
-          return [true];
-        }
-        this.isCheckingUserId.set(true);
-        return this.usersService.checkUserIdAvailability(candidate);
-      }),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe((isAvailable) => {
-      this.isCheckingUserId.set(false);
-      const ctrl = this.form.get('userId');
-      if (!isAvailable) {
-        ctrl?.setErrors({ userIdTaken: true });
-        this.generateUserIdSuggestions();
-      } else {
-        if (ctrl?.hasError('userIdTaken')) {
-          const errors = { ...ctrl.errors };
-          delete errors['userIdTaken'];
-          ctrl.setErrors(Object.keys(errors).length ? errors : null);
-        }
+    ).subscribe((val) => {
+      if (!this.isCustomUserId() || this.mode() === 'view') return;
+      const candidate = typeof val === 'string' ? val.trim() : '';
+      if (!candidate) {
+        this.userIdAvailabilityStatus.set('idle');
+        return;
+      }
+      if (candidate.length >= 3) {
+        this.verifyCustomUserIdAvailability(candidate);
       }
     });
 
-    // 5. Name or DOB change resets suggestions
+    // 5. Name or DOB change invalidates suggestions
     this.form.get('name')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.userIdSuggestions.set([]);
+      this.suggestionsGeneratedForName = null;
+      if (!this.isCustomUserId() && this.mode() === 'add') {
+        this.form.get('userId')?.setValue('', { emitEvent: false });
+        this.userIdAvailabilityStatus.set('idle');
+      }
     });
+
     this.form.get('dob')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.userIdSuggestions.set([]);
+      this.suggestionsGeneratedForDob = null;
+      if (!this.isCustomUserId() && this.mode() === 'add') {
+        this.form.get('userId')?.setValue('', { emitEvent: false });
+        this.userIdAvailabilityStatus.set('idle');
+      }
     });
 
     // 6. Party selection autofill listeners
@@ -438,58 +443,249 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
     });
   }
 
-  // ── User ID Suggestions Generator ──────────────────────────────────────────
+  // ── User ID Suggestions & Availability Management ─────────────────────────
+
+  onUserIdFocus(): void {
+    if (this.isReadOnly()) return;
+    if (this.isCustomUserId()) return;
+
+    this.showSuggestionPanel.set(true);
+
+    const name = (this.form.get('name')?.value || '').trim();
+    const dob = this.form.get('dob')?.value ? new Date(this.form.get('dob')?.value).toISOString() : '';
+
+    const isDirty =
+      this.suggestionsGeneratedForName !== name ||
+      this.suggestionsGeneratedForDob !== dob;
+
+    if (name && (this.userIdSuggestions().length === 0 || isDirty)) {
+      this.generateUserIdSuggestions();
+    }
+  }
+
+  onUserIdBlur(): void {
+    // Delay closing panel slightly so clicks on suggestion buttons register
+    setTimeout(() => {
+      this.showSuggestionPanel.set(false);
+    }, 250);
+
+    if (this.isCustomUserId() && !this.isReadOnly()) {
+      const candidate = (this.form.get('userId')?.value || '').trim();
+      if (candidate) {
+        if (this.mode() === 'edit' && candidate === this.originalUserId) {
+          this.userIdAvailabilityStatus.set('available');
+          this.clearUserIdErrors();
+          return;
+        }
+        if (this.userIdAvailabilityStatus() !== 'available') {
+          this.verifyCustomUserIdAvailability(candidate);
+        }
+      }
+    }
+  }
 
   generateUserIdSuggestions(): void {
     const name = (this.form.get('name')?.value || '').trim();
-    if (!name) return;
+    if (!name) {
+      this.userIdSuggestions.set([]);
+      return;
+    }
 
-    const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 15);
-    if (!slug) return;
+    const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20) || 'user';
+    const words: string[] = name.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim().split(/\s+/).filter(Boolean);
+    const initials = words.length > 1 ? words.map((w: string) => w[0]).join('').slice(0, 5) : slug.slice(0, 2);
 
     const dobVal = this.form.get('dob')?.value;
-    const dob = dobVal ? new Date(dobVal) : new Date();
-    const day = String(dob.getDate()).padStart(2, '0');
-    const month = String(dob.getMonth() + 1).padStart(2, '0');
-    const fullYear = String(dob.getFullYear());
-    const shortYear = fullYear.slice(-2);
+    const d = dobVal ? new Date(dobVal) : null;
+    const hasValidDob = d !== null && !isNaN(d.getTime());
 
-    const candidates = [
-      `${slug}${day}${month}`,
-      `${slug}${shortYear}`,
-      `${slug[0] || 'u'}${day}${month}${shortYear}`,
-      `${slug}${month}${day}`,
-      `${slug}${fullYear}`,
-      `${slug}1`,
-      `${slug}2`,
-    ];
+    let candidates: string[] = [];
+    if (hasValidDob) {
+      const DD = String(d!.getDate()).padStart(2, '0');
+      const MM = String(d!.getMonth() + 1).padStart(2, '0');
+      const YYYY = String(d!.getFullYear());
+      const YY = YYYY.slice(-2);
+      candidates = [
+        `${slug}${DD}${MM}`,
+        `${slug}${YY}`,
+        `${initials}${DD}${MM}${YY}`,
+        `${slug}${MM}${DD}`,
+        `${slug}${YYYY}`,
+      ];
+    } else {
+      candidates = [
+        `${slug}`,
+        `${slug}1`,
+        `${slug}01`,
+        `${initials}${slug.slice(0, 10)}`,
+        `${slug}99`,
+        `${slug}100`,
+        `${slug}2`,
+      ];
+    }
 
-    // Filter to top 3 candidates and check availability
-    const uniqueCandidates = Array.from(new Set(candidates)).slice(0, 5);
+    // Deduplicate and filter minimum length
+    const uniqueCandidates = Array.from(new Set(candidates.filter((c) => !!c && c.length >= 3)));
+
+    this.suggestionsGeneratedForName = name;
+    this.suggestionsGeneratedForDob = hasValidDob ? d!.toISOString() : '';
+    this.isCheckingUserId.set(true);
+    this.userIdAvailabilityStatus.set('checking');
+
+    this.searchAvailableCandidates(uniqueCandidates, slug);
+  }
+
+  private searchAvailableCandidates(initialQueue: string[], slug: string): void {
+    const queue = [...initialQueue];
     const available: string[] = [];
+    const checked = new Set<string>();
+    const MAX_CHECKS = 10;
+    let checkCount = 0;
+    let suffixCounter = 1;
 
-    // Parallel checks
-    let pending = uniqueCandidates.length;
-    uniqueCandidates.forEach((c) => {
-      this.usersService.checkUserIdAvailability(c).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((avail) => {
-        if (avail && available.length < 3) {
-          available.push(c);
+    const checkNext = () => {
+      if (available.length >= 3 || checkCount >= MAX_CHECKS || queue.length === 0) {
+        this.isCheckingUserId.set(false);
+        this.userIdSuggestions.set(available);
+
+        if (available.length > 0 && !this.isCustomUserId()) {
+          // Initially select the first available suggestion
+          const first = available[0];
+          this.form.get('userId')?.setValue(first);
+          this.userIdAvailabilityStatus.set('available');
+          this.clearUserIdErrors();
+        } else if (available.length === 0) {
+          this.userIdAvailabilityStatus.set('idle');
         }
-        pending--;
-        if (pending === 0 || available.length === 3) {
-          this.userIdSuggestions.set(available.length > 0 ? available : [candidates[0], candidates[1], candidates[2]]);
-        }
-      });
-    });
+        return;
+      }
+
+      const candidate = queue.shift()!;
+      if (checked.has(candidate)) {
+        checkNext();
+        return;
+      }
+
+      checked.add(candidate);
+      checkCount++;
+
+      if (this.mode() === 'edit' && candidate === this.originalUserId) {
+        available.push(candidate);
+        checkNext();
+        return;
+      }
+
+      this.usersService
+        .checkUserIdAvailability(candidate)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (isAvail) => {
+            if (isAvail) {
+              available.push(candidate);
+            } else {
+              // Try numbered suffix on conflict
+              if (queue.length < MAX_CHECKS) {
+                queue.push(`${slug}${suffixCounter++}`);
+              }
+            }
+            checkNext();
+          },
+          error: () => {
+            // Do not silently treat error as available
+            this.isCheckingUserId.set(false);
+            this.userIdAvailabilityStatus.set('error');
+            const ctrl = this.form.get('userId');
+            ctrl?.setErrors({ ...ctrl?.errors, userIdCheckFailed: true });
+          },
+        });
+    };
+
+    checkNext();
   }
 
   selectUserIdSuggestion(suggestion: string): void {
     this.form.get('userId')?.setValue(suggestion);
     this.isCustomUserId.set(false);
+    this.userIdAvailabilityStatus.set('available');
+    this.clearUserIdErrors();
+    this.showSuggestionPanel.set(false);
   }
 
-  toggleCustomUserId(): void {
+  customizeUserId(): void {
     this.isCustomUserId.set(true);
+    this.showSuggestionPanel.set(false);
+    const currentVal = (this.form.get('userId')?.value || '').trim();
+    if (this.userIdSuggestions().includes(currentVal)) {
+      this.form.get('userId')?.setValue('');
+      this.userIdAvailabilityStatus.set('idle');
+    }
+    setTimeout(() => {
+      const inputEl = document.getElementById('userId') as HTMLInputElement | null;
+      inputEl?.focus();
+    }, 50);
+  }
+
+  toggleUseSuggested(): void {
+    this.isCustomUserId.set(false);
+    this.showSuggestionPanel.set(true);
+    if (this.userIdSuggestions().length > 0) {
+      this.form.get('userId')?.setValue(this.userIdSuggestions()[0]);
+      this.userIdAvailabilityStatus.set('available');
+      this.clearUserIdErrors();
+    } else {
+      this.generateUserIdSuggestions();
+    }
+  }
+
+  verifyCustomUserIdAvailability(candidate: string): void {
+    if (!candidate) return;
+
+    if (this.mode() === 'edit' && candidate === this.originalUserId) {
+      this.userIdAvailabilityStatus.set('available');
+      this.isCheckingUserId.set(false);
+      this.clearUserIdErrors();
+      return;
+    }
+
+    this.isCheckingUserId.set(true);
+    this.userIdAvailabilityStatus.set('checking');
+
+    this.usersService
+      .checkUserIdAvailability(candidate)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (isAvailable) => {
+          this.isCheckingUserId.set(false);
+          const ctrl = this.form.get('userId');
+          if (!ctrl) return;
+
+          if (isAvailable) {
+            this.userIdAvailabilityStatus.set('available');
+            this.clearUserIdErrors();
+          } else {
+            this.userIdAvailabilityStatus.set('taken');
+            ctrl.setErrors({ ...ctrl.errors, userIdTaken: true });
+          }
+        },
+        error: () => {
+          this.isCheckingUserId.set(false);
+          this.userIdAvailabilityStatus.set('error');
+          const ctrl = this.form.get('userId');
+          if (ctrl) {
+            ctrl.setErrors({ ...ctrl.errors, userIdCheckFailed: true });
+          }
+        },
+      });
+  }
+
+  private clearUserIdErrors(): void {
+    const ctrl = this.form.get('userId');
+    if (ctrl?.errors) {
+      const errors = { ...ctrl.errors };
+      delete errors['userIdTaken'];
+      delete errors['userIdCheckFailed'];
+      ctrl.setErrors(Object.keys(errors).length ? errors : null);
+    }
   }
 
   // ── Navigation State & Data Hydration ───────────────────────────────────────
@@ -559,6 +755,10 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
     if (!user) return;
 
     this.originalUserId = user.userId || user.username || null;
+    if (this.originalUserId) {
+      this.isCustomUserId.set(true);
+      this.userIdAvailabilityStatus.set('available');
+    }
 
     const patch: Record<string, any> = {
       userType: user.userType || 'EMPLOYEE',
@@ -568,7 +768,7 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
       driverId: user.driverId || user.driver?.id,
       customerId: user.customerId || user.customer?.id,
       name: user.name || user.fullName || '',
-      countryId: user.countryId || 'IN',
+      countryId: user.countryId || '',
       mobile: user.mobile || user.phone || '',
       email: user.email || '',
       userId: user.userId || user.username || '',
@@ -669,6 +869,71 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
   }
 
   onSubmit(): void {
+    const userIdCtrl = this.form.get('userId');
+    const userIdVal = (userIdCtrl?.value || '').trim();
+
+    if (!userIdVal) {
+      userIdCtrl?.setErrors({ required: true });
+      userIdCtrl?.markAsTouched();
+      this.form.markAllAsTouched();
+      this.messageService.add({
+        severity: 'warn',
+        summary: this.translationService.translate('dialogs.warningTitle', 'Validation Required'),
+        detail: this.translationService.translate('errorMessages.required', '{field} is required', {
+          field: this.translationService.translate('label.userId', 'User ID'),
+        }),
+      });
+      return;
+    }
+
+    if (this.isCheckingUserId()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: this.translationService.translate('dialogs.warningTitle', 'Validation in Progress'),
+        detail: this.translationService.translate('label.checkingAvailability', 'Checking availability...'),
+      });
+      return;
+    }
+
+    if (userIdCtrl?.hasError('userIdTaken') || this.userIdAvailabilityStatus() === 'taken') {
+      userIdCtrl?.setErrors({ ...userIdCtrl.errors, userIdTaken: true });
+      userIdCtrl?.markAsTouched();
+      this.messageService.add({
+        severity: 'error',
+        summary: this.translationService.translate('dialogs.errorTitle', 'Validation Error'),
+        detail: this.translationService.translate(
+          'errorMessages.userIdTaken',
+          'This User ID is already taken. Please choose another.',
+        ),
+      });
+      return;
+    }
+
+    if (userIdCtrl?.hasError('userIdCheckFailed') || this.userIdAvailabilityStatus() === 'error') {
+      userIdCtrl?.setErrors({ ...userIdCtrl.errors, userIdCheckFailed: true });
+      userIdCtrl?.markAsTouched();
+      this.messageService.add({
+        severity: 'error',
+        summary: this.translationService.translate('dialogs.errorTitle', 'Validation Error'),
+        detail: this.translationService.translate(
+          'errorMessages.userIdCheckFailed',
+          'Unable to verify User ID availability. Please try again.',
+        ),
+      });
+      return;
+    }
+
+    if (this.mode() === 'add' && this.userIdAvailabilityStatus() !== 'available') {
+      userIdCtrl?.markAsTouched();
+      this.verifyCustomUserIdAvailability(userIdVal);
+      this.messageService.add({
+        severity: 'warn',
+        summary: this.translationService.translate('dialogs.warningTitle', 'Verification Required'),
+        detail: this.translationService.translate('label.checkingAvailability', 'Checking User ID availability...'),
+      });
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.messageService.add({
@@ -725,7 +990,7 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
     if (this.mode() === 'add') {
       this.form.reset({
         userType: 'EMPLOYEE',
-        countryId: 'IN',
+        countryId: '',
         isActive: true,
       });
       this.userCompanyArray.clear();

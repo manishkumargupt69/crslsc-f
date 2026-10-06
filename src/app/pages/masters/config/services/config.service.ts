@@ -1,17 +1,20 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { catchError, map, Observable, of, shareReplay } from 'rxjs';
 import {
   AUTO_MAIL_CONFIG_ENDPOINTS,
   CHANGE_LOG_CONFIG_ENDPOINTS,
   CHARGE_HIERARCHY_ENDPOINTS,
+  COUNTRY_ENDPOINTS,
   DOCTYPE_STATUS_ENDPOINTS,
   DYNAMIC_FORM_CONFIG_ENDPOINTS,
   FINANCIAL_YEAR_ENDPOINTS,
   FORMULA_MASTER_ENDPOINTS,
   LANGUAGE_ENDPOINTS,
   PROCESS_LEVEL_ENDPOINTS,
+  QUICK_CODE_ENDPOINTS,
   ROLE_BASED_DATA_SECURITY_ENDPOINTS,
   SLA_MASTER_ENDPOINTS,
+  STATE_ENDPOINTS,
   STATUS_MANAGEMENT_ENDPOINTS,
   SYSTEM_LEVEL_ENDPOINTS,
   TABLE_SETTING_ENDPOINTS,
@@ -27,11 +30,23 @@ export interface ApiResponse<T = any> {
   data?: T;
 }
 
+export interface ConfigDropdownOption {
+  label: string;
+  value: any;
+  codeValue?: string;
+}
+
+
+
 @Injectable({
   providedIn: 'root',
 })
 export class ConfigService {
   private readonly apiClient = inject(ApiClientService);
+
+  private readonly quickCodeCache = new Map<string, Observable<ConfigDropdownOption[]>>();
+  private countriesCache$?: Observable<ConfigDropdownOption[]>;
+  private readonly statesCache = new Map<string, Observable<ConfigDropdownOption[]>>();
 
   // ── Tab 1: System Parameters (System Level) ─────────────────────────────────
   getSystemLevel(payload: any): Observable<ApiResponse<any>> {
@@ -103,6 +118,115 @@ export class ConfigService {
 
   getProcessDetail(id: string): Observable<ApiResponse<any>> {
     return this.apiClient.get(`${PROCESS_LEVEL_ENDPOINTS.GET_DETAIL}/${id}`);
+  }
+
+  getQuickCodeOptions(codeType: string): Observable<ConfigDropdownOption[]> {
+    if (this.quickCodeCache.has(codeType)) {
+      return this.quickCodeCache.get(codeType)!;
+    }
+
+    const payload = {
+      page: 1,
+      limit: 1000,
+      sortBy: 'codeValue',
+      sortOrder: 'asc',
+      filters: { codeType },
+    };
+
+    const request$ = this.apiClient
+      .post<any>(QUICK_CODE_ENDPOINTS.GET_ALL, payload)
+      .pipe(
+        map((res) => {
+          const body = res?.data ?? res;
+          const rawItems = Array.isArray(body?.data)
+            ? body.data
+            : Array.isArray(body?.rows)
+              ? body.rows
+              : Array.isArray(body)
+                ? body
+                : [];
+
+          return rawItems.map((item: any) => ({
+            label: item.codeValue || item.name || item.code || String(item.id || ''),
+            value: item.id != null ? item.id : (item.codeValue || item.code || String(item)),
+            codeValue: item.codeValue || item.name || item.code,
+          }));
+        }),
+        catchError(() => of([])),
+        shareReplay(1),
+      );
+
+    this.quickCodeCache.set(codeType, request$);
+    return request$;
+  }
+
+  getCountries(): Observable<ConfigDropdownOption[]> {
+    if (this.countriesCache$) {
+      return this.countriesCache$;
+    }
+
+    this.countriesCache$ = this.apiClient
+      .post<any>(COUNTRY_ENDPOINTS.GET_ALL, { page: 1, limit: 1000, sortBy: 'nameCode', sortOrder: 'asc' })
+      .pipe(
+        map((res) => {
+          const body = res?.data ?? res;
+          const items = Array.isArray(body?.data)
+            ? body.data
+            : Array.isArray(body?.rows)
+              ? body.rows
+              : Array.isArray(body)
+                ? body
+                : [];
+          return items.map((c: any) => ({
+            label: c.nameCode || c.name || String(c.id),
+            value: c.nameCode || c.id,
+          }));
+        }),
+        catchError(() => of([])),
+        shareReplay(1),
+      );
+
+    return this.countriesCache$;
+  }
+
+  getStates(countryId?: string | number): Observable<ConfigDropdownOption[]> {
+    const key = countryId ? String(countryId) : 'all';
+    if (this.statesCache.has(key)) {
+      return this.statesCache.get(key)!;
+    }
+
+    const payload: any = { page: 1, limit: 1000, sortBy: 'nameCode', sortOrder: 'asc' };
+    if (countryId) {
+      payload.countryId = countryId;
+    }
+
+    const request$ = this.apiClient
+      .post<any>(STATE_ENDPOINTS.GET_ALL, payload)
+      .pipe(
+        map((res) => {
+          const body = res?.data ?? res;
+          const items = Array.isArray(body?.data)
+            ? body.data
+            : Array.isArray(body?.rows)
+              ? body.rows
+              : Array.isArray(body)
+                ? body
+                : [];
+          const list: ConfigDropdownOption[] = [{ label: 'All', value: 'All' }];
+          items.forEach((s: any) => {
+            list.push({
+              label: s.nameCode || s.name || String(s.id),
+              value: s.nameCode || s.id,
+            });
+          });
+          return list;
+        }),
+        catchError(() => of([{ label: 'All', value: 'All' }])),
+        shareReplay(1),
+      );
+
+    this.statesCache.set(key, request$);
+    return request$;
   }
 
   // ── Tab 5: Financial Year ───────────────────────────────────────────────────

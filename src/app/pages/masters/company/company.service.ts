@@ -18,6 +18,7 @@ export interface StateLookupItem {
   id: string;
   name: string;
   nameCode?: string;
+  stateCode?: string;
 }
 
 export interface CityLookupItem {
@@ -138,6 +139,7 @@ export class CompanyService {
             id: s.id,
             name: s.name,
             nameCode: s.nameCode || s.name,
+            stateCode: s.stateCode || (s.code && /^\d{2}$/.test(s.code) ? s.code : undefined),
           }));
         }),
       ) as unknown as Observable<StateLookupItem[]>;

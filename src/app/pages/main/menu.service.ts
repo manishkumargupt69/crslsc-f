@@ -1,407 +1,275 @@
-import { Injectable, signal } from '@angular/core';
+import { effect, inject, Injectable, signal } from '@angular/core';
 import { Observable, of } from 'rxjs';
+import { TranslationService } from '@/core/i18n/translation.service';
+import { RoleComponentItem, RoleManagementService } from '@/core/services/role-management.service';
 import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import { NavigationMenuGroup, NavigationMenuItem } from './layout.models';
 
 /**
- * Authoritative Canonical Navigation Menu Groups for CSRLSC.
- * Strictly adheres to docs/architecture-and-folder-structure.md and AGENTS.md:
- * - 16 Global & Admin Master Forms
- * - 8 Geo Master Forms
- * - Dashboard
- * - Zero hardcoded route strings (all reference ROUTE_ENDPOINTS)
+ * Standard known safe application route prefixes derived from ROUTE_ENDPOINTS.
+ * Used to validate backend-provided route links before rendering navigable nodes.
  */
-export const DEFAULT_NAVIGATION_MENU_GROUPS: NavigationMenuGroup[] = [
-  {
-    groupKey: 'main',
-    items: [
-      {
-        id: 'face',
-        labelKey: 'navbar.face',
-        icon: 'pi pi-cog',
-        items: [],
-      },
-      {
-        id: 'ai-module',
-        labelKey: 'navbar.aiModule',
-        icon: 'pi pi-bolt',
-        items: [],
-      },
-      {
-        id: 'my-actionable',
-        labelKey: 'navbar.myActionable',
-        icon: 'pi pi-bolt',
-        items: [],
-      },
-      {
-        id: 'dashboard',
-        labelKey: 'navbar.dashboard',
-        icon: 'pi pi-cog',
-        routerLink: ROUTE_ENDPOINTS.MAIN.DASHBOARD,
-      },
-      {
-        id: 'master-data',
-        labelKey: 'navbar.masterData',
-        icon: 'pi pi-database',
-        expanded: true,
-        items: [
-          {
-            id: 'global-master',
-            labelKey: 'navbar.global',
-            icon: 'pi pi-key',
-            expanded: true,
-            items: [
-              {
-                id: 'quick-codes',
-                labelKey: 'navbar.quickCodes',
-                icon: 'pi pi-code',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.QUICK_CODE.LIST,
-              },
-              {
-                id: 'clients',
-                labelKey: 'navbar.clientMaster',
-                icon: 'pi pi-code',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.LIST,
-              },
-              {
-                id: 'users',
-                labelKey: 'navbar.userMaster',
-                icon: 'pi pi-id-card',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.USERS.LIST,
-              },
-              {
-                id: 'employee',
-                labelKey: 'navbar.employeeMaster',
-                icon: 'pi pi-users',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.EMPLOYEE.LIST,
-              },
-              {
-                id: 'roles',
-                labelKey: 'navbar.roleMaster',
-                icon: 'pi pi-lock',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.ROLES.LIST,
-              },
-              {
-                id: 'menu-master',
-                labelKey: 'navbar.menuMaster',
-                icon: 'pi pi-bars',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.MENU_MASTER.LIST,
-              },
-              {
-                id: 'role-menu-mapping',
-                labelKey: 'navbar.roleMenuMapping',
-                icon: 'pi pi-link',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.ROLE_MENU_MAPPING.LIST,
-              },
-              {
-                id: 'stock-status',
-                labelKey: 'navbar.stockStatus',
-                icon: 'pi pi-box',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.STOCK_STATUSES.LIST,
-              },
-              {
-                id: 'inventory-status',
-                labelKey: 'navbar.inventoryStatus',
-                icon: 'pi pi-box',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.INVENTORY_STATUSES.LIST,
-              },
-              {
-                id: 'api-module-sub',
-                labelKey: 'navbar.apiModule',
-                icon: 'pi pi-list',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.API_MODULE.LIST,
-              },
-              {
-                id: 'company',
-                labelKey: 'navbar.companyMaster',
-                icon: 'pi pi-building',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.LIST,
-              },
-              {
-                id: 'branches',
-                labelKey: 'navbar.branches',
-                icon: 'pi pi-sitemap',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.LIST,
-              },
-              {
-                id: 'department',
-                labelKey: 'navbar.departmentMaster',
-                icon: 'pi pi-briefcase',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.DEPARTMENTS.LIST,
-              },
-              {
-                id: 'cost-center',
-                labelKey: 'navbar.costCenter',
-                icon: 'pi pi-dollar',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.COST_CENTERS.LIST,
-              },
-              {
-                id: 'movement-type',
-                labelKey: 'navbar.movementType',
-                icon: 'pi pi-arrows-alt',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.MOVEMENT_TYPES.LIST,
-              },
-              {
-                id: 'financial-year',
-                labelKey: 'navbar.financialYear',
-                icon: 'pi pi-calendar',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.FINANCIAL_YEARS.LIST,
-              },
-              {
-                id: 'reasons',
-                labelKey: 'navbar.reasons',
-                icon: 'pi pi-question-circle',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.REASONS.LIST,
-              },
-              {
-                id: 'doc-types',
-                labelKey: 'navbar.docTypeCategory',
-                icon: 'pi pi-file',
-                routerLink: ROUTE_ENDPOINTS.MASTERS.GLOBAL.DOCTYPE_CATEGORY.LIST,
-              },
-            ],
-          },
-          {
-            id: 'geo-master',
-            labelKey: 'navbar.geoMaster',
-            icon: 'pi pi-globe',
-            expanded: false,
-            items: [
-                  {
-                    id: 'country',
-                    labelKey: 'navbar.country',
-                    icon: 'pi pi-globe',
-                    routerLink: ROUTE_ENDPOINTS.MASTERS.GEO.COUNTRY.LIST,
-                  },
-                  {
-                    id: 'state',
-                    labelKey: 'navbar.state',
-                    icon: 'pi pi-map-marker',
-                    routerLink: ROUTE_ENDPOINTS.MASTERS.GEO.STATE.LIST,
-                  },
-                  {
-                    id: 'city',
-                    labelKey: 'navbar.city',
-                    icon: 'pi pi-building',
-                    routerLink: ROUTE_ENDPOINTS.MASTERS.GEO.CITY.LIST,
-                  },
-                  {
-                    id: 'postal-code',
-                    labelKey: 'navbar.postalCode',
-                    icon: 'pi pi-envelope',
-                    routerLink: ROUTE_ENDPOINTS.MASTERS.GEO.POSTAL_CODE.LIST,
-                  },
-                  {
-                    id: 'suburb',
-                    labelKey: 'navbar.suburb',
-                    icon: 'pi pi-home',
-                    routerLink: ROUTE_ENDPOINTS.MASTERS.GEO.SUBURB.LIST,
-                  },
-                  {
-                    id: 'region',
-                    labelKey: 'navbar.region',
-                    icon: 'pi pi-globe',
-                    routerLink: ROUTE_ENDPOINTS.MASTERS.GEO.REGION.LIST,
-                  },
-                  {
-                    id: 'zone',
-                    labelKey: 'navbar.zone',
-                    icon: 'pi pi-compass',
-                    routerLink: ROUTE_ENDPOINTS.MASTERS.GEO.ZONE.LIST,
-                  },
-                  {
-                    id: 'sub-zone',
-                    labelKey: 'navbar.subZone',
-                    icon: 'pi pi-compass',
-                    routerLink: ROUTE_ENDPOINTS.MASTERS.GEO.SUB_ZONE.LIST,
-                  },
-                  {
-                    id: 'port',
-                    labelKey: 'navbar.port',
-                    icon: 'pi pi-flag',
-                    routerLink: ROUTE_ENDPOINTS.MASTERS.GEO.PORT.LIST,
-                  },
-                  {
-                    id: 'terminal',
-                    labelKey: 'navbar.terminal',
-                    icon: 'pi pi-server',
-                    routerLink: ROUTE_ENDPOINTS.MASTERS.GEO.TERMINAL.LIST,
-                  },
-                ],
-              },
-          {
-            id: 'admin',
-            labelKey: 'navbar.admin',
-            icon: 'pi pi-user',
-            expanded: false,
-            items: [],
-          },
-          {
-            id: 'ticket',
-            labelKey: 'navbar.ticket',
-            icon: 'pi pi-list',
-            items: [],
-          },
-          {
-            id: 'fleet',
-            labelKey: 'navbar.fleet',
-            icon: 'pi pi-truck',
-            items: [],
-          },
-          {
-            id: 'master-operations',
-            labelKey: 'navbar.operations',
-            icon: 'pi pi-cog',
-            items: [],
-          },
-          {
-            id: 'finance',
-            labelKey: 'navbar.finance',
-            icon: 'pi pi-wallet',
-            items: [],
-          },
-          {
-            id: 'credit-control',
-            labelKey: 'navbar.creditControl',
-            icon: 'pi pi-credit-card',
-            items: [],
-          },
-          {
-            id: 'master-fleet-maintenance',
-            labelKey: 'navbar.fleetMaintenance',
-            icon: 'pi pi-cog',
-            items: [],
-          },
-          {
-            id: 'inventory',
-            labelKey: 'navbar.inventory',
-            icon: 'pi pi-box',
-            items: [],
-          },
-          {
-            id: 'master-hub',
-            labelKey: 'navbar.hub',
-            icon: 'pi pi-sitemap',
-            items: [],
-          },
-          {
-            id: 'accounts',
-            labelKey: 'navbar.accounts',
-            icon: 'pi pi-wallet',
-            items: [],
-          },
-        ],
-      },
-      {
-        id: 'operations-root',
-        labelKey: 'navbar.operations',
-        icon: 'pi pi-user',
-        items: [],
-      },
-      {
-        id: 'procurement',
-        labelKey: 'navbar.procurement',
-        icon: 'pi pi-user',
-        items: [],
-      },
-      {
-        id: 'fleet-operations',
-        labelKey: 'navbar.fleetOperations',
-        icon: 'pi pi-list',
-        items: [],
-      },
-      {
-        id: 'order-management',
-        labelKey: 'navbar.orderManagement',
-        icon: 'pi pi-id-card',
-        items: [],
-      },
-      {
-        id: 'hub-root',
-        labelKey: 'navbar.hub',
-        icon: 'pi pi-truck',
-        items: [],
-      },
-      {
-        id: 'questionnaire',
-        labelKey: 'navbar.questionnaire',
-        icon: 'pi pi-question-circle',
-        items: [],
-      },
-      {
-        id: 'visibility',
-        labelKey: 'navbar.visibility',
-        icon: 'pi pi-eye',
-        items: [],
-      },
-      {
-        id: 'contract-billing',
-        labelKey: 'navbar.contractBilling',
-        icon: 'pi pi-list',
-        items: [],
-      },
-      {
-        id: 'fleet-maintenance-root',
-        labelKey: 'navbar.fleetMaintenance',
-        icon: 'pi pi-list',
-        items: [],
-      },
-      {
-        id: 'system-utilities',
-        labelKey: 'navbar.systemUtilities',
-        icon: 'pi pi-wrench',
-        expanded: true,
-        items: [
-          {
-            id: 'config-master-util',
-            labelKey: 'navbar.configMaster',
-            icon: 'pi pi-sliders-h',
-            routerLink: ROUTE_ENDPOINTS.MASTERS.CONFIG.MASTER_CONFIGS,
-          },
-        ],
-      },
-    ],
-  },
+const KNOWN_SAFE_ROUTE_PREFIXES: string[] = [
+  '/dashboard',
+  '/masters',
+  '/masterdata',
+  '/master',
+  '/settings',
+  '/inventory',
+  '/fleet',
+  '/ticket',
+  '/hub',
+  '/account',
+  '/profile',
+  '/auth',
+  '/system-utilities',
+  '/utilities',
 ];
 
+/**
+ * Mapping table from common backend component/module names to multilingual translation keys.
+ */
+const COMPONENT_LABEL_KEY_MAP: Record<string, string> = {
+  dashboard: 'navbar.dashboard',
+  'master data': 'navbar.masterData',
+  masterdata: 'navbar.masterData',
+  masters: 'navbar.masterData',
+  'global master': 'navbar.global',
+  'global masters': 'navbar.global',
+  global: 'navbar.global',
+  'geo master': 'navbar.geo',
+  'geo masters': 'navbar.geo',
+  geographic: 'navbar.geo',
+  geo: 'navbar.geo',
+  'quick code': 'navbar.quickCodes',
+  'quick codes': 'navbar.quickCodes',
+  quickcodes: 'navbar.quickCodes',
+  'quick-codes': 'navbar.quickCodes',
+  'client master': 'navbar.clientMaster',
+  client: 'navbar.clientMaster',
+  clients: 'navbar.clientMaster',
+  'user master': 'navbar.userMaster',
+  user: 'navbar.userMaster',
+  users: 'navbar.userMaster',
+  'employee master': 'navbar.employeeMaster',
+  employee: 'navbar.employeeMaster',
+  'role master': 'navbar.roleMaster',
+  role: 'navbar.roleMaster',
+  roles: 'navbar.roleMaster',
+  'menu master': 'navbar.menuMaster',
+  'menu-master': 'navbar.menuMaster',
+  'role menu mapping': 'navbar.roleMenuMapping',
+  'role-menu-mapping': 'navbar.roleMenuMapping',
+  'company master': 'navbar.companyMaster',
+  company: 'navbar.companyMaster',
+  'branch master': 'navbar.branchMaster',
+  branch: 'navbar.branchMaster',
+  'country master': 'navbar.countryMaster',
+  country: 'navbar.countryMaster',
+  'state master': 'navbar.stateMaster',
+  state: 'navbar.stateMaster',
+  'city master': 'navbar.cityMaster',
+  city: 'navbar.cityMaster',
+  'zone master': 'navbar.zoneMaster',
+  zone: 'navbar.zoneMaster',
+  'sub zone master': 'navbar.subZoneMaster',
+  'sub-zone': 'navbar.subZoneMaster',
+  subzone: 'navbar.subZoneMaster',
+  'region master': 'navbar.regionMaster',
+  region: 'navbar.regionMaster',
+  'suburb master': 'navbar.suburbMaster',
+  suburb: 'navbar.suburbMaster',
+  'postal code master': 'navbar.postalCodeMaster',
+  'postal-code': 'navbar.postalCodeMaster',
+  postalcode: 'navbar.postalCodeMaster',
+  'stock status': 'navbar.stockStatus',
+  'stock-status': 'navbar.stockStatus',
+  'inventory status': 'navbar.inventoryStatus',
+  'inventory-status': 'navbar.inventoryStatus',
+  'api module': 'navbar.apiModule',
+  'api-module': 'navbar.apiModule',
+  'main parameter': 'navbar.mainParameter',
+  'main-parameter': 'navbar.mainParameter',
+  parameters: 'navbar.mainParameter',
+  'doctype category': 'navbar.doctypeCategory',
+  'doctype-category': 'navbar.doctypeCategory',
+  'document types': 'navbar.documentTypes',
+  'document-types': 'navbar.documentTypes',
+  department: 'navbar.departmentMaster',
+  designation: 'navbar.designationMaster',
+  currency: 'navbar.currencyMaster',
+  'cost center': 'navbar.costCenter',
+  'cost-center': 'navbar.costCenter',
+  'system config': 'navbar.systemConfig',
+  'system configuration': 'navbar.systemConfig',
+};
+
+/**
+ * Fallback route mapping for canonical masters to ensure core forms remain navigable
+ * if backend component records have omitted or non-prefixed routeLink values.
+ */
+const CANONICAL_MASTER_ROUTES: Record<string, string> = {
+  dashboard: ROUTE_ENDPOINTS.MAIN.DASHBOARD,
+  'quick code': ROUTE_ENDPOINTS.MASTERS.GLOBAL.QUICK_CODE.LIST,
+  'quick codes': ROUTE_ENDPOINTS.MASTERS.GLOBAL.QUICK_CODE.LIST,
+  quickcodes: ROUTE_ENDPOINTS.MASTERS.GLOBAL.QUICK_CODE.LIST,
+  'quick-codes': ROUTE_ENDPOINTS.MASTERS.GLOBAL.QUICK_CODE.LIST,
+  company: ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.LIST,
+  'company master': ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.LIST,
+  branch: ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.LIST,
+  'branch master': ROUTE_ENDPOINTS.MASTERS.GLOBAL.BRANCH.LIST,
+  roles: ROUTE_ENDPOINTS.MASTERS.GLOBAL.ROLES.LIST,
+  'role master': ROUTE_ENDPOINTS.MASTERS.GLOBAL.ROLES.LIST,
+  'menu master': ROUTE_ENDPOINTS.MASTERS.GLOBAL.MENU_MASTER.LIST,
+  'menu-master': ROUTE_ENDPOINTS.MASTERS.GLOBAL.MENU_MASTER.LIST,
+  'role menu mapping': ROUTE_ENDPOINTS.MASTERS.GLOBAL.ROLE_MENU_MAPPING.LIST,
+  'role-menu-mapping': ROUTE_ENDPOINTS.MASTERS.GLOBAL.ROLE_MENU_MAPPING.LIST,
+  department: ROUTE_ENDPOINTS.MASTERS.GLOBAL.DEPARTMENTS.LIST,
+  departments: ROUTE_ENDPOINTS.MASTERS.GLOBAL.DEPARTMENTS.LIST,
+  clients: ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.LIST,
+  'client master': ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.LIST,
+  employee: ROUTE_ENDPOINTS.MASTERS.GLOBAL.EMPLOYEE.LIST,
+  'employee master': ROUTE_ENDPOINTS.MASTERS.GLOBAL.EMPLOYEE.LIST,
+  'cost center': ROUTE_ENDPOINTS.MASTERS.GLOBAL.COST_CENTERS.LIST,
+  'cost centers': ROUTE_ENDPOINTS.MASTERS.GLOBAL.COST_CENTERS.LIST,
+  'financial year': ROUTE_ENDPOINTS.MASTERS.GLOBAL.FINANCIAL_YEARS.LIST,
+  'financial years': ROUTE_ENDPOINTS.MASTERS.GLOBAL.FINANCIAL_YEARS.LIST,
+  'document type': ROUTE_ENDPOINTS.MASTERS.GLOBAL.DOCUMENT_TYPES.LIST,
+  'document types': ROUTE_ENDPOINTS.MASTERS.GLOBAL.DOCUMENT_TYPES.LIST,
+  'doctype category': ROUTE_ENDPOINTS.MASTERS.GLOBAL.DOCTYPE_CATEGORY.LIST,
+  'doctype-category': ROUTE_ENDPOINTS.MASTERS.GLOBAL.DOCTYPE_CATEGORY.LIST,
+  'inventory status': ROUTE_ENDPOINTS.MASTERS.GLOBAL.INVENTORY_STATUSES.LIST,
+  'inventory statuses': ROUTE_ENDPOINTS.MASTERS.GLOBAL.INVENTORY_STATUSES.LIST,
+  'stock status': ROUTE_ENDPOINTS.MASTERS.GLOBAL.STOCK_STATUSES.LIST,
+  'stock statuses': ROUTE_ENDPOINTS.MASTERS.GLOBAL.STOCK_STATUSES.LIST,
+  'movement type': ROUTE_ENDPOINTS.MASTERS.GLOBAL.MOVEMENT_TYPES.LIST,
+  'movement types': ROUTE_ENDPOINTS.MASTERS.GLOBAL.MOVEMENT_TYPES.LIST,
+  reasons: ROUTE_ENDPOINTS.MASTERS.GLOBAL.REASONS.LIST,
+  reason: ROUTE_ENDPOINTS.MASTERS.GLOBAL.REASONS.LIST,
+  'api module': ROUTE_ENDPOINTS.MASTERS.GLOBAL.API_MODULE.LIST,
+  'api-module': ROUTE_ENDPOINTS.MASTERS.GLOBAL.API_MODULE.LIST,
+  country: ROUTE_ENDPOINTS.MASTERS.GEO.COUNTRY.LIST,
+  'country master': ROUTE_ENDPOINTS.MASTERS.GEO.COUNTRY.LIST,
+  state: ROUTE_ENDPOINTS.MASTERS.GEO.STATE.LIST,
+  'state master': ROUTE_ENDPOINTS.MASTERS.GEO.STATE.LIST,
+  city: ROUTE_ENDPOINTS.MASTERS.GEO.CITY.LIST,
+  'city master': ROUTE_ENDPOINTS.MASTERS.GEO.CITY.LIST,
+  zone: ROUTE_ENDPOINTS.MASTERS.GEO.ZONE.LIST,
+  'zone master': ROUTE_ENDPOINTS.MASTERS.GEO.ZONE.LIST,
+  'sub zone': ROUTE_ENDPOINTS.MASTERS.GEO.SUB_ZONE.LIST,
+  'sub zone master': ROUTE_ENDPOINTS.MASTERS.GEO.SUB_ZONE.LIST,
+  subzone: ROUTE_ENDPOINTS.MASTERS.GEO.SUB_ZONE.LIST,
+  region: ROUTE_ENDPOINTS.MASTERS.GEO.REGION.LIST,
+  'region master': ROUTE_ENDPOINTS.MASTERS.GEO.REGION.LIST,
+  suburb: ROUTE_ENDPOINTS.MASTERS.GEO.SUBURB.LIST,
+  'suburb master': ROUTE_ENDPOINTS.MASTERS.GEO.SUBURB.LIST,
+  'postal code': ROUTE_ENDPOINTS.MASTERS.GEO.POSTAL_CODE.LIST,
+  'postal code master': ROUTE_ENDPOINTS.MASTERS.GEO.POSTAL_CODE.LIST,
+  postalcode: ROUTE_ENDPOINTS.MASTERS.GEO.POSTAL_CODE.LIST,
+  users: ROUTE_ENDPOINTS.MASTERS.GLOBAL.USERS.LIST,
+  'user master': ROUTE_ENDPOINTS.MASTERS.GLOBAL.USERS.LIST,
+  'system config': '/masters/config/master-configs',
+  'system configuration': '/masters/config/master-configs',
+  'main parameter': '/masters/config/master-configs',
+  'main-parameter': '/masters/config/master-configs',
+};
+
+/**
+ * Normalizes and validates routeLink strings against application safe prefixes.
+ * Returns the normalized route string (e.g. '/masters/global/quick-codes') if valid, or null if invalid.
+ */
+export function validateSafeRoute(rawRoute?: string | string[] | null): string | null {
+  if (!rawRoute) return null;
+
+  const routeStr = Array.isArray(rawRoute) ? rawRoute.join('/') : String(rawRoute);
+  const trimmed = routeStr.trim();
+  if (!trimmed) return null;
+
+  // Disallow protocols and suspicious patterns
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith('http://') ||
+    lower.startsWith('https://') ||
+    lower.startsWith('javascript:') ||
+    lower.startsWith('data:') ||
+    lower.startsWith('//')
+  ) {
+    return null;
+  }
+
+  // Ensure leading slash
+  const normalized = lower.startsWith('/') ? lower : '/' + lower;
+
+  // Check if starts with one of the known safe prefixes
+  const isSafe = KNOWN_SAFE_ROUTE_PREFIXES.some((prefix) => normalized === prefix || normalized.startsWith(prefix + '/'));
+  return isSafe ? normalized : null;
+}
+
+/**
+ * MenuService: Role- and Backend-Driven Navigation Service.
+ * Matches TMS frontend architecture:
+ * - Authoritative menu is built strictly from the currently selected role's backend data (`roleComponent`).
+ * - Shows only menu items permitted for the active role.
+ * - Dynamic route validation prevents exposing arbitrary unrouted leaf nodes.
+ * - Updates visible labels reactively on language changes without altering permission identities.
+ * - Manages loading and empty states cleanly.
+ */
 @Injectable({
   providedIn: 'root',
 })
 export class MenuService {
-  private readonly _menuGroups = signal<NavigationMenuGroup[]>(
-    DEFAULT_NAVIGATION_MENU_GROUPS
-  );
+  private readonly roleManagementService = inject(RoleManagementService);
+  private readonly translationService = inject(TranslationService);
+
+  private readonly _menuGroups = signal<NavigationMenuGroup[]>([]);
+  private readonly _loading = signal<boolean>(false);
+  private readonly _translationMap = signal<Map<string, string>>(new Map());
+
+  /** Read-only signal of visible, permitted navigation menu groups. */
   readonly menuGroups = this._menuGroups.asReadonly();
 
-  private readonly _loading = signal<boolean>(false);
+  /** Loading state while role/menu data is being resolved. */
   readonly loading = this._loading.asReadonly();
 
-  private readonly _error = signal<string | null>(null);
-  readonly error = this._error.asReadonly();
-
   constructor() {
-    if (typeof sessionStorage !== 'undefined') {
-      try {
-        sessionStorage.removeItem('clsrc_sidebar_menus');
-      } catch {
-        // Safe to ignore
-      }
+    // Automatically rebuild menu whenever active role changes or translations update
+    effect(() => {
+      const activeRole = this.roleManagementService.currentRoleObject();
+      const _appliedVersion = this.translationService.languageAppliedVersion();
+      const _currentLang = this.translationService.languageCode();
+
+      this.buildMenuFromActiveRole(activeRole?.roleComponent ?? []);
+    });
+  }
+
+  /**
+   * Builds the navigation tree from the selected role's backend component hierarchy.
+   * If roleComponents is empty, resets menuGroups to [] and sets loading to false.
+   */
+  buildMenuFromActiveRole(components: RoleComponentItem[]): void {
+    if (!components || components.length === 0) {
+      this._menuGroups.set([]);
+      this._loading.set(false);
+      return;
+    }
+
+    this._loading.set(true);
+
+    try {
+      const groups = this.transformRoleComponentsToMenuGroups(components);
+      this._menuGroups.set(groups);
+    } finally {
+      this._loading.set(false);
     }
   }
 
-  loadMenus(_forceRefresh = false): Observable<NavigationMenuGroup[]> {
-    return of(this._menuGroups());
-  }
-
-  refreshMenus(): void {
-    if (typeof sessionStorage !== 'undefined') {
-      try {
-        sessionStorage.removeItem('clsrc_sidebar_menus');
-      } catch {
-        // Safe to ignore
-      }
-    }
-    this._menuGroups.set(DEFAULT_NAVIGATION_MENU_GROUPS);
+  /**
+   * Clears the menu tree on logout or user session reset.
+   */
+  clearMenu(): void {
+    this._menuGroups.set([]);
+    this._translationMap.set(new Map());
+    this._loading.set(false);
   }
 
   /**
@@ -412,6 +280,222 @@ export class MenuService {
       groups.map((g) => ({
         ...g,
         items: this.toggleItemInList(g.items, itemId),
+      })),
+    );
+  }
+
+  /**
+   * Applies remote translated menu items returned from auth/change-language,
+   * updating visible labels without touching permission-authoritative role components.
+   */
+  applyTranslatedMenu(translatedMenu: unknown[]): void {
+    if (!Array.isArray(translatedMenu) || translatedMenu.length === 0) return;
+
+    const map = new Map<string, string>();
+    const indexItems = (list: unknown[]) => {
+      for (const raw of list) {
+        if (!raw || typeof raw !== 'object') continue;
+        const item = raw as Record<string, unknown>;
+        const title = (item['componentName'] || item['title'] || item['name']) as string;
+        if (title) {
+          if (item['moduleName']) {
+            map.set(String(item['moduleName']).trim().toLowerCase(), title);
+          }
+          if (item['routeLink']) {
+            const cleanRoute = String(item['routeLink']).replace(/^\/+/, '').trim().toLowerCase();
+            map.set(cleanRoute, title);
+            map.set('/' + cleanRoute, title);
+          }
+          if (item['id']) {
+            map.set(String(item['id']).trim().toLowerCase(), title);
+          }
+        }
+        if (Array.isArray(item['children'])) {
+          indexItems(item['children']);
+        }
+      }
+    };
+    indexItems(translatedMenu);
+    this._translationMap.set(map);
+
+    // Re-apply translated labels to existing menu groups
+    this.updateLabelsWithTranslationMap(map);
+  }
+
+  /**
+   * Sets custom menu groups directly (e.g., in unit tests).
+   */
+  setMenuGroups(groups: NavigationMenuGroup[]): void {
+    this._menuGroups.set(groups);
+  }
+
+  /**
+   * Resets menu state (used on language reset to English).
+   */
+  resetToDefaultMenu(): void {
+    this._translationMap.set(new Map());
+    const activeRole = this.roleManagementService.currentRoleObject();
+    this.buildMenuFromActiveRole(activeRole?.roleComponent ?? []);
+  }
+
+  /**
+   * Backwards-compatibility helper returning an Observable of current menu groups.
+   */
+  loadMenus(_forceRefresh = false): Observable<NavigationMenuGroup[]> {
+    return of(this._menuGroups());
+  }
+
+  /**
+   * Backwards-compatibility helper returning an Observable of current menu groups.
+   */
+  getNavigationMenu(): Observable<NavigationMenuGroup[]> {
+    return of(this._menuGroups());
+  }
+
+  // ── Transformation & Validation Pipeline ──────────────────────────────────────
+
+  private transformRoleComponentsToMenuGroups(components: RoleComponentItem[]): NavigationMenuGroup[] {
+    const translationMap = this._translationMap();
+
+    // Map each top-level component into a NavigationMenuItem
+    const topLevelItems: NavigationMenuItem[] = [];
+
+    for (const comp of components) {
+      const item = this.mapComponentToMenuItem(comp, translationMap);
+      if (item) {
+        topLevelItems.push(item);
+      }
+    }
+
+    if (topLevelItems.length === 0) {
+      return [];
+    }
+
+    // Wrap items in a standard 'main' group or group by module if applicable
+    return [
+      {
+        groupKey: 'main',
+        items: topLevelItems,
+      },
+    ];
+  }
+
+  private mapComponentToMenuItem(
+    comp: RoleComponentItem,
+    translationMap: Map<string, string>,
+  ): NavigationMenuItem | null {
+    // 1. Recursively process children first
+    let children: NavigationMenuItem[] | undefined;
+    if (Array.isArray(comp.children) && comp.children.length > 0) {
+      const processedChildren = comp.children
+        .map((child) => this.mapComponentToMenuItem(child, translationMap))
+        .filter((child): child is NavigationMenuItem => child !== null);
+
+      if (processedChildren.length > 0) {
+        children = processedChildren;
+      }
+    }
+
+    const isLeaf = !children || children.length === 0;
+    const isSuperAdmin = this.roleManagementService.isSuperAdmin();
+
+    // 2. Permission and visibility check:
+    // Containers are visible if they contain permitted children or user is Super Admin.
+    // Leaf nodes require explicit read access (or Super Admin).
+    if (isLeaf) {
+      if (comp.hasAccess === false && !isSuperAdmin) {
+        return null;
+      }
+      const perms = this.roleManagementService.getPermissionsForComponent(comp.moduleName, comp.componentName);
+      const hasRead = perms.read || comp.hasAccess === true || isSuperAdmin;
+      if (!hasRead) {
+        return null;
+      }
+    } else {
+      // Container node: must have at least one permitted child
+      if (!children || children.length === 0) {
+        return null;
+      }
+    }
+
+    // 3. Leaf item route resolution: prioritize canonical application routes
+    let validatedRoute: string | null = null;
+    if (isLeaf) {
+      const rawNameForRoute = comp.componentName || (comp as any)['name'] || (comp as any)['title'] || '';
+      const normKeyForRoute = String(rawNameForRoute).trim().toLowerCase();
+
+      if (CANONICAL_MASTER_ROUTES[normKeyForRoute]) {
+        validatedRoute = CANONICAL_MASTER_ROUTES[normKeyForRoute];
+      } else {
+        const rawRoute =
+          comp.routeLink ??
+          (comp as any)['route'] ??
+          (comp as any)['path'] ??
+          (comp as any)['url'] ??
+          (comp as any)['route_link'];
+        validatedRoute = validateSafeRoute(rawRoute);
+      }
+
+      if (!validatedRoute) {
+        // Leaf node with no valid route cannot be clicked
+        return null;
+      }
+    }
+
+    // 4. Resolve label key and translated label
+    const rawName = comp.componentName || comp['name'] || comp['title'] || comp.moduleName || 'Item';
+    const normKey = String(rawName).trim().toLowerCase();
+    const labelKey = COMPONENT_LABEL_KEY_MAP[normKey] || `navbar.${normKey.replace(/[\s-_]/g, '')}`;
+
+    // Resolve display label: check remote translation map -> translationService -> rawName
+    let label = translationMap.get(normKey) || (validatedRoute ? translationMap.get(validatedRoute) : undefined);
+    if (!label) {
+      const translated = this.translationService.translate(labelKey);
+      label = translated && translated !== labelKey ? translated : String(rawName);
+    }
+
+    // 5. Construct typed NavigationMenuItem
+    const menuItem: NavigationMenuItem = {
+      id: String(comp.id || normKey || 'menu-item'),
+      labelKey,
+      label,
+      icon: comp.icon || (isLeaf ? 'pi pi-angle-right' : 'pi pi-folder'),
+      routerLink: isLeaf ? validatedRoute! : undefined,
+      permission: comp.componentName || comp.moduleName,
+      items: children,
+      expanded: false,
+    };
+
+    return menuItem;
+  }
+
+  private updateLabelsWithTranslationMap(map: Map<string, string>): void {
+    const updateGroupItems = (items: NavigationMenuItem[]): NavigationMenuItem[] => {
+      return items.map((item) => {
+        let label = item.label;
+        const routerStr = Array.isArray(item.routerLink) ? item.routerLink.join('/') : item.routerLink || '';
+        const routerKey = routerStr ? routerStr.replace(/^\/+/, '').toLowerCase() : '';
+
+        if (routerKey && map.has(routerKey)) {
+          label = map.get(routerKey);
+        } else if (routerStr && map.has(routerStr.toLowerCase())) {
+          label = map.get(routerStr.toLowerCase());
+        } else if (item.id && map.has(item.id.toLowerCase())) {
+          label = map.get(item.id.toLowerCase());
+        }
+
+        return {
+          ...item,
+          label,
+          items: item.items ? updateGroupItems(item.items) : undefined,
+        };
+      });
+    };
+
+    this._menuGroups.update((groups) =>
+      groups.map((g) => ({
+        ...g,
+        items: updateGroupItems(g.items),
       })),
     );
   }
@@ -430,77 +514,4 @@ export class MenuService {
       return item;
     });
   }
-
-  getNavigationMenu(): Observable<NavigationMenuGroup[]> {
-    return of(this._menuGroups());
-  }
-
-  setMenuGroups(groups: NavigationMenuGroup[]): void {
-    this._menuGroups.set(groups);
-  }
-
-  resetToDefaultMenu(): void {
-    this._menuGroups.set(DEFAULT_NAVIGATION_MENU_GROUPS);
-  }
-
-  /**
-   * Applies backend-translated menu items returned from auth/change-language,
-   * matching reference TMS frontend architecture.
-   */
-  applyTranslatedMenu(translatedMenu: any[]): void {
-    if (!Array.isArray(translatedMenu) || translatedMenu.length === 0) return;
-
-    const translationMap = new Map<string, string>();
-    const indexItems = (list: any[]) => {
-      for (const item of list) {
-        const title = item.componentName || item.title || item.name;
-        if (title) {
-          if (item.moduleName) {
-            translationMap.set(String(item.moduleName).trim().toLowerCase(), title);
-          }
-          if (item.routeLink) {
-            const cleanRoute = String(item.routeLink).replace(/^\/+/, '').trim().toLowerCase();
-            translationMap.set(cleanRoute, title);
-            translationMap.set('/' + cleanRoute, title);
-          }
-          if (item.id) {
-            translationMap.set(String(item.id).trim().toLowerCase(), title);
-          }
-        }
-        if (item.children && Array.isArray(item.children)) {
-          indexItems(item.children);
-        }
-      }
-    };
-    indexItems(translatedMenu);
-
-    const updateGroupItems = (items: NavigationMenuItem[]): NavigationMenuItem[] => {
-      return items.map((item) => {
-        let label = item.label;
-        const routerStr = Array.isArray(item.routerLink) ? item.routerLink.join('/') : (item.routerLink || '');
-        const routerKey = routerStr ? routerStr.replace(/^\/+/, '').toLowerCase() : '';
-        if (routerKey && translationMap.has(routerKey)) {
-          label = translationMap.get(routerKey);
-        } else if (routerStr && translationMap.has(routerStr.toLowerCase())) {
-          label = translationMap.get(routerStr.toLowerCase());
-        } else if (item.id && translationMap.has(item.id.toLowerCase())) {
-          label = translationMap.get(item.id.toLowerCase());
-        }
-
-        return {
-          ...item,
-          label,
-          items: item.items ? updateGroupItems(item.items) : undefined,
-        };
-      });
-    };
-
-    this._menuGroups.update((groups) =>
-      groups.map((g) => ({
-        ...g,
-        items: updateGroupItems(g.items),
-      })),
-    );
-  }
 }
-

@@ -63,9 +63,55 @@ export class ProcessLevelComponent implements OnInit, OnDestroy {
   componentName = '';
 
   readonly columnDefs: ColDef[] = [
+    { field: 'parameterCode', headerName: 'Parameter Code', minWidth: 140, flex: 1 },
+    {
+      field: 'mainParameter',
+      headerName: 'Main Parameter',
+      minWidth: 180,
+      flex: 1.2,
+      valueGetter: (p: any) => p.data?.mainParameter?.codeValue || p.data?.mainParameter || '',
+    },
+    { field: 'subParameter', headerName: 'Sub Parameter', minWidth: 200, flex: 1.5 },
+    {
+      field: 'weightage',
+      headerName: 'Weightage (%)',
+      minWidth: 120,
+      valueFormatter: (p: any) => (p.value !== null && p.value !== undefined ? `${p.value}%` : ''),
+    },
+    {
+      field: 'parameterType',
+      headerName: 'Parameter Type',
+      minWidth: 160,
+      flex: 1,
+      valueGetter: (p: any) => p.data?.parameterType?.codeValue || p.data?.parameterType || '',
+    },
+    {
+      field: 'domain',
+      headerName: 'Domain',
+      minWidth: 130,
+      valueGetter: (p: any) => p.data?.domain?.codeValue || p.data?.domain || '',
+    },
+    {
+      field: 'service',
+      headerName: 'Service',
+      minWidth: 140,
+      valueGetter: (p: any) => p.data?.service?.codeValue || p.data?.service || '',
+    },
+    { field: 'country', headerName: 'Country', minWidth: 120 },
+    { field: 'state', headerName: 'State', minWidth: 120 },
+    {
+      field: 'mandatory',
+      headerName: 'Mandatory',
+      minWidth: 110,
+      valueFormatter: (p: any) => (p.value === 'YES' || p.value === true ? 'Yes' : 'No'),
+    },
+    {
+      field: 'isActive',
+      headerName: 'Status',
+      minWidth: 110,
+      valueFormatter: (p: any) => (p.value === false || p.value === 'No' ? 'Inactive' : 'Active'),
+    },
     { field: 'moduleName', headerName: 'Module', minWidth: 160, flex: 1 },
-    { field: 'subModuleName', headerName: 'Sub Module', minWidth: 160, flex: 1 },
-    { field: 'componentName', headerName: 'Component', minWidth: 160, flex: 1 },
     { field: 'processScope', headerName: 'Scope', minWidth: 120 },
     { field: 'parameterName', headerName: 'Parameter Name', minWidth: 200, flex: 1.5 },
     { field: 'parameterValue', headerName: 'Parameter Value', minWidth: 150, flex: 1 },
@@ -119,7 +165,7 @@ export class ProcessLevelComponent implements OnInit, OnDestroy {
     });
 
     this.setToolbarPermissions();
-    this.getData(this.lastPayload);
+    this.getData();
   }
 
   ngOnDestroy(): void {
@@ -136,20 +182,26 @@ export class ProcessLevelComponent implements OnInit, OnDestroy {
   }
 
   buildPayload(extra: Record<string, any> = {}): Record<string, any> {
-    return {
-      page: this.lastPayload.page,
-      limit: this.lastPayload.limit,
-      ...(this.lastPayload.search ? { search: { name: this.lastPayload.search } } : {}),
-      sortBy: this.lastPayload.sortBy || 'createdAt',
-      sortOrder: this.lastPayload.sortOrder || 'desc',
-      ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}),
-      ...extra,
+    const merged = { ...this.lastPayload, ...extra };
+    const payload: Record<string, any> = {
+      page: merged.page || 1,
+      limit: merged.limit || 25,
+      sortBy: merged.sortBy || 'createdAt',
+      sortOrder: merged.sortOrder || 'desc',
     };
+    if (merged.search) {
+      payload['search'] = typeof merged.search === 'string' ? { name: merged.search } : merged.search;
+    }
+    if (merged.filters && Object.keys(merged.filters).length > 0) {
+      payload['filters'] = merged.filters;
+    }
+    return payload;
   }
 
-  getData(payload: any): void {
+  getData(payload?: any): void {
+    const finalPayload = payload ? this.buildPayload(payload) : this.buildPayload();
     this.configService
-      .getProcessLevel(this.buildPayload(payload))
+      .getProcessLevel(finalPayload)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (response: any) => {
@@ -167,26 +219,35 @@ export class ProcessLevelComponent implements OnInit, OnDestroy {
 
   onTablePayload(payload: any): void {
     this.lastPayload = { ...this.lastPayload, ...payload };
-    this.getData(this.lastPayload);
+    this.getData();
   }
 
   onPageChange(event: any): void {
-    this.lastPayload.page = event.page;
-    this.lastPayload.limit = event.pageSize;
-    this.getData(this.lastPayload);
+    this.lastPayload.page = event.page ?? event.pageIndex ?? 1;
+    this.lastPayload.limit = event.pageSize ?? event.limit ?? 25;
+    this.getData();
   }
 
   onSearch(term: string): void {
     this.lastPayload.search = term;
     this.lastPayload.page = 1;
-    this.getData(this.lastPayload);
+    this.getData();
   }
 
   onRefresh(): void {
-    this.getData(this.lastPayload);
+    this.getData();
   }
 
   addData(): void {
+    const loggedInClientId = this.commonFunctionService.getCurrentUserClientId();
+    if (loggedInClientId !== 1000) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Warning',
+        detail: 'Only Super Admin can perform this action.',
+      });
+      return;
+    }
     this.router.navigate([ROUTE_ENDPOINTS.MASTERS.CONFIG.PROCESS_LEVEL_FORM], {
       queryParams: { mode: 'add', returnUrl: this.router.url },
     });
@@ -205,7 +266,10 @@ export class ProcessLevelComponent implements OnInit, OnDestroy {
     const loggedInClientId = this.commonFunctionService.getCurrentUserClientId();
 
     if (loggedInClientId === 1000) {
-      this.router.navigate([ROUTE_ENDPOINTS.MASTERS.CONFIG.PROCESS_LEVEL_FORM], {
+      const targetUrl = selected?.id
+        ? `${ROUTE_ENDPOINTS.MASTERS.CONFIG.PROCESS_LEVEL_FORM}/${selected.id}`
+        : ROUTE_ENDPOINTS.MASTERS.CONFIG.PROCESS_LEVEL_FORM;
+      this.router.navigate([targetUrl], {
         state: { row: selected },
       });
     } else {
@@ -219,8 +283,12 @@ export class ProcessLevelComponent implements OnInit, OnDestroy {
       return;
     }
     const selected = Array.isArray(row) ? row[0] : row;
-    this.router.navigate([ROUTE_ENDPOINTS.MASTERS.CONFIG.PROCESS_LEVEL_FORM], {
+    const targetUrl = selected?.id
+      ? `${ROUTE_ENDPOINTS.MASTERS.CONFIG.PROCESS_LEVEL_FORM}/${selected.id}`
+      : ROUTE_ENDPOINTS.MASTERS.CONFIG.PROCESS_LEVEL_FORM;
+    this.router.navigate([targetUrl], {
       state: { row: selected, viewOnly: true },
+      queryParams: { mode: 'view' },
     });
   }
 

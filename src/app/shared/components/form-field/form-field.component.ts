@@ -174,12 +174,79 @@ export class FormFieldComponent implements DoCheck {
       );
     }
 
+    if (errors['userIdTaken']) {
+      return this.translation.translate(
+        'errorMessages.userIdTaken',
+        'This User ID is already taken. Please choose another.',
+      );
+    }
+
+    if (errors['userIdCheckFailed']) {
+      return this.translation.translate(
+        'errorMessages.userIdCheckFailed',
+        'Unable to verify User ID availability. Please try again.',
+      );
+    }
+
+    if (errors['invalidPan']) {
+      return this.translation.translate(
+        'errorMessages.invalidPan',
+        'PAN format is invalid (e.g. ABCDE1234F)',
+      );
+    }
+
+    if (errors['invalidTan']) {
+      return this.translation.translate(
+        'errorMessages.invalidTan',
+        'TAN format is invalid (e.g. ABCD12345E)',
+      );
+    }
+
+    if (errors['invalidGst']) {
+      return this.translation.translate(
+        'errorMessages.invalidGst',
+        'GST format is invalid (e.g. 22AAAAA0000A1Z5)',
+      );
+    }
+
     if (errors['pattern']) {
+      const pat = String((errors['pattern'] as { requiredPattern?: string })?.requiredPattern || '');
+      if (/A-Z\]\{5\}\[0-9\]\{4\}\[A-Z\]/i.test(pat) || /\[A-Z\]\{5\}/.test(pat)) {
+        return this.translation.translate(
+          'errorMessages.invalidPan',
+          'PAN format is invalid (e.g. ABCDE1234F)',
+        );
+      }
+      if (/A-Z\]\{4\}\[0-9\]\{5\}\[A-Z\]/i.test(pat) || /\[A-Z\]\{4\}\[0-9\]\{5\}/.test(pat)) {
+        return this.translation.translate(
+          'errorMessages.invalidTan',
+          'TAN format is invalid (e.g. ABCD12345E)',
+        );
+      }
+      if (/\[0-9\]\{2\}\[A-Z\]\{5\}/.test(pat) || /0-9\]\{2\}\[A-Z\]\{5\}/i.test(pat)) {
+        return this.translation.translate(
+          'errorMessages.invalidGst',
+          'GST format is invalid (e.g. 22AAAAA0000A1Z5)',
+        );
+      }
+
       return this.translation.translate(
         'errorMessages.pattern',
         '{field} format is invalid',
         {
           field: labelName,
+        },
+      );
+    }
+
+    if (errors['phoneLength']) {
+      const err = errors['phoneLength'] as { requiredLength?: number };
+      return this.translation.translate(
+        'errorMessages.phoneLength',
+        '{field} must be {length} digits',
+        {
+          field: labelName,
+          length: err?.requiredLength ?? 10,
         },
       );
     }

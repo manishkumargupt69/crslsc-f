@@ -183,27 +183,34 @@ export class RoleMenuMappingComponent implements OnInit {
 
     const currentClientId = this.commonFunctionService.getCurrentUserClientId();
     const roleIdInput = this.selectedRoleId();
-    const clientAdd = this.isClientAddPage();
 
     const payload: Record<string, any> = {
       page: 1,
       limit: 100,
-      sort: [{ field: 'roleName', order: 1 }],
+      sortBy: 'roleName',
+      sortOrder: 'asc',
+      include: {
+        company: {
+          select: { name: true },
+        },
+      },
     };
 
     const filters: Record<string, any> = {};
 
     if (roleIdInput) {
+      // When specific role is requested (e.g. Menu Access or edit mode),
+      // filter strictly by id matching Jivonex behavior
       filters['id'] = roleIdInput;
-    } else if (currentClientId !== null && currentClientId !== undefined) {
-      filters['clientId'] = currentClientId;
-    }
-
-    if (String(currentClientId ?? '') === '1000') {
-      if (!clientAdd) {
-        filters['roleName'] = 'Super Admin';
-      } else {
-        filters['roleName'] = 'Client Admin';
+    } else {
+      // Only filter by clientId for tenant / non-super-admin users.
+      // Super Admin (clientId 1000) has global access across all roles without clientId restriction.
+      if (
+        currentClientId !== null &&
+        currentClientId !== undefined &&
+        String(currentClientId) !== '1000'
+      ) {
+        filters['clientId'] = currentClientId;
       }
     }
 
@@ -213,15 +220,8 @@ export class RoleMenuMappingComponent implements OnInit {
 
     payload['filters'] = filters;
 
-    // Optional company header when selectedClient.id exists
-    const headers: Record<string, string> = {};
-    const selectedClientObj = this.selectedClient();
-    if (selectedClientObj?.id) {
-      headers['company'] = String(selectedClientObj.id);
-    }
-
     this.roleMenuMappingService
-      .getRoles(payload, Object.keys(headers).length > 0 ? headers : undefined)
+      .getRoles(payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
@@ -235,7 +235,7 @@ export class RoleMenuMappingComponent implements OnInit {
 
           const options: RoleOption[] = items.map((item) => {
             const roleName = item.roleName || item.name || '';
-            const companyName = item.companyName || item.company?.companyName || '';
+            const companyName = item.companyName || item.company?.name || item.company?.companyName || '';
             const label = companyName ? `${roleName} - ${companyName}` : roleName;
             return {
               label,
