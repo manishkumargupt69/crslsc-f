@@ -15,6 +15,7 @@ import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
 import { AuthService } from '@/core/auth';
+import { RoleManagementService } from '@/core/services/role-management.service';
 import { SessionStore } from '@core';
 import { LanguageOption, LayoutService } from '@layout';
 import { MenuService } from '@/pages/main/menu.service';
@@ -42,6 +43,7 @@ export class TopbarComponent {
   readonly layoutService = inject(LayoutService);
   readonly sessionStore = inject(SessionStore);
   readonly translationService = inject(TranslationService);
+  readonly roleManagementService = inject(RoleManagementService);
   private readonly authService = inject(AuthService);
   private readonly menuService = inject(MenuService);
   private readonly router = inject(Router);
@@ -51,6 +53,22 @@ export class TopbarComponent {
     const currentLang = this.sessionStore.language();
     if (currentLang && currentLang !== 'en') {
       void this.onLanguageChange(currentLang);
+    }
+
+    // Auto-initialize active company and branch if not already set (matching TMS FetchCompany)
+    const activeCId = this.sessionStore.companyId();
+    if (!activeCId) {
+      const avail = this.companies();
+      if (avail.length > 0 && avail[0].id) {
+        this.onCompanyChange(avail[0].id);
+      }
+    }
+
+    // Auto-initialize active role if not already selected
+    const availableRoles = this.roles();
+    const currentRId = this.selectedRoleId();
+    if (!currentRId && availableRoles.length > 0 && availableRoles[0].id) {
+      this.onRoleChange(availableRoles[0].id);
     }
   }
 
@@ -71,13 +89,13 @@ export class TopbarComponent {
 
   readonly userName = computed(() => {
     const u = this.user();
-    return u ? u.name : 'Admin User';
+    return u?.name || '';
   });
 
-  readonly userEmail = computed(() => this.user()?.email || 'admin@csrlsc.com');
+  readonly userEmail = computed(() => this.user()?.email || '');
   readonly userRole = computed(() => {
     const u = this.user();
-    return u?.role || u?.roles?.[0] || 'Administrator';
+    return u?.role || u?.roles?.[0] || '';
   });
 
   readonly userInitials = computed(() => {
@@ -103,10 +121,7 @@ export class TopbarComponent {
     if (currentCompany?.id) {
       return [{ id: currentCompany.id, name: currentCompany.name }];
     }
-    return [
-      { id: 'comp-1', name: 'CSRLSC Logistics' },
-      { id: 'comp-2', name: 'Global Relocations' },
-    ];
+    return [];
   });
 
   readonly selectedCompanyId = computed(
@@ -130,10 +145,7 @@ export class TopbarComponent {
     if (currentBranch?.id) {
       return [{ id: currentBranch.id, name: currentBranch.name }];
     }
-    return [
-      { id: 'br-1', name: 'Main HQ' },
-      { id: 'br-2', name: 'North Hub' },
-    ];
+    return [];
   });
 
   readonly selectedBranchId = computed(
@@ -142,26 +154,70 @@ export class TopbarComponent {
 
   readonly roles = computed<Array<{ id: string; name: string }>>(() => {
     const user = this.sessionStore.user();
+    const fallbackName =
+      (user?.defaultRoleName && user.defaultRoleName.toLowerCase() !== 'role'
+        ? user.defaultRoleName
+        : '') ||
+      (this.sessionStore.activeRole()?.name && this.sessionStore.activeRole()?.name.toLowerCase() !== 'role'
+        ? this.sessionStore.activeRole()?.name
+        : '') ||
+      'Client Admin';
+
+    // 1. Selected company roles (matching TMS setRolesForSelectedCompany)
     const list = user?.userCompany;
     const selectedCId = this.selectedCompanyId();
     if (Array.isArray(list) && list.length > 0) {
-      const compObj = list.find((c: any) => (c.companyId || c.id) === selectedCId) || list[0];
+      const compObj = list.find((c: any) => String(c.companyId || c.id) === String(selectedCId)) || list[0];
       if (compObj && Array.isArray(compObj.userRole) && compObj.userRole.length > 0) {
-        return compObj.userRole.map((r: any) => ({
-          id: r.roleId || r.id,
-          name: r.role?.roleName || r.name || 'Role',
-        }));
+        const compRoles = compObj.userRole
+          .filter((r: any) => !!(r.roleId || r.id || r.role?.roleId || r.role?.id))
+          .map((r: any) => {
+            const id = String(r.roleId || r.id || r.role?.roleId || r.role?.id || '');
+            let name = r.role?.roleName || r.roleName || r.name || '';
+            if (!name || name.toLowerCase() === 'role') {
+              name = compObj.defaultRoleName || fallbackName;
+            }
+            return { id, name };
+          });
+        if (compRoles.length > 0) {
+          return compRoles;
+        }
       }
     }
+
+    // 2. Roles maintained in RoleManagementService
+    const managed = this.roleManagementService.userRoles();
+    if (managed.length > 0) {
+      return managed.map((r) => {
+        let name = r.roleName;
+        if (!name || name.toLowerCase() === 'role') {
+          name = fallbackName;
+        }
+        return {
+          id: String(r.roleId),
+          name,
+        };
+      });
+    }
+
     const currentRole = this.sessionStore.activeRole();
     if (currentRole?.id) {
-      return [{ id: currentRole.id, name: currentRole.name }];
+      const name =
+        currentRole.name && currentRole.name.toLowerCase() !== 'role'
+          ? currentRole.name
+          : fallbackName;
+      return [{ id: String(currentRole.id), name }];
     }
     return [];
   });
 
   readonly selectedRoleId = computed(
-    () => this.sessionStore.activeRole()?.id || '',
+    () =>
+      String(
+        this.roleManagementService.currentRoleObject()?.roleId ||
+          this.sessionStore.activeRole()?.id ||
+          '',
+      ),
   );
 
   readonly isUserMenuOpen = signal<boolean>(false);
@@ -191,7 +247,7 @@ export class TopbarComponent {
     // 1. Immediately switch language in session and translation service
     await this.translationService.setLanguage(selectedCode);
 
-    // 2. If 'en', reset menu to default
+    // 2. If 'en', reset menu to active role's English baseline
     if (selectedCode === 'en') {
       this.menuService.resetToDefaultMenu();
     }
@@ -210,7 +266,7 @@ export class TopbarComponent {
           await this.translationService.applyRemoteTranslations(selectedCode, uiLabels);
         }
 
-        // Apply translated menu to MenuService
+        // Apply translated menu to MenuService (updates visible labels without mutating permission IDs)
         if (Array.isArray(translatedMenu) && translatedMenu.length > 0) {
           this.menuService.applyTranslatedMenu(translatedMenu);
         }
@@ -224,9 +280,9 @@ export class TopbarComponent {
     const user = this.sessionStore.user();
     const list = user?.userCompany;
     const compObj = Array.isArray(list)
-      ? list.find((c: any) => (c.companyId || c.id) === companyId)
+      ? list.find((c: any) => String(c.companyId || c.id) === String(companyId))
       : null;
-    const foundFallback = this.companies().find((c) => c.id === companyId);
+    const foundFallback = this.companies().find((c) => String(c.id) === String(companyId));
     const companyName = compObj?.company?.name || compObj?.name || foundFallback?.name || '';
 
     this.sessionStore.setActiveCompany({ id: companyId, name: companyName });
@@ -243,10 +299,15 @@ export class TopbarComponent {
     // Update role for this company
     const roleList = compObj?.userRole;
     if (Array.isArray(roleList) && roleList.length > 0) {
-      const defRoleId = compObj.defaultRoleId || roleList[0].roleId || roleList[0].id;
-      const defRole = roleList.find((r: any) => (r.roleId || r.id) === defRoleId) || roleList[0];
-      const rName = defRole.role?.roleName || defRole.name || '';
-      this.sessionStore.setActiveRole({ id: defRoleId, name: rName });
+      const defRoleId = compObj.defaultRoleId || roleList[0].roleId || roleList[0].id || roleList[0].role?.roleId || roleList[0].role?.id;
+      const defRole = roleList.find((r: any) => (r.roleId || r.id || r.role?.roleId || r.role?.id) === defRoleId) || roleList[0];
+      const rId = String(defRoleId);
+      let rName = defRole.role?.roleName || defRole.roleName || defRole.name || compObj.defaultRoleName || '';
+      if (!rName || rName.toLowerCase() === 'role') {
+        rName = (this.sessionStore.user()?.defaultRoleName as string) || 'Client Admin';
+      }
+      this.sessionStore.setActiveRole({ id: rId, name: rName });
+      this.onRoleChange(rId);
     }
   }
 
@@ -261,18 +322,48 @@ export class TopbarComponent {
   }
 
   onRoleChange(roleId: string): void {
-    const found = this.roles().find((r: { id: string; name: string }) => r.id === roleId);
-    if (found) {
-      this.sessionStore.setActiveRole({
-        id: found.id,
-        name: found.name,
-      });
+    const id = String(roleId || '').trim();
+    if (!id) return;
+
+    const user = this.sessionStore.user();
+    const fallbackName =
+      (user?.defaultRoleName && user.defaultRoleName.toLowerCase() !== 'role'
+        ? user.defaultRoleName
+        : '') ||
+      'Client Admin';
+
+    const targetRole = this.roles().find((r) => String(r.id) === id);
+    let roleName = targetRole?.name || fallbackName;
+    if (roleName.toLowerCase() === 'role') {
+      roleName = fallbackName;
     }
+
+    // Synchronize local state immediately for instant feedback
+    this.sessionStore.setActiveRole({ id, name: roleName });
+    this.roleManagementService.switchRole(id);
+
+    // Call backend switch-role API and ensure component hierarchy is fetched
+    this.authService.switchRole(id).subscribe({
+      next: (response: any) => {
+        const data = response?.data ?? response;
+        if (data && Array.isArray(data.roleComponent) && data.roleComponent.length > 0) {
+          this.roleManagementService.switchRole(id, data);
+        } else {
+          const curr = this.roleManagementService.currentRoleObject();
+          if (!curr || !Array.isArray(curr.roleComponent) || curr.roleComponent.length === 0) {
+            this.roleManagementService.fetchRoleComponents(id);
+          }
+        }
+      },
+      error: () => {
+        this.roleManagementService.fetchRoleComponents(id);
+      },
+    });
   }
 
   onLogout(): void {
     this.isUserMenuOpen.set(false);
-    this.sessionStore.clearSession();
-    void this.router.navigate(['/auth/login']);
+    this.authService.logout().subscribe();
   }
 }
+

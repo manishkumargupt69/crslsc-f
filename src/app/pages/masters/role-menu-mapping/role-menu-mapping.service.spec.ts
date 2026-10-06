@@ -44,6 +44,7 @@ describe('RoleMenuMappingService', () => {
       expect(apiClientMock.post).toHaveBeenCalledWith(
         ROLE_ENDPOINTS.GET_ALL,
         payload,
+        'api',
         undefined,
       );
       expect(result).toEqual(expectedResponse);
@@ -59,6 +60,7 @@ describe('RoleMenuMappingService', () => {
       expect(apiClientMock.post).toHaveBeenCalledWith(
         ROLE_ENDPOINTS.GET_ALL,
         payload,
+        'api',
         { headers },
       );
     });

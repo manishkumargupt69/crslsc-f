@@ -52,6 +52,14 @@ export const ROUTE_ENDPOINTS = {
         VIEW: (id: string | number) => `/masters/global/quick-codes/form/${id}?mode=view`,
       },
 
+      MAIN_PARAMETER: {
+        PATH: 'main-parameter',
+        LIST: '/masters/config/master-configs',
+        FORM: '/masters/config/master-configs/process-level-form',
+        EDIT: (id: string | number) => `/masters/config/master-configs/process-level-form/${id}`,
+        VIEW: (id: string | number) => `/masters/config/master-configs/process-level-form/${id}?mode=view`,
+      },
+
       DOCTYPE_CATEGORY: {
         PATH: 'doctype-category',
         LIST: '/masters/global/doctype-category',

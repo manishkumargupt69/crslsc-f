@@ -9,6 +9,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TooltipModule } from 'primeng/tooltip';
 import { TranslatePipe, TranslationService, SessionStore } from '@core';
+import { RoleManagementService } from '@/core/services/role-management.service';
 import { NavigationMenuGroup, NavigationMenuItem, LayoutService, MenuService } from '@layout';
 
 /**
@@ -16,7 +17,7 @@ import { NavigationMenuGroup, NavigationMenuItem, LayoutService, MenuService } f
  * Enforces:
  * - AGENTS.md Rule 1: Signal-first reactive component.
  * - AGENTS.md Rule 2: SessionStore integration.
- * - docs/execution-plan-global-geo-masters.md: Canonical master forms navigation.
+ * - Role- and backend-driven navigation following reference TMS.
  * - AGENTS.md Rule 6: Multilingual localization.
  */
 @Component({
@@ -31,6 +32,7 @@ export class SidebarComponent {
   readonly layoutService = inject(LayoutService);
   readonly sessionStore = inject(SessionStore);
   readonly menuService = inject(MenuService);
+  readonly roleManagementService = inject(RoleManagementService);
   private readonly router = inject(Router);
   private readonly translationService = inject(TranslationService);
 
@@ -42,6 +44,9 @@ export class SidebarComponent {
 
   // Canonical menu groups signal from MenuService
   readonly menuGroups = this.menuService.menuGroups;
+
+  // Loading state from MenuService
+  readonly loading = this.menuService.loading;
 
   /**
    * Filtered navigation groups based on real-time search query and user permissions.
@@ -96,6 +101,11 @@ export class SidebarComponent {
       return null;
     }
 
+    // Leaf node: TMS rule: Must have a valid routerLink to be rendered
+    if (!item.routerLink) {
+      return null;
+    }
+
     if (!query) return item;
 
     const label = this.translationService.translate(item.labelKey).toLowerCase();
@@ -129,17 +139,36 @@ export class SidebarComponent {
     }
 
     const user = this.sessionStore.user();
-    if (user?.['isAdmin'] || user?.['isSuperAdmin'] || this.sessionStore.permissions().length === 0) {
+    const activeRole = this.sessionStore.activeRole();
+
+    // Explicit boolean privileges (never substring checks)
+    const isPrivileged =
+      user?.isSuperAdmin === true ||
+      user?.isAdmin === true ||
+      user?.role === 'ADMIN' ||
+      user?.role === 'SUPER_ADMIN' ||
+      activeRole?.code === 'ADMIN' ||
+      activeRole?.code === 'SUPER_ADMIN';
+
+    if (isPrivileged) {
       return true;
     }
 
-    if (item.permission && !this.sessionStore.hasPermission(item.permission)) {
+    if (item.permission) {
+      // Check component access in RoleManagementService first
+      if (this.roleManagementService.hasComponentAccess(undefined, item.permission)) {
+        return true;
+      }
+      // Check SessionStore permissions
+      if (this.sessionStore.hasPermission(item.permission)) {
+        return true;
+      }
       return false;
     }
 
     if (item.role) {
       const hasRole =
-        user?.role === item.role || (user?.roles ? user.roles.includes(item.role) : false);
+        user?.role === item.role || (Array.isArray(user?.roles) ? user.roles.includes(item.role) : false);
       if (!hasRole) {
         return false;
       }

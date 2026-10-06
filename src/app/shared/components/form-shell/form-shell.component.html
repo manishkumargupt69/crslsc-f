@@ -87,7 +87,7 @@
         <div class="actions-left-group">
           @if (showCancel()) {
             <p-button
-              [label]="cancelLabel() || ('buttons.cancel' | appTranslate)"
+              [label]="(cancelLabel() || 'buttons.cancel') | appTranslate"
               icon="pi pi-times"
               severity="secondary"
               [outlined]="true"
@@ -99,7 +99,7 @@
 
           @if (showReset() && mode() === 'add') {
             <p-button
-              [label]="resetLabel() || ('buttons.reset' | appTranslate)"
+              [label]="(resetLabel() || 'buttons.reset') | appTranslate"
               icon="pi pi-refresh"
               severity="secondary"
               [text]="true"
@@ -115,7 +115,7 @@
           <!-- Save Button (Save & Stay, Add Mode Only by default) -->
           @if (canShowSave()) {
             <p-button
-              [label]="saveLabel() || ('buttons.save' | appTranslate)"
+              [label]="(saveLabel() || 'buttons.save') | appTranslate"
               [icon]="saveIcon()"
               [loading]="loading()"
               [disabled]="disabled() || loading()"
@@ -143,7 +143,7 @@
           <!-- Submit Button (Only when showSubmit / showSubmitButton is true) -->
           @if (canShowSubmit()) {
             <p-button
-              [label]="submitLabel() || ('buttons.submit' | appTranslate)"
+              [label]="(submitLabel() || 'buttons.submit') | appTranslate"
               [icon]="submitIcon()"
               [loading]="loading()"
               [disabled]="disabled() || loading()"

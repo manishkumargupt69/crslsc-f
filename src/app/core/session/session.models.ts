@@ -20,11 +20,24 @@ export interface UserProfile {
   defaultBranchName?: string;
   defaultRoleId?: string;
   defaultRoleName?: string;
+  defaultRole?: { roleId?: string; roleName?: string } | string;
+  defaultLanguage?: string;
   userCompany?: any[];
   userBranch?: any[];
   userRole?: any[];
+  clientId?: string | number;
+  isSuperAdmin?: boolean;
+  isAdmin?: boolean;
+  isClientAdmin?: boolean;
   [key: string]: unknown;
 }
+
+export interface LegacyLoginInfo {
+  token?: string;
+  userData?: Partial<UserProfile>;
+  financialYear?: Array<{ code?: string }>;
+}
+
 
 export interface CompanyContext {
   id: string;
@@ -36,6 +49,10 @@ export interface ClientContext {
   id: string;
   name: string;
   code?: string;
+  displayName?: string;
+  logo?: string;
+  clientAdminRoleId?: string;
+  [key: string]: unknown;
 }
 
 export interface BranchContext {
@@ -86,3 +103,22 @@ export const SESSION_STORAGE_KEYS = Object.freeze({
   LANGUAGE: 'clsrc_language',
   YEAR: 'clsrc_year',
 });
+
+/**
+ * Legacy TMS-compatible localStorage keys maintained for backward compatibility.
+ */
+export const LEGACY_STORAGE_KEYS = Object.freeze({
+  TOKEN: 'token',
+  LOGIN_INFO: 'loginInfo',
+  USER_DATA: 'userData',
+  COMPANY_ID: 'selectCompanyId',
+  COMPANY_NAME: 'selectedCompany',
+  ALT_COMPANY_ID: 'selectedCompanyId',
+  BRANCH_ID: 'selectBranchId',
+  BRANCH_NAME: 'selectedBranch',
+  ALT_BRANCH_ID: 'selectedBranchId',
+  ROLE: 'selectedRole',
+  YEAR: 'selectedYear',
+  LANGUAGE_CODE: 'selectedLanguageCode',
+});
+

@@ -15,4 +15,26 @@
     (formCancel)="onCancel()"
     (formReset)="onReset()"
   ></app-dynamic-form>
+
+  <!-- Client Role / Menu Access Dialog (matching TMS/Jivonex frontend) -->
+  <p-dialog
+    [(visible)]="showRoleDialog"
+    [modal]="true"
+    [closable]="false"
+    [showHeader]="false"
+    [style]="{ width: '75vw', maxWidth: '1200px', height: '90vh' }"
+    [contentStyle]="{ height: '100%', padding: '0' }"
+    (onHide)="onRoleDialogCancel()"
+  >
+    @if (showRoleDialog()) {
+      <app-role-menu-mapping
+        [embedMode]="true"
+        [selectedClient]="initialValue()"
+        [isClientAddPage]="mode() === 'add'"
+        [selectedRoleId]="clientAdminRoleId()"
+        (payloadSelected)="onRoleDialogConfirm($event)"
+        (cancel)="onRoleDialogCancel()"
+      ></app-role-menu-mapping>
+    }
+  </p-dialog>
 </div>

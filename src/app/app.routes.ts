@@ -55,6 +55,31 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'masters/global/quick-codes',
+        redirectTo: 'masters/quick-codes',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masters/global/quick-code',
+        redirectTo: 'masters/quick-codes',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masters/quick-code',
+        redirectTo: 'masters/quick-codes',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masters/global/main-parameter',
+        redirectTo: 'masters/config/master-configs',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masters/main-parameter',
+        redirectTo: 'masters/config/master-configs',
+        pathMatch: 'prefix',
+      },
+      {
         path: 'masters/global/menu-master',
         loadChildren: () =>
           import('./pages/masters/menu-master/menu-master.routes').then(
@@ -91,6 +116,18 @@ export const routes: Routes = [
         pathMatch: 'prefix',
       },
       {
+        path: 'masters/global/departments',
+        loadChildren: () =>
+          import('./pages/masters/departments/departments.routes').then(
+            (m) => m.DEPARTMENTS_ROUTES,
+          ),
+      },
+      {
+        path: 'masters/departments',
+        redirectTo: 'masters/global/departments',
+        pathMatch: 'prefix',
+      },
+      {
         path: 'masters/clients',
         loadChildren: () =>
           import('./pages/masters/clients/clients.routes').then(
@@ -114,6 +151,21 @@ export const routes: Routes = [
       {
         path: 'masterData/admin/company',
         redirectTo: 'masters/company',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterdata/admin/company',
+        redirectTo: 'masters/company',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterData/admin/branch',
+        redirectTo: 'masters/branches',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterdata/admin/branch',
+        redirectTo: 'masters/branches',
         pathMatch: 'prefix',
       },
       {
@@ -198,8 +250,44 @@ export const routes: Routes = [
         redirectTo: 'masters/config/master-configs',
         pathMatch: 'prefix',
       },
+      // ── Quick Code Backend Route Redirects ─────────────────────────────────
+      {
+        path: 'masterData/global/quick-code/quick-code-form',
+        redirectTo: 'masters/quick-codes/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterdata/global/quick-code/quick-code-form',
+        redirectTo: 'masters/quick-codes/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterData/global/quick-code',
+        redirectTo: 'masters/quick-codes',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterdata/global/quick-code',
+        redirectTo: 'masters/quick-codes',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterData/global/quick-codes',
+        redirectTo: 'masters/quick-codes',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterdata/global/quick-codes',
+        redirectTo: 'masters/quick-codes',
+        pathMatch: 'prefix',
+      },
       {
         path: 'masterData/global/client/client-form',
+        redirectTo: 'masters/clients/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterdata/global/client/client-form',
         redirectTo: 'masters/clients/form',
         pathMatch: 'full',
       },
@@ -209,7 +297,17 @@ export const routes: Routes = [
         pathMatch: 'prefix',
       },
       {
+        path: 'masterdata/global/client',
+        redirectTo: 'masters/clients',
+        pathMatch: 'prefix',
+      },
+      {
         path: 'masterData/global/role/role-form',
+        redirectTo: 'masters/global/roles/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterdata/global/role/role-form',
         redirectTo: 'masters/global/roles/form',
         pathMatch: 'full',
       },
@@ -219,7 +317,17 @@ export const routes: Routes = [
         pathMatch: 'prefix',
       },
       {
+        path: 'masterdata/global/role',
+        redirectTo: 'masters/global/roles',
+        pathMatch: 'prefix',
+      },
+      {
         path: 'masterData/global/role-menu-mapping',
+        redirectTo: 'masters/global/role-menu-mapping',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterdata/global/role-menu-mapping',
         redirectTo: 'masters/global/role-menu-mapping',
         pathMatch: 'prefix',
       },
@@ -229,8 +337,38 @@ export const routes: Routes = [
         pathMatch: 'full',
       },
       {
+        path: 'masterdata/global/menu-master/menu-master-form',
+        redirectTo: 'masters/global/menu-master/form',
+        pathMatch: 'full',
+      },
+      {
         path: 'masterData/global/menu-master',
         redirectTo: 'masters/global/menu-master',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterdata/global/menu-master',
+        redirectTo: 'masters/global/menu-master',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterData/global/department/department-form',
+        redirectTo: 'masters/global/departments/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterdata/global/department/department-form',
+        redirectTo: 'masters/global/departments/form',
+        pathMatch: 'full',
+      },
+      {
+        path: 'masterData/global/department',
+        redirectTo: 'masters/global/departments',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterdata/global/department',
+        redirectTo: 'masters/global/departments',
         pathMatch: 'prefix',
       },
       {
@@ -239,7 +377,17 @@ export const routes: Routes = [
         pathMatch: 'full',
       },
       {
+        path: 'masterdata/admin/user/user-form',
+        redirectTo: 'settings/users/form',
+        pathMatch: 'full',
+      },
+      {
         path: 'masterData/admin/user',
+        redirectTo: 'settings/users',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterdata/admin/user',
         redirectTo: 'settings/users',
         pathMatch: 'prefix',
       },
@@ -250,7 +398,17 @@ export const routes: Routes = [
         pathMatch: 'full',
       },
       {
+        path: 'masterdata/operation/country/country-form',
+        redirectTo: 'masters/geo/country/form',
+        pathMatch: 'full',
+      },
+      {
         path: 'masterData/operation/country',
+        redirectTo: 'masters/geo/country',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterdata/operation/country',
         redirectTo: 'masters/geo/country',
         pathMatch: 'prefix',
       },
@@ -260,7 +418,17 @@ export const routes: Routes = [
         pathMatch: 'full',
       },
       {
+        path: 'masterdata/operation/state/state-form',
+        redirectTo: 'masters/geo/state/form',
+        pathMatch: 'full',
+      },
+      {
         path: 'masterData/operation/state',
+        redirectTo: 'masters/geo/state',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterdata/operation/state',
         redirectTo: 'masters/geo/state',
         pathMatch: 'prefix',
       },
@@ -270,7 +438,17 @@ export const routes: Routes = [
         pathMatch: 'full',
       },
       {
+        path: 'masterdata/operation/city/city-form',
+        redirectTo: 'masters/geo/city/form',
+        pathMatch: 'full',
+      },
+      {
         path: 'masterData/operation/city',
+        redirectTo: 'masters/geo/city',
+        pathMatch: 'prefix',
+      },
+      {
+        path: 'masterdata/operation/city',
         redirectTo: 'masters/geo/city',
         pathMatch: 'prefix',
       },

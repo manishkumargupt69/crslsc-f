@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { DialogModule } from 'primeng/dialog';
 import {
   ComponentCanDeactivate,
   FormNavigationMode,
@@ -21,6 +22,8 @@ import { SessionStore } from '@/core/session';
 import { DynamicFormComponent } from '@/shared/dynamic-form';
 import { ClientItem } from '@pages/masters/clients/clients.models';
 import { ClientService } from '@pages/masters/clients/clients.service';
+import { RoleMenuMappingComponent } from '@pages/masters/role-menu-mapping/role-menu-mapping.component';
+import { RoleMenuMappingPayload } from '@pages/masters/role-menu-mapping/role-menu-mapping.models';
 
 /**
  * Unified Add/Edit/View Master Form for Clients.
@@ -30,11 +33,12 @@ import { ClientService } from '@pages/masters/clients/clients.service';
  * - Save and Exit on Add: creates record and navigates to returnUrl.
  * - Update on Edit: updates record and navigates to returnUrl.
  * - View mode: read-only fields and hidden action footer.
+ * - Embedded Role Menu Mapping flow matching TMS/Jivonex frontend.
  */
 @Component({
   selector: 'app-clients-form',
   standalone: true,
-  imports: [DynamicFormComponent, TranslatePipe],
+  imports: [DynamicFormComponent, TranslatePipe, DialogModule, RoleMenuMappingComponent],
   templateUrl: './clients-form.component.html',
   styleUrl: './clients-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +59,32 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
   readonly returnUrl = signal<string>('/masters/clients');
   readonly itemId = signal<string | null>(null);
   readonly isSubmitting = signal<boolean>(false);
+
+  // ── Role Menu Mapping Dialog Flow (TMS/Jivonex Alignment) ───────────────────
+  readonly showRoleDialog = signal<boolean>(false);
+  readonly clientRolePayload = signal<RoleMenuMappingPayload | null>(null);
+  readonly pendingFormData = signal<Record<string, any> | null>(null);
+  readonly pendingSaveAndStay = signal<boolean>(false);
+  readonly clientAdminRoleId = computed<string | number | null>(() => {
+    const init = this.initialValue() as any;
+    return (
+      init?.clientAdminRoleId ??
+      init?.roleId ??
+      init?.clientAdminRole?.id ??
+      init?.role?.id ??
+      null
+    );
+  });
+
+  private isSuperAdmin(): boolean {
+    const currentClientId = String(this.sessionStore.clientId() ?? '');
+    const user = this.sessionStore.user();
+    return (
+      currentClientId === '1000' ||
+      user?.['isSuperAdmin'] === true ||
+      (this.sessionStore.roleName() || '').toLowerCase().includes('super')
+    );
+  }
 
   readonly pageTitle = computed(() => 'label.client');
 
@@ -130,6 +160,8 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
       name: formData['name'],
       displayName: formData['displayName'],
       mobile: formData['mobile'],
+      countryId: formData['countryId'],
+      countryCode: formData['countryCode'],
       email: formData['email'],
       employeeCount: formData['employeeCount'] !== undefined && formData['employeeCount'] !== null ? Number(formData['employeeCount']) : undefined,
       address1: formData['address1'],
@@ -142,16 +174,22 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
       isActive: formData['isActive'] ?? true,
     };
 
-    // Special client 1000 components mapping payload support
-    const currentClientId = String(this.sessionStore.clientId() ?? '');
-    if (currentClientId === '1000' && formData['components']) {
-      payload['components'] = formData['components'];
-    }
+    // Components mapping payload support (matching TMS/Jivonex client/add-Client contract)
+    const roleComponents = this.clientRolePayload()?.components;
+    const rawComponents = roleComponents ?? formData['components'] ?? this.initialValue()?.['components'];
+    payload['components'] = Array.isArray(rawComponents) ? rawComponents : [];
 
     return payload;
   }
 
   onSaveAndStay(formData: Record<string, any>): void {
+    if (this.isSuperAdmin() && !this.clientRolePayload()) {
+      this.pendingFormData.set(formData);
+      this.pendingSaveAndStay.set(true);
+      this.showRoleDialog.set(true);
+      return;
+    }
+
     this.isSubmitting.set(true);
     const payload = this.buildPayload(formData);
 
@@ -161,6 +199,8 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
       .subscribe({
         next: () => {
           this.isSubmitting.set(false);
+          this.clientRolePayload.set(null);
+          this.pendingFormData.set(null);
           this.messageService.add({
             severity: 'success',
             summary: this.translationService.translate('dialogs.successTitle', 'Success'),
@@ -169,18 +209,28 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
           // Reset form to remain on screen for another entry
           this.dynamicFormRef()?.onReset();
         },
-        error: () => {
+        error: (err) => {
           this.isSubmitting.set(false);
+          const detail =
+            err?.error?.message ||
+            this.translationService.translate('common.somethingWentWrong', 'Failed to create client');
           this.messageService.add({
             severity: 'error',
             summary: this.translationService.translate('dialogs.errorTitle', 'Error'),
-            detail: this.translationService.translate('common.somethingWentWrong', 'Failed to create client'),
+            detail,
           });
         },
       });
   }
 
   onSaveAndExit(formData: Record<string, any>): void {
+    if (this.isSuperAdmin() && !this.clientRolePayload()) {
+      this.pendingFormData.set(formData);
+      this.pendingSaveAndStay.set(false);
+      this.showRoleDialog.set(true);
+      return;
+    }
+
     this.isSubmitting.set(true);
     const payload = this.buildPayload(formData);
     const isEdit = this.mode() === 'edit' && !!this.itemId();
@@ -192,6 +242,8 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.isSubmitting.set(false);
+        this.clientRolePayload.set(null);
+        this.pendingFormData.set(null);
         const form = this.dynamicFormRef()?.form;
         if (form) {
           form.markAsPristine();
@@ -208,15 +260,37 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
 
         void this.router.navigateByUrl(this.returnUrl());
       },
-      error: () => {
+      error: (err) => {
         this.isSubmitting.set(false);
+        const detail =
+          err?.error?.message ||
+          this.translationService.translate('common.somethingWentWrong', 'Failed to save client');
         this.messageService.add({
           severity: 'error',
           summary: this.translationService.translate('dialogs.errorTitle', 'Error'),
-          detail: this.translationService.translate('common.somethingWentWrong', 'Failed to save client'),
+          detail,
         });
       },
     });
+  }
+
+  onRoleDialogConfirm(payload: RoleMenuMappingPayload): void {
+    this.clientRolePayload.set(payload);
+    this.showRoleDialog.set(false);
+    const pending = this.pendingFormData();
+    if (pending) {
+      if (this.pendingSaveAndStay()) {
+        this.onSaveAndStay(pending);
+      } else {
+        this.onSaveAndExit(pending);
+      }
+    }
+  }
+
+  onRoleDialogCancel(): void {
+    this.showRoleDialog.set(false);
+    this.pendingFormData.set(null);
+    this.isSubmitting.set(false);
   }
 
   onCancel(): void {

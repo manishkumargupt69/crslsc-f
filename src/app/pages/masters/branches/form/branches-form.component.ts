@@ -28,6 +28,7 @@ import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import {
   FormFieldComponent,
   FormShellComponent,
+  PhoneInputComponent,
   createMasterFormState,
 } from '@/shared';
 import {
@@ -72,6 +73,7 @@ import {
     DatePickerModule,
     TooltipModule,
     TranslatePipe,
+    PhoneInputComponent,
   ],
   templateUrl: './branches-form.component.html',
   styleUrl: './branches-form.component.scss',

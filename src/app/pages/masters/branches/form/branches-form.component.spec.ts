@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
@@ -10,11 +10,7 @@ import { BranchService } from '../branches.service';
 describe('BranchesFormComponent', () => {
   let fixture: ComponentFixture<BranchesFormComponent>;
   let component: BranchesFormComponent;
-  let branchServiceMock: {
-    createBranch: ReturnType<typeof vi.fn>;
-    updateBranch: ReturnType<typeof vi.fn>;
-    getBranchById: ReturnType<typeof vi.fn>;
-  };
+  let branchServiceMock: any;
   let routerMock: {
     navigateByUrl: ReturnType<typeof vi.fn>;
     getCurrentNavigation: ReturnType<typeof vi.fn>;
@@ -32,6 +28,15 @@ describe('BranchesFormComponent', () => {
         of({ id: 'br-1', branchCode: 'BR-DEL-01', branchName: 'Updated' }),
       ),
       getBranchById: vi.fn().mockReturnValue(of(null)),
+      getBranchStatuses: vi.fn().mockReturnValue(of([])),
+      getBranchTypes: vi.fn().mockReturnValue(of([])),
+      getBranchManagers: vi.fn().mockReturnValue(of([])),
+      getOfferedServices: vi.fn().mockReturnValue(of([])),
+      getStates: vi.fn().mockReturnValue(of([])),
+      getZones: vi.fn().mockReturnValue(of([])),
+      getCountries: vi.fn().mockReturnValue(of([])),
+      getCities: vi.fn().mockReturnValue(of([])),
+      getPostalCodes: vi.fn().mockReturnValue(of([])),
     };
     routerMock = {
       navigateByUrl: vi.fn().mockResolvedValue(true),
@@ -39,7 +44,7 @@ describe('BranchesFormComponent', () => {
         extras: {
           state: {
             mode: 'add',
-            returnUrl: '/masters/branches',
+            returnUrl: '/masters/global/branch',
             initialValue: null,
           },
         },
@@ -56,6 +61,15 @@ describe('BranchesFormComponent', () => {
         TranslationService,
         { provide: BranchService, useValue: branchServiceMock },
         { provide: Router, useValue: routerMock },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: { get: () => null },
+              queryParamMap: { get: () => null },
+            },
+          },
+        },
         { provide: MessageService, useValue: messageServiceMock },
       ],
     }).compileComponents();
@@ -68,7 +82,7 @@ describe('BranchesFormComponent', () => {
   it('should initialize with add mode', () => {
     expect(component).toBeTruthy();
     expect(component.mode()).toBe('add');
-    expect(component.returnUrl()).toBe('/masters/branches');
+    expect(component.returnUrl()).toBe('/masters/global/branch');
   });
 
   it('should initialize form with pristine state', () => {
@@ -81,6 +95,8 @@ describe('BranchesFormComponent', () => {
       branchName: 'Hyderabad Transit Hub',
       branchStatusId: 'bs-1',
       branchTypes: ['type-1'],
+      branchOpenDate: new Date('2025-01-01'),
+      branchManagerId: 'mgr-1',
       branchAddress1: 'Address 1',
       stateId: 's-1',
       cityId: 'c-1',
@@ -93,7 +109,7 @@ describe('BranchesFormComponent', () => {
     component.onSave(true);
 
     expect(branchServiceMock.createBranch).toHaveBeenCalled();
-    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/masters/branches');
+    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/masters/global/branch');
     expect(messageServiceMock.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'success' }),
     );
