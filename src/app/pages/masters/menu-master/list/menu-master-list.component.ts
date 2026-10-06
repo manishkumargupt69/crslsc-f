@@ -226,6 +226,8 @@ export class MenuMasterListComponent implements OnInit {
       page: this.currentPage(),
       limit: this.pageSize(),
       search: this.currentSearch() ? { name: this.currentSearch() } : {},
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
       sort: { createdAt: 'desc' },
       filters: {},
       include: { parent: { select: { componentName: true } } },

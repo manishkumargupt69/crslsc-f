@@ -50,53 +50,30 @@
             role="none"
           >
             <!-- Leaf item with router link -->
-            @if (!item.items || item.items.length === 0) {
-              @if (item.routerLink) {
-                <a
-                  [routerLink]="item.routerLink"
-                  routerLinkActive="active"
-                  [routerLinkActiveOptions]="{ exact: item.routerLink === '/' || item.routerLink === '/dashboard' }"
-                  [class]="'menu-link depth-' + depth"
-                  (click)="onItemClick(item)"
-                  role="menuitem"
-                  [pTooltip]="!isSidebarOpen() ? (item.labelKey | appTranslate) : undefined"
-                  tooltipPosition="right"
-                >
-                  @if (depth > 0 && isSidebarOpen()) {
-                    <span class="tree-dot" aria-hidden="true"></span>
+            @if ((!item.items || item.items.length === 0) && item.routerLink) {
+              <a
+                [routerLink]="item.routerLink"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: item.routerLink === '/' || item.routerLink === '/dashboard' }"
+                [class]="'menu-link depth-' + depth"
+                (click)="onItemClick(item)"
+                role="menuitem"
+                [pTooltip]="!isSidebarOpen() ? (item.labelKey | appTranslate) : undefined"
+                tooltipPosition="right"
+              >
+                @if (depth > 0 && isSidebarOpen()) {
+                  <span class="tree-dot" aria-hidden="true"></span>
+                }
+                @if (item.icon) {
+                  <i [class]="item.icon + ' menu-icon'"></i>
+                }
+                @if (isSidebarOpen()) {
+                  <span class="menu-label">{{ item.label || (item.labelKey | appTranslate) }}</span>
+                  @if (item.badge) {
+                    <span class="menu-badge">{{ item.badge }}</span>
                   }
-                  @if (item.icon) {
-                    <i [class]="item.icon + ' menu-icon'"></i>
-                  }
-                  @if (isSidebarOpen()) {
-                    <span class="menu-label">{{ item.label || (item.labelKey | appTranslate) }}</span>
-                    @if (item.badge) {
-                      <span class="menu-badge">{{ item.badge }}</span>
-                    }
-                  }
-                </a>
-              } @else {
-                <!-- Item without routerLink (placeholder dropdown like Face, Operations, etc.) -->
-                <button
-                  type="button"
-                  [class]="'menu-link submenu-trigger depth-' + depth"
-                  (click)="toggleSubmenu(item)"
-                  role="menuitem"
-                  [pTooltip]="!isSidebarOpen() ? (item.label || (item.labelKey | appTranslate)) : undefined"
-                  tooltipPosition="right"
-                >
-                  @if (depth > 0 && isSidebarOpen()) {
-                    <span class="tree-dot" aria-hidden="true"></span>
-                  }
-                  @if (item.icon) {
-                    <i [class]="item.icon + ' menu-icon'"></i>
-                  }
-                  @if (isSidebarOpen()) {
-                    <span class="menu-label">{{ item.label || (item.labelKey | appTranslate) }}</span>
-                    <i class="pi pi-chevron-down submenu-chevron"></i>
-                  }
-                </button>
-              }
+                }
+              </a>
             }
 
             <!-- Parent item with sub-items -->
@@ -144,25 +121,43 @@
       </ul>
     </ng-template>
 
-    <!-- Menu Groups Rendered via the Template -->
-    @for (group of filteredMenuGroups(); track group.groupKey) {
-      <div class="menu-group">
-        @if (group.titleKey && isSidebarOpen()) {
-          <span class="group-title">{{ group.titleKey | appTranslate }}</span>
-        }
-        <ng-container
-          [ngTemplateOutlet]="menuTree"
-          [ngTemplateOutletContext]="{ items: group.items, depth: 0 }"
-        ></ng-container>
+    <!-- Loading skeleton state while role/menu data is resolving -->
+    @if (loading() && isSidebarOpen()) {
+      <div class="sidebar-loading-state" aria-busy="true" aria-label="Loading menu">
+        <div class="skeleton-item"></div>
+        <div class="skeleton-item"></div>
+        <div class="skeleton-item"></div>
+        <div class="skeleton-item"></div>
+        <div class="skeleton-item"></div>
       </div>
     }
 
-    <!-- Empty state for search with no matches -->
-    @if (filteredMenuGroups().length === 0 && isSidebarOpen()) {
-      <div class="sidebar-empty-state">
-        <i class="pi pi-search-minus"></i>
-        <span>{{ 'common.noRecordsFound' | appTranslate }}</span>
-      </div>
+    <!-- Menu Groups Rendered via the Template -->
+    @if (!loading()) {
+      @for (group of filteredMenuGroups(); track group.groupKey) {
+        <div class="menu-group">
+          @if (group.titleKey && isSidebarOpen()) {
+            <span class="group-title">{{ group.titleKey | appTranslate }}</span>
+          }
+          <ng-container
+            [ngTemplateOutlet]="menuTree"
+            [ngTemplateOutletContext]="{ items: group.items, depth: 0 }"
+          ></ng-container>
+        </div>
+      }
+
+      <!-- Empty state when no permitted items or search with no matches -->
+      @if (filteredMenuGroups().length === 0 && isSidebarOpen()) {
+        <div class="sidebar-empty-state">
+          @if (searchQuery()) {
+            <i class="pi pi-search-minus"></i>
+            <span>{{ 'common.noRecordsFound' | appTranslate }}</span>
+          } @else {
+            <i class="pi pi-shield"></i>
+            <span>{{ 'navbar.noMenuItems' | appTranslate }}</span>
+          }
+        </div>
+      }
     }
   </div>
 </aside>

@@ -26,6 +26,7 @@ import {
 } from '@/shared';
 import { QuickCodeItem, QuickCodeQueryFilter } from '@pages/masters/quick-codes/quick-codes.models';
 import { QuickCodeService } from '@pages/masters/quick-codes/quick-codes.service';
+import { RoleService } from '@pages/masters/roles/role.service';
 
 /**
  * Quick Codes Master List Screen.
@@ -60,6 +61,7 @@ export class QuickCodesListComponent implements OnInit {
   private readonly sessionStore = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
+  private readonly roleService = inject(RoleService);
 
   // ── Reactive Signals ────────────────────────────────────────────────────────
   readonly rowData = signal<QuickCodeItem[]>([]);
@@ -73,13 +75,7 @@ export class QuickCodesListComponent implements OnInit {
   // ── Alias Dialog State ──────────────────────────────────────────────────────
   readonly showAliasDialog = signal<boolean>(false);
   readonly selectedQuickCode = signal<QuickCodeItem | null>(null);
-  readonly roleOptions = signal<{ label: string; value: string }[]>([
-    { label: 'Super Admin', value: 'role-super-admin' },
-    { label: 'Admin', value: 'role-admin' },
-    { label: 'Operations Specialist', value: 'role-operations' },
-    { label: 'Finance Manager', value: 'role-finance' },
-    { label: 'Dispatcher', value: 'role-dispatcher' },
-  ]);
+  readonly roleOptions = signal<{ label: string; value: string }[]>([]);
 
   readonly aliasForm = this.fb.group({
     roleIds: [[] as string[], Validators.required],
@@ -130,6 +126,25 @@ export class QuickCodesListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadData();
+    this.loadRoleOptions();
+  }
+
+  private loadRoleOptions(): void {
+    this.roleService
+      .getRoles({ limit: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const options = (res.items || []).map((r) => ({
+            label: r.roleName || (r as any).name || '',
+            value: String(r.id),
+          }));
+          this.roleOptions.set(options);
+        },
+        error: (err) => {
+          console.error('[QuickCodesList] Failed to load roles for alias dialog:', err);
+        },
+      });
   }
 
   loadData(): void {

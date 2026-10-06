@@ -202,9 +202,10 @@
           </div>
 
           <!-- User ID with Suggestions & Debounce Availability Check (50%) -->
+          <!-- User ID with Focus Suggestion Panel & Availability Verification -->
           <div class="form-col col-6">
             <app-form-field [control]="form.controls['userId']" label="label.userId">
-              <div class="user-id-input-wrap">
+              <div class="user-id-wrapper">
                 <div class="input-with-actions">
                   <input
                     pInputText
@@ -212,60 +213,94 @@
                     formControlName="userId"
                     type="text"
                     [placeholder]="'placeholder.enterUsername' | appTranslate"
-                    [readOnly]="isReadOnly() || (!isCustomUserId() && userIdSuggestions().length > 0)"
+                    [readOnly]="isReadOnly() || (!isCustomUserId() && userIdSuggestions().length > 0 && !!form.get('userId')?.value)"
+                    (focus)="onUserIdFocus()"
+                    (blur)="onUserIdBlur()"
+                    (keydown.escape)="showSuggestionPanel.set(false)"
                     class="w-full"
+                    [class.is-checking]="isCheckingUserId()"
+                    [class.is-available]="userIdAvailabilityStatus() === 'available' && !isCheckingUserId()"
                   />
                   @if (isCheckingUserId()) {
-                    <i class="pi pi-spin pi-spinner checking-spinner" pTooltip="Checking availability..."></i>
+                    <i class="pi pi-spin pi-spinner checking-spinner" [pTooltip]="'label.checkingAvailability' | appTranslate"></i>
+                  } @else if (userIdAvailabilityStatus() === 'available' && form.get('userId')?.value) {
+                    <i class="pi pi-check-circle available-icon text-emerald-500" [pTooltip]="'label.userIdAvailable' | appTranslate"></i>
                   }
-                  @if (!isReadOnly()) {
+
+                  @if (!isReadOnly() && isCustomUserId()) {
                     <p-button
                       type="button"
                       icon="pi pi-sparkles"
-                      [label]="'buttons.generateSuggestions' | appTranslate"
+                      [label]="'buttons.useSuggested' | appTranslate"
                       [outlined]="true"
                       size="small"
                       styleClass="suggestions-btn"
-                      (onClick)="generateUserIdSuggestions()"
+                      (onClick)="toggleUseSuggested()"
                       [disabled]="!form.get('name')?.value"
                     ></p-button>
                   }
                 </div>
 
-                <!-- Suggestions Pills -->
-                @if (userIdSuggestions().length > 0 && !isReadOnly()) {
-                  <div class="suggestions-container">
-                    <span class="suggestions-label text-xs font-semibold text-slate-500">
-                      {{ 'label.suggestedIds' | appTranslate }}:
-                    </span>
-                    <div class="suggestions-pills">
-                      @for (sug of userIdSuggestions(); track sug) {
-                        <button
-                          type="button"
-                          class="suggestion-pill"
-                          [class.selected]="form.get('userId')?.value === sug"
-                          (click)="selectUserIdSuggestion(sug)"
-                        >
-                          <i class="pi pi-check text-xs mr-1" *ngIf="form.get('userId')?.value === sug"></i>
-                          {{ sug }}
-                        </button>
+                <!-- Suggestions Dropdown Panel -->
+                @if (showSuggestionPanel() && !isReadOnly() && !isCustomUserId()) {
+                  <div
+                    class="suggestion-panel"
+                    role="region"
+                    [attr.aria-label]="'label.suggestedUserIds' | appTranslate"
+                    (mousedown)="$event.preventDefault()"
+                  >
+                    <div class="panel-header">
+                      <span class="panel-title">
+                        <i class="pi pi-sparkles mr-1 text-primary"></i>
+                        {{ 'label.suggestedUserIds' | appTranslate }}
+                      </span>
+                      @if (isCheckingUserId()) {
+                        <span class="panel-status text-xs text-slate-500">
+                          <i class="pi pi-spin pi-spinner text-xs mr-1"></i>
+                          {{ 'label.checkingAvailability' | appTranslate }}
+                        </span>
                       }
+                    </div>
+
+                    @if (!form.get('name')?.value) {
+                      <div class="panel-empty-hint text-xs text-slate-500 p-2">
+                        {{ 'label.enterNameForSuggestions' | appTranslate }}
+                      </div>
+                    } @else if (userIdSuggestions().length > 0) {
+                      <div class="suggestions-list" role="listbox">
+                        @for (sug of userIdSuggestions(); track sug) {
+                          <button
+                            type="button"
+                            role="option"
+                            [attr.aria-selected]="form.get('userId')?.value === sug"
+                            class="suggestion-item"
+                            [class.selected]="form.get('userId')?.value === sug"
+                            (click)="selectUserIdSuggestion(sug)"
+                          >
+                            <span class="suggestion-text">{{ sug }}</span>
+                            @if (form.get('userId')?.value === sug) {
+                              <i class="pi pi-check text-xs text-primary"></i>
+                            }
+                          </button>
+                        }
+                      </div>
+                    } @else if (!isCheckingUserId()) {
+                      <div class="panel-empty-hint text-xs text-slate-500 p-2">
+                        {{ 'common.noRecordsFound' | appTranslate }}
+                      </div>
+                    }
+
+                    <div class="panel-footer">
                       <button
                         type="button"
-                        class="customize-btn"
-                        (click)="toggleCustomUserId()"
+                        class="customize-action-btn"
+                        (click)="customizeUserId()"
                       >
                         <i class="pi pi-pencil text-xs mr-1"></i>
-                        {{ 'buttons.customizeId' | appTranslate }}
+                        {{ 'buttons.customizeByYourself' | appTranslate }}
                       </button>
                     </div>
                   </div>
-                }
-
-                @if (form.get('userId')?.hasError('userIdTaken') && form.get('userId')?.touched) {
-                  <small class="p-error block mt-1 font-medium">
-                    {{ 'errorMessages.userIdTaken' | appTranslate }}
-                  </small>
                 }
               </div>
             </app-form-field>
@@ -305,15 +340,11 @@
           <!-- Mobile Phone (50%) -->
           <div class="form-col col-6">
             <app-form-field [control]="form.controls['mobile']" label="label.phoneNumber">
-              <input
-                pInputText
-                id="mobile"
-                formControlName="mobile"
-                type="text"
-                [placeholder]="'placeholder.enterPhone' | appTranslate"
-                [readOnly]="isReadOnly()"
-                class="w-full"
-              />
+              <app-phone-input
+                [phoneControl]="form.controls['mobile']"
+                [countryControl]="form.controls['countryId']"
+                [isReadOnly]="isReadOnly()"
+              ></app-phone-input>
             </app-form-field>
           </div>
 
@@ -511,7 +542,7 @@
                     severity="danger"
                     [text]="true"
                     size="small"
-                    pTooltip="Remove assignment"
+                    [pTooltip]="'buttons.removeRow' | appTranslate"
                     (click)="removeCompanyRow(i)"
                   ></button>
                 }

@@ -35,6 +35,13 @@ export class DynamicOptionsService {
     }
 
     if (source.type === 'dynamic' && source.endpoint) {
+      if (
+        source.parentKey &&
+        (parentValue === undefined || parentValue === null || parentValue === '')
+      ) {
+        return of([]);
+      }
+
       const parentParam =
         parentValue !== undefined && parentValue !== null ? String(parentValue) : '';
       const cacheKey = `${source.endpoint}_${JSON.stringify(source.payload ?? {})}_${parentParam}`;
@@ -50,6 +57,10 @@ export class DynamicOptionsService {
 
       if (source.parentKey && parentValue !== undefined && parentValue !== null && parentValue !== '') {
         payload[source.parentKey] = parentValue;
+        payload['filters'] = {
+          ...(payload['filters'] ?? {}),
+          [source.parentKey]: parentValue,
+        };
       }
 
       const request$ = this.apiClient.post<any>(source.endpoint, payload).pipe(
@@ -59,13 +70,15 @@ export class DynamicOptionsService {
             ? body.data
             : Array.isArray(body?.items)
               ? body.items
-              : Array.isArray(body)
-                ? body
-                : Array.isArray(response?.data)
-                  ? response.data
-                  : Array.isArray(response)
-                    ? response
-                    : [];
+              : Array.isArray(body?.list)
+                ? body.list
+                : Array.isArray(body)
+                  ? body
+                  : Array.isArray(response?.data)
+                    ? response.data
+                    : Array.isArray(response)
+                      ? response
+                      : [];
 
           const labelKey = source.optionLabel ?? 'label';
           const valueKey = source.optionValue ?? 'value';
@@ -73,8 +86,9 @@ export class DynamicOptionsService {
           return rawList.map((item: any) => ({
             label: String(
               item[labelKey] ??
-              item.codeType ??
+              item.nameCode ??
               item.name ??
+              item.codeType ??
               item.title ??
               item.label ??
               item.code ??
@@ -84,7 +98,7 @@ export class DynamicOptionsService {
             value:
               item[valueKey] !== undefined
                 ? item[valueKey]
-                : item.codeType ?? item.key ?? item.id ?? item.code ?? item,
+                : item.id ?? item.codeType ?? item.key ?? item.code ?? item,
             data: item,
           }));
         }),

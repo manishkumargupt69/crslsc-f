@@ -18,7 +18,8 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
 import { TreeModule, TreeNodeSelectEvent, TreeNodeUnSelectEvent } from 'primeng/tree';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
-import { CommonFunctionService } from '@/core/services';
+import { CommonFunctionService, RoleManagementService } from '@/core/services';
+import { SessionStore } from '@/core/session';
 import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import {
   RoleComponentNodeItem,
@@ -60,6 +61,8 @@ export class RoleMenuMappingComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly sessionStore = inject(SessionStore);
+  private readonly roleManagementService = inject(RoleManagementService);
 
   // ── Inputs (Embedding Contract) ─────────────────────────────────────────────
   readonly embedMode = input<boolean>(false);
@@ -89,7 +92,61 @@ export class RoleMenuMappingComponent implements OnInit {
   private readonly actionOptionsCache = new Map<string, Array<{ label: string; value: string }>>();
   private readonly parentSelectedCache = new Map<string, boolean>();
 
-  readonly currentClientId = computed(() => this.commonFunctionService.getCurrentUserClientId());
+  readonly currentClientId = computed(() => this.getEffectiveClientId());
+
+  // ── Client & Privileged User Identification (CLSRC Verified Contract) ──────
+
+  getEffectiveClientId(): number | string | null {
+    const inputId = this.selectedClientId();
+    if (inputId !== null && inputId !== undefined && inputId !== '') {
+      const num = Number(inputId);
+      return !isNaN(num) ? num : inputId;
+    }
+
+    const currentId = this.commonFunctionService.getCurrentUserClientId() ?? this.sessionStore.clientId();
+    if (currentId !== null && currentId !== undefined && currentId !== '') {
+      const num = Number(currentId);
+      return !isNaN(num) ? num : currentId;
+    }
+
+    return null;
+  }
+
+  isSuperAdminUser(): boolean {
+    const user = this.sessionStore.user();
+    const activeRole = this.sessionStore.activeRole();
+    if (
+      user?.isSuperAdmin === true ||
+      user?.role === 'SUPER_ADMIN' ||
+      activeRole?.code === 'SUPER_ADMIN' ||
+      user?.role === 'Super Admin' ||
+      activeRole?.name === 'Super Admin'
+    ) {
+      return true;
+    }
+    return this.roleManagementService.isSuperAdmin();
+  }
+
+  getSuperAdminRoleName(): string {
+    const user = this.sessionStore.user();
+    const activeRole = this.sessionStore.activeRole();
+    return (
+      activeRole?.name ||
+      user?.defaultRoleName ||
+      user?.role ||
+      'Super Admin'
+    );
+  }
+
+  getClientAdminRoleName(): string {
+    const selClient = this.selectedClient();
+    return (
+      selClient?.roleName ||
+      selClient?.defaultRoleName ||
+      selClient?.clientAdminRoleName ||
+      'Client Admin'
+    );
+  }
 
   // ── Computed Summary Metrics & Stats ─────────────────────────────────────────
   readonly selectedCount = computed(() => {
@@ -157,11 +214,18 @@ export class RoleMenuMappingComponent implements OnInit {
     }
   }
 
-  private evaluateDropdownVisibility(): void {
-    const clientId = this.commonFunctionService.getCurrentUserClientId();
-    const isClientAdmin = this.commonFunctionService.isCurrentUserClientAdmin();
-    const canShow = String(clientId ?? '') === '1000' || isClientAdmin;
-    this.showRoleDropdown.set(canShow);
+  evaluateDropdownVisibility(): void {
+    if (this.embedMode()) {
+      this.showRoleDropdown.set(true);
+      return;
+    }
+    const clientId = this.getEffectiveClientId();
+    // Fail closed if no client context exists
+    if (clientId === null || clientId === undefined || clientId === '') {
+      this.showRoleDropdown.set(false);
+      return;
+    }
+    this.showRoleDropdown.set(true);
   }
 
   private setupValueChangesSubscription(): void {
@@ -179,49 +243,71 @@ export class RoleMenuMappingComponent implements OnInit {
   // ── Role Search & Lookup ────────────────────────────────────────────────────
 
   getRoles(searchTerm?: string): void {
-    this.isLoadingRoles.set(true);
-
-    const currentClientId = this.commonFunctionService.getCurrentUserClientId();
     const roleIdInput = this.selectedRoleId();
-    const clientAdd = this.isClientAddPage();
+    const clientScopeId = this.getEffectiveClientId();
+
+    // Fail closed if context is missing (and not querying by explicit roleId or clientAddPage template)
+    if (
+      !roleIdInput &&
+      !this.isClientAddPage() &&
+      (clientScopeId === null || clientScopeId === undefined || clientScopeId === '')
+    ) {
+      this.isLoadingRoles.set(false);
+      this.roleOptions.set([]);
+      this.clearTreeState();
+      return;
+    }
+
+    this.isLoadingRoles.set(true);
 
     const payload: Record<string, any> = {
       page: 1,
       limit: 100,
-      sort: [{ field: 'roleName', order: 1 }],
+      sortBy: 'roleName',
+      sortOrder: 'asc',
+      include: {
+        company: {
+          select: { name: true },
+        },
+      },
     };
 
     const filters: Record<string, any> = {};
 
     if (roleIdInput) {
+      // When specific role is requested (e.g. Menu Access or edit mode), filter strictly by id
       filters['id'] = roleIdInput;
-    } else if (currentClientId !== null && currentClientId !== undefined) {
-      filters['clientId'] = currentClientId;
-    }
-
-    if (String(currentClientId ?? '') === '1000') {
-      if (!clientAdd) {
-        filters['roleName'] = 'Super Admin';
-      } else {
-        filters['roleName'] = 'Client Admin';
+      if (clientScopeId !== null && clientScopeId !== undefined && clientScopeId !== '') {
+        filters['clientId'] = clientScopeId;
       }
-    }
+    } else if (this.isClientAddPage()) {
+      // In client-creation flow, filter to the client's initial administrative role
+      if (clientScopeId !== null && clientScopeId !== undefined && clientScopeId !== '') {
+        filters['clientId'] = clientScopeId;
+      }
+      filters['roleName'] = this.getClientAdminRoleName();
+    } else {
+      // Normal Role Menu Mapping page:
+      // Scope to the authenticated user's active client
+      if (clientScopeId !== null && clientScopeId !== undefined && clientScopeId !== '') {
+        filters['clientId'] = clientScopeId;
+      }
 
-    if (searchTerm && searchTerm.trim().length >= 2) {
-      filters['roleName'] = { contains: searchTerm.trim(), mode: 'insensitive' };
+      if (this.isSuperAdminUser()) {
+        // For Super Admin on normal page: filter to Super Admin role
+        filters['roleName'] = this.getSuperAdminRoleName();
+      } else if (searchTerm && searchTerm.trim().length >= 2) {
+        // For ordinary client users with search query
+        filters['roleName'] = { contains: searchTerm.trim(), mode: 'insensitive' };
+      }
+      // Note: for ordinary client users without searchTerm, no roleName filter is applied,
+      // so backend returns all assignable roles for that client!
     }
 
     payload['filters'] = filters;
 
-    // Optional company header when selectedClient.id exists
-    const headers: Record<string, string> = {};
-    const selectedClientObj = this.selectedClient();
-    if (selectedClientObj?.id) {
-      headers['company'] = String(selectedClientObj.id);
-    }
-
     this.roleMenuMappingService
-      .getRoles(payload, Object.keys(headers).length > 0 ? headers : undefined)
+      .getRoles(payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
@@ -235,7 +321,7 @@ export class RoleMenuMappingComponent implements OnInit {
 
           const options: RoleOption[] = items.map((item) => {
             const roleName = item.roleName || item.name || '';
-            const companyName = item.companyName || item.company?.companyName || '';
+            const companyName = item.companyName || item.company?.name || item.company?.companyName || '';
             const label = companyName ? `${roleName} - ${companyName}` : roleName;
             return {
               label,
@@ -253,6 +339,9 @@ export class RoleMenuMappingComponent implements OnInit {
               : null;
             const chosenValue = matching ? matching.value : options[0].value;
             this.roleControl.setValue(chosenValue);
+          } else if (options.length === 1 && !this.roleControl.value) {
+            // When only 1 role is returned (e.g. Super Admin), auto-select it
+            this.roleControl.setValue(options[0].value);
           }
         },
         error: (err) => {
@@ -275,7 +364,8 @@ export class RoleMenuMappingComponent implements OnInit {
 
   getRoleComponentMap(roleId: string | number): void {
     this.isLoadingTree.set(true);
-    this.clearCaches();
+    // Clear previous tree state and caches immediately so stale state cannot be saved or viewed
+    this.clearTreeState();
 
     this.roleMenuMappingService
       .getRoleComponentMap(roleId)
@@ -285,7 +375,6 @@ export class RoleMenuMappingComponent implements OnInit {
           this.isLoadingTree.set(false);
           const nodes = this.transformToTreeNodes(items);
           this.setSelectedNodes(nodes);
-          this.treeNodes.set(nodes);
         },
         error: (err) => {
           this.isLoadingTree.set(false);
@@ -311,6 +400,15 @@ export class RoleMenuMappingComponent implements OnInit {
     const key = String(item.id);
     const hasChildren = Array.isArray(item.children) && item.children.length > 0;
 
+    const rawActions = item.assignedActions ?? item['actions'];
+    const assignedActions = Array.isArray(rawActions) ? [...rawActions] : [];
+
+    const hasAccess =
+      item.hasAccess === true ||
+      String(item.hasAccess) === 'true' ||
+      String(item.hasAccess) === '1' ||
+      assignedActions.length > 0;
+
     const node: TreeNode = {
       key,
       label: item.componentName || item.name || item.title || '',
@@ -318,8 +416,8 @@ export class RoleMenuMappingComponent implements OnInit {
       data: {
         id: item.id,
         componentName: item.componentName || item.name || item.title,
-        hasAccess: !!item.hasAccess,
-        assignedActions: Array.isArray(item.assignedActions) ? [...item.assignedActions] : [],
+        hasAccess,
+        assignedActions,
         availableActions: Array.isArray(item.availableActions) ? [...item.availableActions] : [],
       },
       selectable: true,
@@ -341,28 +439,61 @@ export class RoleMenuMappingComponent implements OnInit {
 
   /**
    * Initializes access from data.hasAccess, copies assignedActions,
-   * normalizes parent branches, and syncs selection state.
+   * normalizes parent/child access hierarchy, and syncs selection state
+   * so selected checkboxes reliably remain ticked on edit form.
    */
   private setSelectedNodes(nodes: TreeNode[]): void {
     for (const node of nodes) {
-      this.normalizeSelectedParentBranches(node);
+      this.normalizeTreeAccess(node);
     }
-    this.syncSelectedNodes();
+    this.treeNodes.set([...nodes]);
+    this.syncSelectedNodes(nodes);
   }
 
-  private normalizeSelectedParentBranches(node: TreeNode): void {
-    if (node.data?.hasAccess) {
-      this.enforceFullAccessSubtree(node);
-    } else if (node.children && node.children.length > 0) {
+  private normalizeTreeAccess(node: TreeNode): boolean {
+    if (node.children && node.children.length > 0) {
+      let anyChildAccess = false;
+      let allChildrenAccess = true;
+
       for (const child of node.children) {
-        this.normalizeSelectedParentBranches(child);
+        const childHasAccess = this.normalizeTreeAccess(child);
+        if (childHasAccess) {
+          anyChildAccess = true;
+        } else {
+          allChildrenAccess = false;
+        }
       }
+
+      // If parent itself has access, propagate to children if needed
+      if (node.data?.hasAccess) {
+        this.enforceFullAccessSubtree(node);
+        node.partialSelected = false;
+        return true;
+      }
+
+      // If all children have access, mark parent as selected
+      if (allChildrenAccess) {
+        node.data.hasAccess = true;
+        node.partialSelected = false;
+        return true;
+      }
+
+      // If some children have access, mark partialSelected for PrimeNG visual checkbox state
+      if (anyChildAccess) {
+        node.partialSelected = true;
+      }
+
+      return anyChildAccess;
     }
+
+    return !!node.data?.hasAccess;
   }
 
   private enforceFullAccessSubtree(node: TreeNode): void {
     node.data.hasAccess = true;
-    node.data.assignedActions = [...(node.data.availableActions || [])];
+    if (!node.data.assignedActions || node.data.assignedActions.length === 0) {
+      node.data.assignedActions = [...(node.data.availableActions || [])];
+    }
 
     if (node.children && node.children.length > 0) {
       for (const child of node.children) {
@@ -560,9 +691,10 @@ export class RoleMenuMappingComponent implements OnInit {
     return false;
   }
 
-  private syncSelectedNodes(): void {
+  private syncSelectedNodes(nodesToWalk?: TreeNode[]): void {
     this.selectedNodeKeySet.clear();
     const selectedList: TreeNode[] = [];
+    const sourceNodes = nodesToWalk ?? this.treeNodes();
 
     const walk = (nodes: TreeNode[]) => {
       for (const n of nodes) {
@@ -576,7 +708,7 @@ export class RoleMenuMappingComponent implements OnInit {
       }
     };
 
-    walk(this.treeNodes());
+    walk(sourceNodes);
     this.selectedNodes.set(selectedList);
     this.parentSelectedCache.clear();
   }
@@ -616,12 +748,14 @@ export class RoleMenuMappingComponent implements OnInit {
     for (const node of this.treeNodes()) {
       this.handleCheckboxSelection(node, true);
     }
+    this.treeNodes.set([...this.treeNodes()]);
   }
 
   deselectAll(): void {
     for (const node of this.treeNodes()) {
       this.handleCheckboxSelection(node, false);
     }
+    this.treeNodes.set([...this.treeNodes()]);
   }
 
   clearTreeState(): void {

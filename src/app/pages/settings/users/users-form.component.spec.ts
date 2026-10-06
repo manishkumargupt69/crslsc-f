@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
 import { UsersFormComponent } from './users-form.component';
@@ -10,11 +10,7 @@ import { UsersService } from './users.service';
 describe('UsersFormComponent', () => {
   let fixture: ComponentFixture<UsersFormComponent>;
   let component: UsersFormComponent;
-  let usersServiceMock: {
-    createUser: ReturnType<typeof vi.fn>;
-    updateUser: ReturnType<typeof vi.fn>;
-    getUserById: ReturnType<typeof vi.fn>;
-  };
+  let usersServiceMock: any;
   let routerMock: {
     navigateByUrl: ReturnType<typeof vi.fn>;
     getCurrentNavigation: ReturnType<typeof vi.fn>;
@@ -48,6 +44,16 @@ describe('UsersFormComponent', () => {
         }),
       ),
       getUserById: vi.fn().mockReturnValue(of(null)),
+      getCompanies: vi.fn().mockReturnValue(of([])),
+      getDepartments: vi.fn().mockReturnValue(of([])),
+      getStates: vi.fn().mockReturnValue(of([])),
+      getParties: vi.fn().mockReturnValue(of([])),
+      getBranches: vi.fn().mockReturnValue(of([])),
+      getRoles: vi.fn().mockReturnValue(of([])),
+      getCities: vi.fn().mockReturnValue(of([])),
+      getPostalCodes: vi.fn().mockReturnValue(of([])),
+      getPartyDetail: vi.fn().mockReturnValue(of({})),
+      checkUserIdAvailability: vi.fn().mockReturnValue(of(true)),
     };
     routerMock = {
       navigateByUrl: vi.fn().mockResolvedValue(true),
@@ -72,6 +78,15 @@ describe('UsersFormComponent', () => {
         TranslationService,
         { provide: UsersService, useValue: usersServiceMock },
         { provide: Router, useValue: routerMock },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: { get: () => null },
+              queryParamMap: { get: () => null },
+            },
+          },
+        },
         { provide: MessageService, useValue: messageServiceMock },
       ],
     }).compileComponents();
@@ -91,7 +106,227 @@ describe('UsersFormComponent', () => {
     expect(component.canDeactivate()).toBe(true);
   });
 
-  it('should submit user create and navigate back', () => {
+  it('should open suggestion panel on focus and generate suggestions when name is provided', () => {
+    component.form.patchValue({ name: 'Rahul Verma' });
+    component.onUserIdFocus();
+
+    expect(component.showSuggestionPanel()).toBe(true);
+    expect(usersServiceMock.checkUserIdAvailability).toHaveBeenCalled();
+  });
+
+  it('should generate candidate IDs using name and DOB patterns', () => {
+    const checkedCandidates: string[] = [];
+    usersServiceMock.checkUserIdAvailability.mockImplementation((cand: string) => {
+      checkedCandidates.push(cand);
+      return of(true);
+    });
+
+    component.form.patchValue({
+      name: 'Rahul Verma',
+      dob: new Date('1995-05-12'),
+    });
+
+    component.generateUserIdSuggestions();
+
+    // Verify candidate patterns: slug + DDMM, slug + YY, initials + DDMMYY, slug + MMDD, slug + YYYY
+    expect(checkedCandidates).toContain('rahulverma1205');
+    expect(checkedCandidates).toContain('rahulverma95');
+    expect(checkedCandidates).toContain('rv120595');
+    expect(component.userIdSuggestions().length).toBeLessThanOrEqual(3);
+    expect(component.form.get('userId')?.value).toBe('rahulverma1205');
+  });
+
+  it('should generate predictable fallback candidate IDs when DOB is absent without producing undefined or NaN', () => {
+    const checkedCandidates: string[] = [];
+    usersServiceMock.checkUserIdAvailability.mockImplementation((cand: string) => {
+      checkedCandidates.push(cand);
+      return of(true);
+    });
+
+    component.form.patchValue({
+      name: 'Pooja Sharma',
+      dob: null,
+    });
+
+    component.generateUserIdSuggestions();
+
+    expect(checkedCandidates.length).toBeGreaterThan(0);
+    checkedCandidates.forEach((c) => {
+      expect(c).not.toContain('undefined');
+      expect(c).not.toContain('NaN');
+      expect(c).not.toContain('null');
+      expect(c).toMatch(/^[a-z0-9]+$/);
+    });
+    expect(checkedCandidates).toContain('poojasharma');
+    expect(component.userIdSuggestions().length).toBeLessThanOrEqual(3);
+    expect(component.form.get('userId')?.value).toBe('poojasharma');
+  });
+
+  it('should filter availability, try numbered suffix on duplicate conflict, and cap suggestions at 3', () => {
+    const takenSet = new Set(['rahulverma', 'rahulverma1']);
+    usersServiceMock.checkUserIdAvailability.mockImplementation((cand: string) => {
+      return of(!takenSet.has(cand));
+    });
+
+    component.form.patchValue({
+      name: 'Rahul Verma',
+      dob: null,
+    });
+
+    component.generateUserIdSuggestions();
+
+    const suggestions = component.userIdSuggestions();
+    expect(suggestions.length).toBeLessThanOrEqual(3);
+    expect(suggestions).not.toContain('rahulverma');
+    expect(suggestions).not.toContain('rahulverma1');
+    // First available should be auto-selected
+    expect(component.form.get('userId')?.value).toBe(suggestions[0]);
+    expect(component.userIdAvailabilityStatus()).toBe('available');
+  });
+
+  it('should initially select first available suggestion, and update selection when another suggestion is clicked', () => {
+    usersServiceMock.checkUserIdAvailability.mockReturnValue(of(true));
+    component.form.patchValue({ name: 'Vikram Singh', dob: null });
+    component.generateUserIdSuggestions();
+
+    expect(component.form.get('userId')?.value).toBe(component.userIdSuggestions()[0]);
+
+    // Select second suggestion
+    const secondSug = component.userIdSuggestions()[1];
+    component.selectUserIdSuggestion(secondSug);
+
+    expect(component.form.get('userId')?.value).toBe(secondSug);
+    expect(component.isCustomUserId()).toBe(false);
+    expect(component.showSuggestionPanel()).toBe(false);
+  });
+
+  it('should customize by yourself, make input editable, clear auto-suggested value, and close panel', () => {
+    usersServiceMock.checkUserIdAvailability.mockReturnValue(of(true));
+    component.form.patchValue({ name: 'Vikram Singh', dob: null });
+    component.generateUserIdSuggestions();
+
+    expect(component.form.get('userId')?.value).toBeTruthy();
+
+    component.customizeUserId();
+
+    expect(component.isCustomUserId()).toBe(true);
+    expect(component.showSuggestionPanel()).toBe(false);
+    expect(component.form.get('userId')?.value).toBe('');
+    expect(component.userIdAvailabilityStatus()).toBe('idle');
+  });
+
+  it('should invalidate suggestions when name or DOB changes', () => {
+    usersServiceMock.checkUserIdAvailability.mockReturnValue(of(true));
+    component.form.patchValue({ name: 'Anil Kumar', dob: null });
+    component.generateUserIdSuggestions();
+
+    expect(component.userIdSuggestions().length).toBeGreaterThan(0);
+
+    // Change name
+    component.form.patchValue({ name: 'Sunil Kumar' });
+    expect(component.userIdSuggestions()).toEqual([]);
+    expect(component.form.get('userId')?.value).toBe('');
+
+    // Regenerate and change DOB
+    component.generateUserIdSuggestions();
+    expect(component.userIdSuggestions().length).toBeGreaterThan(0);
+
+    component.form.patchValue({ dob: new Date('1990-01-01') });
+    expect(component.userIdSuggestions()).toEqual([]);
+    expect(component.form.get('userId')?.value).toBe('');
+  });
+
+  it('should verify custom User ID availability with debounce and mark userIdTaken on conflict', async () => {
+    usersServiceMock.checkUserIdAvailability.mockImplementation((cand: string) => {
+      return of(cand !== 'alreadytaken');
+    });
+
+    component.customizeUserId();
+    component.form.get('userId')?.setValue('alreadytaken');
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect(usersServiceMock.checkUserIdAvailability).toHaveBeenCalledWith('alreadytaken');
+    expect(component.userIdAvailabilityStatus()).toBe('taken');
+    expect(component.form.get('userId')?.hasError('userIdTaken')).toBe(true);
+  });
+
+  it('should handle API errors safely without treating unverified ID as available', async () => {
+    usersServiceMock.checkUserIdAvailability.mockReturnValue(
+      throwError(() => new Error('Server error')),
+    );
+
+    component.customizeUserId();
+    component.form.get('userId')?.setValue('newuser123');
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect(component.userIdAvailabilityStatus()).toBe('error');
+    expect(component.form.get('userId')?.hasError('userIdCheckFailed')).toBe(true);
+  });
+
+  it('should preserve existing User ID in edit mode and treat it as available', () => {
+    component.mode.set('edit');
+    const existingUser = {
+      id: 'usr-42',
+      userId: 'existing.admin',
+      name: 'Existing Admin',
+      email: 'admin@clsrc.com',
+      mobile: '9811122334',
+      userType: 'EMPLOYEE' as const,
+      employeeId: 'emp-1',
+      isActive: true,
+    };
+
+    (component as any).patchUserData(existingUser);
+
+    expect(component.form.get('userId')?.value).toBe('existing.admin');
+    expect(component.userIdAvailabilityStatus()).toBe('available');
+    expect(component.form.get('userId')?.errors).toBeNull();
+  });
+
+  it('should block submission if User ID is missing, taken, check failed, or checking', () => {
+    component.form.patchValue({
+      userType: 'EMPLOYEE',
+      employeeId: 'emp-1',
+      name: 'Test User',
+      email: 'test@clsrc.com',
+      mobile: '9811122334',
+      pwdHash: 'password123',
+      userId: '',
+    });
+
+    // 1. Missing User ID
+    component.onSubmit();
+    expect(usersServiceMock.createUser).not.toHaveBeenCalled();
+    expect(component.form.get('userId')?.hasError('required')).toBe(true);
+
+    // 2. User ID Taken
+    component.form.get('userId')?.setValue('takenuser');
+    component.userIdAvailabilityStatus.set('taken');
+    component.onSubmit();
+    expect(usersServiceMock.createUser).not.toHaveBeenCalled();
+    expect(messageServiceMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'error' }),
+    );
+
+    // 3. User ID Check Failed
+    component.userIdAvailabilityStatus.set('error');
+    component.onSubmit();
+    expect(usersServiceMock.createUser).not.toHaveBeenCalled();
+    expect(messageServiceMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'error' }),
+    );
+
+    // 4. Checking in progress
+    component.userIdAvailabilityStatus.set('checking');
+    component.isCheckingUserId.set(true);
+    component.onSubmit();
+    expect(usersServiceMock.createUser).not.toHaveBeenCalled();
+    expect(messageServiceMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'warn' }),
+    );
+  });
+
+  it('should submit user create and navigate back when User ID is available and valid', () => {
     component.form.patchValue({
       userType: 'EMPLOYEE',
       employeeId: 'emp-1',
@@ -106,6 +341,8 @@ describe('UsersFormComponent', () => {
       postalCodeId: 'post-1',
       isActive: true,
     });
+    component.userCompanyArray.at(0).patchValue({ companyId: 'comp-1' });
+    component.userIdAvailabilityStatus.set('available');
 
     component.onSubmit();
 

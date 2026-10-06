@@ -23,6 +23,9 @@ export const HINDI_LANGUAGE: LanguageDictionary = {
     ok: 'ठीक है',
     confirm: 'पुष्टि करें',
     cancel: 'रद्द करें',
+    standard: 'मानक',
+    na: 'लागू नहीं',
+    notApplicable: 'लागू नहीं',
     save: 'सहेजें',
     delete: 'हटाएं',
     edit: 'संपादित करें',
@@ -204,6 +207,11 @@ export const HINDI_LANGUAGE: LanguageDictionary = {
     securedFields: 'सुरक्षित फ़ील्ड',
     formulaName: 'सूत्र का नाम',
     formula: 'सूत्र',
+    suggestedIds: 'सुझाए गए आईडी',
+    suggestedUserIds: 'सुझाए गए उपयोगकर्ता आईडी',
+    enterNameForSuggestions: 'सुझावों के लिए नाम दर्ज करें',
+    userIdAvailable: 'उपयोगकर्ता आईडी उपलब्ध है',
+    checkingAvailability: 'उपलब्धता जांची जा रही है...',
   },
 
   placeholder: {
@@ -255,6 +263,9 @@ export const HINDI_LANGUAGE: LanguageDictionary = {
     enterCountryName: 'देश का नाम दर्ज करें',
     enterCurrency: 'मुद्रा दर्ज करें',
     enterPhoneCode: 'फ़ोन कोड दर्ज करें',
+    panExample: 'उदा. ABCDE1234F',
+    tanExample: 'उदा. ABCD12345E',
+    gstExample: 'उदा. 22AAAAA0000A1Z5',
     enterStateCode: 'राज्य कोड दर्ज करें',
     enterNumericCode: 'संख्यात्मक कोड दर्ज करें',
     enterStateName: 'राज्य का नाम दर्ज करें',
@@ -278,6 +289,7 @@ export const HINDI_LANGUAGE: LanguageDictionary = {
 
   buttons: {
     save: 'सहेजें',
+    Save: 'सहेजें',
     saveAndExit: 'सहेजें और बाहर निकलें',
     saving: 'सहेजा जा रहा है...',
     submit: 'जमा करें',
@@ -289,6 +301,7 @@ export const HINDI_LANGUAGE: LanguageDictionary = {
     edit: 'संपादित करें',
     view: 'देखें',
     add: 'नया जोड़ें',
+    addCompany: 'कंपनी जोड़ें',
     addCodeType: 'कोड प्रकार जोड़ें',
     btnAlias: 'उपनाम',
     create: 'बनाएं',
@@ -320,6 +333,9 @@ export const HINDI_LANGUAGE: LanguageDictionary = {
     backToDashboard: 'डैशबोर्ड पर वापस जाएं',
     exportLimit: 'निर्यात सीमा',
     clearFilters: 'फ़िल्टर साफ़ करें',
+    customizeId: 'आईडी कस्टमाइज़ करें',
+    customizeByYourself: 'स्वयं कस्टमाइज़ करें',
+    useSuggested: 'सुझाया गया उपयोग करें',
   },
 
   errorMessages: {
@@ -328,6 +344,11 @@ export const HINDI_LANGUAGE: LanguageDictionary = {
     minLength: '{field} में कम से कम {min} वर्ण होने चाहिए',
     maxLength: '{field} {max} वर्णों से अधिक नहीं हो सकता',
     pattern: '{field} का प्रारूप अमान्य है',
+    userIdTaken: 'यह उपयोगकर्ता आईडी पहले से उपयोग में है। कृपया कोई अन्य चुनें।',
+    userIdCheckFailed: 'उपयोगकर्ता आईडी उपलब्धता की पुष्टि करने में असमर्थ। कृपया पुन: प्रयास करें।',
+    invalidPan: 'पैन प्रारूप अमान्य है (उदा. ABCDE1234F)',
+    invalidTan: 'टैन प्रारूप अमान्य है (उदा. ABCD12345E)',
+    invalidGst: 'जीएसटी प्रारूप अमान्य है (उदा. 22AAAAA0000A1Z5)',
     numeric: '{field} एक मान्य संख्या होनी चाहिए',
     min: '{field} कम से कम {min} होना चाहिए',
     max: '{field} {max} से अधिक नहीं हो सकता',
@@ -363,6 +384,9 @@ export const HINDI_LANGUAGE: LanguageDictionary = {
     details: 'कृपया नीचे मास्टर रिकॉर्ड विवरण भरें।',
     updateAlias: 'उपनाम अपडेट करें',
     addCodeType: 'कोड प्रकार जोड़ें',
+    selectRowToView: 'कृपया देखने के लिए एक रिकॉर्ड चुनें',
+    selectRowToEdit: 'कृपया संपादित करने के लिए एक रिकॉर्ड चुनें',
+    selectRowToDelete: 'कृपया हटाने के लिए कम से कम एक रिकॉर्ड चुनें',
   },
 
   tooltips: {
@@ -502,6 +526,7 @@ export const HINDI_LANGUAGE: LanguageDictionary = {
     configMaster: 'कॉन्फ़िग मास्टर',
     masterConfigs: 'मास्टर कॉन्फ़िगरेशन',
     menu: 'नेविगेशन मेनू',
+    noMenuItems: 'आपकी भूमिका के लिए कोई मेनू आइटम उपलब्ध नहीं है',
 
     // Geo Master Items
     geo: 'भौगोलिक मास्टर',

@@ -319,7 +319,7 @@
 
         <div class="form-grid">
           <!-- Contact Person -->
-          <div class="form-col col-3">
+          <div class="form-col col-4">
             <app-form-field [control]="form.controls['contactPerson']" label="label.contactPerson">
               <input
                 pInputText
@@ -332,22 +332,8 @@
             </app-form-field>
           </div>
 
-          <!-- Contact Phone -->
-          <div class="form-col col-3">
-            <app-form-field [control]="form.controls['contactPhone']" label="label.phone">
-              <input
-                pInputText
-                id="contactPhone"
-                formControlName="contactPhone"
-                type="text"
-                placeholder="e.g. +91 9876543210"
-                [readOnly]="isReadOnly()"
-              />
-            </app-form-field>
-          </div>
-
           <!-- Contact Email -->
-          <div class="form-col col-3">
+          <div class="form-col col-4">
             <app-form-field [control]="form.controls['contactEmail']" label="label.email">
               <input
                 pInputText
@@ -360,21 +346,14 @@
             </app-form-field>
           </div>
 
-          <!-- Country -->
-          <div class="form-col col-3">
-            <app-form-field [control]="form.controls['countryId']" label="label.country">
-              <p-select
-                id="countryId"
-                formControlName="countryId"
-                [options]="countries()"
-                optionLabel="nameCode"
-                optionValue="id"
-                [filter]="true"
-                filterBy="nameCode,name"
-                placeholder="Select Country"
-                [disabled]="isReadOnly()"
-                class="w-full"
-              ></p-select>
+          <!-- Contact Phone with Country Code Selector -->
+          <div class="form-col col-4">
+            <app-form-field [control]="form.controls['contactPhone']" label="label.phone">
+              <app-phone-input
+                [phoneControl]="form.controls['contactPhone']"
+                [countryControl]="form.controls['countryId']"
+                [isReadOnly]="isReadOnly()"
+              ></app-phone-input>
             </app-form-field>
           </div>
         </div>

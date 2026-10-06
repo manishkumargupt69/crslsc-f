@@ -21,6 +21,8 @@ export interface ClientItem {
   mobile?: string;
   phone?: string;
   employeeCount?: number;
+  countryId?: string | number;
+  countryCode?: string;
   address1?: string;
   address2?: string;
   stateId?: string;

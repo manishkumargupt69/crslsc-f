@@ -98,9 +98,11 @@ describe('ClientsListComponent', () => {
     component.onAdd();
     expect(routerMock.navigate).toHaveBeenCalledWith(['/masters/clients/form'], {
       state: {
-        mode: 'add',
-        returnUrl: '/masters/clients',
-        initialValue: null,
+        info: {
+          master: 'client',
+          initialValue: {},
+          returnUrl: '/masters/clients',
+        },
       },
     });
   });
@@ -110,12 +112,13 @@ describe('ClientsListComponent', () => {
       action: 'edit',
       data: { id: 'cl-1', clientName: 'Alpha Corp' },
     });
-    expect(routerMock.navigate).toHaveBeenCalledWith(['/masters/clients/form'], {
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/masters/clients/form', 'cl-1'], {
       state: {
-        mode: 'edit',
-        returnUrl: '/masters/clients',
-        initialValue: { id: 'cl-1', clientName: 'Alpha Corp' },
-        id: 'cl-1',
+        info: {
+          master: 'client',
+          initialValue: { id: 'cl-1', clientName: 'Alpha Corp' },
+          returnUrl: '/masters/clients',
+        },
       },
     });
   });

@@ -2,9 +2,11 @@ import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, map, Observable, of, tap } from 'rxjs';
 import * as CryptoJS from 'crypto-js';
-import { LOGIN_ENDPOINTS, LOGOUT_ENDPOINTS } from '@/apiEndPoint';
+import { CLIENT_ENDPOINTS, LOGIN_ENDPOINTS, LOGOUT_ENDPOINTS } from '@/apiEndPoint';
 import { ApiClientService } from '@/core/api/api-client.service';
 import { SessionStore } from '@/core/session';
+import { RoleManagementService } from '@/core/services/role-management.service';
+import { MenuService } from '@/pages/main/menu.service';
 import { environment } from 'src/environment/environment';
 import { AuthResponse, LoginCredentials } from './auth.models';
 
@@ -20,6 +22,8 @@ import { AuthResponse, LoginCredentials } from './auth.models';
 export class AuthService {
   private readonly apiClient = inject(ApiClientService);
   private readonly sessionStore = inject(SessionStore);
+  private readonly roleManagementService = inject(RoleManagementService);
+  private readonly menuService = inject(MenuService);
   private readonly router = inject(Router);
 
   /**
@@ -58,34 +62,6 @@ export class AuthService {
       .pipe(
         map((response) => this.mapAuthResponse(response)),
         tap((authData) => {
-          if (typeof localStorage !== 'undefined') {
-            try {
-              localStorage.setItem('token', authData.token);
-              if (authData.company?.id) {
-                localStorage.setItem('selectCompanyId', authData.company.id);
-                localStorage.setItem('selectedCompany', authData.company.name || '');
-              }
-              if (authData.branch?.id) {
-                localStorage.setItem('selectBranchId', authData.branch.id);
-                localStorage.setItem('selectedBranch', authData.branch.name || authData.branch.code || '');
-              }
-              if (authData.role?.id) {
-                localStorage.setItem(
-                  'selectedRole',
-                  JSON.stringify({ roleId: authData.role.id, role: authData.role.name || '' }),
-                );
-              }
-              if (authData.year) {
-                localStorage.setItem('selectedYear', authData.year);
-              }
-              if (authData.language) {
-                localStorage.setItem('selectedLanguageCode', authData.language);
-              }
-            } catch {
-              // LocalStorage quota or restricted
-            }
-          }
-
           this.sessionStore.setSession({
             user: authData.user,
             token: authData.token,
@@ -97,18 +73,87 @@ export class AuthService {
             language: authData.language,
             permissions: authData.permissions,
           });
+
+          // Hydrate RoleManagementService with backend-provided role & component hierarchy
+          if (authData.rawRoles && authData.rawRoles.length > 0) {
+            this.roleManagementService.setUserRoles(
+              authData.rawRoles,
+              authData.role?.id,
+              authData.role?.name || authData.user?.defaultRoleName || 'Client Admin',
+            );
+          }
+
+          // Fetch client details matching Jivonex post-login flow (POST client/search-client)
+          if (authData.user?.clientId) {
+            this.fetchClientDetails(authData.user.clientId);
+          }
         }),
       );
   }
 
   /**
+   * Fetches client organization metadata matching Jivonex client/search-client API flow.
+   */
+  fetchClientDetails(clientId: string | number): void {
+    if (!clientId) return;
+    const payload = {
+      page: 1,
+      limit: 1,
+      filters: { clientId: Number(clientId) || clientId },
+    };
+
+    this.apiClient
+      .post<any>(CLIENT_ENDPOINTS.GET_ALL, payload)
+      .pipe(catchError(() => of(null)))
+      .subscribe((res) => {
+        const body = res?.data ?? res;
+        const list = Array.isArray(body?.data) ? body.data : Array.isArray(body) ? body : [];
+        const client = list[0];
+        if (client) {
+          this.sessionStore.setActiveClient({
+            id: String(client.id || client.clientId || ''),
+            name: client.name || client.displayName || '',
+            code: client.clientCode || '',
+            displayName: client.displayName || client.name || '',
+            logo: client.logo || '',
+            clientAdminRoleId: client.clientAdminRoleId || '',
+          });
+        }
+      });
+  }
+
+  /**
+   * Switches the active role on the backend, updates RoleManagementService permissions
+   * and refreshes the navigation menu without stale items.
+   */
+  switchRole(roleId: string | number): Observable<any> {
+    return this.apiClient.post<any>(LOGIN_ENDPOINTS.SWITCH_ROLE, { roleId }).pipe(
+      tap((response: any) => {
+        const data = response?.data ?? response;
+        if (data) {
+          this.roleManagementService.switchRole(roleId, data);
+        } else {
+          this.roleManagementService.switchRole(roleId);
+        }
+      }),
+      catchError((err) => {
+        // Fallback to local role switch if API is unavailable
+        this.roleManagementService.switchRole(roleId);
+        return of(err);
+      }),
+    );
+  }
+
+  /**
    * Logs out user from backend session, clears SessionStore signals and storage,
-   * and navigates to '/auth/login'.
+   * clears role permissions and menu state, and navigates to '/auth/login'.
    */
   logout(): Observable<void> {
     return this.apiClient.post<void>(LOGOUT_ENDPOINTS.LOGOUT).pipe(
       catchError(() => of(undefined)),
       tap(() => {
+        this.roleManagementService.clearUserRoles();
+        this.menuService.clearMenu();
         this.sessionStore.clearSession();
         void this.router.navigate(['/auth/login']);
       }),
@@ -227,7 +272,7 @@ export class AuthService {
     const computedFy = `${fyStart}-${fyEnd}`;
 
     const matchedFy = fyList.find((f: any) => f.code === computedFy);
-    const year = matchedFy?.code || fyList[0]?.code || '2025-26';
+    const year = matchedFy?.code || fyList[0]?.code || '';
 
     // 5. Resolve Language
     const language =
@@ -247,32 +292,34 @@ export class AuthService {
       defaultBranchName: branchName,
       defaultRoleId: roleId,
       defaultRoleName: roleName,
-      clientId: userData.clientId || '',
+      clientId: userData.clientId ?? '',
       userCompany: userCompanyList,
       userBranch: userBranchList,
       userRole: userRoleList,
+      isSuperAdmin: userData.isSuperAdmin === true,
+      isAdmin: userData.isAdmin === true,
+      isClientAdmin: userData.isClientAdmin === true,
     };
 
-    // 7. Permissions
+    // 7. Permissions - derived strictly from backend response without fabricated static fallback
     const rawPermissions = userData.permissions || data?.permissions || [];
-    const permissions: string[] = Array.isArray(rawPermissions) && rawPermissions.length > 0
-      ? rawPermissions.map((p: any) => (typeof p === 'string' ? p : p?.code || p?.name || ''))
-      : [
-          'QUICK_CODE_VIEW',
-          'QUICK_CODE_ADD',
-          'QUICK_CODE_EDIT',
-          'QUICK_CODE_DELETE',
-          'CLIENT_VIEW',
-          'CLIENT_ADD',
-          'CLIENT_EDIT',
-          'CLIENT_DELETE',
-          'BRANCH_VIEW',
-          'BRANCH_ADD',
-          'BRANCH_EDIT',
-          'BRANCH_DELETE',
-          'USER_MANAGE',
-          'ROLE_MANAGE',
-        ];
+    const permissions: string[] = Array.isArray(rawPermissions)
+      ? rawPermissions.map((p: any) => (typeof p === 'string' ? p : p?.code || p?.name || '')).filter(Boolean)
+      : [];
+
+    // 8. Role & Component hierarchy
+    const enrichedDefaultRole = userData.defaultRole
+      ? {
+          ...(typeof userData.defaultRole === 'object' ? userData.defaultRole : {}),
+          roleId: userData.defaultRoleId || userData.defaultRole?.roleId,
+          roleName: userData.defaultRoleName || roleName || 'Client Admin',
+        }
+      : null;
+
+    const rawRoles = [
+      ...(enrichedDefaultRole ? [enrichedDefaultRole] : []),
+      ...(Array.isArray(userRoleList) ? userRoleList : []),
+    ];
 
     // Save complete payload for TMS compatibility
     if (typeof localStorage !== 'undefined') {
@@ -295,6 +342,7 @@ export class AuthService {
       year,
       language,
       permissions,
+      rawRoles,
     };
   }
 }
