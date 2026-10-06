@@ -46,6 +46,7 @@
                   <app-form-field
                     [control]="form.get(field.name)"
                     [label]="field.labelKey"
+                    [hint]="field.hintKey"
                     [customErrorMessages]="field.customErrorMessages ?? {}"
                   >
                     <!-- Text Input -->
@@ -57,6 +58,17 @@
                         [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
                         class="w-full"
                       />
+                    }
+
+                    <!-- Phone Input -->
+                    @if (field.type === 'phone') {
+                      <app-phone-input
+                        [phoneControl]="form.get(field.name)"
+                        [countryControl]="field.countryControlName ? form.get(field.countryControlName) : null"
+                        [isReadOnly]="mode() === 'view'"
+                        [disabled]="mode() === 'view' || !!field.disabled"
+                        [placeholder]="field.placeholderKey || 'placeholder.enterPhoneNumber'"
+                      ></app-phone-input>
                     }
 
                     <!-- Number Input -->
@@ -86,8 +98,13 @@
                         [options]="getFieldOptions(field.name)"
                         optionLabel="label"
                         optionValue="value"
+                        [filter]="field.filter !== false"
+                        filterBy="label"
+                        [filterPlaceholder]="'placeholder.search' | appTranslate"
                         [showClear]="true"
-                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        [placeholder]="getFieldPlaceholder(field) | appTranslate"
+                        [disabled]="isFieldDisabled(field)"
+                        (onShow)="onDropdownShow(field)"
                         appendTo="body"
                         styleClass="w-full"
                       ></p-select>
@@ -100,7 +117,11 @@
                         [options]="getFieldOptions(field.name)"
                         optionLabel="label"
                         optionValue="value"
-                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
+                        [filter]="field.filter !== false"
+                        filterBy="label"
+                        [placeholder]="getFieldPlaceholder(field) | appTranslate"
+                        [disabled]="isFieldDisabled(field)"
+                        (onShow)="onDropdownShow(field)"
                         appendTo="body"
                         styleClass="w-full"
                       ></p-multiselect>

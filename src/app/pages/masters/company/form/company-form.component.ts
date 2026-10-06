@@ -131,7 +131,7 @@ export class CompanyFormComponent implements OnInit {
       stateId: ['', Validators.required],
       cityId: [''],
       postalCodeId: [''],
-      panNo: ['', [Validators.pattern('^[A-Z]{5}[0-9]{4}[A-Z]{1}$')]],
+      panNo: ['', [Validators.pattern('^[A-Z]{5}[0-9]{4}[A-Z]$')]],
       tanNo: ['', [Validators.pattern('^[A-Z]{4}[0-9]{5}[A-Z]$')]],
       CIN: ['', [Validators.pattern('^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$')]],
       isActive: [true],
@@ -141,7 +141,7 @@ export class CompanyFormComponent implements OnInit {
       address1: ['', [Validators.required, Validators.maxLength(250)]],
       address2: ['', [Validators.maxLength(250)]],
       stateId: ['', Validators.required],
-      gstNo: ['', [Validators.maxLength(15)]],
+      gstNo: ['', [Validators.pattern('^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$')]],
     });
   }
 
@@ -204,6 +204,30 @@ export class CompanyFormComponent implements OnInit {
             });
         }
       });
+
+    // Uppercase formatting for tax controls
+    ['panNo', 'tanNo', 'CIN'].forEach((field) => {
+      this.form.get(field)?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+        if (typeof val === 'string' && val !== val.toUpperCase()) {
+          this.form.get(field)?.setValue(val.toUpperCase(), { emitEvent: false });
+        }
+      });
+    });
+
+    this.gstForm.get('gstNo')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+      if (typeof val === 'string' && val !== val.toUpperCase()) {
+        this.gstForm.get('gstNo')?.setValue(val.toUpperCase(), { emitEvent: false });
+      }
+    });
+
+    // State / PAN GST prefix autofill listeners
+    this.gstForm.get('stateId')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.autofillGstPrefix();
+    });
+
+    this.form.get('panNo')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.autofillGstPrefix();
+    });
   }
 
   private readNavigationState(): void {
@@ -344,7 +368,34 @@ export class CompanyFormComponent implements OnInit {
       stateId: this.form.get('stateId')?.value || '',
     });
 
+    this.autofillGstPrefix();
     this.isGstSectionExpanded.set(true);
+  }
+
+  /**
+   * Autofills State/PAN-based GST prefix into gstForm.gstNo.
+   * Preserves full user-entered 15-character GST numbers without overwriting.
+   */
+  private autofillGstPrefix(): void {
+    const currentGst = (this.gstForm.get('gstNo')?.value || '').trim();
+    if (currentGst.length === 15) {
+      return;
+    }
+
+    const stateId = this.gstForm.get('stateId')?.value;
+    if (!stateId) return;
+
+    const state = this.states().find((s) => s.id === stateId);
+    const stateCode = state?.stateCode || '';
+
+    const pan = (this.form.get('panNo')?.value || '').trim().toUpperCase();
+    const isPanValid = /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan);
+
+    if (stateCode && isPanValid) {
+      this.gstForm.get('gstNo')?.setValue(`${stateCode}${pan}`, { emitEvent: false });
+    } else if (stateCode && (!currentGst || currentGst.length <= 2)) {
+      this.gstForm.get('gstNo')?.setValue(stateCode, { emitEvent: false });
+    }
   }
 
   openEditGstDialog(gst: CompanyGstDetail, index: number): void {
@@ -375,8 +426,10 @@ export class CompanyFormComponent implements OnInit {
       this.gstForm.markAllAsTouched();
       this.messageService.add({
         severity: 'warn',
-        summary: 'Validation Required',
-        detail: 'Please enter Address and select State Name for GST details.',
+        summary: this.translationService.translate('dialogs.warningTitle', 'Validation Required'),
+        detail: this.gstForm.get('gstNo')?.hasError('pattern')
+          ? this.translationService.translate('errorMessages.invalidGst', 'GST format is invalid (e.g. 22AAAAA0000A1Z5)')
+          : this.translationService.translate('errorMessages.fillAllFields', 'Please enter Address and select State Name for GST details.'),
       });
       return;
     }

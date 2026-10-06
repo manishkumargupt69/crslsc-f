@@ -188,11 +188,11 @@ describe('DynamicFormComponent', () => {
     fixture.detectChanges();
     dynamicFormComponent.initForm();
 
-    expect(dynamicFormComponent.form.contains('clientCode')).toBe(true);
-    expect(dynamicFormComponent.form.contains('clientName')).toBe(true);
+    expect(dynamicFormComponent.form.contains('name')).toBe(true);
+    expect(dynamicFormComponent.form.contains('displayName')).toBe(true);
     expect(dynamicFormComponent.form.contains('email')).toBe(true);
-    expect(dynamicFormComponent.form.contains('phone')).toBe(true);
-    expect(dynamicFormComponent.form.contains('isActive')).toBe(true);
+    expect(dynamicFormComponent.form.contains('mobile')).toBe(true);
+    expect(dynamicFormComponent.form.contains('address1')).toBe(true);
   });
 
   it('should disable form in view mode', () => {

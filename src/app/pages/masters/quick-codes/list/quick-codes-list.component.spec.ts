@@ -9,6 +9,7 @@ import { SessionStore } from '@/core/session';
 import { QuickCodesListComponent } from './quick-codes-list.component';
 import { QuickCodeItem } from '../quick-codes.models';
 import { QuickCodeService } from '../quick-codes.service';
+import { RoleService } from '@pages/masters/roles/role.service';
 
 describe('QuickCodesListComponent', () => {
   let fixture: ComponentFixture<QuickCodesListComponent>;
@@ -73,6 +74,12 @@ describe('QuickCodesListComponent', () => {
         SessionStore,
         TranslationService,
         { provide: QuickCodeService, useValue: quickCodeServiceMock },
+        {
+          provide: RoleService,
+          useValue: {
+            getRoles: vi.fn().mockReturnValue(of({ items: [{ id: 'r-1', roleName: 'Admin' }], totalRecords: 1 })),
+          },
+        },
         { provide: Router, useValue: routerMock },
         { provide: ConfirmationService, useValue: confirmationServiceMock },
         { provide: MessageService, useValue: messageServiceMock },

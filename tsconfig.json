@@ -29,6 +29,15 @@
       "@core/*": [
         "./src/app/core/*"
       ],
+      "@/core/i18n": [
+        "./src/app/core/i18n/index.ts"
+      ],
+      "@/core/i18n/*": [
+        "./src/app/core/i18n/*"
+      ],
+      "@/routeEndPoint": [
+        "./src/app/routeEndPoint.ts"
+      ],
       "@layout": [
         "./src/app/pages/main/index.ts"
       ],
@@ -45,6 +54,12 @@
         "./src/app/shared/index.ts"
       ],
       "@shared/*": [
+        "./src/app/shared/*"
+      ],
+      "@/shared": [
+        "./src/app/shared/index.ts"
+      ],
+      "@/shared/*": [
         "./src/app/shared/*"
       ],
       "@shared/dynamic-form": [

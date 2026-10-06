@@ -371,6 +371,11 @@ export const ALL_GENERIC_ROUTES: Routes = [
           ),
       },
       {
+        path: 'main-parameter',
+        redirectTo: '/masters/config/master-configs',
+        pathMatch: 'prefix',
+      },
+      {
         path: 'clients',
         loadChildren: () =>
           import('../clients/clients.routes').then((m) => m.CLIENTS_ROUTES),

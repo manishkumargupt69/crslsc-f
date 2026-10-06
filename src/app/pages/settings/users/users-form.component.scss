@@ -98,11 +98,12 @@
   .col-3, .col-4, .col-6 { grid-column: span 12 / span 12; }
 }
 
-/* User ID Actions & Suggestions */
-.user-id-input-wrap {
+/* User ID Actions, Suggestion Panel & Status Indicators */
+.user-id-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  position: relative;
+  width: 100%;
 }
 
 .input-with-actions {
@@ -110,14 +111,26 @@
   align-items: center;
   gap: 0.5rem;
   position: relative;
+  width: 100%;
 
   input {
     flex: 1;
+    padding-right: 2.25rem;
+
+    &.is-available {
+      border-color: #10b981;
+    }
+  }
+
+  .checking-spinner,
+  .available-icon {
+    position: absolute;
+    right: 0.75rem;
+    font-size: 1rem;
+    pointer-events: auto;
   }
 
   .checking-spinner {
-    position: absolute;
-    right: 140px;
     color: var(--primary-color, #ea580c);
   }
 
@@ -127,62 +140,96 @@
   }
 }
 
-.suggestions-container {
+.suggestion-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  margin-top: 4px;
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--surface-border, #cbd5e1);
+  border-radius: 8px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  padding: 0.5rem;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  background: var(--surface-50, #f8fafc);
-  padding: 0.5rem 0.75rem;
-  border-radius: 8px;
-  border: 1px dashed var(--surface-border, #cbd5e1);
-}
+  gap: 0.35rem;
 
-.suggestions-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-
-  .suggestion-pill {
-    display: inline-flex;
+  .panel-header {
+    display: flex;
     align-items: center;
-    padding: 0.25rem 0.625rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    border-radius: 9999px;
-    background: var(--surface-card, #ffffff);
-    border: 1px solid var(--surface-300, #cbd5e1);
-    color: var(--text-color, #334155);
-    cursor: pointer;
-    transition: all 0.15s ease-in-out;
+    justify-content: space-between;
+    padding: 0.25rem 0.5rem;
+    border-bottom: 1px solid var(--surface-200, #e2e8f0);
+    margin-bottom: 0.25rem;
 
-    &:hover {
-      border-color: var(--primary-color, #ea580c);
-      color: var(--primary-color, #ea580c);
-      background: rgba(234, 88, 12, 0.05);
-    }
-
-    &.selected {
-      background: var(--primary-color, #ea580c);
-      border-color: var(--primary-color, #ea580c);
-      color: #ffffff;
+    .panel-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-color, #1e293b);
+      display: flex;
+      align-items: center;
     }
   }
 
-  .customize-btn {
-    display: inline-flex;
-    align-items: center;
-    background: none;
-    border: none;
-    padding: 0.25rem 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--primary-color, #ea580c);
-    cursor: pointer;
-    text-decoration: underline;
+  .suggestions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
 
-    &:hover {
-      color: #c2410c;
+    .suggestion-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      background: var(--surface-50, #f8fafc);
+      border: 1px solid transparent;
+      color: var(--text-color, #334155);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease-in-out;
+      text-align: left;
+      width: 100%;
+
+      &:hover {
+        background: rgba(234, 88, 12, 0.08);
+        border-color: var(--primary-color, #ea580c);
+        color: var(--primary-color, #ea580c);
+      }
+
+      &.selected {
+        background: rgba(234, 88, 12, 0.12);
+        border-color: var(--primary-color, #ea580c);
+        color: var(--primary-color, #ea580c);
+      }
+    }
+  }
+
+  .panel-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--surface-200, #e2e8f0);
+    margin-top: 0.25rem;
+
+    .customize-action-btn {
+      display: inline-flex;
+      align-items: center;
+      background: none;
+      border: none;
+      padding: 0.35rem 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--primary-color, #ea580c);
+      cursor: pointer;
+      border-radius: 4px;
+
+      &:hover {
+        background: rgba(234, 88, 12, 0.08);
+      }
     }
   }
 }

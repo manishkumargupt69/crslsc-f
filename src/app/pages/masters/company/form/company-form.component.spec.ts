@@ -25,8 +25,8 @@ describe('CompanyFormComponent', () => {
     companyServiceMock = {
       getStates: vi.fn().mockReturnValue(
         of([
-          { id: 'state-1', name: 'Maharashtra', nameCode: 'MH' },
-          { id: 'state-2', name: 'Delhi', nameCode: 'DL' },
+          { id: 'state-1', name: 'Maharashtra', nameCode: 'MH', stateCode: '27' },
+          { id: 'state-2', name: 'Delhi', nameCode: 'DL', stateCode: '07' },
         ]),
       ),
       getCities: vi.fn().mockReturnValue(of([{ id: 'city-1', name: 'Mumbai', stateId: 'state-1' }])),
@@ -163,5 +163,65 @@ describe('CompanyFormComponent', () => {
         ],
       }),
     );
+  });
+
+  it('should keep tax fields optional by default and validate format patterns when entered', () => {
+    // 1. Optional by default
+    const panControl = component.form.get('panNo');
+    const tanControl = component.form.get('tanNo');
+    expect(panControl?.validator ? panControl.validator(panControl)?.['required'] : undefined).toBeFalsy();
+    expect(tanControl?.validator ? tanControl.validator(tanControl)?.['required'] : undefined).toBeFalsy();
+
+    // 2. PAN valid and invalid
+    panControl?.setValue('ABCDE1234F');
+    expect(panControl?.valid).toBe(true);
+
+    panControl?.setValue('ABCDE1234'); // 9 chars
+    expect(panControl?.hasError('pattern')).toBe(true);
+
+    panControl?.setValue('12345ABCDE'); // wrong format
+    expect(panControl?.hasError('pattern')).toBe(true);
+
+    // 3. TAN valid and invalid
+    tanControl?.setValue('ABCD12345E');
+    expect(tanControl?.valid).toBe(true);
+
+    tanControl?.setValue('ABCD12345'); // 9 chars
+    expect(tanControl?.hasError('pattern')).toBe(true);
+
+    // 4. GST valid and invalid in child dialog
+    const gstControl = component.gstForm.get('gstNo');
+    gstControl?.setValue('27ABCDE1234F1Z5');
+    expect(gstControl?.valid).toBe(true);
+
+    gstControl?.setValue('27ABCDE1234F1Z'); // 14 chars
+    expect(gstControl?.hasError('pattern')).toBe(true);
+  });
+
+  it('should automatically convert lowercase PAN, TAN, and GST input values to uppercase', () => {
+    component.form.get('panNo')?.setValue('abcde1234f');
+    expect(component.form.get('panNo')?.value).toBe('ABCDE1234F');
+
+    component.form.get('tanNo')?.setValue('abcd12345e');
+    expect(component.form.get('tanNo')?.value).toBe('ABCD12345E');
+
+    component.gstForm.get('gstNo')?.setValue('27abcde1234f1z5');
+    expect(component.gstForm.get('gstNo')?.value).toBe('27ABCDE1234F1Z5');
+  });
+
+  it('should autofill GST prefix when state and valid PAN are present, without overwriting existing 15-character GST', () => {
+    // Set valid PAN on company form
+    component.form.get('panNo')?.setValue('ABCDE1234F');
+
+    // Select state in GST form -> should autofill stateCode (27) + PAN (ABCDE1234F) = 27ABCDE1234F
+    component.gstForm.get('stateId')?.setValue('state-1');
+    expect(component.gstForm.get('gstNo')?.value).toBe('27ABCDE1234F');
+
+    // If user enters a full 15-character GST number
+    component.gstForm.get('gstNo')?.setValue('27ABCDE1234F1Z5');
+
+    // Changing state or re-running autofill should NOT overwrite 15-char GST
+    (component as any).autofillGstPrefix();
+    expect(component.gstForm.get('gstNo')?.value).toBe('27ABCDE1234F1Z5');
   });
 });

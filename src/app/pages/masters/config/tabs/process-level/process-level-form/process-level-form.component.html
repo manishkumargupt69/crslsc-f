@@ -1,105 +1,681 @@
 <app-form-shell
-  [title]="addEditType === 'Update' ? 'buttons.edit' : 'buttons.add'"
-  [subtitle]="'tabs.processParameters'"
-  [mode]="isReadOnly ? 'view' : (addEditType === 'Update' ? 'edit' : 'add')"
-  [loading]="isSubmitting"
-  [autoNavigateOnCancel]="false"
-  (save)="onSubmit()"
-  (saveAndExit)="onSubmit()"
+  [title]="pageTitle() | appTranslate"
+  [subtitle]="'tabs.processParameters' | appTranslate"
+  [mode]="mode()"
+  [loading]="isSubmitting()"
+  [formGroup]="editForm"
+  [backUrl]="returnUrl()"
+  (save)="onSubmit(false)"
+  (saveAndExit)="onSubmit(true)"
   (cancel)="onCancel()"
-  (back)="onCancel()">
+  (reset)="onReset()"
+>
+  <div class="process-level-form-layout" [formGroup]="editForm">
 
-  <form [formGroup]="editForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <!-- ── Group 1: Parameter Details ──────────────────────────────────────── -->
+    <section class="form-section-card">
+      <header class="section-card-header">
+        <div class="header-icon-wrapper">
+          <i class="pi pi-sliders-h"></i>
+        </div>
+        <div class="header-text">
+          <h3 class="section-card-title">{{ 'label.parameterDetails' | appTranslate }}</h3>
+          <p class="section-card-subtitle">Core parameter definition, weightage, assessment guidelines, and amendment timing</p>
+        </div>
+      </header>
 
-    <!-- Module -->
-    <app-form-field [control]="editForm.controls['moduleId']" label="Module">
-      <p-select
-        [options]="moduleOptions"
-        formControlName="moduleId"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Select Module"
-        [filter]="true"
-        class="w-full">
-      </p-select>
-    </app-form-field>
+      <div class="form-grid">
+        <!-- 1. Parameter Code -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['parameterCode']" label="label.parameterCode">
+            <input
+              pInputText
+              id="parameterCode"
+              formControlName="parameterCode"
+              type="text"
+              [placeholder]="'placeholder.enterParameterCode' | appTranslate"
+              class="w-full uppercase-input"
+              [readOnly]="true"
+            />
+          </app-form-field>
+        </div>
 
-    <!-- Sub-Module -->
-    <app-form-field [control]="editForm.controls['subModuleId']" label="Sub-Module">
-      <p-select
-        [options]="subModuleOptions"
-        formControlName="subModuleId"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Select Sub-Module"
-        [filter]="true"
-        [disabled]="!editForm.value.moduleId"
-        class="w-full">
-      </p-select>
-    </app-form-field>
+        <!-- 2. Main Parameter -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['mainParameterId']" label="label.mainParameter">
+            <p-select
+              id="mainParameterId"
+              formControlName="mainParameterId"
+              [options]="mainParameterOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectMainParameter' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
 
-    <!-- Component -->
-    <app-form-field [control]="editForm.controls['componentId']" label="Component">
-      <p-select
-        [options]="componentOptions"
-        formControlName="componentId"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Select Component"
-        [filter]="true"
-        [disabled]="!editForm.value.subModuleId"
-        class="w-full">
-      </p-select>
-    </app-form-field>
+        <!-- 3. Sub Parameter -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['subParameter']" label="label.subParameter">
+            <input
+              pInputText
+              id="subParameter"
+              formControlName="subParameter"
+              type="text"
+              [placeholder]="'placeholder.enterSubParameter' | appTranslate"
+              class="w-full"
+              [readOnly]="isReadOnly()"
+            />
+          </app-form-field>
+        </div>
 
-    <!-- Process Scope -->
-    <app-form-field [control]="editForm.controls['processScope']" label="Process Scope">
-      <p-select
-        [options]="processScopeOptions"
-        formControlName="processScope"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Select Scope"
-        class="w-full">
-      </p-select>
-    </app-form-field>
+        <!-- 4. Weightage (%) -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['weightage']" label="label.weightage">
+            <p-inputnumber
+              id="weightage"
+              formControlName="weightage"
+              [placeholder]="'placeholder.enterWeightage' | appTranslate"
+              suffix=" %"
+              class="w-full"
+            ></p-inputnumber>
+          </app-form-field>
+        </div>
 
-    <!-- Parameter Name -->
-    <app-form-field [control]="editForm.controls['parameterName']" label="Parameter Name">
-      <input
-        pInputText
-        formControlName="parameterName"
-        placeholder="Enter Parameter Name"
-        class="w-full" />
-    </app-form-field>
+        <!-- 5. Parameter Type -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['parameterTypeId']" label="label.parameterType">
+            <p-select
+              id="parameterTypeId"
+              formControlName="parameterTypeId"
+              [options]="parameterTypeOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectParameterType' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
 
-    <!-- Parameter Value -->
-    <app-form-field [control]="editForm.controls['parameterValue']" label="Parameter Value">
-      <input
-        pInputText
-        formControlName="parameterValue"
-        placeholder="Enter Parameter Value"
-        class="w-full" />
-    </app-form-field>
+        <!-- 6. Parameter Assessment -->
+        <div class="form-col col-6">
+          <app-form-field [control]="editForm.controls['parameterAssessment']" label="label.parameterAssessment">
+            <input
+              pInputText
+              id="parameterAssessment"
+              formControlName="parameterAssessment"
+              type="text"
+              [placeholder]="'placeholder.enterParameterAssessment' | appTranslate"
+              class="w-full"
+              [readOnly]="isReadOnly()"
+            />
+          </app-form-field>
+        </div>
 
-    <!-- Impact -->
-    <app-form-field [control]="editForm.controls['impact']" label="Impact">
-      <input
-        pInputText
-        formControlName="impact"
-        placeholder="Enter Impact"
-        class="w-full" />
-    </app-form-field>
+        <!-- 7. Last Date Amendment -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['lastDateAmendment']" label="label.lastDateAmendment">
+            <p-datepicker
+              id="lastDateAmendment"
+              formControlName="lastDateAmendment"
+              [showIcon]="true"
+              dateFormat="yy-mm-dd"
+              [placeholder]="'placeholder.selectLastDateAmendment' | appTranslate"
+              class="w-full"
+            ></p-datepicker>
+          </app-form-field>
+        </div>
 
-    <!-- Remark -->
-    <app-form-field [control]="editForm.controls['remark']" label="Remark" class="md:col-span-2">
-      <input
-        pInputText
-        formControlName="remark"
-        placeholder="Enter Remark"
-        class="w-full" />
-    </app-form-field>
+        <!-- 8. Hint For Parameter -->
+        <div class="form-col col-6">
+          <app-form-field [control]="editForm.controls['hintForParameter']" label="label.hintForParameter">
+            <input
+              pInputText
+              id="hintForParameter"
+              formControlName="hintForParameter"
+              type="text"
+              [placeholder]="'placeholder.enterHintForParameter' | appTranslate"
+              class="w-full"
+              [readOnly]="isReadOnly()"
+            />
+          </app-form-field>
+        </div>
 
-  </form>
+        <!-- 26. Questions -->
+        <div class="form-col col-6">
+          <app-form-field [control]="editForm.controls['questions']" label="label.questions">
+            <input
+              pInputText
+              id="questions"
+              formControlName="questions"
+              type="text"
+              [placeholder]="'placeholder.enterQuestions' | appTranslate"
+              class="w-full"
+              [readOnly]="isReadOnly()"
+            />
+          </app-form-field>
+        </div>
+      </div>
+    </section>
 
+    <!-- ── Group 2: Scope & Geographic Applicability ────────────────────────── -->
+    <section class="form-section-card">
+      <header class="section-card-header">
+        <div class="header-icon-wrapper">
+          <i class="pi pi-globe"></i>
+        </div>
+        <div class="header-text">
+          <h3 class="section-card-title">{{ 'label.scopeAndApplicability' | appTranslate }}</h3>
+          <p class="section-card-subtitle">Domain jurisdiction, geographic dependencies, commodity classification, and mandatory scopes</p>
+        </div>
+      </header>
+
+      <div class="form-grid">
+        <!-- 9. Domain -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['domainId']" label="label.domain">
+            <p-select
+              id="domainId"
+              formControlName="domainId"
+              [options]="domainOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectDomain' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- 10. Country -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['country']" label="label.country">
+            <p-select
+              id="country"
+              formControlName="country"
+              [options]="countryOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectCountry' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- 11. State -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['state']" label="label.state">
+            <p-select
+              id="state"
+              formControlName="state"
+              [options]="stateOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectState' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- 28. Special Commodity Value -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['specialCommodityValueId']" label="label.specialCommodityValue">
+            <p-select
+              id="specialCommodityValueId"
+              formControlName="specialCommodityValueId"
+              [options]="specialCommodityValueOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectSpecialCommodityValue' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- 29. Product Category -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['productCategoryId']" label="label.productCategory">
+            <p-select
+              id="productCategoryId"
+              formControlName="productCategoryId"
+              [options]="productCategoryOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectProductCategory' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- 27. Standard Mandatory Radio -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['standardMandatory']" label="label.standardMandatory">
+            <div class="radio-option-group">
+              <div class="radio-item">
+                <p-radiobutton name="standardMandatory" [value]="'STANDARD'" formControlName="standardMandatory" inputId="std_mand_standard"></p-radiobutton>
+                <label for="std_mand_standard" class="cursor-pointer">{{ 'common.standard' | appTranslate }}</label>
+              </div>
+              <div class="radio-item">
+                <p-radiobutton name="standardMandatory" [value]="'MANDATORY'" formControlName="standardMandatory" inputId="std_mand_mandatory"></p-radiobutton>
+                <label for="std_mand_mandatory" class="cursor-pointer">{{ 'label.mandatory' | appTranslate }}</label>
+              </div>
+            </div>
+          </app-form-field>
+        </div>
+
+        <!-- 12. Mandatory (Yes/No) -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['mandatory']" label="label.mandatory">
+            <div class="radio-option-group">
+              <div class="radio-item">
+                <p-radiobutton name="mandatory" [value]="'YES'" formControlName="mandatory" inputId="mand_yes"></p-radiobutton>
+                <label for="mand_yes" class="cursor-pointer">{{ 'common.yes' | appTranslate }}</label>
+              </div>
+              <div class="radio-item">
+                <p-radiobutton name="mandatory" [value]="'NO'" formControlName="mandatory" inputId="mand_no"></p-radiobutton>
+                <label for="mand_no" class="cursor-pointer">{{ 'common.no' | appTranslate }}</label>
+              </div>
+            </div>
+          </app-form-field>
+        </div>
+
+        <!-- 18. Audit Task Applicable (Yes/No) -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['auditTaskApplicable']" label="label.auditTaskApplicable">
+            <div class="radio-option-group">
+              <div class="radio-item">
+                <p-radiobutton name="auditTaskApplicable" [value]="'YES'" formControlName="auditTaskApplicable" inputId="audit_yes"></p-radiobutton>
+                <label for="audit_yes" class="cursor-pointer">{{ 'common.yes' | appTranslate }}</label>
+              </div>
+              <div class="radio-item">
+                <p-radiobutton name="auditTaskApplicable" [value]="'NO'" formControlName="auditTaskApplicable" inputId="audit_no"></p-radiobutton>
+                <label for="audit_no" class="cursor-pointer">{{ 'common.no' | appTranslate }}</label>
+              </div>
+            </div>
+          </app-form-field>
+        </div>
+
+        <!-- 19. Data Analysis Applicable (Yes/No) -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['dataAnalysisApplicable']" label="label.dataAnalysisApplicable">
+            <div class="radio-option-group">
+              <div class="radio-item">
+                <p-radiobutton name="dataAnalysisApplicable" [value]="'YES'" formControlName="dataAnalysisApplicable" inputId="analysis_yes"></p-radiobutton>
+                <label for="analysis_yes" class="cursor-pointer">{{ 'common.yes' | appTranslate }}</label>
+              </div>
+              <div class="radio-item">
+                <p-radiobutton name="dataAnalysisApplicable" [value]="'NO'" formControlName="dataAnalysisApplicable" inputId="analysis_no"></p-radiobutton>
+                <label for="analysis_no" class="cursor-pointer">{{ 'common.no' | appTranslate }}</label>
+              </div>
+            </div>
+          </app-form-field>
+        </div>
+
+        <!-- 20. Compliance Amendments (Yes/No) -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['complianceAmendments']" label="label.complianceAmendments">
+            <div class="radio-option-group">
+              <div class="radio-item">
+                <p-radiobutton name="complianceAmendments" [value]="'YES'" formControlName="complianceAmendments" inputId="compliance_yes"></p-radiobutton>
+                <label for="compliance_yes" class="cursor-pointer">{{ 'common.yes' | appTranslate }}</label>
+              </div>
+              <div class="radio-item">
+                <p-radiobutton name="complianceAmendments" [value]="'NO'" formControlName="complianceAmendments" inputId="compliance_no"></p-radiobutton>
+                <label for="compliance_no" class="cursor-pointer">{{ 'common.no' | appTranslate }}</label>
+              </div>
+            </div>
+          </app-form-field>
+        </div>
+
+        <!-- 23. Transport (Yes/No) -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['transport']" label="label.transport">
+            <div class="radio-option-group">
+              <div class="radio-item">
+                <p-radiobutton name="transport" [value]="'YES'" formControlName="transport" inputId="trans_yes"></p-radiobutton>
+                <label for="trans_yes" class="cursor-pointer">{{ 'common.yes' | appTranslate }}</label>
+              </div>
+              <div class="radio-item">
+                <p-radiobutton name="transport" [value]="'NO'" formControlName="transport" inputId="trans_no"></p-radiobutton>
+                <label for="trans_no" class="cursor-pointer">{{ 'common.no' | appTranslate }}</label>
+              </div>
+            </div>
+          </app-form-field>
+        </div>
+
+        <!-- 24. Warehouse (Yes/No) -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['warehouse']" label="label.warehouse">
+            <div class="radio-option-group">
+              <div class="radio-item">
+                <p-radiobutton name="warehouse" [value]="'YES'" formControlName="warehouse" inputId="wh_yes"></p-radiobutton>
+                <label for="wh_yes" class="cursor-pointer">{{ 'common.yes' | appTranslate }}</label>
+              </div>
+              <div class="radio-item">
+                <p-radiobutton name="warehouse" [value]="'NO'" formControlName="warehouse" inputId="wh_no"></p-radiobutton>
+                <label for="wh_no" class="cursor-pointer">{{ 'common.no' | appTranslate }}</label>
+              </div>
+            </div>
+          </app-form-field>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Group 3: API & Service Configuration ────────────────────────────── -->
+    <section class="form-section-card">
+      <header class="section-card-header">
+        <div class="header-icon-wrapper">
+          <i class="pi pi-server"></i>
+        </div>
+        <div class="header-text">
+          <h3 class="section-card-title">{{ 'label.apiAndServiceConfig' | appTranslate }}</h3>
+          <p class="section-card-subtitle">Integration gateways, service classification, response envelopes, and external data feeds</p>
+        </div>
+      </header>
+
+      <div class="form-grid">
+        <!-- 13. Api Source -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['apiSourceId']" label="label.apiSource">
+            <p-select
+              id="apiSourceId"
+              formControlName="apiSourceId"
+              [options]="apiSourceOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectApiSource' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- 14. Api Url -->
+        <div class="form-col col-6">
+          <app-form-field [control]="editForm.controls['apiUrl']" label="label.apiUrl">
+            <input
+              pInputText
+              id="apiUrl"
+              formControlName="apiUrl"
+              type="text"
+              [placeholder]="'placeholder.enterApiUrl' | appTranslate"
+              class="w-full"
+              [readOnly]="isReadOnly()"
+            />
+          </app-form-field>
+        </div>
+
+        <!-- 15. Response Type -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['responseTypeId']" label="label.responseType">
+            <p-select
+              id="responseTypeId"
+              formControlName="responseTypeId"
+              [options]="responseTypeOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectResponseType' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- 16. Service -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['serviceId']" label="label.service">
+            <p-select
+              id="serviceId"
+              formControlName="serviceId"
+              [options]="serviceOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectService' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- 17. Sub-service -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['subServiceId']" label="label.subService">
+            <p-select
+              id="subServiceId"
+              formControlName="subServiceId"
+              [options]="subServiceOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectSubService' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- 21. Source -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['sourceId']" label="label.source">
+            <p-select
+              id="sourceId"
+              formControlName="sourceId"
+              [options]="sourceOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectSource' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- 22. Overall Grouping Value -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['overallGroupingValueId']" label="label.overallGroupingValue">
+            <p-select
+              id="overallGroupingValueId"
+              formControlName="overallGroupingValueId"
+              [options]="overallGroupingValueOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectOverallGroupingValue' | appTranslate"
+              class="w-full"
+              [filter]="true"
+              filterBy="label"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- 25. Access Data From API (Yes / No / N/A) -->
+        <div class="form-col col-6">
+          <app-form-field [control]="editForm.controls['accessDataFromApi']" label="label.accessDataFromApi">
+            <div class="radio-option-group">
+              <div class="radio-item">
+                <p-radiobutton name="accessDataFromApi" [value]="'YES'" formControlName="accessDataFromApi" inputId="api_access_yes"></p-radiobutton>
+                <label for="api_access_yes" class="cursor-pointer">{{ 'common.yes' | appTranslate }}</label>
+              </div>
+              <div class="radio-item">
+                <p-radiobutton name="accessDataFromApi" [value]="'NO'" formControlName="accessDataFromApi" inputId="api_access_no"></p-radiobutton>
+                <label for="api_access_no" class="cursor-pointer">{{ 'common.no' | appTranslate }}</label>
+              </div>
+              <div class="radio-item">
+                <p-radiobutton name="accessDataFromApi" [value]="'N/A'" formControlName="accessDataFromApi" inputId="api_access_na"></p-radiobutton>
+                <label for="api_access_na" class="cursor-pointer">{{ 'common.notApplicable' | appTranslate: 'N/A' }}</label>
+              </div>
+            </div>
+          </app-form-field>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Group 4: Module & Process Scope (Legacy Parameters) ─────────────── -->
+    <section class="form-section-card">
+      <header class="section-card-header">
+        <div class="header-icon-wrapper">
+          <i class="pi pi-sitemap"></i>
+        </div>
+        <div class="header-text">
+          <h3 class="section-card-title">{{ 'label.scopeAndApplicability' | appTranslate }}</h3>
+          <p class="section-card-subtitle">Module hierarchy mapping, process scope, and legacy parameter overrides</p>
+        </div>
+      </header>
+
+      <div class="form-grid">
+        <!-- Process Scope -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['processScope']" label="label.scope">
+            <p-select
+              id="processScope"
+              formControlName="processScope"
+              [options]="processScopeOptions"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select Scope"
+              class="w-full"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- Module -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['moduleId']" label="navbar.module">
+            <p-select
+              id="moduleId"
+              formControlName="moduleId"
+              [options]="moduleOptions"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select Module"
+              [filter]="true"
+              class="w-full"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- Sub-Module -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['subModuleId']" label="navbar.subModule">
+            <p-select
+              id="subModuleId"
+              formControlName="subModuleId"
+              [options]="subModuleOptions"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select Sub-Module"
+              [filter]="true"
+              class="w-full"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- Component -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['componentId']" label="navbar.component">
+            <p-select
+              id="componentId"
+              formControlName="componentId"
+              [options]="componentOptions"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select Component"
+              [filter]="true"
+              class="w-full"
+            ></p-select>
+          </app-form-field>
+        </div>
+
+        <!-- Parameter Value -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['parameterValue']" label="label.parameterValue">
+            <input
+              pInputText
+              id="parameterValue"
+              formControlName="parameterValue"
+              placeholder="Enter Parameter Value"
+              class="w-full"
+              [readOnly]="isReadOnly()"
+            />
+          </app-form-field>
+        </div>
+
+        <!-- Impact -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['impact']" label="label.impact">
+            <input
+              pInputText
+              id="impact"
+              formControlName="impact"
+              placeholder="Enter Impact"
+              class="w-full"
+              [readOnly]="isReadOnly()"
+            />
+          </app-form-field>
+        </div>
+
+        <!-- Remark -->
+        <div class="form-col col-6">
+          <app-form-field [control]="editForm.controls['remark']" label="label.remark">
+            <input
+              pInputText
+              id="remark"
+              formControlName="remark"
+              placeholder="Enter Remark"
+              class="w-full"
+              [readOnly]="isReadOnly()"
+            />
+          </app-form-field>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Group 5: Record Status ──────────────────────────────────────────── -->
+    <section class="form-section-card">
+      <header class="section-card-header">
+        <div class="header-icon-wrapper">
+          <i class="pi pi-check-circle"></i>
+        </div>
+        <div class="header-text">
+          <h3 class="section-card-title">{{ 'label.recordStatus' | appTranslate }}</h3>
+          <p class="section-card-subtitle">Operational activity state and lifecycle status</p>
+        </div>
+      </header>
+
+      <div class="form-grid">
+        <!-- 30. Active Status -->
+        <div class="form-col col-3">
+          <app-form-field [control]="editForm.controls['isActive']" label="label.activeStatus">
+            <p-select
+              id="isActive"
+              formControlName="isActive"
+              [options]="activeStatusOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="'placeholder.selectActiveStatus' | appTranslate"
+              class="w-full"
+            ></p-select>
+          </app-form-field>
+        </div>
+      </div>
+    </section>
+
+  </div>
 </app-form-shell>

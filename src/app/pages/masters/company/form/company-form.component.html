@@ -197,13 +197,13 @@
         <div class="form-grid">
             <!-- PAN No (25%) -->
             <div class="form-col col-3">
-              <app-form-field [control]="form.controls['panNo']" label="label.panNo">
+              <app-form-field [control]="form.controls['panNo']" label="label.panNo" [hint]="'placeholder.panExample'">
                 <input
                   pInputText
                   id="panNo"
                   formControlName="panNo"
                   type="text"
-                  placeholder="e.g. ABCDE1234F"
+                  [placeholder]="'placeholder.panExample' | appTranslate"
                   class="uppercase"
                   maxlength="10"
                   [readOnly]="isReadOnly()"
@@ -213,13 +213,13 @@
 
             <!-- TAN No (25%) -->
             <div class="form-col col-3">
-              <app-form-field [control]="form.controls['tanNo']" label="label.tanNo">
+              <app-form-field [control]="form.controls['tanNo']" label="label.tanNo" [hint]="'placeholder.tanExample'">
                 <input
                   pInputText
                   id="tanNo"
                   formControlName="tanNo"
                   type="text"
-                  placeholder="e.g. ABCD12345E"
+                  [placeholder]="'placeholder.tanExample' | appTranslate"
                   class="uppercase"
                   maxlength="10"
                   [readOnly]="isReadOnly()"
@@ -323,13 +323,13 @@
 
                 <!-- GST No -->
                 <div class="gst-field-col">
-                  <app-form-field [control]="gstForm.controls['gstNo']" label="label.gstNo">
+                  <app-form-field [control]="gstForm.controls['gstNo']" label="label.gstNo" [hint]="'placeholder.gstExample'">
                     <input
                       pInputText
                       id="gstNo"
                       formControlName="gstNo"
                       type="text"
-                      placeholder="e.g. 22AAAAA0000A1Z5"
+                      [placeholder]="'placeholder.gstExample' | appTranslate"
                       class="uppercase"
                       maxlength="15"
                     />

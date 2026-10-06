@@ -42,7 +42,7 @@ describe('authInterceptor', () => {
     localStorage.clear();
   });
 
-  it('should attach Authorization and session context headers to outgoing requests', () => {
+  it('should attach Authorization and session context headers to outgoing requests without Year by default', () => {
     sessionStore.setSession({
       user: { id: 'u1', name: 'User 1', email: 'u1@example.com' },
       token: 'test-token-123',
@@ -56,11 +56,31 @@ describe('authInterceptor', () => {
 
     const req = httpTestingController.expectOne('/api/test-endpoint');
     expect(req.request.headers.get('Authorization')).toBe('test-token-123');
-    expect(req.request.headers.get('companyId')).toBe('cmp-10');
-    expect(req.request.headers.get('clientId')).toBe('client-20');
-    expect(req.request.headers.get('branchId')).toBe('br-30');
+    expect(req.request.headers.get('Company')).toBe('cmp-10');
+    expect(req.request.headers.get('Branch')).toBe('br-30');
     expect(req.request.headers.get('Language')).toBe('en');
     expect(req.request.headers.has('Timezone')).toBe(true);
+    // Crucial: No duplicate or extra clientId headers attached
+    expect(req.request.headers.has('companyId')).toBe(false);
+    expect(req.request.headers.has('clientId')).toBe(false);
+    expect(req.request.headers.has('branchId')).toBe(false);
+    // Crucial: No hardcoded Year header attached when year is unset
+    expect(req.request.headers.has('Year')).toBe(false);
+
+    req.flush({ success: true });
+  });
+
+  it('should attach Year header only when financial year is explicitly set', () => {
+    sessionStore.setSession({
+      user: { id: 'u1', name: 'User 1', email: 'u1@example.com' },
+      token: 'test-token-123',
+      year: '2024-25',
+    });
+
+    httpClient.get('/api/year-test-endpoint').subscribe();
+
+    const req = httpTestingController.expectOne('/api/year-test-endpoint');
+    expect(req.request.headers.get('Year')).toBe('2024-25');
 
     req.flush({ success: true });
   });
@@ -77,7 +97,7 @@ describe('authInterceptor', () => {
     const req = httpTestingController.expectOne('/api/external-endpoint');
     expect(req.request.headers.has(INTERCEPTOR_SKIP_HEADER)).toBe(false);
     expect(req.request.headers.has('Authorization')).toBe(false);
-    expect(req.request.headers.has('companyId')).toBe(false);
+    expect(req.request.headers.has('Company')).toBe(false);
 
     req.flush({ success: true });
   });

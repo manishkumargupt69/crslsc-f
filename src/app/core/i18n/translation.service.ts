@@ -67,6 +67,7 @@ export class TranslationService {
 
   private readonly _dictionary = signal<LanguageDictionary>(DEFAULT_LANGUAGE);
   private readonly _isLoaded = signal<boolean>(false);
+  private readonly _languageAppliedVersion = signal<number>(0);
   private readonly tabId = `tab-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
   /** Read-only active dictionary signal. */
@@ -74,6 +75,9 @@ export class TranslationService {
 
   /** Read-only hydration status. */
   readonly isLoaded = this._isLoaded.asReadonly();
+
+  /** Version counter incremented whenever remote or local translations are applied. */
+  readonly languageAppliedVersion = this._languageAppliedVersion.asReadonly();
 
   /** Synchronized language code reading directly from SessionStore signal. */
   readonly languageCode = computed(() => this.sessionStore.language() || DEFAULT_LANGUAGE_CODE);
@@ -136,6 +140,7 @@ export class TranslationService {
 
     await this.loadLanguageFromDbOrFallback(normalized);
     await this.indexedDbStore.setActiveLanguage(normalized);
+    this._languageAppliedVersion.update((v) => v + 1);
 
     if (broadcast && this.broadcastChannel) {
       this.broadcastChannel.postMessage({
@@ -160,6 +165,30 @@ export class TranslationService {
     if (this.languageCode() === normalized) {
       this._dictionary.set(merged);
     }
+    this._languageAppliedVersion.update((v) => v + 1);
+  }
+
+  /**
+   * Gets cached role-scoped translated menu from IndexedDB.
+   */
+  async getMenuRoleScoped(lang: string, roleId: string | number): Promise<unknown[] | null> {
+    const key = `menu_${roleId}_${(lang || DEFAULT_LANGUAGE_CODE).toLowerCase()}`;
+    return this.indexedDbStore.getMenu(key);
+  }
+
+  /**
+   * Saves role-scoped translated menu into IndexedDB.
+   */
+  async saveMenuRoleScoped(lang: string, roleId: string | number, menu: unknown[]): Promise<void> {
+    const key = `menu_${roleId}_${(lang || DEFAULT_LANGUAGE_CODE).toLowerCase()}`;
+    await this.indexedDbStore.saveMenu(key, menu);
+  }
+
+  /**
+   * Clears cached role menus from IndexedDB to avoid showing another role's or user's menu.
+   */
+  async clearRoleMenus(): Promise<void> {
+    await this.indexedDbStore.clearMenuStore();
   }
 
   private async initLanguage(): Promise<void> {

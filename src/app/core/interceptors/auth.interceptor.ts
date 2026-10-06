@@ -49,57 +49,77 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const messageService = inject(MessageService, { optional: true });
 
-  // Read loginInfo / localStorage as fallback in case signals haven't finished hydrating
-  let storedLoginInfo: any = null;
-  let storedRoleObj: any = null;
-  if (typeof localStorage !== 'undefined') {
-    try {
-      const rawInfo = localStorage.getItem('loginInfo');
-      if (rawInfo) storedLoginInfo = JSON.parse(rawInfo);
-      const rawRole = localStorage.getItem('selectedRole');
-      if (rawRole) storedRoleObj = JSON.parse(rawRole);
-    } catch {
-      // ignore
+  // 1. Token resolution
+  let token = sessionStore.token();
+  if (!token && typeof localStorage !== 'undefined') {
+    token = localStorage.getItem('token') || localStorage.getItem('clsrc_token');
+    if (!token) {
+      try {
+        const loginInfo = JSON.parse(localStorage.getItem('loginInfo') || '{}');
+        token = loginInfo?.token || null;
+      } catch {}
     }
   }
 
-  const token =
-    sessionStore.token() ||
-    (typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null) ||
-    storedLoginInfo?.token;
+  // 2. Company resolution
+  let company = sessionStore.companyId();
+  if (!company && typeof localStorage !== 'undefined') {
+    company =
+      localStorage.getItem('selectCompanyId') ||
+      localStorage.getItem('selectedCompanyId') ||
+      null;
+    if (!company) {
+      try {
+        const userData = JSON.parse(
+          sessionStorage.getItem('userData') || localStorage.getItem('userData') || '{}'
+        );
+        company = userData?.defaultCompanyId || userData?.userCompany?.[0]?.companyId || null;
+      } catch {}
+    }
+  }
 
-  const company =
-    sessionStore.companyId() ||
-    (typeof localStorage !== 'undefined' ? localStorage.getItem('selectCompanyId') : null) ||
-    storedLoginInfo?.userData?.defaultCompanyId ||
-    storedLoginInfo?.userData?.userCompany?.[0]?.companyId;
+  // 3. Branch resolution
+  let branch = sessionStore.branchId();
+  if (!branch && typeof localStorage !== 'undefined') {
+    branch =
+      localStorage.getItem('selectBranchId') ||
+      localStorage.getItem('selectedBranchId') ||
+      null;
+    if (!branch) {
+      try {
+        const userData = JSON.parse(
+          sessionStorage.getItem('userData') || localStorage.getItem('userData') || '{}'
+        );
+        branch = userData?.defaultBranchId || userData?.userCompany?.[0]?.defaultBranchId || null;
+      } catch {}
+    }
+  }
 
-  const branch =
-    sessionStore.branchId() ||
-    (typeof localStorage !== 'undefined' ? localStorage.getItem('selectBranchId') : null) ||
-    storedLoginInfo?.userData?.defaultBranchId ||
-    storedLoginInfo?.userData?.userCompany?.[0]?.defaultBranchId ||
-    storedLoginInfo?.userData?.userCompany?.[0]?.userBranch?.[0]?.branchId;
+  // 4. Role resolution
+  let roleId = sessionStore.roleId();
+  if (!roleId && typeof localStorage !== 'undefined') {
+    try {
+      const storedRole = localStorage.getItem('selectedRole');
+      const parsed = storedRole ? JSON.parse(storedRole) : null;
+      roleId = parsed?.roleId || '';
+    } catch {}
+    if (!roleId) {
+      try {
+        const userData = JSON.parse(
+          sessionStorage.getItem('userData') || localStorage.getItem('userData') || '{}'
+        );
+        roleId = userData?.defaultRoleId || userData?.defaultRole?.roleId || userData?.userCompany?.[0]?.userRole?.[0]?.roleId || '';
+      } catch {}
+    }
+  }
 
-  const roleId =
-    sessionStore.roleId() ||
-    storedRoleObj?.roleId ||
-    storedLoginInfo?.userData?.defaultRoleId ||
-    storedLoginInfo?.userData?.defaultRole?.roleId ||
-    storedLoginInfo?.userData?.userCompany?.[0]?.defaultRoleId ||
-    storedLoginInfo?.userData?.userCompany?.[0]?.userRole?.[0]?.roleId;
+  // 5. Year resolution
+  let year = sessionStore.year();
+  if (!year && typeof localStorage !== 'undefined') {
+    year = localStorage.getItem('selectedYear') || '';
+  }
 
-  const year =
-    sessionStore.year() ||
-    (typeof localStorage !== 'undefined' ? localStorage.getItem('selectedYear') : null) ||
-    '2026-27';
-
-  const language =
-    sessionStore.language() ||
-    (typeof localStorage !== 'undefined' ? localStorage.getItem('selectedLanguageCode') : null) ||
-    'en';
-
-  const clientId = sessionStore.clientId() || storedLoginInfo?.userData?.clientId;
+  const language = sessionStore.language() || 'en';
   const timezone = getSystemTimeZone();
 
   const headersToSet: Record<string, string> = {
@@ -109,27 +129,32 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (token) {
     const rawToken = String(token).startsWith('Bearer ') ? String(token).slice(7).trim() : String(token).trim();
     headersToSet['Authorization'] = rawToken;
+    headersToSet['token'] = rawToken;
   }
-  if (company && !req.headers.has('company')) {
-    headersToSet['company'] = String(company);
-    headersToSet['companyId'] = String(company);
+  if (company && String(company).trim()) {
+    const cleanCompany = String(company).trim();
+    headersToSet['Company'] = cleanCompany;
+    headersToSet['company'] = cleanCompany;
   }
-  if (branch) {
-    headersToSet['branch'] = String(branch);
-    headersToSet['branchId'] = String(branch);
+  if (branch && String(branch).trim()) {
+    const cleanBranch = String(branch).trim();
+    headersToSet['Branch'] = cleanBranch;
+    headersToSet['branch'] = cleanBranch;
   }
-  if (roleId) {
-    headersToSet['role'] = String(roleId);
-    headersToSet['roleId'] = String(roleId);
+  if (roleId && String(roleId).trim()) {
+    const cleanRoleId = String(roleId).trim();
+    headersToSet['Role'] = cleanRoleId;
+    headersToSet['role'] = cleanRoleId;
   }
-  if (clientId) {
-    headersToSet['clientId'] = String(clientId);
+  if (year && String(year).trim()) {
+    const cleanYear = String(year).trim();
+    headersToSet['Year'] = cleanYear;
+    headersToSet['year'] = cleanYear;
   }
-  if (year) {
-    headersToSet['Year'] = String(year);
-  }
-  if (language) {
-    headersToSet['Language'] = String(language);
+  if (language && String(language).trim()) {
+    const cleanLang = String(language).trim();
+    headersToSet['Language'] = cleanLang;
+    headersToSet['language'] = cleanLang;
   }
 
   const clonedReq = req.clone({

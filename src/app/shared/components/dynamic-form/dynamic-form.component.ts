@@ -33,6 +33,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { FormNavigationMode } from '@/core/guards/guard.models';
 import { TranslatePipe } from '@/core/i18n';
 import { FormFieldComponent, FormShellComponent } from '@/shared/components';
+import { PhoneInputComponent } from '../phone-input/phone-input.component';
 import {
   DynamicFieldChangeEvent,
   DynamicFieldConfig,
@@ -64,6 +65,7 @@ import { MasterFieldConfigService } from './master-field-config.service';
     ToggleSwitchModule,
     TooltipModule,
     TranslatePipe,
+    PhoneInputComponent,
   ],
   templateUrl: './dynamic-form.component.html',
   styleUrl: './dynamic-form.component.scss',
@@ -230,6 +232,14 @@ export class DynamicFormComponent {
         );
         this.form.addControl(field.name, control);
 
+        if (
+          field.type === 'phone' &&
+          field.countryControlName &&
+          !this.form.contains(field.countryControlName)
+        ) {
+          this.form.addControl(field.countryControlName, new FormControl(''));
+        }
+
         // Listen for value changes and emit fieldChange event
         control.valueChanges
           .pipe(takeUntilDestroyed(this.destroyRef))
@@ -237,8 +247,28 @@ export class DynamicFormComponent {
             this.fieldChange.emit({ field: field.name, value: val });
           });
 
-        // Preload options for dropdowns
-        if (field.type === 'select' || field.type === 'multiselect') {
+        // Text transformations (e.g. firstLetterUpper, uppercase, lowercase)
+        if (field.transformType) {
+          control.valueChanges
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((val) => {
+              if (typeof val !== 'string' || !val) return;
+              let transformed = val;
+              if (field.transformType === 'firstLetterUpper') {
+                transformed = val.charAt(0).toUpperCase() + val.slice(1);
+              } else if (field.transformType === 'uppercase') {
+                transformed = val.toUpperCase();
+              } else if (field.transformType === 'lowercase') {
+                transformed = val.toLowerCase();
+              }
+              if (transformed !== val) {
+                control.setValue(transformed, { emitEvent: false });
+              }
+            });
+        }
+
+        // Preload options for dropdowns (excluding dependent dropdowns whose parent is not yet set)
+        if ((field.type === 'select' || field.type === 'multiselect') && !field.dependsOn) {
           this.loadFieldOptions(field);
         }
       }
@@ -279,7 +309,7 @@ export class DynamicFormComponent {
     }
 
     // Special Client dynamics: uppercase tax fields and capitalized names
-    if (schema.schemaKey === 'client') {
+    if (schema.schemaKey === 'client' || schema.schemaKey === 'client-master') {
       const panCtrl = this.form.get('panNo');
       const gstCtrl = this.form.get('gstNo');
       const tanCtrl = this.form.get('tanNo');
@@ -375,6 +405,21 @@ export class DynamicFormComponent {
         control.patchValue(effectiveVal, { emitEvent: false });
       }
     });
+
+    // For any dependent fields, trigger option loading if parent value is present in initial values
+    const schema = this.currentSchema();
+    if (schema) {
+      for (const group of schema.groups) {
+        for (const field of group.fields) {
+          if (field.dependsOn && (field.type === 'select' || field.type === 'multiselect')) {
+            const parentVal = this.form.get(field.dependsOn)?.value;
+            if (parentVal !== null && parentVal !== undefined && parentVal !== '') {
+              this.loadFieldOptions(field, parentVal);
+            }
+          }
+        }
+      }
+    }
   }
 
   // ── Cascading / Dependent Dropdowns ─────────────────────────────────────────
@@ -398,6 +443,12 @@ export class DynamicFormComponent {
                 // Reload options with parent value
                 this.loadFieldOptions(field, parentVal);
               });
+
+            // If parent already has an initial value, load child options immediately
+            const initialParentVal = parentControl.value;
+            if (initialParentVal !== null && initialParentVal !== undefined && initialParentVal !== '') {
+              this.loadFieldOptions(field, initialParentVal);
+            }
           }
         }
       }
@@ -412,8 +463,25 @@ export class DynamicFormComponent {
       return;
     }
 
+    if (
+      field.dependsOn &&
+      (parentValue === undefined || parentValue === null || parentValue === '')
+    ) {
+      this.optionsMap.update((prev) => {
+        const next = new Map(prev);
+        next.set(field.name, []);
+        return next;
+      });
+      return;
+    }
+
+    const cleanParentValue =
+      typeof parentValue === 'object' && parentValue !== null
+        ? (parentValue['id'] ?? parentValue['value'] ?? parentValue)
+        : parentValue;
+
     this.dynamicOptionsService
-      .getOptions(field.options, parentValue)
+      .getOptions(field.options, cleanParentValue)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((options) => {
         untracked(() => {
@@ -426,6 +494,43 @@ export class DynamicFormComponent {
           });
         });
       });
+  }
+
+  isFieldDisabled(field: DynamicFieldConfig): boolean {
+    if (this.mode() === 'view' || field.disabled) {
+      return true;
+    }
+    if (field.dependsOn) {
+      const parentVal = this.form.get(field.dependsOn)?.value;
+      if (parentVal === null || parentVal === undefined || parentVal === '') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  getFieldPlaceholder(field: DynamicFieldConfig): string {
+    if (field.dependsOn && !this.form.get(field.dependsOn)?.value) {
+      return 'placeholder.selectStateFirst';
+    }
+    return field.placeholderKey || '';
+  }
+
+  onDropdownShow(field: DynamicFieldConfig): void {
+    if (field.dependsOn) {
+      const parentVal = this.form.get(field.dependsOn)?.value;
+      if (parentVal !== null && parentVal !== undefined && parentVal !== '') {
+        const current = this.optionsMap().get(field.name);
+        if (!current || current.length === 0) {
+          this.loadFieldOptions(field, parentVal);
+        }
+      }
+    } else if (field.options?.type === 'dynamic') {
+      const current = this.optionsMap().get(field.name);
+      if (!current || current.length === 0) {
+        this.loadFieldOptions(field);
+      }
+    }
   }
 
   getFieldOptions(fieldName: string): DynamicSelectOption[] {
