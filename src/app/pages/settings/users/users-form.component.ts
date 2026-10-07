@@ -128,6 +128,8 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
   readonly states = signal<StateLookupItem[]>([]);
   readonly cities = signal<CityLookupItem[]>([]);
   readonly postalCodes = signal<PostalCodeLookupItem[]>([]);
+  readonly loadingCities = signal<boolean>(false);
+  readonly loadingPostalCodes = signal<boolean>(false);
 
   form!: FormGroup;
 
@@ -289,8 +291,13 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
       this.cities.set([]);
       this.postalCodes.set([]);
       if (stateId) {
-        this.usersService.getCities(stateId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((cities) => {
-          this.cities.set(cities);
+        this.loadingCities.set(true);
+        this.usersService.getCities(stateId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: (cities) => {
+            this.loadingCities.set(false);
+            this.cities.set(cities || []);
+          },
+          error: () => this.loadingCities.set(false),
         });
       }
     });
@@ -300,8 +307,13 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
       this.form.get('postalCodeId')?.setValue(null, { emitEvent: false });
       this.postalCodes.set([]);
       if (cityId) {
-        this.usersService.getPostalCodes(cityId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((codes) => {
-          this.postalCodes.set(codes);
+        this.loadingPostalCodes.set(true);
+        this.usersService.getPostalCodes(cityId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: (codes) => {
+            this.loadingPostalCodes.set(false);
+            this.postalCodes.set(codes || []);
+          },
+          error: () => this.loadingPostalCodes.set(false),
         });
       }
     });
@@ -435,11 +447,37 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
       if (detail.mobile && !this.form.get('mobile')?.value) patch['mobile'] = detail.mobile;
       if (detail.dob && !this.form.get('dob')?.value) patch['dob'] = new Date(detail.dob);
       if (detail.departmentId && !this.form.get('departmentId')?.value) patch['departmentId'] = detail.departmentId;
-      if (detail.stateId && !this.form.get('stateId')?.value) patch['stateId'] = detail.stateId;
-      if (detail.cityId && !this.form.get('cityId')?.value) patch['cityId'] = detail.cityId;
-      if (detail.postalCodeId && !this.form.get('postalCodeId')?.value) patch['postalCodeId'] = detail.postalCodeId;
 
-      this.form.patchValue(patch);
+      const targetStateId = detail.stateId && !this.form.get('stateId')?.value ? detail.stateId : null;
+      const targetCityId = detail.cityId && !this.form.get('cityId')?.value ? detail.cityId : null;
+      const targetPostalCodeId = detail.postalCodeId && !this.form.get('postalCodeId')?.value ? detail.postalCodeId : null;
+
+      if (targetStateId) patch['stateId'] = targetStateId;
+      if (targetCityId) patch['cityId'] = targetCityId;
+      if (targetPostalCodeId) patch['postalCodeId'] = targetPostalCodeId;
+
+      if (targetStateId) {
+        this.loadingCities.set(true);
+        this.usersService.getCities(targetStateId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: (cities) => {
+            this.loadingCities.set(false);
+            this.cities.set(cities || []);
+            if (targetCityId) {
+              this.loadingPostalCodes.set(true);
+              this.usersService.getPostalCodes(targetCityId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+                next: (postals) => {
+                  this.loadingPostalCodes.set(false);
+                  this.postalCodes.set(postals || []);
+                },
+                error: () => this.loadingPostalCodes.set(false),
+              });
+            }
+          },
+          error: () => this.loadingCities.set(false),
+        });
+      }
+
+      this.form.patchValue(patch, { emitEvent: false });
     });
   }
 
@@ -760,6 +798,22 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
       this.userIdAvailabilityStatus.set('available');
     }
 
+    const stateId = user.stateId || user.state?.id;
+    const cityId = user.cityId || user.city?.id;
+    const postalCodeId = user.postalCodeId || user.postalCode?.id;
+
+    const userVendor = Array.isArray(user.userVendor)
+      ? user.userVendor
+          .map((v: any) => (typeof v === 'object' ? (v.vendorId || v.vendor?.id || v.id) : v))
+          .filter(Boolean)
+      : [];
+
+    const userCustomer = Array.isArray(user.userCustomer)
+      ? user.userCustomer
+          .map((c: any) => (typeof c === 'object' ? (c.customerId || c.customer?.id || c.id) : c))
+          .filter(Boolean)
+      : [];
+
     const patch: Record<string, any> = {
       userType: user.userType || 'EMPLOYEE',
       employeeId: user.employeeId || user.employee?.id,
@@ -774,15 +828,66 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
       userId: user.userId || user.username || '',
       dob: user.dob ? new Date(user.dob) : null,
       departmentId: user.departmentId || user.department?.id,
-      stateId: user.stateId || user.state?.id,
-      cityId: user.cityId || user.city?.id,
-      postalCodeId: user.postalCodeId || user.postalCode?.id,
-      userVendor: user.userVendor || [],
-      userCustomer: user.userCustomer || [],
+      stateId,
+      cityId,
+      postalCodeId,
+      userVendor,
+      userCustomer,
       isActive: user.isActive ?? true,
     };
 
-    this.form.patchValue(patch);
+    // Seed state in states list if present but not yet loaded
+    if (stateId && user.state) {
+      const stateName = user.state.nameCode || user.state.name || '';
+      if (!this.states().some((s) => s.id === stateId)) {
+        this.states.update((list) => [...list, { id: stateId, name: stateName, stateCode: user.state.stateCode || '' }]);
+      }
+    }
+
+    // Preload cascaded dropdowns and seed existing options if necessary
+    if (stateId) {
+      this.loadingCities.set(true);
+      this.usersService.getCities(stateId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (cities) => {
+          this.loadingCities.set(false);
+          let currentCities = [...(cities || [])];
+          if (cityId && user.city && !currentCities.some((c) => c.id === cityId)) {
+            currentCities.push({
+              id: cityId,
+              name: user.city.name || user.city.nameCode || '',
+              nameCode: user.city.nameCode || user.city.name || '',
+            });
+          }
+          this.cities.set(currentCities);
+
+          if (cityId) {
+            this.loadingPostalCodes.set(true);
+            this.usersService.getPostalCodes(cityId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+              next: (codes) => {
+                this.loadingPostalCodes.set(false);
+                let currentCodes = [...(codes || [])];
+                if (postalCodeId && !currentCodes.some((p) => p.id === postalCodeId)) {
+                  const pCode = user.postalCode?.code || '';
+                  const pArea = user.postalCode?.area?.name || user.postalCode?.areaName || '';
+                  currentCodes.push({
+                    id: postalCodeId,
+                    code: pCode,
+                    name: pArea ? `${pCode} - ${pArea}` : pCode || String(postalCodeId),
+                    cityId,
+                  });
+                }
+                this.postalCodes.set(currentCodes);
+              },
+              error: () => this.loadingPostalCodes.set(false),
+            });
+          }
+        },
+        error: () => this.loadingCities.set(false),
+      });
+    }
+
+    // emitEvent: false prevents stateId / cityId valueChanges from clearing values!
+    this.form.patchValue(patch, { emitEvent: false });
 
     // Patch userCompany FormArray
     if (user.userCompany && Array.isArray(user.userCompany) && user.userCompany.length > 0) {
@@ -790,10 +895,14 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
       user.userCompany.forEach((row) => {
         const compId = row.companyId || (row as any)['company']?.id;
         const branches = Array.isArray(row.userBranch)
-          ? row.userBranch.map((b: any) => (typeof b === 'object' ? b.id : b))
+          ? row.userBranch
+              .map((b: any) => (typeof b === 'object' ? (b.branchId || b.branch?.id || b.id) : b))
+              .filter(Boolean)
           : [];
         const roles = Array.isArray(row.userRole)
-          ? row.userRole.map((r: any) => (typeof r === 'object' ? r.id : r))
+          ? row.userRole
+              .map((r: any) => (typeof r === 'object' ? (r.roleId || r.role?.id || r.id) : r))
+              .filter(Boolean)
           : [];
 
         this.userCompanyArray.push(this.createCompanyGroup(compId, branches, roles));

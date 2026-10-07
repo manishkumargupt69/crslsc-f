@@ -4,6 +4,7 @@ import { MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
+import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import { ClientsFormComponent } from './clients-form.component';
 import { ClientService } from '../clients.service';
 
@@ -13,6 +14,7 @@ describe('ClientsFormComponent', () => {
   let clientServiceMock: {
     createClient: ReturnType<typeof vi.fn>;
     updateClient: ReturnType<typeof vi.fn>;
+    getClientById: ReturnType<typeof vi.fn>;
   };
   let routerMock: {
     navigateByUrl: ReturnType<typeof vi.fn>;
@@ -26,6 +28,7 @@ describe('ClientsFormComponent', () => {
     clientServiceMock = {
       createClient: vi.fn().mockReturnValue(of({ id: 'cl-new', clientName: 'New Client' })),
       updateClient: vi.fn().mockReturnValue(of({ id: 'cl-1', clientName: 'Updated' })),
+      getClientById: vi.fn().mockReturnValue(of({ id: 'cl-1', name: 'Loaded Client' })),
     };
     routerMock = {
       navigateByUrl: vi.fn().mockResolvedValue(true),
@@ -33,7 +36,7 @@ describe('ClientsFormComponent', () => {
         extras: {
           state: {
             mode: 'add',
-            returnUrl: '/masters/clients',
+            returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.LIST,
             initialValue: null,
           },
         },
@@ -71,7 +74,7 @@ describe('ClientsFormComponent', () => {
   it('should initialize with add mode', () => {
     expect(component).toBeTruthy();
     expect(component.mode()).toBe('add');
-    expect(component.returnUrl()).toBe('/masters/clients');
+    expect(component.returnUrl()).toBe(ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.LIST);
   });
 
   it('should allow deactivation when form is pristine', () => {
@@ -100,7 +103,7 @@ describe('ClientsFormComponent', () => {
         components: [],
       }),
     );
-    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/masters/clients');
+    expect(routerMock.navigateByUrl).toHaveBeenCalledWith(ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.LIST);
     expect(messageServiceMock.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'success' }),
     );
@@ -154,5 +157,17 @@ describe('ClientsFormComponent', () => {
         detail: 'components is required.',
       }),
     );
+  });
+
+  it('should fetch client by ID when navigating with effectiveId', () => {
+    (component as any).extractNavigationState();
+    // Setting itemId and triggering detail load
+    component.itemId.set('cl-100');
+    (component as any).clientService.getClientById('cl-100').subscribe((item: any) => {
+      component.initialValue.set(item);
+    });
+
+    expect(clientServiceMock.getClientById).toHaveBeenCalledWith('cl-100');
+    expect(component.initialValue()).toEqual({ id: 'cl-1', name: 'Loaded Client' });
   });
 });

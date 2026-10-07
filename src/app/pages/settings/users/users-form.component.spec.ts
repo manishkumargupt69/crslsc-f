@@ -283,6 +283,38 @@ describe('UsersFormComponent', () => {
     expect(component.form.get('userId')?.errors).toBeNull();
   });
 
+  it('should correctly extract relation IDs from nested userCompany and userVendor objects', () => {
+    component.mode.set('edit');
+    const complexUser = {
+      id: 'usr-99',
+      userId: 'complex.user',
+      name: 'Complex User',
+      email: 'complex@clsrc.com',
+      mobile: '9811122334',
+      userType: 'EMPLOYEE' as const,
+      userVendor: [{ vendorId: 'v-10' }],
+      userCustomer: [{ customerId: 'c-20' }],
+      userCompany: [
+        {
+          companyId: 'comp-100',
+          userBranch: [{ branchId: 'br-50', branch: { id: 'br-50' } }],
+          userRole: [{ roleId: 'ro-60', role: { id: 'ro-60' } }],
+        },
+      ],
+      isActive: true,
+    };
+
+    (component as any).patchUserData(complexUser);
+
+    expect(component.userCompanyArray.length).toBe(1);
+    const firstGroup = component.userCompanyArray.at(0);
+    expect(firstGroup.get('companyId')?.value).toBe('comp-100');
+    expect(firstGroup.get('userBranch')?.value).toEqual(['br-50']);
+    expect(firstGroup.get('userRole')?.value).toEqual(['ro-60']);
+    expect(component.form.get('userVendor')?.value).toEqual(['v-10']);
+    expect(component.form.get('userCustomer')?.value).toEqual(['c-20']);
+  });
+
   it('should block submission if User ID is missing, taken, check failed, or checking', () => {
     component.form.patchValue({
       userType: 'EMPLOYEE',
@@ -351,5 +383,80 @@ describe('UsersFormComponent', () => {
     expect(messageServiceMock.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'success' }),
     );
+  });
+
+  it('should trigger state -> city -> postal-code cascade and map postal codes to dropdown', () => {
+    const mockCities = [
+      { id: 'city-101', name: 'New Delhi', nameCode: 'DEL' },
+    ];
+    const mockPostalCodes = [
+      { id: 'post-201', code: '110001', name: '110001 - Connaught Place', cityId: 'city-101' },
+      { id: 'post-202', code: '110002', name: '110002 - Daryaganj', cityId: 'city-101' },
+    ];
+
+    usersServiceMock.getCities.mockReturnValue(of(mockCities));
+    usersServiceMock.getPostalCodes.mockReturnValue(of(mockPostalCodes));
+
+    // Initially select state
+    component.form.get('stateId')?.setValue('state-10');
+
+    expect(usersServiceMock.getCities).toHaveBeenCalledWith('state-10');
+    expect(component.cities()).toEqual(mockCities);
+    expect(component.form.get('cityId')?.value).toBeNull();
+    expect(component.form.get('postalCodeId')?.value).toBeNull();
+    expect(component.postalCodes()).toEqual([]);
+
+    // Select city
+    component.form.get('cityId')?.setValue('city-101');
+
+    expect(usersServiceMock.getPostalCodes).toHaveBeenCalledWith('city-101');
+    expect(component.postalCodes()).toEqual(mockPostalCodes);
+    expect(component.form.get('postalCodeId')?.value).toBeNull();
+
+    // Changing state again clears city and postal code
+    component.form.get('postalCodeId')?.setValue('post-201');
+    component.form.get('stateId')?.setValue('state-20');
+
+    expect(component.form.get('cityId')?.value).toBeNull();
+    expect(component.form.get('postalCodeId')?.value).toBeNull();
+    expect(component.postalCodes()).toEqual([]);
+  });
+
+  it('should hydrate user detail in edit mode without clearing state, city, or postal-code', () => {
+    const userDetail = {
+      id: 'usr-edit-1',
+      userId: 'alex.smith',
+      name: 'Alex Smith',
+      email: 'alex.smith@clsrc.com',
+      mobile: '9876543210',
+      userType: 'EMPLOYEE',
+      departmentId: 'dept-1',
+      stateId: 'state-10',
+      cityId: 'city-101',
+      postalCodeId: 'post-201',
+      state: { id: 'state-10', nameCode: 'Delhi', stateCode: 'DL' },
+      city: { id: 'city-101', name: 'New Delhi' },
+      postalCode: { id: 'post-201', code: '110001', areaName: 'Connaught Place' },
+      isActive: true,
+      userCompany: [],
+    };
+
+    const mockCities = [{ id: 'city-101', name: 'New Delhi', nameCode: 'DEL' }];
+    const mockPostalCodes = [
+      { id: 'post-201', code: '110001', name: '110001 - Connaught Place', cityId: 'city-101' },
+    ];
+
+    usersServiceMock.getCities.mockReturnValue(of(mockCities));
+    usersServiceMock.getPostalCodes.mockReturnValue(of(mockPostalCodes));
+
+    // Call private patchUserData directly for test verification
+    (component as any).patchUserData(userDetail);
+
+    expect(component.form.get('stateId')?.value).toBe('state-10');
+    expect(component.form.get('cityId')?.value).toBe('city-101');
+    expect(component.form.get('postalCodeId')?.value).toBe('post-201');
+    expect(usersServiceMock.getCities).toHaveBeenCalledWith('state-10');
+    expect(usersServiceMock.getPostalCodes).toHaveBeenCalledWith('city-101');
+    expect(component.postalCodes()).toEqual(mockPostalCodes);
   });
 });

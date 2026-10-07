@@ -87,6 +87,7 @@ export const EMPLOYEE_ENDPOINTS = {
   UPDATE: 'employee/update-employee',
   DELETE: 'employee/delete-employee',
   GET_DETAIL: 'employee/details-employee',
+  ACTIVE_INACTIVE_EMPLOYEE: 'employee/active-inactive-employee',
 } as const;
 
 export const VENDOR_ENDPOINTS = {

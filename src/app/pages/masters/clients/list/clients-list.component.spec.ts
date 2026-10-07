@@ -6,6 +6,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
+import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import { RoleMenuMappingService } from '@pages/masters/role-menu-mapping';
 import { ClientsListComponent } from './clients-list.component';
 import { ClientService } from '../clients.service';
@@ -96,12 +97,12 @@ describe('ClientsListComponent', () => {
 
   it('should navigate to form on Add', () => {
     component.onAdd();
-    expect(routerMock.navigate).toHaveBeenCalledWith(['/masters/clients/form'], {
+    expect(routerMock.navigate).toHaveBeenCalledWith([ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.FORM], {
       state: {
         info: {
           master: 'client',
           initialValue: {},
-          returnUrl: '/masters/clients',
+          returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.LIST,
         },
       },
     });
@@ -112,12 +113,12 @@ describe('ClientsListComponent', () => {
       action: 'edit',
       data: { id: 'cl-1', clientName: 'Alpha Corp' },
     });
-    expect(routerMock.navigate).toHaveBeenCalledWith(['/masters/clients/form', 'cl-1'], {
+    expect(routerMock.navigate).toHaveBeenCalledWith([ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.FORM, 'cl-1'], {
       state: {
         info: {
           master: 'client',
           initialValue: { id: 'cl-1', clientName: 'Alpha Corp' },
-          returnUrl: '/masters/clients',
+          returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.LIST,
         },
       },
     });

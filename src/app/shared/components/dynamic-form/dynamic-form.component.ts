@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   DestroyRef,
@@ -76,6 +77,7 @@ export class DynamicFormComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly masterFieldConfigService = inject(MasterFieldConfigService);
   private readonly dynamicOptionsService = inject(DynamicOptionsService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   // ── Inputs (Signals) ────────────────────────────────────────────────────────
   readonly schemaKey = input<string>();
@@ -395,6 +397,24 @@ export class DynamicFormComponent {
       normalized['codeValue'] = values['value'] ?? values['code'];
     }
 
+    // Geographic relation normalizations
+    if (!normalized['countryId'] && values['country']?.id) {
+      normalized['countryId'] = values['country'].id;
+    }
+    if (!normalized['stateId'] && values['state']?.id) {
+      normalized['stateId'] = values['state'].id;
+    }
+    if (!normalized['cityId'] && values['city']?.id) {
+      normalized['cityId'] = values['city'].id;
+    }
+    if (!normalized['postalCodeId']) {
+      normalized['postalCodeId'] =
+        values['postalCode']?.id ??
+        values['postalCodeId'] ??
+        values['postal']?.id ??
+        values['pincode']?.id;
+    }
+
     Object.entries(normalized).forEach(([key, val]) => {
       const control = this.form.get(key);
       if (control) {
@@ -406,7 +426,7 @@ export class DynamicFormComponent {
       }
     });
 
-    // For any dependent fields, trigger option loading if parent value is present in initial values
+    // Trigger dependent options loading when parent has initial value (TMS parity)
     const schema = this.currentSchema();
     if (schema) {
       for (const group of schema.groups) {
@@ -443,12 +463,6 @@ export class DynamicFormComponent {
                 // Reload options with parent value
                 this.loadFieldOptions(field, parentVal);
               });
-
-            // If parent already has an initial value, load child options immediately
-            const initialParentVal = parentControl.value;
-            if (initialParentVal !== null && initialParentVal !== undefined && initialParentVal !== '') {
-              this.loadFieldOptions(field, initialParentVal);
-            }
           }
         }
       }
@@ -460,18 +474,6 @@ export class DynamicFormComponent {
 
     if (field.options.type === 'static' && !field.dependsOn) {
       // Direct static options - no async fetch or signal churn needed
-      return;
-    }
-
-    if (
-      field.dependsOn &&
-      (parentValue === undefined || parentValue === null || parentValue === '')
-    ) {
-      this.optionsMap.update((prev) => {
-        const next = new Map(prev);
-        next.set(field.name, []);
-        return next;
-      });
       return;
     }
 
@@ -496,43 +498,6 @@ export class DynamicFormComponent {
       });
   }
 
-  isFieldDisabled(field: DynamicFieldConfig): boolean {
-    if (this.mode() === 'view' || field.disabled) {
-      return true;
-    }
-    if (field.dependsOn) {
-      const parentVal = this.form.get(field.dependsOn)?.value;
-      if (parentVal === null || parentVal === undefined || parentVal === '') {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  getFieldPlaceholder(field: DynamicFieldConfig): string {
-    if (field.dependsOn && !this.form.get(field.dependsOn)?.value) {
-      return 'placeholder.selectStateFirst';
-    }
-    return field.placeholderKey || '';
-  }
-
-  onDropdownShow(field: DynamicFieldConfig): void {
-    if (field.dependsOn) {
-      const parentVal = this.form.get(field.dependsOn)?.value;
-      if (parentVal !== null && parentVal !== undefined && parentVal !== '') {
-        const current = this.optionsMap().get(field.name);
-        if (!current || current.length === 0) {
-          this.loadFieldOptions(field, parentVal);
-        }
-      }
-    } else if (field.options?.type === 'dynamic') {
-      const current = this.optionsMap().get(field.name);
-      if (!current || current.length === 0) {
-        this.loadFieldOptions(field);
-      }
-    }
-  }
-
   getFieldOptions(fieldName: string): DynamicSelectOption[] {
     const schema = this.currentSchema();
     const field = this.findField(fieldName, schema);
@@ -555,11 +520,37 @@ export class DynamicFormComponent {
           String(opt.value).trim().toLowerCase() === String(currentVal).trim().toLowerCase(),
       )
     ) {
-      const label =
-        typeof currentVal === 'object'
-          ? (currentVal.label ?? currentVal.name ?? JSON.stringify(currentVal))
-          : String(currentVal);
-      return [{ label, value: currentVal }, ...options];
+      const init = this.initialValue();
+      const entityName = fieldName.endsWith('Id') ? fieldName.slice(0, -2) : fieldName;
+      const relation = init?.[entityName] ?? init?.[fieldName];
+      let label: string | undefined;
+
+      if (typeof relation === 'object' && relation !== null) {
+        if (relation.code && (relation.area || relation.areaName)) {
+          const areaStr =
+            typeof relation.area === 'object'
+              ? (relation.area?.name || relation.area?.areaName || '')
+              : (relation.area || relation.areaName || '');
+          label = areaStr ? `${relation.code} - ${areaStr}` : String(relation.code);
+        } else {
+          label =
+            relation.nameCode ||
+            relation.name ||
+            relation.cityName ||
+            relation.stateName ||
+            relation.countryName ||
+            relation.code ||
+            relation.label;
+        }
+      }
+
+      if (!label) {
+        label =
+          typeof currentVal === 'object'
+            ? (currentVal.label ?? currentVal.name ?? JSON.stringify(currentVal))
+            : String(currentVal);
+      }
+      return [{ label: String(label), value: currentVal }, ...options];
     }
 
     return options;

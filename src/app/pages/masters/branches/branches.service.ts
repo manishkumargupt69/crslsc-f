@@ -72,13 +72,20 @@ export class BranchService {
    * Matches TMS AdminService.getLocation payload.
    */
   getBranches(filter?: BranchQueryFilter): Observable<BranchListResponse> {
-    const payload = {
+    const payload: Record<string, any> = {
       page: filter?.page ?? 1,
       limit: filter?.pageSize ?? 25,
       sortBy: filter?.sortBy || 'createdAt',
       sortOrder: filter?.sortOrder || 'desc',
-      ...(filter?.search ? { search: { name: filter.search } } : {}),
-      ...(filter?.branchType ? { filters: { branchType: filter.branchType } } : {}),
+      ...(filter?.search && typeof filter.search === 'string' && filter.search.trim()
+        ? { search: { name: filter.search.trim() } }
+        : typeof filter?.search === 'object' && filter.search
+          ? { search: filter.search }
+          : {}),
+      filters: {
+        ...(filter?.branchType ? { branchType: filter.branchType } : {}),
+        ...((filter as any)?.filters || {}),
+      },
       include: {
         branchStatus: { select: { codeValue: true } },
         branchTypes: { include: { type: { select: { codeValue: true } } } },
@@ -105,8 +112,8 @@ export class BranchService {
           return {
             items,
             totalRecords,
-            page: payload.page,
-            pageSize: payload.limit,
+            page: payload['page'],
+            pageSize: payload['limit'],
           };
         }),
       );

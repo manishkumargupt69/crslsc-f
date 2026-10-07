@@ -109,7 +109,7 @@ describe('CompanyListComponent', () => {
     component.onAdd();
 
     expect(navigateSpy).toHaveBeenCalledWith(
-      ['/masters/company/form'],
+      ['/masters/global/company/form'],
       expect.objectContaining({
         state: expect.objectContaining({ mode: 'add' }),
         info: expect.objectContaining({ master: 'company', mode: 'add' }),
@@ -123,7 +123,7 @@ describe('CompanyListComponent', () => {
     component.onEdit(mockCompany);
 
     expect(navigateSpy).toHaveBeenCalledWith(
-      ['/masters/company/form'],
+      ['/masters/global/company/form', 'c-1'],
       expect.objectContaining({
         state: expect.objectContaining({ mode: 'edit', initialValue: mockCompany }),
         info: expect.objectContaining({ master: 'company', mode: 'edit', initialValue: mockCompany }),
@@ -137,7 +137,7 @@ describe('CompanyListComponent', () => {
     component.onView(mockCompany);
 
     expect(navigateSpy).toHaveBeenCalledWith(
-      ['/masters/company/form'],
+      ['/masters/global/company/form', 'c-1'],
       expect.objectContaining({
         state: expect.objectContaining({ mode: 'view', viewOnly: true }),
         info: expect.objectContaining({ master: 'company', mode: 'view', viewOnly: true }),

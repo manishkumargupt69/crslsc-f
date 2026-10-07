@@ -69,9 +69,9 @@ describe('BranchService', () => {
 
     expect(mockApiClient.post).toHaveBeenCalledWith(
       `${LOCATION_ENDPOINTS.GET_DETAIL}/br-1`,
-      {},
+      expect.objectContaining({ include: expect.any(Object) }),
     );
-    expect(result.branchName).toBe('Delhi Central');
+    expect(result.data.branchName).toBe('Delhi Central');
   });
 
   it('should create branch via ADD endpoint', () => {

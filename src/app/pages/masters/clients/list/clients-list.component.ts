@@ -17,8 +17,9 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
-import { RoleManagementService } from '@/core/services';
+import { CommonFunctionService, RoleManagementService } from '@/core/services';
 import { SessionStore } from '@/core/session';
 import {
   FormFieldComponent,
@@ -68,6 +69,7 @@ export class ClientsListComponent implements OnInit {
   private readonly messageService = inject(MessageService);
   private readonly translationService = inject(TranslationService);
   private readonly roleManagementService = inject(RoleManagementService);
+  private readonly commonFunctionService = inject(CommonFunctionService);
   private readonly sessionStore = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
@@ -117,12 +119,10 @@ export class ClientsListComponent implements OnInit {
   // ── Toolbar Actions (TMS-Compliant) ─────────────────────────────────────────
   readonly customActions = computed<MasterListToolbarAction[]>(() => {
     const actions: MasterListToolbarAction[] = [];
-    const currentClientId = String(this.sessionStore.clientId() ?? '');
-    const user = this.sessionStore.user();
-    const isSuperAdmin = user?.['isSuperAdmin'] === true || (this.sessionStore.roleName() || '').toLowerCase().includes('super');
+    const isSuperAdmin = this.commonFunctionService.isSuperAdmin();
     const hasWrite = this.permissions().write;
 
-    if (currentClientId === '1000') {
+    if (isSuperAdmin) {
       actions.push({
         id: 'menuAccess',
         label: 'label.menuAccess',
@@ -325,25 +325,25 @@ export class ClientsListComponent implements OnInit {
   }
 
   onAdd(): void {
-    void this.router.navigate(['/masters/clients/form'], {
+    void this.router.navigate([ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.FORM], {
       state: {
         info: {
           master: 'client',
           initialValue: {},
-          returnUrl: '/masters/clients',
+          returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.LIST,
         },
       },
     });
   }
 
   onView(row: ClientItem): void {
-    void this.router.navigate(['/masters/clients/form', row.id], {
+    void this.router.navigate([ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.FORM, row.id], {
       queryParams: { mode: 'view' },
       state: {
         info: {
           master: 'client',
           initialValue: row,
-          returnUrl: '/masters/clients',
+          returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.LIST,
           viewOnly: true,
         },
       },
@@ -351,12 +351,12 @@ export class ClientsListComponent implements OnInit {
   }
 
   onEdit(row: ClientItem): void {
-    void this.router.navigate(['/masters/clients/form', row.id], {
+    void this.router.navigate([ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.FORM, row.id], {
       state: {
         info: {
           master: 'client',
           initialValue: row,
-          returnUrl: '/masters/clients',
+          returnUrl: ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.LIST,
         },
       },
     });

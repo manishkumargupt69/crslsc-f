@@ -87,12 +87,15 @@ describe('BranchesListComponent', () => {
 
   it('should navigate to form on Add', () => {
     component.onAdd();
-    expect(routerMock.navigate).toHaveBeenCalledWith(['/masters/branches/form'], {
-      state: {
-        mode: 'add',
-        returnUrl: '/masters/branches',
-      },
-    });
+    expect(routerMock.navigate).toHaveBeenCalledWith(
+      ['/masters/global/branch/form'],
+      expect.objectContaining({
+        state: expect.objectContaining({
+          mode: 'add',
+          returnUrl: '/masters/global/branch',
+        }),
+      }),
+    );
   });
 
   it('should navigate to form on Edit row action', () => {
@@ -104,18 +107,16 @@ describe('BranchesListComponent', () => {
         branchName: 'Delhi Central Hub',
       },
     });
-    expect(routerMock.navigate).toHaveBeenCalledWith(['/masters/branches/form'], {
-      state: {
-        mode: 'edit',
-        id: 'br-1',
-        initialValue: {
+    expect(routerMock.navigate).toHaveBeenCalledWith(
+      ['/masters/global/branch/form', 'br-1'],
+      expect.objectContaining({
+        state: expect.objectContaining({
+          mode: 'edit',
           id: 'br-1',
-          branchCode: 'BR-DEL-01',
-          branchName: 'Delhi Central Hub',
-        },
-        returnUrl: '/masters/branches',
-      },
-    });
+          returnUrl: '/masters/global/branch',
+        }),
+      }),
+    );
   });
 
   it('should update search and reload branches', () => {

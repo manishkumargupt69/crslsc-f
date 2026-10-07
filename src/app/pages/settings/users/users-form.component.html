@@ -425,7 +425,8 @@
                 optionValue="id"
                 [filter]="true"
                 filterBy="name,code"
-                [placeholder]="'placeholder.select' | appTranslate"
+                [placeholder]="(loadingCities() ? 'label.loading' : 'placeholder.select') | appTranslate"
+                [loading]="loadingCities()"
                 styleClass="w-full"
                 [disabled]="isReadOnly() || !form.get('stateId')?.value"
               ></p-select>
@@ -443,7 +444,8 @@
                 optionValue="id"
                 [filter]="true"
                 filterBy="name,code"
-                [placeholder]="'placeholder.select' | appTranslate"
+                [placeholder]="(loadingPostalCodes() ? 'label.loading' : 'placeholder.select') | appTranslate"
+                [loading]="loadingPostalCodes()"
                 styleClass="w-full"
                 [disabled]="isReadOnly() || !form.get('cityId')?.value"
               ></p-select>

@@ -46,6 +46,18 @@ export class CommonFunctionService {
   }
 
   /**
+   * Determines if the active user has Super Admin authority.
+   */
+  isSuperAdmin(): boolean {
+    const user = this.sessionStore.user();
+    if (user?.['isSuperAdmin'] === true) {
+      return true;
+    }
+    const role = (this.sessionStore.roleName() || '').trim().toLowerCase();
+    return role === 'super admin' || role === 'superadmin';
+  }
+
+  /**
    * Determines if the active user is a Client Admin, Super Admin, or System Admin.
    */
   isCurrentUserClientAdmin(): boolean {

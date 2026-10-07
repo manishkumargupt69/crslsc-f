@@ -12,6 +12,7 @@ export interface EmployeeItem {
   lastName: string;
   fullName?: string;
   email: string;
+  countryId?: string;
   phoneNumber?: string;
   dob?: string | Date;
   doj?: string | Date;
@@ -27,6 +28,21 @@ export interface EmployeeItem {
   createdAt?: string;
   updatedAt?: string;
   [key: string]: unknown;
+}
+
+export interface DepartmentOption {
+  id: string;
+  name: string;
+}
+
+export interface RoleOption {
+  id: string;
+  name: string;
+}
+
+export interface DesignationOption {
+  id: string;
+  name: string;
 }
 
 export interface EmployeeQueryFilter {

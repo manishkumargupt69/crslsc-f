@@ -141,6 +141,7 @@ export interface PostalCodeLookupItem {
   id: string;
   code: string;
   name?: string;
+  cityId?: string;
 }
 
 export interface PartyLookupItem {

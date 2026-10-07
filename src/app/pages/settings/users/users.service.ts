@@ -1,13 +1,13 @@
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of, tap } from 'rxjs';
 import {
-  BRANCH_ENDPOINTS,
   CITY_ENDPOINTS,
   COMPANY_ENDPOINTS,
   CUSTOMER_ENDPOINTS,
   DEPARTMENT_ENDPOINTS,
   DRIVER_ENDPOINTS,
   EMPLOYEE_ENDPOINTS,
+  LOCATION_ENDPOINTS,
   POSTALCODE_ENDPOINTS,
   ROLE_ENDPOINTS,
   STATE_ENDPOINTS,
@@ -57,10 +57,27 @@ export class UsersService {
     const payload: Record<string, any> = {
       page: filter?.page ?? 1,
       limit: filter?.pageSize ?? 25,
-      search: filter?.search?.trim() || '',
-      sortBy: filter?.sortBy || '',
-      sortOrder: filter?.sortOrder || '',
+      ...(filter?.search && typeof filter.search === 'string' && filter.search.trim()
+        ? { search: { name: filter.search.trim() } }
+        : typeof filter?.search === 'object' && filter.search
+          ? { search: filter.search }
+          : {}),
+      sortBy: filter?.sortBy || 'createdAt',
+      sortOrder: filter?.sortOrder || 'desc',
       filters: filter?.isActive !== undefined ? { isActive: filter.isActive } : {},
+      include: {
+        vendorTeam: { select: { id: true, nameCode: true } },
+        company: { select: { nameCode: true } },
+        postalCode: { select: { code: true } },
+        state: { select: { nameCode: true } },
+        city: { select: { name: true } },
+        department: { select: { nameCode: true } },
+        country: true,
+        employee: { select: { id: true, nameCode: true, fullName: true } },
+        vendor: { select: { id: true, nameCode: true } },
+        driver: { select: { id: true, nameCode: true, name: true } },
+        customer: { select: { id: true, nameCode: true } },
+      },
     };
 
     return this.apiClient
@@ -88,21 +105,29 @@ export class UsersService {
 
   getUserById(id: string): Observable<{ status: string; data: UserItem }> {
     const payload = {
-      include: [
-        'company',
-        'postalCode',
-        'state',
-        'city',
-        'department',
-        'country',
-        'employee',
-        'vendor',
-        'driver',
-        'customer',
-        'userVendor',
-        'userCustomer',
-        'userCompany',
-      ],
+      include: {
+        vendorTeam: { select: { id: true, nameCode: true } },
+        company: { select: { id: true, nameCode: true } },
+        postalCode: { select: { id: true, code: true } },
+        state: { select: { id: true, nameCode: true, stateCode: true } },
+        city: { select: { id: true, name: true, nameCode: true } },
+        department: { select: { id: true, nameCode: true } },
+        country: true,
+        employee: { select: { id: true, nameCode: true, fullName: true } },
+        vendor: { select: { id: true, nameCode: true } },
+        driver: { select: { id: true, nameCode: true, name: true } },
+        customer: { select: { id: true, nameCode: true } },
+        userVendor: { select: { vendorId: true, vendor: { select: { id: true, nameCode: true } } } },
+        userCustomer: { select: { customerId: true, customer: { select: { id: true, nameCode: true } } } },
+        userCompany: {
+          select: {
+            companyId: true,
+            company: { select: { id: true, nameCode: true, name: true } },
+            userBranch: { select: { branchId: true, branch: { select: { id: true, nameCode: true, branchName: true } } } },
+            userRole: { select: { roleId: true, role: { select: { id: true, nameCode: true, roleName: true } } } },
+          },
+        },
+      },
     };
 
     return this.apiClient
@@ -211,17 +236,17 @@ export class UsersService {
     const payload: Record<string, any> = {
       page: 1,
       limit: 200,
-      sortBy: 'name',
+      sortBy: 'nameCode',
       sortOrder: 'asc',
-      filters: { isActive: true, ...(companyId ? { companyId } : {}) },
+      filters: { ...(companyId ? { companyId } : {}) },
     };
 
-    return this.apiClient.post<any>(BRANCH_ENDPOINTS.GET_ALL, payload).pipe(
+    return this.apiClient.post<any>(LOCATION_ENDPOINTS.GET_ALL, payload).pipe(
       map((res) => {
         const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
         return (list as any[]).map((b) => ({
           id: b.id,
-          branchName: b.name || b.branchName || '',
+          branchName: b.branchName || b.nameCode || b.name || '',
           branchCode: b.branchCode || '',
         }));
       }),
@@ -320,20 +345,38 @@ export class UsersService {
   getPostalCodes(cityId?: string): Observable<PostalCodeLookupItem[]> {
     const payload: Record<string, any> = {
       page: 1,
-      limit: 200,
+      limit: 300,
       sortBy: 'code',
       sortOrder: 'asc',
       filters: cityId ? { cityId } : {},
+      include: { area: true },
     };
 
     return this.apiClient.post<any>(POSTALCODE_ENDPOINTS.GET_ALL, payload).pipe(
       map((res) => {
         const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
-        return (list as any[]).map((p) => ({
-          id: p.id,
-          code: p.code || '',
-          name: p.areaName || p.name || p.code || '',
-        }));
+        if (!Array.isArray(list)) return [];
+        const flattenedAreas: PostalCodeLookupItem[] = [];
+        list.forEach((pc: any) => {
+          if (Array.isArray(pc?.area) && pc.area.length > 0) {
+            pc.area.forEach((a: any) => {
+              flattenedAreas.push({
+                id: a.id || pc.id,
+                code: a.code || pc.code || '',
+                name: a.name ? `${pc.code || a.code} - ${a.name}` : (pc.code || a.code || ''),
+                cityId: pc.cityId,
+              });
+            });
+          } else {
+            flattenedAreas.push({
+              id: pc.id,
+              code: pc.code || '',
+              name: pc.areaName || pc.name || pc.code || '',
+              cityId: pc.cityId,
+            });
+          }
+        });
+        return flattenedAreas;
       }),
       catchError(() => of([])),
     );

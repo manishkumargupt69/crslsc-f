@@ -346,27 +346,30 @@ export class BranchesFormComponent implements OnInit {
       });
     }
 
-    this.form.patchValue({
-      branchCode: branch.branchCode || '',
-      branchName: branch.branchName || '',
-      branchStatusId: branch.branchStatusId || branch.branchStatus?.id || '',
-      branchTypes: branchTypesArray,
-      branchOpenDate,
-      branchManagerId: branch.branchManagerId || branch.branchManager?.id || '',
-      offeredService: offeredServiceArray,
-      branchAddress1: branch.branchAddress1 || '',
-      branchAddress2: branch.branchAddress2 || '',
-      stateId,
-      cityId,
-      postalCodeId,
-      latitude: branch.latitude ?? null,
-      longitude: branch.longitude ?? null,
-      zoneId: branch.zoneId || branch.zone?.id || '',
-      contactPerson: branch.contactPerson || '',
-      contactPhone: branch.contactPhone || (branch as any).phone || '',
-      contactEmail: branch.contactEmail || (branch as any).email || '',
-      countryId: branch.countryId || branch.country?.id || '',
-    });
+    this.form.patchValue(
+      {
+        branchCode: branch.branchCode || '',
+        branchName: branch.branchName || '',
+        branchStatusId: branch.branchStatusId || branch.branchStatus?.id || '',
+        branchTypes: branchTypesArray,
+        branchOpenDate,
+        branchManagerId: branch.branchManagerId || branch.branchManager?.id || '',
+        offeredService: offeredServiceArray,
+        branchAddress1: branch.branchAddress1 || '',
+        branchAddress2: branch.branchAddress2 || '',
+        stateId,
+        cityId,
+        postalCodeId,
+        latitude: branch.latitude ?? null,
+        longitude: branch.longitude ?? null,
+        zoneId: branch.zoneId || branch.zone?.id || '',
+        contactPerson: branch.contactPerson || '',
+        contactPhone: branch.contactPhone || (branch as any).phone || '',
+        contactEmail: branch.contactEmail || (branch as any).email || '',
+        countryId: branch.countryId || branch.country?.id || '',
+      },
+      { emitEvent: false },
+    );
 
     if (this.isReadOnly()) {
       this.form.disable();

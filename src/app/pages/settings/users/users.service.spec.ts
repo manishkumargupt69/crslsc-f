@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { USER_ENDPOINTS } from '@/apiEndPoint';
+import { POSTALCODE_ENDPOINTS, USER_ENDPOINTS } from '@/apiEndPoint';
 import { ApiClientService } from '@/core/api/api-client.service';
 import { UsersService } from './users.service';
 
@@ -78,9 +78,82 @@ describe('UsersService', () => {
 
     expect(mockApiClient.post).toHaveBeenCalledWith(
       `${USER_ENDPOINTS.GET_DETAIL}/usr-1`,
-      {},
+      expect.objectContaining({ include: expect.any(Object) }),
     );
-    expect(result.username).toBe('admin');
+    expect(result.data.username).toBe('admin');
+  });
+
+  it('should fetch branches via LOCATION_ENDPOINTS.GET_ALL', () => {
+    mockApiClient.post.mockReturnValue(
+      of({
+        data: {
+          data: [
+            { id: 'b1', nameCode: 'DEL01', branchName: 'Delhi Hub', branchCode: 'B01' },
+          ],
+        },
+      }),
+    );
+
+    let result: any;
+    service.getBranches('comp-1').subscribe((res) => {
+      result = res;
+    });
+
+    expect(mockApiClient.post).toHaveBeenCalledWith(
+      'location/search-location',
+      expect.objectContaining({
+        filters: { companyId: 'comp-1' },
+      }),
+    );
+    expect(result.length).toBe(1);
+    expect(result[0].branchName).toBe('Delhi Hub');
+  });
+
+  it('should fetch postal codes with area include and flatten areas', () => {
+    mockApiClient.post.mockReturnValue(
+      of({
+        data: {
+          data: [
+            {
+              id: 'pc-1',
+              code: '110001',
+              cityId: 'city-1',
+              area: [
+                { id: 'area-1', name: 'Connaught Place', code: '110001' },
+                { id: 'area-2', name: 'Janpath', code: '110001' },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+
+    let result: any;
+    service.getPostalCodes('city-1').subscribe((res) => {
+      result = res;
+    });
+
+    expect(mockApiClient.post).toHaveBeenCalledWith(
+      POSTALCODE_ENDPOINTS.GET_ALL,
+      expect.objectContaining({
+        filters: { cityId: 'city-1' },
+        include: { area: true },
+        limit: 300,
+      }),
+    );
+    expect(result.length).toBe(2);
+    expect(result[0]).toEqual({
+      id: 'area-1',
+      code: '110001',
+      name: '110001 - Connaught Place',
+      cityId: 'city-1',
+    });
+    expect(result[1]).toEqual({
+      id: 'area-2',
+      code: '110001',
+      name: '110001 - Janpath',
+      cityId: 'city-1',
+    });
   });
 
   it('should create user via ADD endpoint', () => {

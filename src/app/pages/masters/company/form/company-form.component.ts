@@ -321,21 +321,24 @@ export class CompanyFormComponent implements OnInit {
       });
     }
 
-    this.form.patchValue({
-      name: company.name || '',
-      legalName: company.legalName || company.name || '',
-      phone: company.phone || '',
-      email: company.email || '',
-      address1: company.address1 || '',
-      address2: company.address2 || '',
-      stateId,
-      cityId,
-      postalCodeId,
-      panNo: company.panNo || '',
-      tanNo: company.tanNo || '',
-      CIN: company.CIN || '',
-      isActive: (company as any).active ?? company.isActive ?? true,
-    });
+    this.form.patchValue(
+      {
+        name: company.name || '',
+        legalName: company.legalName || company.name || '',
+        phone: company.phone || '',
+        email: company.email || '',
+        address1: company.address1 || '',
+        address2: company.address2 || '',
+        stateId,
+        cityId,
+        postalCodeId,
+        panNo: company.panNo || '',
+        tanNo: company.tanNo || '',
+        CIN: company.CIN || '',
+        isActive: (company as any).active ?? company.isActive ?? true,
+      },
+      { emitEvent: false },
+    );
 
     if (this.isReadOnly()) {
       this.form.disable();

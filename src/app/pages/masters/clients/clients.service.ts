@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { catchError, map, Observable, of } from 'rxjs';
 import { CLIENT_ENDPOINTS } from '@/apiEndPoint';
 import { ApiClientService } from '@/core/api/api-client.service';
 import {
@@ -21,20 +21,43 @@ export class ClientService {
 
   /**
    * Fetches paginated, filtered clients from backend API.
+   * Matches TMS GlobalService.getClient payload structure with relation inclusions.
    */
   getClients(filter: ClientQueryFilter = {}): Observable<ClientListResponse> {
-    const payload = {
+    const payload: Record<string, any> = {
       page: filter.page ?? 1,
       limit: filter.pageSize ?? 25,
-      search: filter.search || '',
-      sortBy: '',
-      sortOrder: '',
+      ...(filter.search && typeof filter.search === 'string' && filter.search.trim()
+        ? { search: { name: filter.search.trim() } }
+        : typeof filter.search === 'object' && filter.search
+          ? { search: filter.search }
+          : {}),
+      sortBy: filter.sortBy || 'createdAt',
+      sortOrder: filter.sortOrder || 'desc',
       filters: filter.isActive !== undefined ? { isActive: filter.isActive } : {},
+      include: {
+        state: true,
+        city: true,
+        postalCode: true,
+        activeInactiveHistory: true,
+        apiAssignments: { include: { api: true } },
+      },
     };
 
     return this.apiClient
       .post<any>(CLIENT_ENDPOINTS.GET_ALL, payload)
       .pipe(
+        catchError(() => {
+          // Retry with minimal payload if relations schema query fails
+          return this.apiClient.post<any>(CLIENT_ENDPOINTS.GET_ALL, {
+            page: payload['page'],
+            limit: payload['limit'],
+            search: payload['search'],
+            sortBy: payload['sortBy'],
+            sortOrder: payload['sortOrder'],
+            filters: payload['filters'],
+          });
+        }),
         map((res) => {
           const body = res?.data ?? res;
           const items: ClientItem[] = Array.isArray(body?.data)
@@ -42,25 +65,38 @@ export class ClientService {
             : Array.isArray(body)
             ? body
             : [];
-          const totalRecords = body?.total ?? items.length;
+          const totalRecords = body?.total ?? body?.totalRecords ?? items.length;
 
           return {
             items,
             totalRecords,
-            page: payload.page,
-            pageSize: payload.limit,
+            page: payload['page'],
+            pageSize: payload['limit'],
           };
         }),
       );
   }
 
   /**
-   * Fetches client details by ID.
+   * Fetches client details by ID with relations.
+   * Includes fallback retry on minimal payload if backend relations fail.
    */
   getClientById(id: string): Observable<ClientItem> {
+    const payload = {
+      include: {
+        state: true,
+        city: true,
+        postalCode: true,
+        activeInactiveHistory: true,
+        apiAssignments: { include: { api: true } },
+      },
+    };
     return this.apiClient
-      .post<any>(`${CLIENT_ENDPOINTS.GET_DETAIL}/${id}`, {})
-      .pipe(map((res) => res?.data?.data ?? res?.data ?? res));
+      .post<any>(`${CLIENT_ENDPOINTS.GET_DETAIL}/${id}`, payload)
+      .pipe(
+        catchError(() => this.apiClient.post<any>(`${CLIENT_ENDPOINTS.GET_DETAIL}/${id}`, {})),
+        map((res) => res?.data?.data ?? res?.data ?? res),
+      );
   }
 
   /**
