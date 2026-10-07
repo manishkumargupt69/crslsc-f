@@ -90,7 +90,96 @@
 .topbar-end {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
+}
+
+.topbar-select-wrapper {
+  min-width: 140px;
+  max-width: 220px;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
+
+  ::ng-deep .topbar-p-select {
+    height: 38px;
+    font-size: 0.8125rem;
+    border-radius: 10px;
+    border: 1px solid var(--surface-border, #cbd5e1);
+    background: var(--surface-card, #ffffff);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+    .p-select-label {
+      font-weight: 600;
+      color: var(--text-color, #0f172a);
+      padding: 0.4rem 0.65rem;
+      display: flex;
+      align-items: center;
+    }
+
+    .p-select-dropdown {
+      color: var(--primary-color, #ea580c);
+      width: 2rem;
+    }
+
+    &:hover {
+      border-color: var(--primary-color, #ea580c);
+      box-shadow: 0 2px 8px rgba(234, 88, 12, 0.14);
+      transform: translateY(-1px);
+    }
+
+    &.p-focus {
+      border-color: var(--primary-color, #ea580c);
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.2);
+    }
+  }
+}
+
+.selector-option-selected {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-color, #0f172a);
+  max-width: 190px;
+  overflow: hidden;
+
+  .selector-icon {
+    color: var(--primary-color, #ea580c);
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .selector-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+:host-context(.app-dark) {
+  .topbar-select-wrapper {
+    ::ng-deep .topbar-p-select {
+      background: #1e293b;
+      border-color: #334155;
+      color: #f8fafc;
+
+      .p-select-label {
+        color: #f8fafc;
+      }
+
+      &:hover {
+        background: #243048;
+        border-color: var(--primary-color, #ea580c);
+      }
+    }
+  }
+
+  .selector-option-selected {
+    color: #f8fafc;
+  }
 }
 
 // ── User Profile Trigger ─────────────────────────────────────────────────────

@@ -20,6 +20,58 @@
   </div>
 
   <div class="topbar-end">
+    <!-- Header Quick Company Selector -->
+    @if (companies().length > 0) {
+      <div class="topbar-select-wrapper company-select">
+        <p-select
+          [options]="companies()"
+          [ngModel]="selectedCompanyId()"
+          (ngModelChange)="onCompanyChange($event)"
+          optionLabel="name"
+          optionValue="id"
+          [placeholder]="'navbar.switchCompany' | appTranslate"
+          styleClass="topbar-p-select company-dropdown"
+        >
+          <ng-template #selectedItem let-selectedOption>
+            <div class="selector-option-selected">
+              <i class="pi pi-building selector-icon"></i>
+              <span class="selector-name">{{ selectedOption?.name }}</span>
+            </div>
+          </ng-template>
+        </p-select>
+      </div>
+    }
+
+    <!-- Header Quick Branch Selector -->
+    @if (branches().length > 0) {
+      <div class="topbar-select-wrapper branch-select">
+        <p-select
+          [options]="branches()"
+          [ngModel]="selectedBranchId()"
+          (ngModelChange)="onBranchChange($event)"
+          optionLabel="name"
+          optionValue="id"
+          [placeholder]="'navbar.switchBranch' | appTranslate"
+          styleClass="topbar-p-select branch-dropdown"
+          [filter]="branches().length > 5"
+          filterBy="name,code"
+        >
+          <ng-template #selectedItem let-selectedOption>
+            <div class="selector-option-selected">
+              <i class="pi pi-map-marker selector-icon"></i>
+              <span class="selector-name">{{ selectedOption?.name }}</span>
+            </div>
+          </ng-template>
+          <ng-template #item let-branch>
+            <div class="context-item-row">
+              <span class="item-name">{{ branch.name }}</span>
+              <small *ngIf="branch.code" class="branch-code">{{ branch.code }}</small>
+            </div>
+          </ng-template>
+        </p-select>
+      </div>
+    }
+
     <!-- Theme Toggle (Light / Dark) -->
     <button
       type="button"
@@ -173,6 +225,23 @@
                         </div>
                       </ng-template>
                     </p-select>
+                  </div>
+                </div>
+              } @else if (companies().length > 0) {
+                <div class="context-card">
+                  <div class="context-card-header">
+                    <span class="card-icon-tag branch-tag">
+                      <i class="pi pi-map-marker"></i>
+                    </span>
+                    <label class="context-label">{{ 'navbar.branches' | appTranslate: 'Branch' }}</label>
+                  </div>
+                  <div class="context-control">
+                    <p-select
+                      [options]="[]"
+                      [disabled]="true"
+                      [placeholder]="'navbar.noBranchesAvailable' | appTranslate"
+                      styleClass="luxury-p-select"
+                    ></p-select>
                   </div>
                 </div>
               }

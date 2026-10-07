@@ -839,6 +839,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     inventoryStatus: 'Inventory Status',
     companyMaster: 'Company Master',
     branches: 'Branches',
+    noBranchesAvailable: 'No branches available',
     departmentMaster: 'Department Master',
     costCenter: 'Cost Center',
     cost: 'Cost Center',

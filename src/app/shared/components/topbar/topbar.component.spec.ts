@@ -7,6 +7,7 @@ import { TranslationService } from '@/core/i18n';
 import { LayoutService } from '@/pages/main/layout.service';
 import { TopbarComponent } from './topbar.component';
 import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
+import { BranchService } from '@/pages/masters/branches/branches.service';
 
 describe('TopbarComponent', () => {
   let fixture: ComponentFixture<TopbarComponent>;
@@ -16,6 +17,9 @@ describe('TopbarComponent', () => {
   let translationService: TranslationService;
   let router: Router;
   let messageService: MessageService;
+  let branchServiceMock: {
+    getBranches: ReturnType<typeof vi.fn>;
+  };
   let authServiceMock: {
     logout: ReturnType<typeof vi.fn>;
     switchRole: ReturnType<typeof vi.fn>;
@@ -69,6 +73,9 @@ describe('TopbarComponent', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    branchServiceMock = {
+      getBranches: vi.fn().mockReturnValue(of({ items: [], totalRecords: 0 })),
+    };
     authServiceMock = {
       logout: vi.fn().mockReturnValue(of(undefined)),
       switchRole: vi.fn().mockReturnValue(of({ status: 'success', data: { roleId: 'role-2' } })),
@@ -88,6 +95,7 @@ describe('TopbarComponent', () => {
           { path: 'auth/forgot-password', component: TopbarComponent },
         ]),
         { provide: AuthService, useValue: authServiceMock },
+        { provide: BranchService, useValue: branchServiceMock },
       ],
     }).compileComponents();
 
@@ -322,5 +330,49 @@ describe('TopbarComponent', () => {
 
     const roles = component.roles();
     expect(roles[0].name).not.toBe('Client Admin');
+  });
+
+  it('should source branches from user.userBranch when userCompany does not nest userBranch', () => {
+    sessionStore.setUser({
+      ...mockUser,
+      userCompany: [
+        {
+          companyId: 'comp-1',
+          name: 'CSRLSC Logistics',
+          // userBranch omitted inside company
+        },
+      ],
+      userBranch: [
+        { branchId: 'root-br-1', companyId: 'comp-1', branch: { branchName: 'Root Branch Delhi', branchCode: 'RBD' } },
+        { branchId: 'root-br-2', companyId: 'comp-2', branch: { branchName: 'Root Branch Pune', branchCode: 'RBP' } },
+      ],
+    } as any);
+
+    const brs = component.branches();
+    expect(brs.length).toBe(1);
+    expect(brs[0].id).toBe('root-br-1');
+    expect(brs[0].name).toBe('Root Branch Delhi');
+  });
+
+  it('should merge remote branches loaded dynamically from BranchService', () => {
+    component.remoteBranches.set([
+      { id: 'rem-1', name: 'Remote Hub Kolkata', code: 'CCU' },
+    ]);
+
+    const brs = component.branches();
+    expect(brs.some((b) => b.id === 'rem-1')).toBe(true);
+  });
+
+  it('should not fabricate fake fallback branches when authorized branch list is empty', () => {
+    sessionStore.setActiveBranch(null);
+    sessionStore.setUser({
+      ...mockUser,
+      userCompany: [{ companyId: 'comp-1', name: 'CSRLSC Logistics', userBranch: [] }],
+      userBranch: [],
+    } as any);
+    component.remoteBranches.set([]);
+
+    const brs = component.branches();
+    expect(brs.length).toBe(0);
   });
 });

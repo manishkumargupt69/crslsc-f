@@ -23,6 +23,7 @@ import { SessionStore } from '@core';
 import { LayoutService } from '@/pages/main/layout.service';
 import { MenuService } from '@/pages/main/menu.service';
 import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
+import { BranchService } from '@/pages/masters/branches/branches.service';
 import { ActiveSessionsComponent } from './active-sessions/active-sessions.component';
 
 export interface DropdownContextOption {
@@ -125,27 +126,115 @@ export class TopbarComponent {
 
   readonly defaultCompanyId = computed(() => String(this.user()?.defaultCompanyId || ''));
 
+  private readonly branchService = inject(BranchService, { optional: true });
+  readonly remoteBranches = signal<DropdownContextOption[]>([]);
+
   // ── Branches Context ────────────────────────────────────────────────────────
   readonly branches = computed<DropdownContextOption[]>(() => {
     const user = this.sessionStore.user();
-    const list = user?.userCompany;
     const selectedCId = this.selectedCompanyId();
+    const branchMap = new Map<string, DropdownContextOption>();
+
+    const addBranch = (raw: any) => {
+      if (!raw) return;
+      if (typeof raw === 'string' || typeof raw === 'number') {
+        const id = String(raw).trim();
+        if (id && !branchMap.has(id)) {
+          branchMap.set(id, { id, name: `Branch ${id}`, code: id });
+        }
+        return;
+      }
+      const id = String(
+        raw.branchId ?? raw.id ?? raw.branch?.branchId ?? raw.branch?.id ?? '',
+      ).trim();
+      if (!id) return;
+
+      const name =
+        raw.branch?.branchName ||
+        raw.branch?.name ||
+        raw.branchName ||
+        raw.name ||
+        raw.branch?.branchCode ||
+        raw.branchCode ||
+        raw.code ||
+        '';
+
+      const code =
+        raw.branch?.branchCode ||
+        raw.branchCode ||
+        raw.branch?.code ||
+        raw.code ||
+        '';
+
+      if (!branchMap.has(id)) {
+        branchMap.set(id, { id, name: name || code || id, code });
+      }
+    };
+
+    // 1. Branches from selected company object in userCompany
+    const list = user?.userCompany;
     if (Array.isArray(list) && list.length > 0) {
       const compObj =
         list.find((c: any) => String(c.companyId || c.id) === String(selectedCId)) || list[0];
-      if (compObj && Array.isArray(compObj.userBranch) && compObj.userBranch.length > 0) {
-        return compObj.userBranch.map((b: any) => ({
-          id: String(b.branchId || b.id || ''),
-          name: b.branch?.branchName || b.branch?.branchCode || b.name || 'Branch',
-          code: b.branch?.branchCode || b.code || '',
-        })).filter((b: DropdownContextOption) => !!b.id);
+      if (compObj) {
+        const cBranches = compObj.userBranch || compObj.branches || compObj.company?.userBranch;
+        if (Array.isArray(cBranches)) {
+          for (const b of cBranches) {
+            addBranch(b);
+          }
+        }
       }
     }
-    const currentBranch = this.sessionStore.activeBranch();
-    if (currentBranch?.id) {
-      return [{ id: String(currentBranch.id), name: currentBranch.name, code: currentBranch.code }];
+
+    // 2. Branches directly under user.userBranch (filtered by selected company if assigned)
+    const userBranches = user?.userBranch;
+    if (Array.isArray(userBranches)) {
+      for (const b of userBranches) {
+        const bCompId = String(b?.companyId || b?.branch?.companyId || '');
+        if (!bCompId || !selectedCId || bCompId === selectedCId) {
+          addBranch(b);
+        }
+      }
     }
-    return [];
+
+    // 3. Branches from legacy loginInfo in localStorage (TMS pattern)
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const rawLogin = localStorage.getItem('loginInfo');
+        if (rawLogin) {
+          const parsed = JSON.parse(rawLogin);
+          const legacyBranches = parsed?.userData?.userBranch;
+          if (Array.isArray(legacyBranches)) {
+            for (const b of legacyBranches) {
+              const bCompId = String(b?.companyId || b?.branch?.companyId || '');
+              if (!bCompId || !selectedCId || bCompId === selectedCId) {
+                addBranch(b);
+              }
+            }
+          }
+          const legacyComps = parsed?.userData?.userCompany;
+          if (Array.isArray(legacyComps)) {
+            const cObj = legacyComps.find(
+              (c: any) => String(c.companyId || c.id) === String(selectedCId),
+            );
+            if (cObj && Array.isArray(cObj.userBranch)) {
+              for (const b of cObj.userBranch) {
+                addBranch(b);
+              }
+            }
+          }
+        }
+      } catch {
+        // ignore parse error
+      }
+    }
+
+    // 4. Remote branches fetched dynamically for this company
+    for (const b of this.remoteBranches()) {
+      addBranch(b);
+    }
+
+    return Array.from(branchMap.values());
   });
 
   readonly selectedBranchId = computed(
@@ -330,6 +419,9 @@ export class TopbarComponent {
         this.sessionStore.setYear(resolvedYr);
       }
     }
+
+    // Load branches for active company
+    this.loadBranchesForActiveCompany();
   }
 
   @HostListener('document:click', ['$event'])
@@ -463,19 +555,68 @@ export class TopbarComponent {
     this.sessionStore.setActiveCompany({ id: targetId, name: companyName });
 
     // Update branch for this company
-    const branchList = compObj?.userBranch;
+    let targetBranch: { id: string; name: string; code?: string } | null = null;
+    const branchList = compObj?.userBranch || compObj?.branches || compObj?.company?.userBranch;
     if (Array.isArray(branchList) && branchList.length > 0) {
       const defBranchId = String(
         compObj.defaultBranchId || branchList[0].branchId || branchList[0].id || '',
       );
       const defBranch =
         branchList.find((b: any) => String(b.branchId || b.id) === defBranchId) || branchList[0];
-      const bName = defBranch.branch?.branchName || defBranch.branch?.branchCode || defBranch.name || '';
-      const bCode = defBranch.branch?.branchCode || defBranch.code || '';
-      this.sessionStore.setActiveBranch({ id: defBranchId, name: bName, code: bCode });
+      const bName =
+        defBranch.branch?.branchName ||
+        defBranch.branch?.name ||
+        defBranch.branchName ||
+        defBranch.name ||
+        defBranch.branch?.branchCode ||
+        defBranch.branchCode ||
+        defBranch.code ||
+        'Branch';
+      const bCode =
+        defBranch.branch?.branchCode ||
+        defBranch.branchCode ||
+        defBranch.branch?.code ||
+        defBranch.code ||
+        '';
+      targetBranch = {
+        id: defBranchId || String(defBranch.branchId || defBranch.id || ''),
+        name: bName,
+        code: bCode,
+      };
+    } else {
+      // Check user.userBranch for matching company
+      const allUserBranches = (this.sessionStore.user()?.userBranch || []) as any[];
+      const matching = allUserBranches.filter(
+        (b) => !b.companyId || String(b.companyId || b.branch?.companyId) === targetId,
+      );
+      if (matching.length > 0) {
+        const first = matching[0];
+        const fId = String(
+          first.branchId || first.id || first.branch?.branchId || first.branch?.id || '',
+        );
+        const fName =
+          first.branch?.branchName ||
+          first.branch?.name ||
+          first.branchName ||
+          first.name ||
+          first.branch?.branchCode ||
+          first.branchCode ||
+          'Branch';
+        const fCode =
+          first.branch?.branchCode || first.branchCode || first.branch?.code || first.code || '';
+        if (fId) {
+          targetBranch = { id: fId, name: fName, code: fCode };
+        }
+      }
+    }
+
+    if (targetBranch?.id) {
+      this.sessionStore.setActiveBranch(targetBranch);
     } else {
       this.sessionStore.setActiveBranch(null);
     }
+
+    this.loadBranchesForActiveCompany();
 
     // Update role for this company and switch role on backend
     const roleList = compObj?.userRole;
@@ -518,6 +659,46 @@ export class TopbarComponent {
       void this.indexedDbStore.clearAllTableSettings();
       void this.router.navigate([ROUTE_ENDPOINTS.MAIN.DASHBOARD]);
     }
+  }
+
+  /**
+   * Dynamically loads branches from backend for the currently active company
+   * to guarantee that all valid branches are selectable even if user JWT/session
+   * only contained a single default branch.
+   */
+  private loadBranchesForActiveCompany(): void {
+    if (!this.branchService) return;
+    const compId = this.selectedCompanyId();
+    if (!compId) return;
+
+    this.branchService
+      .getBranches({ pageSize: 100 })
+      .pipe(catchError(() => of({ items: [] })))
+      .subscribe((res: any) => {
+        const items = res?.items || [];
+        if (Array.isArray(items) && items.length > 0) {
+          const mapped: DropdownContextOption[] = items
+            .map((b: any) => ({
+              id: String(b.id || b.branchId || ''),
+              name: b.name || b.branchName || b.branchCode || 'Branch',
+              code: b.code || b.branchCode || '',
+            }))
+            .filter((b: DropdownContextOption) => !!b.id);
+          this.remoteBranches.set(mapped);
+
+          // If active branch is null or not in list, auto-select default or first
+          const current = this.sessionStore.activeBranch();
+          if ((!current?.id || !mapped.some((m) => m.id === String(current.id))) && mapped.length > 0) {
+            const defId = this.defaultBranchId();
+            const matched = mapped.find((m) => m.id === defId) || mapped[0];
+            this.sessionStore.setActiveBranch({
+              id: matched.id,
+              name: matched.name,
+              code: matched.code,
+            });
+          }
+        }
+      });
   }
 
   onRoleChange(roleId: string): void {
