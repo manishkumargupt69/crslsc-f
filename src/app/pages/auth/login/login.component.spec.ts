@@ -100,7 +100,7 @@ describe('LoginComponent', () => {
       rememberMe: true,
     });
     expect(component.isSubmitting()).toBe(false);
-    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/');
+    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/dashboard');
   });
 
   it('should redirect to returnUrl when provided in query parameters', () => {

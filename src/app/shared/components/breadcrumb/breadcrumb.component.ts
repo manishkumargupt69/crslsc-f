@@ -15,7 +15,7 @@ import {
 } from '@angular/router';
 import { filter } from 'rxjs';
 import { TranslatePipe } from '@/core/i18n';
-import { BreadcrumbItem } from '@layout';
+import { BreadcrumbItem } from '@/pages/main/layout.models';
 
 /**
  * Dynamic Breadcrumb Navigation Component.

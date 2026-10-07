@@ -200,7 +200,7 @@ export class RoleManagementService {
         ? this.sessionStore.activeRole()?.name
         : '') ||
       (this.sessionStore.user()?.defaultRoleName as string) ||
-      'Client Admin';
+      '';
 
     let targetRole: RoleObject | undefined;
 

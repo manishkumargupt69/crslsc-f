@@ -1,4 +1,4 @@
-import { BranchContext, CompanyContext, RoleContext, UserProfile } from '@/core/session';
+import { BackendLanguageItem, BranchContext, CompanyContext, RoleContext, UserProfile } from '@/core/session';
 
 /**
  * Authentication Credentials Contract.
@@ -23,6 +23,7 @@ export interface AuthResponse {
   role?: RoleContext | null;
   year?: string;
   language?: string;
+  languageData?: BackendLanguageItem[];
   permissions?: string[];
   rawRoles?: unknown[];
 }
