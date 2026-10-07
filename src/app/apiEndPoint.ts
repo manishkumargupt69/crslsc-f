@@ -300,6 +300,10 @@ export const LOCATION_ENDPOINTS = {
   GET_DETAIL: 'location/details-location',
 } as const;
 
+export const LONGITUDE_LATITUDE_ENDPOINTS = {
+  LOCATION: 'public/getLocation',
+} as const;
+
 export const COMPANY_ENDPOINTS = {
   ADD: 'company/add-company',
   GET_ALL: 'company/search-company',

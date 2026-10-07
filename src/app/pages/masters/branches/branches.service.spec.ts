@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { LOCATION_ENDPOINTS } from '@/apiEndPoint';
+import { LOCATION_ENDPOINTS, LONGITUDE_LATITUDE_ENDPOINTS } from '@/apiEndPoint';
 import { ApiClientService } from '@/core/api/api-client.service';
 import { BranchService } from './branches.service';
 
@@ -127,5 +127,20 @@ describe('BranchService', () => {
       { body: { ids: ['br-1'] } },
     );
     expect(result).toBe(true);
+  });
+
+  it('should lookup coordinates via LONGITUDE_LATITUDE_ENDPOINTS.LOCATION', () => {
+    mockApiClient.post.mockReturnValue(of({ data: { latitude: 28.6139, longitude: 77.209 } }));
+
+    let result: any;
+    service.getLocationCoordinates('Connaught Place, New Delhi').subscribe((coords) => {
+      result = coords;
+    });
+
+    expect(mockApiClient.post).toHaveBeenCalledWith(
+      LONGITUDE_LATITUDE_ENDPOINTS.LOCATION,
+      { address: 'Connaught Place, New Delhi' },
+    );
+    expect(result).toEqual({ latitude: 28.6139, longitude: 77.209 });
   });
 });

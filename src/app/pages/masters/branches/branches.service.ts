@@ -5,6 +5,7 @@ import {
   COUNTRY_ENDPOINTS,
   ITEM_ENDPOINTS,
   LOCATION_ENDPOINTS,
+  LONGITUDE_LATITUDE_ENDPOINTS,
   POSTALCODE_ENDPOINTS,
   QUICK_CODE_ENDPOINTS,
   STATE_ENDPOINTS,
@@ -179,6 +180,34 @@ export class BranchService {
       'api',
       { body: { ids } },
     );
+  }
+
+  /**
+   * Geolocation coordinate lookup from address string matching TMS DynamicOptionsService.getGeoFromLocationName.
+   * Calls LONGITUDE_LATITUDE_ENDPOINTS.LOCATION (public/getLocation) with { address }.
+   */
+  getLocationCoordinates(address: string): Observable<{ latitude: number; longitude: number } | null> {
+    const trimmed = (address || '').trim();
+    if (!trimmed) {
+      return of(null);
+    }
+    return this.apiClient
+      .post<any>(LONGITUDE_LATITUDE_ENDPOINTS.LOCATION, { address: trimmed })
+      .pipe(
+        map((res) => {
+          const data = res?.data ?? res;
+          const lat = data?.latitude ?? data?.lat;
+          const lng = data?.longitude ?? data?.lng ?? data?.long;
+          if (lat !== undefined && lng !== undefined && lat !== null && lng !== null) {
+            const numLat = Number(lat);
+            const numLng = Number(lng);
+            if (!isNaN(numLat) && !isNaN(numLng)) {
+              return { latitude: numLat, longitude: numLng };
+            }
+          }
+          return null;
+        }),
+      );
   }
 
   // ── Lookups ────────────────────────────────────────────────────────────────
