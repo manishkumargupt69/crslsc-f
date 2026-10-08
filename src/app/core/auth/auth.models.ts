@@ -1,9 +1,5 @@
 import { BackendLanguageItem, BranchContext, CompanyContext, RoleContext, UserProfile } from '@/core/session';
 
-/**
- * Authentication Credentials Contract.
- * Follows AGENTS.md Rule 1 (Strict TypeScript) & Rule 4 (Minimal API Payloads).
- */
 export interface LoginCredentials {
   username: string;
   password: string;
