@@ -250,4 +250,23 @@ describe('MasterListComponent', () => {
     masterListComponent.onGridReady(readyEvent);
     expect(masterListComponent.gridApi).toBe(mockApi);
   });
+
+  it('should resolve employeeCode from row data or nested employee relation', () => {
+    const getter = (masterListComponent as any).resolveDefaultValueGetter('employeeCode');
+    expect(getter).toBeDefined();
+
+    // From root property
+    expect(getter({ data: { employeeCode: 'EMP-01' } })).toBe('EMP-01');
+
+    // From nested employee object
+    expect(getter({ data: { employee: { employeeCode: 'EMP-02' } } })).toBe('EMP-02');
+
+    // Missing
+    expect(getter({ data: {} })).toBe('');
+  });
+
+  it('should format complex employee object with employeeCode', () => {
+    const formatted = (masterListComponent as any).formatComplexValue({ employeeCode: 'EMP-99', id: '1' });
+    expect(formatted).toBe('EMP-99');
+  });
 });

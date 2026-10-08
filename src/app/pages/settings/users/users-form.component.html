@@ -6,10 +6,12 @@
     [loading]="isSubmitting()"
     [formGroup]="form"
     [backUrl]="returnUrl()"
-    [showSave]="true"
-    [showSaveAndExit]="false"
-    [saveLabel]="mode() === 'edit' ? 'buttons.update' : 'buttons.save'"
-    (save)="onSubmit()"
+    [showSave]="!isReadOnly()"
+    [showSaveAndExit]="!isReadOnly()"
+    [saveLabel]="'buttons.save'"
+    [saveAndExitLabel]="mode() === 'edit' ? 'buttons.update' : 'buttons.saveAndExit'"
+    (save)="onSubmit(false)"
+    (saveAndExit)="onSubmit(true)"
     (cancel)="onCancel()"
     (reset)="onReset()"
   >
@@ -559,15 +561,21 @@
                     </label>
                     <p-select
                       formControlName="companyId"
-                      [options]="companies()"
-                      optionLabel="name"
-                      optionValue="id"
+                      [options]="companyOptions()"
+                      optionLabel="label"
+                      optionValue="value"
                       [filter]="true"
-                      filterBy="name,companyCode"
+                      filterBy="label"
+                      (onFilter)="onCompanyTypeahead($event)"
                       [placeholder]="'placeholder.selectCompany' | appTranslate"
                       styleClass="w-full"
                       [disabled]="isReadOnly()"
                     ></p-select>
+                    @if (compGroup.get('companyId')?.invalid && (compGroup.get('companyId')?.touched || compGroup.get('companyId')?.dirty)) {
+                      <small class="text-red-500 text-xs mt-1 block">
+                        {{ 'errorMessages.companyRequired' | appTranslate }}
+                      </small>
+                    }
                   </div>
                 </div>
 
@@ -579,13 +587,15 @@
                     </label>
                     <p-multiselect
                       formControlName="userBranch"
-                      [options]="getBranchesForCompany(compGroup.get('companyId')?.value)"
-                      optionLabel="name"
-                      optionValue="id"
+                      [options]="branchOptionsByRow[i] || []"
+                      optionLabel="label"
+                      optionValue="value"
                       [filter]="true"
-                      filterBy="name,code"
+                      filterBy="label"
+                      (onFilter)="onBranchTypeahead(i, $event)"
                       [placeholder]="'placeholder.selectBranch' | appTranslate"
                       styleClass="w-full"
+                      display="chip"
                       [disabled]="isReadOnly() || !compGroup.get('companyId')?.value"
                     ></p-multiselect>
                   </div>
@@ -599,13 +609,15 @@
                     </label>
                     <p-multiselect
                       formControlName="userRole"
-                      [options]="getRolesForCompany(compGroup.get('companyId')?.value)"
-                      optionLabel="name"
-                      optionValue="id"
+                      [options]="roleOptionsByRow[i] || []"
+                      optionLabel="label"
+                      optionValue="value"
                       [filter]="true"
-                      filterBy="name,code"
+                      filterBy="label"
+                      (onFilter)="onRoleTypeahead(i, $event)"
                       [placeholder]="'placeholder.selectRole' | appTranslate"
                       styleClass="w-full"
+                      display="chip"
                       [disabled]="isReadOnly() || !compGroup.get('companyId')?.value"
                     ></p-multiselect>
                   </div>

@@ -43,6 +43,7 @@ import {
   PartyLookupItem,
   PostalCodeLookupItem,
   RoleLookupItem,
+  SelectOption,
   StateLookupItem,
   UpdateUserPayload,
   UserItem,
@@ -120,9 +121,9 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
   readonly vendorTeamOptions = signal<PartyLookupItem[]>([]);
   readonly customerOptions = signal<PartyLookupItem[]>([]);
 
-  readonly companies = signal<CompanyLookupItem[]>([]);
-  readonly companyBranchesMap = signal<Map<string, BranchLookupItem[]>>(new Map());
-  readonly companyRolesMap = signal<Map<string, RoleLookupItem[]>>(new Map());
+  readonly companyOptions = signal<SelectOption[]>([]);
+  branchOptionsByRow: SelectOption[][] = [];
+  roleOptionsByRow: SelectOption[][] = [];
 
   readonly departments = signal<DepartmentLookupItem[]>([]);
   readonly states = signal<StateLookupItem[]>([]);
@@ -186,77 +187,192 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
   // ── Company Assignment FormArray Methods ────────────────────────────────────
 
   createCompanyGroup(companyId = '', branches: string[] = [], roles: string[] = []): FormGroup {
-    return this.fb.group({
+    const group = this.fb.group({
       companyId: [companyId, Validators.required],
       userBranch: [branches],
       userRole: [roles],
     });
+    if (this.isReadOnly()) {
+      group.disable({ emitEvent: false });
+    }
+    return group;
   }
 
-  addCompanyRow(): void {
-    const group = this.createCompanyGroup();
-    this.userCompanyArray.push(group);
+  addCompanyRow(data?: any): void {
+    const compId = data?.companyId || null;
+    const branches = Array.isArray(data?.userBranch) ? data.userBranch : [];
+    const roles = Array.isArray(data?.userRole) ? data.userRole : [];
 
-    // Watch company selection to reload branches and roles for this company
+    const group = this.createCompanyGroup(compId, branches, roles);
+    this.userCompanyArray.push(group);
+    this.branchOptionsByRow.push(data?.initialBranchOptions || []);
+    this.roleOptionsByRow.push(data?.initialRoleOptions || []);
+
     const index = this.userCompanyArray.length - 1;
-    group.get('companyId')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((compVal) => {
-      group.get('userBranch')?.setValue([]);
-      group.get('userRole')?.setValue([]);
+    this.watchCompanyRow(group);
+
+    if (compId) {
+      this.loadBranchOptions(index, branches, compId);
+      this.loadRoleOptions(index, roles, compId);
+    }
+  }
+
+  removeCompanyRow(index: number): void {
+    if (this.isReadOnly()) return;
+    if (this.userCompanyArray.length > 1) {
+      this.userCompanyArray.removeAt(index);
+      this.branchOptionsByRow.splice(index, 1);
+      this.roleOptionsByRow.splice(index, 1);
+      this.form.markAsDirty();
+    }
+  }
+
+  isDuplicateCompany(companyId: string, currentIndex: number): boolean {
+    return this.userCompanyArray.controls.some(
+      (ctrl, i) => i !== currentIndex && ctrl.get('companyId')?.value === companyId,
+    );
+  }
+
+  hasDuplicateCompanies(): boolean {
+    const ids = this.userCompanyArray.controls
+      .map((c) => c.get('companyId')?.value)
+      .filter((id): id is string => !!id);
+    return new Set(ids).size !== ids.length;
+  }
+
+  private watchCompanyRow(row: AbstractControl): void {
+    row.get('companyId')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((compVal: string | null) => {
+      const idx = this.userCompanyArray.controls.indexOf(row);
+      if (idx === -1) return;
+
+      if (compVal && this.isDuplicateCompany(compVal, idx)) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: this.translationService.translate('dialogs.warningTitle', 'Warning'),
+          detail: this.translationService.translate(
+            'errorMessages.duplicateCompany',
+            'Duplicate company assignment is not allowed.',
+          ),
+        });
+        row.get('companyId')?.setValue(null, { emitEvent: false });
+        row.get('userBranch')?.setValue([], { emitEvent: false });
+        row.get('userRole')?.setValue([], { emitEvent: false });
+        this.branchOptionsByRow[idx] = [];
+        this.roleOptionsByRow[idx] = [];
+        return;
+      }
+
+      row.get('userBranch')?.setValue([], { emitEvent: false });
+      row.get('userRole')?.setValue([], { emitEvent: false });
+      this.branchOptionsByRow[idx] = [];
+      this.roleOptionsByRow[idx] = [];
+
       if (compVal) {
-        this.loadCompanyScopedLookups(compVal);
+        this.loadBranchOptions(idx, [], compVal);
+        this.loadRoleOptions(idx, [], compVal);
       }
     });
   }
 
-  removeCompanyRow(index: number): void {
-    if (this.userCompanyArray.length > 1) {
-      this.userCompanyArray.removeAt(index);
-    }
-  }
-
-  getBranchesForCompany(companyId: string): BranchLookupItem[] {
-    return this.companyBranchesMap().get(companyId) ?? [];
-  }
-
-  getRolesForCompany(companyId: string): RoleLookupItem[] {
-    return this.companyRolesMap().get(companyId) ?? [];
-  }
-
-  private loadCompanyScopedLookups(companyId: string): void {
+  loadBranchOptions(rowIndex: number, selectedValues: string[] = [], companyId?: string): void {
     if (!companyId) return;
-
-    if (!this.companyBranchesMap().has(companyId)) {
-      this.usersService.getBranches(companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((branches) => {
-        this.companyBranchesMap.update((map) => {
-          const next = new Map(map);
-          next.set(companyId, branches);
-          return next;
-        });
+    this.usersService.getBranches(companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((options) => {
+      const existing = this.branchOptionsByRow[rowIndex] || [];
+      const map = new Map<string, SelectOption>();
+      options.forEach((opt) => map.set(opt.value, opt));
+      existing.forEach((opt) => {
+        if (!map.has(opt.value)) {
+          map.set(opt.value, opt);
+        }
       });
-    }
+      this.branchOptionsByRow[rowIndex] = Array.from(map.values());
+      if (selectedValues.length) {
+        this.userCompanyArray.at(rowIndex)?.get('userBranch')?.setValue(selectedValues, { emitEvent: false });
+      }
+    });
+  }
 
-    if (!this.companyRolesMap().has(companyId)) {
-      this.usersService.getRoles(companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((roles) => {
-        this.companyRolesMap.update((map) => {
-          const next = new Map(map);
-          next.set(companyId, roles);
-          return next;
-        });
+  loadRoleOptions(rowIndex: number, selectedValues: string[] = [], companyId?: string): void {
+    if (!companyId) return;
+    this.usersService.getRoles(companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((options) => {
+      const existing = this.roleOptionsByRow[rowIndex] || [];
+      const map = new Map<string, SelectOption>();
+      options.forEach((opt) => map.set(opt.value, opt));
+      existing.forEach((opt) => {
+        if (!map.has(opt.value)) {
+          map.set(opt.value, opt);
+        }
       });
-    }
+      this.roleOptionsByRow[rowIndex] = Array.from(map.values());
+      if (selectedValues.length) {
+        this.userCompanyArray.at(rowIndex)?.get('userRole')?.setValue(selectedValues, { emitEvent: false });
+      }
+    });
+  }
+
+  onBranchTypeahead(index: number, event: any): void {
+    const companyId = this.userCompanyArray.at(index)?.get('companyId')?.value;
+    if (!companyId) return;
+    const searchTerm = event?.filter || '';
+    this.usersService.getBranches(companyId, searchTerm).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((options) => {
+      const selected = this.userCompanyArray.at(index)?.get('userBranch')?.value || [];
+      const current = this.branchOptionsByRow[index] || [];
+      const retained = current.filter((opt) => selected.includes(opt.value));
+      const merged = [...retained];
+      options.forEach((opt) => {
+        if (!merged.some((m) => m.value === opt.value)) {
+          merged.push(opt);
+        }
+      });
+      this.branchOptionsByRow[index] = merged;
+    });
+  }
+
+  onRoleTypeahead(index: number, event: any): void {
+    const companyId = this.userCompanyArray.at(index)?.get('companyId')?.value;
+    if (!companyId) return;
+    const searchTerm = event?.filter || '';
+    this.usersService.getRoles(companyId, searchTerm).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((options) => {
+      const selected = this.userCompanyArray.at(index)?.get('userRole')?.value || [];
+      const current = this.roleOptionsByRow[index] || [];
+      const retained = current.filter((opt) => selected.includes(opt.value));
+      const merged = [...retained];
+      options.forEach((opt) => {
+        if (!merged.some((m) => m.value === opt.value)) {
+          merged.push(opt);
+        }
+      });
+      this.roleOptionsByRow[index] = merged;
+    });
+  }
+
+  onCompanyTypeahead(event: any): void {
+    const searchTerm = event?.filter || '';
+    this.usersService.getCompanies(searchTerm).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((options) => {
+      const current = this.companyOptions();
+      const merged = [...current];
+      options.forEach((opt) => {
+        if (!merged.some((m) => m.value === opt.value)) {
+          merged.push(opt);
+        }
+      });
+      this.companyOptions.set(merged);
+    });
+  }
+
+  private ensureOption(target: { update: (fn: (val: SelectOption[]) => SelectOption[]) => void; (): SelectOption[] }, id: string | null, label: string | null): void {
+    if (!id) return;
+    target.update((list) => {
+      if (list.some((o) => o.value === id)) return list;
+      return [...list, { label: label || id, value: id }];
+    });
   }
 
   // ── Lookups and Watchers ────────────────────────────────────────────────────
 
   private loadGlobalLookups(): void {
     this.usersService.getCompanies().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((res) => {
-      this.companies.set(res);
-      if (res.length > 0 && this.mode() === 'add') {
-        const firstCompId = res[0].id;
-        if (this.userCompanyArray.length > 0 && !this.userCompanyArray.at(0).get('companyId')?.value) {
-          this.userCompanyArray.at(0).get('companyId')?.setValue(firstCompId);
-        }
-      }
+      this.companyOptions.set(res);
     });
 
     this.usersService.getDepartments().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((res) => {
@@ -892,28 +1008,53 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
     // Patch userCompany FormArray
     if (user.userCompany && Array.isArray(user.userCompany) && user.userCompany.length > 0) {
       this.userCompanyArray.clear();
+      this.branchOptionsByRow = [];
+      this.roleOptionsByRow = [];
       user.userCompany.forEach((row) => {
         const compId = row.companyId || (row as any)['company']?.id;
-        const branches = Array.isArray(row.userBranch)
-          ? row.userBranch
-              .map((b: any) => (typeof b === 'object' ? (b.branchId || b.branch?.id || b.id) : b))
-              .filter(Boolean)
-          : [];
-        const roles = Array.isArray(row.userRole)
-          ? row.userRole
-              .map((r: any) => (typeof r === 'object' ? (r.roleId || r.role?.id || r.id) : r))
-              .filter(Boolean)
-          : [];
+        const branchList = Array.isArray(row.userBranch) ? row.userBranch : [];
+        const roleList = Array.isArray(row.userRole) ? row.userRole : [];
 
-        this.userCompanyArray.push(this.createCompanyGroup(compId, branches, roles));
+        const branchIds = branchList
+          .map((b: any) => (typeof b === 'object' ? (b.branchId || b.branch?.id || b.id) : b))
+          .filter(Boolean);
+        const roleIds = roleList
+          .map((r: any) => (typeof r === 'object' ? (r.roleId || r.role?.id || r.id) : r))
+          .filter(Boolean);
+
+        const initialBranchOptions: SelectOption[] = branchList
+          .map((b: any) => ({
+            label: b.branch?.nameCode || b.branch?.branchName || b.branch?.name || b.branchId || b,
+            value: typeof b === 'object' ? (b.branchId || b.branch?.id || b.id) : b,
+            data: b.branch || b,
+          }))
+          .filter((o) => !!o.value);
+
+        const initialRoleOptions: SelectOption[] = roleList
+          .map((r: any) => ({
+            label: r.role?.nameCode || r.role?.roleName || r.role?.name || r.roleId || r,
+            value: typeof r === 'object' ? (r.roleId || r.role?.id || r.id) : r,
+            data: r.role || r,
+          }))
+          .filter((o) => !!o.value);
+
         if (compId) {
-          this.loadCompanyScopedLookups(compId);
+          const compLabel = (row as any)['company']?.nameCode || (row as any)['company']?.name;
+          this.ensureOption(this.companyOptions, compId, compLabel);
         }
+
+        this.addCompanyRow({
+          companyId: compId,
+          userBranch: branchIds,
+          userRole: roleIds,
+          initialBranchOptions,
+          initialRoleOptions,
+        });
       });
     }
 
-    if (this.mode() === 'view') {
-      this.form.disable();
+    if (this.isReadOnly()) {
+      this.form.disable({ emitEvent: false });
     }
   }
 
@@ -977,7 +1118,7 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
     return payload;
   }
 
-  onSubmit(): void {
+  onSubmit(andExit: boolean = false): void {
     const userIdCtrl = this.form.get('userId');
     const userIdVal = (userIdCtrl?.value || '').trim();
 
@@ -1043,8 +1184,21 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
       return;
     }
 
+    if (this.hasDuplicateCompanies()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: this.translationService.translate('dialogs.warningTitle', 'Validation Error'),
+        detail: this.translationService.translate(
+          'errorMessages.duplicateCompany',
+          'Duplicate company assignment is not allowed.',
+        ),
+      });
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.userCompanyArray.controls.forEach((c) => c.markAllAsTouched());
       this.messageService.add({
         severity: 'warn',
         summary: this.translationService.translate('dialogs.warningTitle', 'Validation Error'),
@@ -1080,7 +1234,16 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
             ),
         });
 
-        void this.router.navigateByUrl(this.returnUrl());
+        if (andExit) {
+          void this.router.navigateByUrl(this.returnUrl());
+        } else if (!isEdit) {
+          const createdId = (res as any)?.data?.id || (res as any)?.data?.data?.id || (res as any)?.id;
+          if (createdId) {
+            void this.router.navigate(['/settings/users/form', createdId], {
+              queryParams: { mode: 'edit' },
+            });
+          }
+        }
       },
       error: (err) => {
         this.isSubmitting.set(false);
@@ -1103,6 +1266,8 @@ export class UsersFormComponent implements OnInit, ComponentCanDeactivate {
         isActive: true,
       });
       this.userCompanyArray.clear();
+      this.branchOptionsByRow = [];
+      this.roleOptionsByRow = [];
       this.addCompanyRow();
     } else if (this.currentUserId()) {
       this.loadUserDetail(this.currentUserId()!);

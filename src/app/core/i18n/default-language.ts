@@ -621,6 +621,8 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     invalidFileType: 'Invalid file type. Please upload an image file.',
     reasonRequired: 'Reason is required for status change',
     passwordRequired: 'Password is required',
+    companyRequired: 'Company is required',
+    duplicateCompany: 'Duplicate company assignment is not allowed.',
     roleMenuMappingAccessDenied: 'Access Denied: You do not have permission to configure role menu mappings.',
     pleaseSelectRole: 'Please select a role.',
     selectAtLeastOneMenu: 'Select at least one menu item.',
