@@ -1,0 +1,184 @@
+<div class="sft-container">
+
+  <!-- Action buttons template (reusable in toolbar or paginator bar) -->
+  <ng-template #actionButtons>
+    <button *ngIf="download"
+      type="button" pButton
+      icon="pi pi-file-excel"
+      class="p-button-sm sft-download-btn"
+      [disabled]="!processedData.length"
+      [pTooltip]="t('tooltips.exportExcel', 'Export to Excel')"
+      tooltipPosition="top"
+      (click)="exportToExcel()">
+    </button>
+    <button *ngIf="hasActiveFilters"
+      type="button" pButton
+      icon="pi pi-filter-slash"
+      class="p-button-text p-button-sm sft-tool-btn"
+      [pTooltip]="t('tooltips.clearAllFilters', 'Clear all column filters')"
+      tooltipPosition="top"
+      (click)="clearAllFilters()">
+    </button>
+    <button *ngIf="hasActiveSort"
+      type="button" pButton
+      icon="pi pi-sort-alt"
+      class="p-button-text p-button-sm sft-tool-btn"
+      [pTooltip]="t('tooltips.clearAllSorts', 'Clear all sort levels')"
+      tooltipPosition="top"
+      (click)="clearAllSorts()">
+    </button>
+  </ng-template>
+
+  <!-- Toolbar: excel export & clear all filters / sorts (top-right) -->
+  <div class="sft-toolbar" *ngIf="!isPaginator && (download || hasActiveFilters || hasActiveSort)">
+    <ng-container *ngTemplateOutlet="actionButtons"></ng-container>
+  </div>
+
+  <!-- Scrollable table (sticky header; all data rendered; scroll for overflow) -->
+  <div class="sft-scroll" #scrollContainer>
+    <table class="sft-table">
+
+      <thead>
+        <tr>
+          <th *ngFor="let column of columns"
+            [style.min-width]="column.minWidth"
+            [class.sft-th--center]="column.align === 'center'"
+            [class.sft-th--right]="column.align === 'right'"
+            [class.sft-th--sortable]="column.sortable !== false"
+            (click)="column.sortable !== false ? toggleSort(column.key, $event) : null">
+
+            <!-- Label + sort icon + filter icon - all in one flex row -->
+            <div class="sft-th-inner">
+
+              <!-- Header label -->
+              <ng-container *ngIf="headerTemplates[column.key]; else defaultHeader">
+                <ng-container *ngTemplateOutlet="headerTemplates[column.key]; context: { $implicit: column }"></ng-container>
+              </ng-container>
+              <ng-template #defaultHeader>
+                <div *ngIf="column.type === 'checkbox' && column.showHeaderCheckbox" class="text-center w-full" (click)="$event.stopPropagation()">
+                  <p-checkbox [binary]="true" [ngModel]="headerCheckboxState" (ngModelChange)="headerCheckboxToggle.emit($event)" [disabled]="headerCheckboxDisabled"></p-checkbox>
+                </div>
+                <span *ngIf="column.type !== 'checkbox' || !column.showHeaderCheckbox" class="sft-th-label"
+                  [title]="column.header"
+                  [class.sft-th-label--sortable]="column.sortable !== false">
+                  {{ column.header }}
+                </span>
+              </ng-template>
+
+              <!-- Sort icon & multi-sort priority badge -->
+              <button *ngIf="column.sortable !== false"
+                class="sft-icon-btn sft-sort-btn"
+                type="button"
+                [pTooltip]="getSortTooltip(column)"
+                tooltipPosition="top"
+                (click)="toggleSort(column.key, $event)">
+                <i [ngClass]="getSortIconClass(column.key)"></i>
+                <span *ngIf="getSortOrderBadge(column.key)" class="sft-sort-badge">
+                  {{ getSortOrderBadge(column.key) }}
+                </span>
+              </button>
+
+              <!-- Filter icon button (matches AG Grid custom header filter icon) -->
+              <button *ngIf="column.filterable !== false"
+                class="sft-icon-btn"
+                type="button"
+                [class.sft-icon-btn--filtered]="isFiltered(column.key)"
+                [pTooltip]="isFiltered(column.key) ? ('Active filter: ' + getFilterValue(column.key)) : ('Filter ' + column.header)"
+                tooltipPosition="top"
+                (click)="onFilterIconClick(column.key, $event)">
+                <i [ngClass]="isFiltered(column.key) ? 'pi pi-filter' : 'pi pi-filter-slash'"></i>
+              </button>
+
+            </div>
+          </th>
+
+          <!-- Actions column header -->
+          <th *ngIf="actionTemplate"
+            [class.sft-th--action]="true"
+            [class.sft-th--frozen-right]="frozenActionColumn">
+            {{ actionHeader || t('label.actions', 'Actions') }}
+          </th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <!-- Data rows (paginated/filtered/sorted) -->
+        <tr *ngFor="let processedRow of displayedRows; let rowIndex = index; let isLast = last; let isFirst = first; trackBy: trackByOriginalIndex"
+            (click)="rowClick.emit(processedRow.row)"
+            [ngClass]="{'cursor-pointer hover:bg-gray-50 transition-colors': rowClickable}">
+          <td *ngFor="let column of columns; let columnIndex = index"
+            [class.sft-td--center]="column.align === 'center'"
+            [class.sft-td--right]="column.align === 'right'"
+            [class.sft-td--nowrap]="column.wrap === false">
+            <div class="sft-cell-content">
+              <ng-container *ngIf="cellTemplates && cellTemplates[column.key]; else defaultCell">
+                <ng-container
+                  *ngTemplateOutlet="cellTemplates[column.key]; context: { $implicit: processedRow.row, origIdx: processedRow.originalIndex, displayValue: processedRow.displayValues[columnIndex], col: column, key: column.key, isLast: isLast, isFirst: isFirst, rowIndex: rowIndex }">
+                </ng-container>
+              </ng-container>
+              <ng-template #defaultCell>
+                {{ processedRow.displayValues[columnIndex] }}
+              </ng-template>
+            </div>
+          </td>
+          <td *ngIf="actionTemplate"
+            [class.sft-td--action]="true"
+            [class.sft-td--frozen-right]="frozenActionColumn">
+            <ng-container
+              *ngTemplateOutlet="actionTemplate; context: { $implicit: processedRow.row, origIdx: processedRow.originalIndex, isLast: isLast, isFirst: isFirst, rowIndex: rowIndex }">
+            </ng-container>
+          </td>
+        </tr>
+
+        <!-- Empty state -->
+        <tr *ngIf="!processedData.length">
+          <td [attr.colspan]="getEmptyColspan()" class="sft-empty">
+            {{ emptyMessage || t('label.noDataFound', 'No data found') }}
+          </td>
+        </tr>
+      </tbody>
+
+    </table>
+  </div>
+
+  <!-- Local Pagination bar -->
+  <div class="sft-paginator-wrapper flex items-center justify-between" *ngIf="isPaginator && processedData.length">
+    <div class="flex items-center gap-2 pl-3">
+      <ng-container *ngTemplateOutlet="actionButtons"></ng-container>
+    </div>
+    <div class="flex-1 flex justify-end">
+      <p-paginator
+        [rows]="currentRows"
+        [totalRecords]="processedData.length"
+        [first]="first"
+        [rowsPerPageOptions]="rowsPerPageOptions"
+        appendTo="body"
+        (onPageChange)="onPageChange($event)">
+      </p-paginator>
+    </div>
+  </div>
+
+  <p-popover #filterPopover appendTo="body" styleClass="sft-filter-popover">
+    <div class="sft-popup">
+      <div class="sft-popup__title">
+        <i class="pi pi-filter sft-popup__title-icon"></i>
+        {{ getActiveColumnHeader() }}
+      </div>
+      <input type="text"
+        class="sft-popup-input"
+        pInputText
+        [ngModel]="getPendingFilterValue(activeFilterColumnKey)"
+        (ngModelChange)="onFilterTyped(activeFilterColumnKey, $event)"
+        [placeholder]="t('placeholder.typeToFilter', 'Type to filter...')" />
+      <button
+        type="button" pButton
+        icon="pi pi-filter-slash"
+        class="p-button-text p-button-sm p-button-danger sft-popup__clear-btn"
+        [disabled]="!getPendingFilterValue(activeFilterColumnKey)"
+        (click)="clearFilter(activeFilterColumnKey)">
+        <span>{{ t('buttons.clear', 'Clear') }}</span>
+      </button>
+    </div>
+  </p-popover>
+
+</div>

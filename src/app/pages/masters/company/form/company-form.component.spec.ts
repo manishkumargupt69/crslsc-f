@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { By } from '@angular/platform-browser';
+import { provideRouter, Router } from '@angular/router';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
+import { SortableFilterTableComponent } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
 import { CompanyFormComponent } from './company-form.component';
 import { CompanyService } from '../company.service';
 
@@ -19,6 +21,9 @@ describe('CompanyFormComponent', () => {
   };
   let messageServiceMock: {
     add: ReturnType<typeof vi.fn>;
+  };
+  let confirmationServiceMock: {
+    confirm: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -43,6 +48,10 @@ describe('CompanyFormComponent', () => {
       add: vi.fn(),
     };
 
+    confirmationServiceMock = {
+      confirm: vi.fn().mockImplementation((opts: any) => opts.accept?.()),
+    };
+
     await TestBed.configureTestingModule({
       imports: [CompanyFormComponent],
       providers: [
@@ -51,6 +60,7 @@ describe('CompanyFormComponent', () => {
         TranslationService,
         { provide: CompanyService, useValue: companyServiceMock },
         { provide: MessageService, useValue: messageServiceMock },
+        { provide: ConfirmationService, useValue: confirmationServiceMock },
       ],
     }).compileComponents();
 
@@ -75,19 +85,49 @@ describe('CompanyFormComponent', () => {
     expect(form.get('email')?.hasError('required')).toBe(true);
     expect(form.get('address1')?.hasError('required')).toBe(true);
     expect(form.get('stateId')?.hasError('required')).toBe(true);
+    expect(form.get('cityId')?.hasError('required')).toBe(true);
+    expect(form.get('postalCodeId')?.hasError('required')).toBe(true);
   });
 
-  it('should patch existing company data and GST child table details', () => {
+  it('should clear child dropdowns when stateId changes in user edit mode', () => {
+    component.form.get('stateId')?.setValue('state-1');
+    component.form.get('cityId')?.setValue('city-1');
+    component.form.get('postalCodeId')?.setValue('p-1');
+
+    // Change state
+    component.form.get('stateId')?.setValue('state-2');
+
+    expect(component.form.get('cityId')?.value).toBe('');
+    expect(component.form.get('postalCodeId')?.value).toBe('');
+    expect(companyServiceMock.getCities).toHaveBeenCalledWith('state-2');
+  });
+
+  it('should clear postal code when cityId changes in user edit mode', () => {
+    component.form.get('cityId')?.setValue('city-1');
+    component.form.get('postalCodeId')?.setValue('p-1');
+
+    // Change city
+    component.form.get('cityId')?.setValue('city-2');
+
+    expect(component.form.get('postalCodeId')?.value).toBe('');
+    expect(companyServiceMock.getPostalCodes).toHaveBeenCalledWith('city-2');
+  });
+
+  it('should patch existing company data, seed options, and GST child table details without wiping children', () => {
     component.patchFormValues({
       id: 'comp-1',
       name: 'Logistics Corp',
       legalName: 'Logistics India Pvt Ltd',
       phone: '9876543210',
+      countryId: 'c-in',
+      country: { id: 'c-in', name: 'India', code: 'IN', callingCode: '+91' },
       email: 'info@logistics.com',
       address1: '100 Marine Drive',
       stateId: 'state-1',
       cityId: 'city-1',
+      city: { id: 'city-1', name: 'Mumbai' },
       postalCodeId: 'p-1',
+      postalCode: { id: 'p-1', code: '400001' },
       isActive: true,
       gstDetail: [
         {
@@ -100,6 +140,9 @@ describe('CompanyFormComponent', () => {
     });
 
     expect(component.form.get('name')?.value).toBe('Logistics Corp');
+    expect(component.form.get('countryId')?.value).toBe('c-in');
+    expect(component.form.get('cityId')?.value).toBe('city-1');
+    expect(component.form.get('postalCodeId')?.value).toBe('p-1');
     expect(component.gstDetails().length).toBe(1);
     expect(component.gstDetails()[0].gstNo).toBe('27AAAAA0000A1Z5');
   });
@@ -133,7 +176,50 @@ describe('CompanyFormComponent', () => {
     expect(component.gstDetails()[0].gstNo).toBe('07AAAAA0000A1Z5');
   });
 
-  it('should submit valid payload including packed GST details', () => {
+  it('should submit valid payload including countryId and packed GST details', () => {
+    component.form.patchValue({
+      name: 'Acme Logistics',
+      legalName: 'Acme Pvt Ltd',
+      countryId: 'c-in',
+      phone: '9876543210',
+      email: 'acme@test.com',
+      address1: '123 Test St',
+      stateId: 'state-1',
+      cityId: 'city-1',
+      postalCodeId: 'p-1',
+      isActive: true,
+    });
+
+    component.gstDetails.set([
+      { id: 'g-1', address1: 'Depot 1', stateId: 'state-1', gstNo: '27AAAAA0000A1Z5' },
+    ]);
+
+    component.onSave(false);
+
+    expect(companyServiceMock.createCompany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Acme Logistics',
+        countryId: 'c-in',
+        cityId: 'city-1',
+        postalCodeId: 'p-1',
+        gstDetail: [
+          expect.objectContaining({
+            id: 'g-1',
+            address1: 'Depot 1',
+            gstNo: '27AAAAA0000A1Z5',
+          }),
+        ],
+      }),
+    );
+    const callArg = companyServiceMock.createCompany.mock.calls[0][0];
+    expect(callArg.active).toBe(true);
+    expect(callArg.isActive).toBeUndefined();
+  });
+
+  it('should navigate on Save & Exit (andExit = true)', () => {
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigateByUrl');
+
     component.form.patchValue({
       name: 'Acme Logistics',
       legalName: 'Acme Pvt Ltd',
@@ -146,23 +232,29 @@ describe('CompanyFormComponent', () => {
       isActive: true,
     });
 
-    component.gstDetails.set([
-      { address1: 'Depot 1', stateId: 'state-1', gstNo: '27AAAAA0000A1Z5' },
-    ]);
+    component.onSave(true);
 
+    expect(companyServiceMock.createCompany).toHaveBeenCalled();
+    expect(navSpy).toHaveBeenCalledWith(component.returnUrl());
+  });
+
+  it('should prevent double submission if isSubmitting is already true', () => {
+    component.form.patchValue({
+      name: 'Acme Logistics',
+      legalName: 'Acme Pvt Ltd',
+      phone: '9876543210',
+      email: 'acme@test.com',
+      address1: '123 Test St',
+      stateId: 'state-1',
+      cityId: 'city-1',
+      postalCodeId: 'p-1',
+      isActive: true,
+    });
+
+    component.isSubmitting.set(true);
     component.onSave(false);
 
-    expect(companyServiceMock.createCompany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: 'Acme Logistics',
-        gstDetail: [
-          expect.objectContaining({
-            address1: 'Depot 1',
-            gstNo: '27AAAAA0000A1Z5',
-          }),
-        ],
-      }),
-    );
+    expect(companyServiceMock.createCompany).not.toHaveBeenCalled();
   });
 
   it('should keep tax fields optional by default and validate format patterns when entered', () => {
@@ -224,4 +316,169 @@ describe('CompanyFormComponent', () => {
     (component as any).autofillGstPrefix();
     expect(component.gstForm.get('gstNo')?.value).toBe('27ABCDE1234F1Z5');
   });
+
+  it('should reject adding duplicate GST number and show warning', () => {
+    component.gstDetails.set([
+      { address1: 'Branch 1', stateId: 'state-1', gstNo: '27AAAAA0000A1Z5' },
+    ]);
+
+    component.openAddGstDialog();
+    component.gstForm.patchValue({
+      address1: 'Branch 2',
+      stateId: 'state-2',
+      gstNo: '27AAAAA0000A1Z5',
+    });
+
+    component.saveGstRow();
+
+    expect(component.gstDetails().length).toBe(1);
+    expect(messageServiceMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'warn',
+        detail: 'Duplicate data is not allowed.',
+      }),
+    );
+  });
+
+  it('should prompt confirmation before deleting a GST row', () => {
+    component.gstDetails.set([
+      { address1: 'Addr 1', stateId: 'state-1', gstNo: '27AAAAA0000A1Z5' },
+    ]);
+
+    component.deleteGstRow(0);
+
+    expect(confirmationServiceMock.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Are you sure you want to remove this row?',
+      }),
+    );
+    expect(component.gstDetails().length).toBe(0);
+  });
+
+  it('should prevent row addition or mutation in read-only mode', () => {
+    component.mode.set('view');
+    component.gstDetails.set([
+      { address1: 'Branch 1', stateId: 'state-1', gstNo: '27AAAAA0000A1Z5' },
+    ]);
+
+    component.openAddGstDialog();
+    expect(component.isGstDialogOpen()).toBe(false);
+
+    component.deleteGstRow(0);
+    expect(confirmationServiceMock.confirm).not.toHaveBeenCalled();
+    expect(component.gstDetails().length).toBe(1);
+  });
+
+  it('should lock submission on detail loading failure', () => {
+    component.currentCompanyId.set('comp-1');
+    component.detailLoadFailed.set(true);
+
+    component.form.patchValue({
+      name: 'Acme Logistics',
+      legalName: 'Acme Pvt Ltd',
+      phone: '9876543210',
+      email: 'acme@test.com',
+      address1: '123 Test St',
+      stateId: 'state-1',
+      cityId: 'city-1',
+      postalCodeId: 'p-1',
+      isActive: true,
+    });
+
+    component.onSave(false);
+
+    expect(companyServiceMock.updateCompany).not.toHaveBeenCalled();
+  });
+
+  it('should restore loaded company and GST snapshot on form reset in edit mode', () => {
+    component.mode.set('edit');
+    component.patchFormValues({
+      id: 'comp-1',
+      name: 'Original Name',
+      legalName: 'Original Legal',
+      phone: '9876543210',
+      email: 'original@test.com',
+      address1: 'Orig Address',
+      stateId: 'state-1',
+      cityId: 'city-1',
+      postalCodeId: 'p-1',
+      isActive: true,
+      gstDetail: [
+        { id: 'g-1', address1: 'Orig GST Addr', stateId: 'state-1', gstNo: '27AAAAA0000A1Z5' },
+      ],
+    });
+
+    // Mutate form and GST
+    component.form.get('name')?.setValue('Mutated Name');
+    component.gstDetails.set([]);
+
+    // Reset
+    component.onReset();
+
+    expect(component.form.get('name')?.value).toBe('Original Name');
+    expect(component.gstDetails().length).toBe(1);
+    expect(component.gstDetails()[0].gstNo).toBe('27AAAAA0000A1Z5');
+  });
+
+  it('should render SortableFilterTableComponent for GST details table', () => {
+    const tableDebugEl = fixture.debugElement.query(By.directive(SortableFilterTableComponent));
+    expect(tableDebugEl).toBeTruthy();
+    const tableCmp = tableDebugEl.componentInstance as SortableFilterTableComponent;
+    expect(tableCmp.columns.length).toBeGreaterThan(0);
+  });
+
+  it('should preserve all GST rows in save payload even when table filter is active', async () => {
+    component.form.patchValue({
+      name: 'Acme Logistics',
+      legalName: 'Acme Pvt Ltd',
+      countryId: 'c-in',
+      phone: '9876543210',
+      email: 'acme@test.com',
+      address1: '123 Test St',
+      stateId: 'state-1',
+      cityId: 'city-1',
+      postalCodeId: 'p-1',
+      isActive: true,
+    });
+
+    component.gstDetails.set([
+      { id: 'g-1', address1: 'Depot 1', stateId: 'state-1', gstNo: '27AAAAA0000A1Z5' },
+      { id: 'g-2', address1: 'Depot 2', stateId: 'state-2', gstNo: '07BBBBB0000B1Z6' },
+    ]);
+    fixture.detectChanges();
+
+    const tableDebugEl = fixture.debugElement.query(By.directive(SortableFilterTableComponent));
+    const tableCmp = tableDebugEl.componentInstance as SortableFilterTableComponent;
+    expect(tableCmp.data.length).toBe(2);
+
+    // Apply filter in table component
+    tableCmp.onFilterTyped('gstNo', '27A');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    fixture.detectChanges();
+
+    // Table display is filtered to 1 row
+    expect(tableCmp.processedData.length).toBe(1);
+
+    // Calling onSave should still serialize BOTH GST rows from form model
+    component.onSave(false);
+
+    expect(companyServiceMock.createCompany).toHaveBeenCalled();
+    const savedGst = companyServiceMock.createCompany.mock.calls[0][0].gstDetail;
+    expect(savedGst.length).toBe(2);
+    expect(savedGst[0].gstNo).toBe('27AAAAA0000A1Z5');
+    expect(savedGst[1].gstNo).toBe('07BBBBB0000B1Z6');
+  });
+
+  it('should hide action column and GST add controls in view mode', () => {
+    component.mode.set('view');
+    fixture.detectChanges();
+
+    const inlineForm = fixture.debugElement.query(By.css('.gst-inline-entry-container'));
+    expect(inlineForm).toBeNull();
+
+    const tableDebugEl = fixture.debugElement.query(By.directive(SortableFilterTableComponent));
+    const tableCmp = tableDebugEl.componentInstance as SortableFilterTableComponent;
+    expect(tableCmp.actionTemplate).toBeNull();
+  });
 });
+

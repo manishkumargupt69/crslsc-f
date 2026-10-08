@@ -638,6 +638,8 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     mobileRouteLinkRequired: 'Mobile Route Link is required',
     mobileRouterPathRequired: 'Mobile Router Path is required',
     selectRowToChangeStatus: 'Please select an employee to change status',
+    duplicateDataNotAllowed: 'Duplicate data is not allowed.',
+    duplicateGstNumber: 'Duplicate GST number is not allowed.',
   },
 
   dialogs: {
@@ -738,6 +740,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary = {
     employeeFormSubtitle: 'Manage employee personal profile, organizational assignments, and contact details.',
     employeeBasicInfoSubtitle: 'Personal identity, code configuration, and contact details',
     employeeOrgSubtitle: 'Functional department, role authorization, and employment status',
+    noGstDetails: 'No GST details added yet',
   },
 
   tabs: {

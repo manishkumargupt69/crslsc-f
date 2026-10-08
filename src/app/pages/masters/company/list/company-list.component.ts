@@ -10,7 +10,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { ColDef } from 'ag-grid-community';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { TranslatePipe, TranslationService } from '@/core/i18n';
+import { NotificationService, TranslatePipe, TranslationService } from '@/core/i18n';
+import { CommonFunctionService } from '@/core/services/common-function.service';
 import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import {
   MasterListComponent,
@@ -40,6 +41,8 @@ export class CompanyListComponent implements OnInit {
   private readonly companyService = inject(CompanyService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly commonFunctionService = inject(CommonFunctionService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly translationService = inject(TranslationService);
 
@@ -103,10 +106,8 @@ export class CompanyListComponent implements OnInit {
         },
         error: () => {
           this.loading.set(false);
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to load company records.',
+          this.notificationService.error('common.somethingWentWrong', {
+            fallback: 'Failed to load company records.',
           });
         },
       });
@@ -159,13 +160,19 @@ export class CompanyListComponent implements OnInit {
   onEdit(row?: any): void {
     const target = Array.isArray(row) ? row[0] : (row || this.selectedRow());
     if (!target) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Selection Required',
-        detail: 'Please select a company to edit.',
+      this.notificationService.warning('dialogs.selectionRequired', {
+        fallback: 'Please select a company to edit.',
       });
       return;
     }
+
+    if (!this.commonFunctionService.canEditByClientId(target.clientId)) {
+      this.notificationService.warning('errorMessages.notAllowedToEdit', {
+        fallback: 'You are not allowed to edit records of another client.',
+      });
+      return;
+    }
+
     const id = target.id;
     const navPath = id
       ? [ROUTE_ENDPOINTS.MASTERS.GLOBAL.COMPANY.FORM, id]
@@ -191,10 +198,8 @@ export class CompanyListComponent implements OnInit {
   onView(row?: any): void {
     const target = Array.isArray(row) ? row[0] : (row || this.selectedRow());
     if (!target) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Selection Required',
-        detail: 'Please select a company to view.',
+      this.notificationService.warning('dialogs.selectionRequired', {
+        fallback: 'Please select a company to view.',
       });
       return;
     }
@@ -226,10 +231,8 @@ export class CompanyListComponent implements OnInit {
   onDelete(row?: any): void {
     const target = Array.isArray(row) ? row[0] : (row || this.selectedRow());
     if (!target?.id) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Selection Required',
-        detail: 'Please select a company to delete.',
+      this.notificationService.warning('dialogs.selectionRequired', {
+        fallback: 'Please select a company to delete.',
       });
       return;
     }
@@ -241,7 +244,7 @@ export class CompanyListComponent implements OnInit {
       ) || 'Are you sure you want to delete this company?';
 
     this.confirmationService.confirm({
-      header: 'Delete Confirmation',
+      header: this.translationService.translate('dialogs.deleteConfirmation', 'Delete Confirmation'),
       message: confirmMsg,
       icon: 'pi pi-exclamation-triangle',
       accept: () => {
@@ -250,19 +253,15 @@ export class CompanyListComponent implements OnInit {
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
             next: (res) => {
-              this.messageService.add({
-                severity: 'success',
-                summary: 'Deleted',
-                detail: res?.message || 'Company deleted successfully.',
+              this.notificationService.success('common.deletedSuccessfully', {
+                fallback: res?.message || 'Company deleted successfully.',
               });
               this.selectedRow.set(null);
               this.loadData();
             },
             error: (err) => {
-              this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: err?.error?.message || 'Failed to delete company.',
+              this.notificationService.error('common.somethingWentWrong', {
+                fallback: err?.error?.message || 'Failed to delete company.',
               });
             },
           });
