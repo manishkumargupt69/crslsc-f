@@ -14,6 +14,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
+  FormControl,
   FormGroup,
   FormsModule,
   ReactiveFormsModule,
@@ -72,11 +73,12 @@ export class PhoneInputComponent implements OnInit {
   readonly disabled = input<boolean>(false);
   readonly phoneId = input<string>('phone');
 
-  // ── State Signals ───────────────────────────────────────────────────────────
+  // ── State Signals & Controls ────────────────────────────────────────────────
   readonly countryOptions = signal<CountryPhoneOption[]>([]);
   readonly selectedCountry = signal<CountryPhoneOption | null>(null);
   readonly phoneValue = signal<string>('');
   readonly loading = signal<boolean>(true);
+  readonly countrySelectControl = new FormControl<CountryPhoneOption | null>(null);
 
   // ── Computed Properties ─────────────────────────────────────────────────────
   readonly isDisabled = computed(() => this.disabled() || this.isReadOnly());
@@ -145,6 +147,23 @@ export class PhoneInputComponent implements OnInit {
         untracked(() => this.setupCountryControl(cCtrl));
       }
     });
+
+    effect(() => {
+      const selected = this.selectedCountry();
+      untracked(() => {
+        if (this.countrySelectControl.value !== selected) {
+          this.countrySelectControl.setValue(selected, { emitEvent: false });
+        }
+      });
+    });
+
+    this.countrySelectControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((country) => {
+        if (country) {
+          this.onCountrySelect(country);
+        }
+      });
   }
 
   ngOnInit(): void {

@@ -10,7 +10,9 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TooltipModule } from 'primeng/tooltip';
 import { TranslatePipe, TranslationService, SessionStore } from '@core';
 import { RoleManagementService } from '@/core/services/role-management.service';
-import { NavigationMenuGroup, NavigationMenuItem, LayoutService, MenuService } from '@layout';
+import { NavigationMenuGroup, NavigationMenuItem } from '@/pages/main/layout.models';
+import { LayoutService } from '@/pages/main/layout.service';
+import { MenuService } from '@/pages/main/menu.service';
 
 /**
  * Global Application Sidebar Navigation Component with Multi-Level Collapsible Tree & Real-Time Search.

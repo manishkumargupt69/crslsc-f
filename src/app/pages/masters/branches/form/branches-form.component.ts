@@ -96,6 +96,9 @@ export class BranchesFormComponent implements OnInit {
 
   readonly returnUrl = signal<string>('/masters/branches');
   readonly currentBranchId = signal<string | null>(null);
+  readonly isDetailLoading = signal<boolean>(false);
+  readonly hasDetailLoadError = signal<boolean>(false);
+  private lastLookedUpAddress = '';
 
   // ── Lookups ────────────────────────────────────────────────────────────────
   readonly branchStatuses = signal<BranchStatusLookupItem[]>([]);
@@ -126,6 +129,9 @@ export class BranchesFormComponent implements OnInit {
   }
 
   private initForm(): void {
+    // TMS exact RFC-compliant email regex
+    const emailPattern = '^(?![.])[a-zA-Z0-9._%+-]+(?<![.])@[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)*\\.[a-zA-Z]{2,}$';
+
     this.form = this.fb.group({
       // 1. Basic Information
       branchCode: ['', [Validators.required, Validators.maxLength(50)]],
@@ -151,7 +157,7 @@ export class BranchesFormComponent implements OnInit {
       // 4. Contact Information
       contactPerson: ['', [Validators.required, Validators.pattern('^[A-Za-z\\s]+$')]],
       contactPhone: ['', [Validators.required]],
-      contactEmail: ['', [Validators.required, Validators.email]],
+      contactEmail: ['', [Validators.required, Validators.pattern(emailPattern)]],
       countryId: [''],
     });
   }
@@ -269,23 +275,62 @@ export class BranchesFormComponent implements OnInit {
     }
 
     if (id) {
+      this.isDetailLoading.set(true);
+      this.hasDetailLoadError.set(false);
+      this.form.disable();
+
       this.branchService
         .getBranchById(id)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (res: any) => {
+            this.isDetailLoading.set(false);
+            this.hasDetailLoadError.set(false);
             const data = res?.data?.data || res?.data || res;
             if (data && typeof data === 'object') {
               this.patchFormValues(data);
+              if (!this.isReadOnly()) {
+                this.form.enable();
+              }
             }
           },
           error: () => {
-            if (!target) {
-              this.notificationService.error('common.somethingWentWrong');
-            }
+            this.isDetailLoading.set(false);
+            this.hasDetailLoadError.set(true);
+            this.form.disable();
+            this.notificationService.error('errorMessages.serverError');
           },
         });
+    } else if (target && typeof target === 'object' && Object.keys(target).length > 0) {
+      this.patchFormValues(target);
     }
+  }
+
+  onAddressBlur(): void {
+    const addr = (this.form.get('branchAddress1')?.value || '').trim();
+    if (!addr || addr === this.lastLookedUpAddress) {
+      return;
+    }
+    this.lastLookedUpAddress = addr;
+    this.branchService
+      .getLocationCoordinates(addr)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (coords) => {
+          if (coords && coords.latitude !== undefined && coords.longitude !== undefined) {
+            this.form.patchValue(
+              {
+                latitude: coords.latitude,
+                longitude: coords.longitude,
+              },
+              { emitEvent: false },
+            );
+          }
+        },
+        error: () => {
+          // Geolocation failure does not block manual coordinate entry
+        },
+      });
   }
 
   patchFormValues(rawData: any): void {
@@ -346,27 +391,30 @@ export class BranchesFormComponent implements OnInit {
       });
     }
 
-    this.form.patchValue({
-      branchCode: branch.branchCode || '',
-      branchName: branch.branchName || '',
-      branchStatusId: branch.branchStatusId || branch.branchStatus?.id || '',
-      branchTypes: branchTypesArray,
-      branchOpenDate,
-      branchManagerId: branch.branchManagerId || branch.branchManager?.id || '',
-      offeredService: offeredServiceArray,
-      branchAddress1: branch.branchAddress1 || '',
-      branchAddress2: branch.branchAddress2 || '',
-      stateId,
-      cityId,
-      postalCodeId,
-      latitude: branch.latitude ?? null,
-      longitude: branch.longitude ?? null,
-      zoneId: branch.zoneId || branch.zone?.id || '',
-      contactPerson: branch.contactPerson || '',
-      contactPhone: branch.contactPhone || (branch as any).phone || '',
-      contactEmail: branch.contactEmail || (branch as any).email || '',
-      countryId: branch.countryId || branch.country?.id || '',
-    });
+    this.form.patchValue(
+      {
+        branchCode: branch.branchCode || '',
+        branchName: branch.branchName || '',
+        branchStatusId: branch.branchStatusId || branch.branchStatus?.id || '',
+        branchTypes: branchTypesArray,
+        branchOpenDate,
+        branchManagerId: branch.branchManagerId || branch.branchManager?.id || '',
+        offeredService: offeredServiceArray,
+        branchAddress1: branch.branchAddress1 || '',
+        branchAddress2: branch.branchAddress2 || '',
+        stateId,
+        cityId,
+        postalCodeId,
+        latitude: branch.latitude ?? null,
+        longitude: branch.longitude ?? null,
+        zoneId: branch.zoneId || branch.zone?.id || '',
+        contactPerson: branch.contactPerson || '',
+        contactPhone: branch.contactPhone || (branch as any).phone || '',
+        contactEmail: branch.contactEmail || (branch as any).email || '',
+        countryId: branch.countryId || branch.country?.id || '',
+      },
+      { emitEvent: false },
+    );
 
     if (this.isReadOnly()) {
       this.form.disable();
@@ -374,6 +422,11 @@ export class BranchesFormComponent implements OnInit {
   }
 
   onSave(exitAfterSave: boolean): void {
+    if (this.hasDetailLoadError()) {
+      this.notificationService.error('errorMessages.serverError');
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.notificationService.warning('errorMessages.fillRequiredFields');
@@ -471,6 +524,7 @@ export class BranchesFormComponent implements OnInit {
       this.form.reset();
       this.cities.set([]);
       this.postalCodes.set([]);
+      this.lastLookedUpAddress = '';
     }
     this.notificationService.info('common.resetSuccess');
   }

@@ -881,6 +881,22 @@ export class MasterListComponent implements OnInit {
     if (field === 'postalCode') {
       return (params: any) => params.data?.postalCode?.code || params.data?.postalCode || '';
     }
+    if (field === 'employeeCode') {
+      return (params: any) =>
+        params.data?.employeeCode ||
+        params.data?.employee?.employeeCode ||
+        params.data?.employee?.code ||
+        '';
+    }
+    if (field === 'employee') {
+      return (params: any) =>
+        params.data?.employeeCode ||
+        params.data?.employee?.employeeCode ||
+        params.data?.employee?.nameCode ||
+        params.data?.employee?.fullName ||
+        params.data?.employee?.name ||
+        '';
+    }
     if (field.includes('.')) {
       return (params: any) => {
         const parts = field.split('.');
@@ -909,13 +925,29 @@ export class MasterListComponent implements OnInit {
           if (item.level?.codeValue) return item.level.codeValue;
           if (item.department?.nameCode) return item.department.nameCode;
           if (item.role?.role?.nameCode) return item.role.role.nameCode;
-          return item.codeValue || item.nameCode || item.name || item.label || item.field || '';
+          return (
+            item.employeeCode ||
+            item.codeValue ||
+            item.nameCode ||
+            item.name ||
+            item.label ||
+            item.field ||
+            ''
+          );
         })
         .filter(Boolean);
       return formattedItems.length > 0 ? formattedItems.join(', ') : `${val.length} item(s)`;
     }
     if (typeof val === 'object') {
-      return val.codeValue || val.nameCode || val.name || val.label || val.title || '';
+      return (
+        val.employeeCode ||
+        val.codeValue ||
+        val.nameCode ||
+        val.name ||
+        val.label ||
+        val.title ||
+        ''
+      );
     }
     return String(val);
   }

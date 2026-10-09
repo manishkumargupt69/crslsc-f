@@ -6,9 +6,7 @@
   <div class="country-select-wrapper">
     <p-select
       [options]="countryOptions()"
-      [ngModel]="selectedCountry()"
-      (ngModelChange)="onCountrySelect($event)"
-      [ngModelOptions]="{ standalone: true }"
+      [formControl]="countrySelectControl"
       optionLabel="displayLabel"
       [filter]="true"
       filterBy="name,code,callingCode"

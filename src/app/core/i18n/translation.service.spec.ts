@@ -89,7 +89,7 @@ describe('TranslationService', () => {
     expect(indexedDbStoreMock.setActiveLanguage).toHaveBeenCalledWith('es');
   });
 
-  it('should merge remote translations and update active dictionary', async () => {
+  it('should store remote translations and not fallback to English for non-English languages', async () => {
     const remoteSpanish = {
       common: {
         save: 'Guardar',
@@ -107,13 +107,14 @@ describe('TranslationService', () => {
     // Switch to 'es'
     sessionStore.setLanguage('es');
     indexedDbStoreMock.getLanguage.mockResolvedValueOnce({
-      ...DEFAULT_LANGUAGE,
-      common: { ...DEFAULT_LANGUAGE.common, save: 'Guardar' },
+      common: { save: 'Guardar', cancel: 'Cancelar' },
+      buttons: { save: 'Guardar' },
     });
 
     await service.setLanguage('es', false);
     expect(service.translate('common.save')).toBe('Guardar');
-    // Keys not in Spanish remote payload must still fallback to English
-    expect(service.translate('common.delete')).toBe('Delete');
+    // Keys not in Spanish remote payload must NOT fallback to English
+    expect(service.translate('common.delete')).toBe('common.delete');
+    expect(service.translate('common.delete', 'Borrar')).toBe('Borrar');
   });
 });

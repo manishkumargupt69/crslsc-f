@@ -25,6 +25,9 @@
             <span>{{ badgeConfig().labelKey | appTranslate: badgeConfig().defaultLabel }}</span>
           </div>
         </div>
+        @if (subtitle()) {
+          <p class="form-subtitle">{{ subtitle()! | appTranslate: subtitle()! }}</p>
+        }
       </div>
     </div>
 
@@ -102,7 +105,7 @@
               [label]="(resetLabel() || 'buttons.reset') | appTranslate"
               icon="pi pi-refresh"
               severity="secondary"
-              [text]="true"
+              [outlined]="true"
               [disabled]="loading()"
               class="reset-btn"
               (onClick)="onReset()"

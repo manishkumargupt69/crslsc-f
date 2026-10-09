@@ -2,7 +2,7 @@
   [title]="pageTitle()"
   [subtitle]="'Configure branch location codes, management roles, operation types, addresses, and dispatch contacts.'"
   [mode]="mode()"
-  [loading]="isSubmitting()"
+  [loading]="isSubmitting() || isDetailLoading()"
   [formGroup]="form"
   [backUrl]="returnUrl()"
   (save)="onSave(false)"
@@ -168,6 +168,7 @@
                 type="text"
                 placeholder="e.g. Plot No. 42, Logistics Park"
                 [readOnly]="isReadOnly()"
+                (blur)="onAddressBlur()"
               />
             </app-form-field>
           </div>
