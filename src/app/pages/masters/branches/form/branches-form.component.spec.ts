@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { of } from 'rxjs';
-import { TranslationService } from '@/core/i18n';
+import { of, throwError } from 'rxjs';
+import { NotificationService, TranslationService } from '@/core/i18n';
 import { SessionStore } from '@/core/session';
 import { BranchesFormComponent } from './branches-form.component';
 import { BranchService } from '../branches.service';
@@ -18,16 +18,23 @@ describe('BranchesFormComponent', () => {
   let messageServiceMock: {
     add: ReturnType<typeof vi.fn>;
   };
+  let notificationServiceMock: {
+    success: ReturnType<typeof vi.fn>;
+    error: ReturnType<typeof vi.fn>;
+    warning: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     branchServiceMock = {
       createBranch: vi.fn().mockReturnValue(
-        of({ id: 'br-new', branchCode: 'BR-NEW', branchName: 'New Branch' }),
+        of({ status: 'success', data: { id: 'br-new', branchCode: 'BR-NEW', branchName: 'New Branch' } }),
       ),
       updateBranch: vi.fn().mockReturnValue(
-        of({ id: 'br-1', branchCode: 'BR-DEL-01', branchName: 'Updated' }),
+        of({ status: 'success', data: { id: 'br-1', branchCode: 'BR-DEL-01', branchName: 'Updated' } }),
       ),
-      getBranchById: vi.fn().mockReturnValue(of(null)),
+      getBranchById: vi.fn().mockReturnValue(of({ status: 'success', data: null })),
+      getLocationCoordinates: vi.fn().mockReturnValue(of({ latitude: 28.6139, longitude: 77.209 })),
       getBranchStatuses: vi.fn().mockReturnValue(of([])),
       getBranchTypes: vi.fn().mockReturnValue(of([])),
       getBranchManagers: vi.fn().mockReturnValue(of([])),
@@ -53,6 +60,12 @@ describe('BranchesFormComponent', () => {
     messageServiceMock = {
       add: vi.fn(),
     };
+    notificationServiceMock = {
+      success: vi.fn(),
+      error: vi.fn(),
+      warning: vi.fn(),
+      info: vi.fn(),
+    };
 
     await TestBed.configureTestingModule({
       imports: [BranchesFormComponent],
@@ -61,12 +74,14 @@ describe('BranchesFormComponent', () => {
         TranslationService,
         { provide: BranchService, useValue: branchServiceMock },
         { provide: Router, useValue: routerMock },
+        { provide: NotificationService, useValue: notificationServiceMock },
         {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
               paramMap: { get: () => null },
               queryParamMap: { get: () => null },
+              params: {},
             },
           },
         },
@@ -87,6 +102,15 @@ describe('BranchesFormComponent', () => {
 
   it('should initialize form with pristine state', () => {
     expect(component.form.pristine).toBe(true);
+  });
+
+  it('should lookup coordinates on address blur', () => {
+    component.form.patchValue({ branchAddress1: 'Connaught Place, New Delhi' });
+    component.onAddressBlur();
+
+    expect(branchServiceMock.getLocationCoordinates).toHaveBeenCalledWith('Connaught Place, New Delhi');
+    expect(component.form.get('latitude')?.value).toBe(28.6139);
+    expect(component.form.get('longitude')?.value).toBe(77.209);
   });
 
   it('should submit branch create and navigate back', () => {
@@ -110,8 +134,15 @@ describe('BranchesFormComponent', () => {
 
     expect(branchServiceMock.createBranch).toHaveBeenCalled();
     expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/masters/global/branch');
-    expect(messageServiceMock.add).toHaveBeenCalledWith(
-      expect.objectContaining({ severity: 'success' }),
-    );
+    expect(notificationServiceMock.success).toHaveBeenCalledWith('common.saveSuccess');
+  });
+
+  it('should block submission if detail loading failed', () => {
+    component.hasDetailLoadError.set(true);
+    component.onSave(true);
+
+    expect(notificationServiceMock.error).toHaveBeenCalledWith('errorMessages.serverError');
+    expect(branchServiceMock.createBranch).not.toHaveBeenCalled();
+    expect(branchServiceMock.updateBranch).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,139 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [style]="{ width: '780px', maxWidth: '95vw' }"
+  [draggable]="false"
+  [resizable]="false"
+  (onShow)="onShow()"
+  styleClass="active-sessions-dialog"
+>
+  <ng-template #header>
+    <div class="dialog-header-custom">
+      <div class="header-icon">
+        <i class="pi pi-desktop"></i>
+      </div>
+      <div>
+        <h3 class="header-title">{{ 'navbar.activeSessions' | appTranslate }}</h3>
+        <p class="header-subtitle">{{ 'info.loadingData' | appTranslate: 'Manage and revoke your active account sessions across devices.' }}</p>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="dialog-content">
+    <p-table
+      [value]="sessions()"
+      [(selection)]="selectedSessions"
+      dataKey="id"
+      [loading]="isLoading()"
+      styleClass="p-datatable-sm active-sessions-table"
+      responsiveLayout="scroll"
+    >
+      <ng-template #header>
+        <tr>
+          <th style="width: 3rem">
+            <p-table-header-checkbox></p-table-header-checkbox>
+          </th>
+          <th>{{ 'navbar.device' | appTranslate }}</th>
+          <th>{{ 'navbar.ipAddress' | appTranslate }}</th>
+          <th>{{ 'navbar.loginTime' | appTranslate }}</th>
+          <th class="text-center" style="width: 8rem">{{ 'common.status' | appTranslate }}</th>
+          <th class="text-center" style="width: 6rem">{{ 'common.actions' | appTranslate }}</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-session>
+        <tr [class.current-session-row]="session.isCurrent">
+          <td>
+            <p-table-checkbox [value]="session"></p-table-checkbox>
+          </td>
+          <td>
+            <div class="session-device-cell">
+              <i
+                class="device-icon pi"
+                [class.pi-mobile]="session.os === 'Android' || session.os === 'iOS'"
+                [class.pi-desktop]="session.os !== 'Android' && session.os !== 'iOS'"
+              ></i>
+              <div class="device-details">
+                <span class="device-name">{{ session.browser }} on {{ session.os }}</span>
+                <small class="device-sub">{{ session.device }}</small>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="ip-badge">{{ session.ipAddress }}</span>
+          </td>
+          <td>
+            <span class="time-label">{{ session.loginTime }}</span>
+          </td>
+          <td class="text-center">
+            @if (session.isCurrent) {
+              <p-tag
+                severity="success"
+                [value]="'navbar.currentSession' | appTranslate"
+                icon="pi pi-check-circle"
+              ></p-tag>
+            } @else {
+              <p-tag
+                severity="info"
+                [value]="'common.active' | appTranslate: 'Active'"
+              ></p-tag>
+            }
+          </td>
+          <td class="text-center">
+            <p-button
+              icon="pi pi-power-off"
+              severity="danger"
+              [text]="true"
+              [rounded]="true"
+              [pTooltip]="'navbar.terminateSession' | appTranslate"
+              tooltipPosition="top"
+              (click)="onRevokeSession(session)"
+              [disabled]="isRevoking()"
+              aria-label="Terminate Session"
+            ></p-button>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="6" class="text-center p-4 text-muted">
+            <i class="pi pi-info-circle mr-2"></i>
+            {{ 'navbar.noActiveSessions' | appTranslate }}
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <ng-template #footer>
+    <div class="dialog-footer-custom">
+      <div class="footer-left">
+        <p-button
+          [label]="'buttons.refresh' | appTranslate"
+          icon="pi pi-refresh"
+          [text]="true"
+          severity="secondary"
+          (click)="loadSessions()"
+          [loading]="isLoading()"
+        ></p-button>
+      </div>
+      <div class="footer-right">
+        <p-button
+          [label]="'buttons.close' | appTranslate"
+          severity="secondary"
+          (click)="visible.set(false)"
+        ></p-button>
+        <p-button
+          [label]="'navbar.terminateAllSessions' | appTranslate"
+          icon="pi pi-trash"
+          severity="danger"
+          (click)="onRevokeAllSessions()"
+          [disabled]="!canRevokeAll() || isRevoking()"
+          [pTooltip]="!canRevokeAll() && sessions().length > 0 ? ('common.selectAll' | appTranslate: 'Select all sessions to terminate all') : ''"
+          tooltipPosition="top"
+        ></p-button>
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>

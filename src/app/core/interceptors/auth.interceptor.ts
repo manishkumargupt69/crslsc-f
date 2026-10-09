@@ -131,12 +131,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     headersToSet['Authorization'] = rawToken;
     headersToSet['token'] = rawToken;
   }
-  if (company && String(company).trim()) {
+  if (!req.headers.has('Company') && !req.headers.has('company') && company && String(company).trim()) {
     const cleanCompany = String(company).trim();
     headersToSet['Company'] = cleanCompany;
     headersToSet['company'] = cleanCompany;
   }
-  if (branch && String(branch).trim()) {
+  if (!req.headers.has('Branch') && !req.headers.has('branch') && branch && String(branch).trim()) {
     const cleanBranch = String(branch).trim();
     headersToSet['Branch'] = cleanBranch;
     headersToSet['branch'] = cleanBranch;

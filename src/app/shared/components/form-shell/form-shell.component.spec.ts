@@ -76,17 +76,17 @@ describe('FormShellComponent', () => {
 
   it('should render correct mode badges for add, edit, and view modes', async () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('p-badge')?.textContent).toContain('New Record');
+    expect(compiled.querySelector('.mode-badge-pill')?.textContent).toContain('Add');
 
     host.mode.set('edit');
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(compiled.querySelector('p-badge')?.textContent).toContain('Edit Mode');
+    expect(compiled.querySelector('.mode-badge-pill')?.textContent).toContain('Edit');
 
     host.mode.set('view');
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(compiled.querySelector('p-badge')?.textContent).toContain('View Only');
+    expect(compiled.querySelector('.mode-badge-pill')?.textContent).toContain('View');
   });
 
   it('should emit submit event when submit button is clicked in edit/add mode', () => {

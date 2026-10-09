@@ -24,6 +24,7 @@ export interface UserItem {
   countryId?: string;
   dob?: string | Date;
   employeeId?: string;
+  employeeCode?: string;
   vendorId?: string;
   vendorTeamId?: string;
   driverId?: string;
@@ -60,6 +61,7 @@ export interface UserQueryFilter {
   roleId?: string;
   branchId?: string;
   isActive?: boolean;
+  filters?: Record<string, any>;
   page?: number;
   pageSize?: number;
   sortBy?: string;
@@ -98,6 +100,12 @@ export interface CreateUserPayload {
 }
 
 export type UpdateUserPayload = Partial<Omit<CreateUserPayload, 'pwdHash'>>;
+
+export interface SelectOption {
+  label: string;
+  value: string;
+  data?: any;
+}
 
 export interface RoleLookupItem {
   id: string;
@@ -141,6 +149,7 @@ export interface PostalCodeLookupItem {
   id: string;
   code: string;
   name?: string;
+  cityId?: string;
 }
 
 export interface PartyLookupItem {

@@ -87,8 +87,8 @@ export class QuickCodesFormComponent implements OnInit, ComponentCanDeactivate {
     const state = navState ?? historyState ?? {};
 
     // Check URL route parameter /form/:id for direct URL copy-paste/refresh
-    const routeId = this.route.snapshot.paramMap.get('id');
-    const queryMode = this.route.snapshot.queryParamMap.get('mode') as FormNavigationMode | null;
+    const routeId = this.route.snapshot?.paramMap?.get('id') ?? null;
+    const queryMode = (this.route.snapshot?.queryParamMap?.get('mode') as FormNavigationMode | null) ?? null;
 
     if (state.schemaKey) {
       this.schemaKey.set(state.schemaKey);

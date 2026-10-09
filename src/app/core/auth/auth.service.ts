@@ -1,11 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, map, Observable, of, tap } from 'rxjs';
+import { catchError, map, Observable, of, tap, throwError } from 'rxjs';
 import * as CryptoJS from 'crypto-js';
 import { CLIENT_ENDPOINTS, LOGIN_ENDPOINTS, LOGOUT_ENDPOINTS } from '@/apiEndPoint';
 import { ApiClientService } from '@/core/api/api-client.service';
-import { SessionStore } from '@/core/session';
+import { SessionStore, UserProfile } from '@/core/session';
 import { RoleManagementService } from '@/core/services/role-management.service';
+import { IndexedDbStoreService, TranslationService } from '@/core/i18n';
 import { MenuService } from '@/pages/main/menu.service';
 import { environment } from 'src/environment/environment';
 import { AuthResponse, LoginCredentials } from './auth.models';
@@ -24,6 +25,8 @@ export class AuthService {
   private readonly sessionStore = inject(SessionStore);
   private readonly roleManagementService = inject(RoleManagementService);
   private readonly menuService = inject(MenuService);
+  private readonly translationService = inject(TranslationService);
+  private readonly indexedDbStore = inject(IndexedDbStoreService);
   private readonly router = inject(Router);
 
   /**
@@ -71,6 +74,7 @@ export class AuthService {
             role: authData.role,
             year: authData.year,
             language: authData.language,
+            languageData: authData.languageData,
             permissions: authData.permissions,
           });
 
@@ -79,7 +83,7 @@ export class AuthService {
             this.roleManagementService.setUserRoles(
               authData.rawRoles,
               authData.role?.id,
-              authData.role?.name || authData.user?.defaultRoleName || 'Client Admin',
+              authData.role?.name || authData.user?.defaultRoleName || '',
             );
           }
 
@@ -132,14 +136,103 @@ export class AuthService {
         const data = response?.data ?? response;
         if (data) {
           this.roleManagementService.switchRole(roleId, data);
+          const lang = this.sessionStore.language() || 'en';
+          if (Array.isArray(data.roleComponent) && data.roleComponent.length > 0) {
+            void this.translationService.saveMenuRoleScoped(lang, roleId, data.roleComponent);
+          }
         } else {
           this.roleManagementService.switchRole(roleId);
         }
+        void this.indexedDbStore.clearAllTableSettings();
       }),
-      catchError((err) => {
-        // Fallback to local role switch if API is unavailable
-        this.roleManagementService.switchRole(roleId);
-        return of(err);
+    );
+  }
+
+  /**
+   * Updates user default preferences (company, branch, or role) via PUT user/update-user/{userId}.
+   * Observed TMS payloads:
+   *  - { defaultRoleId, defaultRoleName }
+   *  - { defaultCompanyId, defaultCompanyName }
+   *  - { defaultBranchId, defaultBranchName }
+   */
+  updateDefaultPreference(payload: {
+    defaultRoleId?: string | null;
+    defaultRoleName?: string | null;
+    defaultCompanyId?: string | null;
+    defaultCompanyName?: string | null;
+    defaultBranchId?: string | null;
+    defaultBranchName?: string | null;
+  }): Observable<any> {
+    const user = this.sessionStore.user();
+    const userId = user?.id;
+    if (!userId) {
+      return throwError(() => new Error('User ID not available for preference update'));
+    }
+
+    return this.apiClient
+      .put<any>(`${LOGIN_ENDPOINTS.UPDATE_USER_PROFILE}/${userId}`, payload)
+      .pipe(
+        tap(() => {
+          const updatedUser: UserProfile = {
+            ...user,
+            ...payload,
+          };
+          this.sessionStore.setUser(updatedUser);
+
+          if (typeof localStorage !== 'undefined') {
+            try {
+              const rawLogin = localStorage.getItem('loginInfo');
+              if (rawLogin) {
+                const parsedLogin = JSON.parse(rawLogin);
+                if (parsedLogin?.userData) {
+                  parsedLogin.userData = { ...parsedLogin.userData, ...payload };
+                  localStorage.setItem('loginInfo', JSON.stringify(parsedLogin));
+                }
+              }
+              const rawUser = localStorage.getItem('userData');
+              if (rawUser) {
+                const parsedU = JSON.parse(rawUser);
+                localStorage.setItem('userData', JSON.stringify({ ...parsedU, ...payload }));
+              }
+            } catch {}
+          }
+        }),
+      );
+  }
+
+  /**
+   * Calls backend POST auth/change-language with { langCode } to retrieve translated UI labels and menu.
+   */
+  changeLanguage(payload: { langCode: string }): Observable<any> {
+    return this.apiClient.post<any>(LOGIN_ENDPOINTS.CHANGE_LANGUAGE, payload);
+  }
+
+  /**
+   * Retrieves active login sessions for the authenticated user.
+   */
+  getActiveSessions(): Observable<any> {
+    return this.apiClient.get<any>(LOGOUT_ENDPOINTS.ACTIVE_SESSIONS);
+  }
+
+  /**
+   * Revokes a specific active session.
+   */
+  logoutSession(sessionId: string | number): Observable<any> {
+    return this.apiClient.post<any>(`${LOGOUT_ENDPOINTS.LOGOUT_SESSION}/${sessionId}`, {});
+  }
+
+  /**
+   * Terminates all active sessions for the authenticated account.
+   * On success, clears local authentication session and redirects to login.
+   */
+  logoutAllSessions(): Observable<any> {
+    return this.apiClient.post<any>(LOGOUT_ENDPOINTS.LOGOUT_ALL_SESSIONS, {}).pipe(
+      tap(() => {
+        this.roleManagementService.clearUserRoles();
+        this.menuService.clearMenu();
+        this.sessionStore.clearSession();
+        void this.indexedDbStore.clearAllTableSettings();
+        void this.router.navigate(['/auth/login']);
       }),
     );
   }
@@ -155,6 +248,7 @@ export class AuthService {
         this.roleManagementService.clearUserRoles();
         this.menuService.clearMenu();
         this.sessionStore.clearSession();
+        void this.indexedDbStore.clearAllTableSettings();
         void this.router.navigate(['/auth/login']);
       }),
       map(() => undefined),
@@ -166,13 +260,6 @@ export class AuthService {
    */
   getUserProfileDetails(): Observable<any> {
     return this.apiClient.get(LOGIN_ENDPOINTS.GET_USER_PROFILE_DETAILS);
-  }
-
-  /**
-   * Calls auth/change-language matching reference TMS frontend.
-   */
-  changeLanguage(payload: { langCode: string }): Observable<any> {
-    return this.apiClient.post(LOGIN_ENDPOINTS.CHANGE_LANGUAGE, payload);
   }
 
   private mapAuthResponse(raw: any): AuthResponse {
@@ -299,6 +386,12 @@ export class AuthService {
       isSuperAdmin: userData.isSuperAdmin === true,
       isAdmin: userData.isAdmin === true,
       isClientAdmin: userData.isClientAdmin === true,
+      financialYear: fyList,
+      languageData: Array.isArray(data?.languageData)
+        ? data.languageData
+        : Array.isArray(userData.languageData)
+        ? userData.languageData
+        : [],
     };
 
     // 7. Permissions - derived strictly from backend response without fabricated static fallback
@@ -341,6 +434,7 @@ export class AuthService {
       role,
       year,
       language,
+      languageData: user.languageData,
       permissions,
       rawRoles,
     };

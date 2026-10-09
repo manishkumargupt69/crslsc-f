@@ -151,6 +151,30 @@ export class UsersListComponent implements OnInit {
       filter: true,
     },
     {
+      field: 'vendorTeam',
+      headerName: this.translationService.translate('label.vendorTeam', 'Vendor Team'),
+      valueGetter: (params) =>
+        params.data?.vendorTeam?.nameCode ||
+        params.data?.vendorTeam?.name ||
+        params.data?.vendorTeam ||
+        '',
+      width: 140,
+      sortable: true,
+      filter: true,
+    },
+    {
+      field: 'employeeCode',
+      headerName: this.translationService.translate('label.employeeCode', 'Employee Code'),
+      valueGetter: (params) =>
+        params.data?.employeeCode ||
+        params.data?.employee?.employeeCode ||
+        params.data?.employee?.code ||
+        '',
+      width: 140,
+      sortable: true,
+      filter: true,
+    },
+    {
       field: 'userType',
       headerName: this.translationService.translate('label.userType', 'User Type'),
       width: 130,

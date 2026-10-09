@@ -20,7 +20,7 @@
   </div>
 
   <div class="topbar-end">
-    <!-- Company Selector (if companies available) -->
+    <!-- Header Quick Company Selector -->
     @if (companies().length > 0) {
       <div class="topbar-select-wrapper company-select">
         <p-select
@@ -42,7 +42,7 @@
       </div>
     }
 
-    <!-- Branch Selector (if branches available) -->
+    <!-- Header Quick Branch Selector -->
     @if (branches().length > 0) {
       <div class="topbar-select-wrapper branch-select">
         <p-select
@@ -53,6 +53,8 @@
           optionValue="id"
           [placeholder]="'navbar.switchBranch' | appTranslate"
           styleClass="topbar-p-select branch-dropdown"
+          [filter]="branches().length > 5"
+          filterBy="name,code"
         >
           <ng-template #selectedItem let-selectedOption>
             <div class="selector-option-selected">
@@ -60,57 +62,15 @@
               <span class="selector-name">{{ selectedOption?.name }}</span>
             </div>
           </ng-template>
-        </p-select>
-      </div>
-    }
-
-    <!-- Role Selector (if roles available) -->
-    @if (roles().length > 0) {
-      <div class="topbar-select-wrapper role-select">
-        <p-select
-          [options]="roles()"
-          [ngModel]="selectedRoleId()"
-          (ngModelChange)="onRoleChange($event)"
-          optionLabel="name"
-          optionValue="id"
-          [placeholder]="'navbar.switchRole' | appTranslate"
-          styleClass="topbar-p-select role-dropdown"
-        >
-          <ng-template #selectedItem let-selectedOption>
-            <div class="selector-option-selected">
-              <i class="pi pi-shield selector-icon"></i>
-              <span class="selector-name">{{ selectedOption?.name }}</span>
+          <ng-template #item let-branch>
+            <div class="context-item-row">
+              <span class="item-name">{{ branch.name }}</span>
+              <small *ngIf="branch.code" class="branch-code">{{ branch.code }}</small>
             </div>
           </ng-template>
         </p-select>
       </div>
     }
-
-    <!-- Language Selector -->
-    <div class="topbar-select-wrapper language-select">
-      <p-select
-        [options]="languages"
-        [ngModel]="currentLanguage()"
-        (ngModelChange)="onLanguageChange($event)"
-        optionLabel="label"
-        optionValue="code"
-        [placeholder]="'navbar.language' | appTranslate"
-        styleClass="topbar-p-select language-dropdown"
-      >
-        <ng-template #selectedItem let-selectedOption>
-          <div class="lang-option-selected">
-            <i class="pi pi-globe"></i>
-            <span>{{ selectedOption?.label }}</span>
-          </div>
-        </ng-template>
-        <ng-template #item let-lang>
-          <div class="lang-option-item">
-            <span>{{ lang.label }}</span>
-            <small class="native-name">{{ lang.nativeName }}</small>
-          </div>
-        </ng-template>
-      </p-select>
-    </div>
 
     <!-- Theme Toggle (Light / Dark) -->
     <button
@@ -124,43 +84,361 @@
       <i [class]="isDark() ? 'pi pi-sun' : 'pi pi-moon'"></i>
     </button>
 
-    <!-- User Profile Dropdown / Actions -->
+    <!-- User Profile & Context Menu Trigger -->
     <div class="user-profile-menu">
       <button
         type="button"
         class="user-profile-trigger"
+        [class.is-active]="isUserMenuOpen()"
         (click)="isUserMenuOpen.set(!isUserMenuOpen())"
         aria-haspopup="true"
         [attr.aria-expanded]="isUserMenuOpen()"
       >
-        <div class="user-avatar">
-          <span>{{ userInitials() }}</span>
+        <div class="user-avatar-wrapper">
+          <div class="user-avatar">
+            <span>{{ userInitials() }}</span>
+          </div>
+          <span class="online-indicator"></span>
         </div>
         <div class="user-meta">
           <span class="user-name">{{ userName() }}</span>
           <span class="user-role">{{ userRole() }}</span>
         </div>
-        <i class="pi pi-chevron-down caret-icon"></i>
+        <i class="pi pi-chevron-down caret-icon" [class.rotated]="isUserMenuOpen()"></i>
       </button>
 
+      <!-- Beautiful Unified Account & Context Dropdown Panel -->
       @if (isUserMenuOpen()) {
         <div class="user-dropdown-panel" role="menu">
-          <div class="dropdown-header">
-            <p class="dropdown-user-name">{{ userName() }}</p>
-            <p class="dropdown-user-email">{{ userEmail() }}</p>
+          <!-- Premium User Header Card -->
+          <div class="dropdown-header-card">
+            <div class="header-card-glow"></div>
+            <div class="header-content">
+              <div class="header-avatar-ring">
+                <div class="header-avatar">
+                  <span>{{ userInitials() }}</span>
+                </div>
+              </div>
+              <div class="header-text">
+                <div class="user-name-row">
+                  <h4 class="dropdown-user-name">{{ userName() }}</h4>
+                </div>
+                <p class="dropdown-user-email">
+                  <i class="pi pi-envelope text-xs mr-1 opacity-70"></i>
+                  {{ userEmail() }}
+                </p>
+                <div class="user-role-badge">
+                  <i class="pi pi-shield"></i>
+                  <span>{{ userRole() }}</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="dropdown-divider"></div>
-          <button
-            type="button"
-            class="dropdown-item logout-btn"
-            (click)="onLogout()"
-            role="menuitem"
-          >
-            <i class="pi pi-sign-out"></i>
-            <span>{{ 'navbar.logout' | appTranslate }}</span>
-          </button>
+
+          <!-- Scrollable Context & Preferences Section -->
+          <div class="dropdown-body">
+            <div class="section-title">
+              <span class="section-title-icon"><i class="pi pi-sliders-h"></i></span>
+              <span>{{ 'navbar.contextSelection' | appTranslate: 'Context & Selection' }}</span>
+            </div>
+
+            <div class="context-cards-grid">
+              <!-- Company Context -->
+              @if (companies().length > 0) {
+                <div class="context-card">
+                  <div class="context-card-header">
+                    <span class="card-icon-tag company-tag">
+                      <i class="pi pi-building"></i>
+                    </span>
+                    <label class="context-label">{{ 'navbar.companyMaster' | appTranslate: 'Company' }}</label>
+                  </div>
+                  <div class="context-control">
+                    <p-select
+                      [options]="companies()"
+                      [ngModel]="selectedCompanyId()"
+                      (ngModelChange)="onCompanyChange($event)"
+                      optionLabel="name"
+                      optionValue="id"
+                      [placeholder]="'navbar.switchCompany' | appTranslate"
+                      styleClass="luxury-p-select"
+                    >
+                      <ng-template #item let-comp>
+                        <div class="context-item-row">
+                          <span class="item-name">{{ comp.name }}</span>
+                          <button
+                            type="button"
+                            class="star-toggle-btn"
+                            [class.is-default]="comp.id === defaultCompanyId()"
+                            [pTooltip]="(comp.id === defaultCompanyId() ? 'navbar.removeDefault' : 'navbar.setDefault') | appTranslate"
+                            tooltipPosition="top"
+                            (click)="onToggleDefaultCompany(comp, $event)"
+                            aria-label="Toggle Default Company"
+                          >
+                            <i [class]="comp.id === defaultCompanyId() ? 'pi pi-star-fill text-amber-500' : 'pi pi-star'"></i>
+                          </button>
+                        </div>
+                      </ng-template>
+                    </p-select>
+                  </div>
+                </div>
+              }
+
+              <!-- Branch Context -->
+              @if (branches().length > 0) {
+                <div class="context-card">
+                  <div class="context-card-header">
+                    <span class="card-icon-tag branch-tag">
+                      <i class="pi pi-map-marker"></i>
+                    </span>
+                    <label class="context-label">{{ 'navbar.branches' | appTranslate: 'Branch' }}</label>
+                  </div>
+                  <div class="context-control">
+                    <p-select
+                      [options]="branches()"
+                      [ngModel]="selectedBranchId()"
+                      (ngModelChange)="onBranchChange($event)"
+                      optionLabel="name"
+                      optionValue="id"
+                      [placeholder]="'navbar.switchBranch' | appTranslate"
+                      [filter]="true"
+                      filterBy="name,code"
+                      [filterPlaceholder]="'navbar.branchSearch' | appTranslate: 'Search branches...'"
+                      styleClass="luxury-p-select"
+                    >
+                      <ng-template #item let-branch>
+                        <div class="context-item-row">
+                          <div class="branch-meta">
+                            <span class="item-name">{{ branch.name }}</span>
+                            <small *ngIf="branch.code" class="branch-code">{{ branch.code }}</small>
+                          </div>
+                          <button
+                            type="button"
+                            class="star-toggle-btn"
+                            [class.is-default]="branch.id === defaultBranchId()"
+                            [pTooltip]="(branch.id === defaultBranchId() ? 'navbar.removeDefault' : 'navbar.setDefault') | appTranslate"
+                            tooltipPosition="top"
+                            (click)="onToggleDefaultBranch(branch, $event)"
+                            aria-label="Toggle Default Branch"
+                          >
+                            <i [class]="branch.id === defaultBranchId() ? 'pi pi-star-fill text-amber-500' : 'pi pi-star'"></i>
+                          </button>
+                        </div>
+                      </ng-template>
+                    </p-select>
+                  </div>
+                </div>
+              } @else if (companies().length > 0) {
+                <div class="context-card">
+                  <div class="context-card-header">
+                    <span class="card-icon-tag branch-tag">
+                      <i class="pi pi-map-marker"></i>
+                    </span>
+                    <label class="context-label">{{ 'navbar.branches' | appTranslate: 'Branch' }}</label>
+                  </div>
+                  <div class="context-control">
+                    <p-select
+                      [options]="[]"
+                      [disabled]="true"
+                      [placeholder]="'navbar.noBranchesAvailable' | appTranslate"
+                      styleClass="luxury-p-select"
+                    ></p-select>
+                  </div>
+                </div>
+              }
+
+              <!-- Role Context -->
+              @if (roles().length > 0) {
+                <div class="context-card">
+                  <div class="context-card-header">
+                    <span class="card-icon-tag role-tag">
+                      <i class="pi pi-shield"></i>
+                    </span>
+                    <label class="context-label">{{ 'navbar.roles' | appTranslate: 'Role' }}</label>
+                  </div>
+                  <div class="context-control">
+                    <p-select
+                      [options]="roles()"
+                      [ngModel]="selectedRoleId()"
+                      (ngModelChange)="onRoleChange($event)"
+                      optionLabel="name"
+                      optionValue="id"
+                      [placeholder]="'navbar.switchRole' | appTranslate"
+                      styleClass="luxury-p-select"
+                      [disabled]="isSwitchingRole()"
+                    >
+                      <ng-template #item let-role>
+                        <div class="context-item-row">
+                          <span class="item-name">{{ role.name }}</span>
+                          <button
+                            type="button"
+                            class="star-toggle-btn"
+                            [class.is-default]="role.id === defaultRoleId()"
+                            [pTooltip]="(role.id === defaultRoleId() ? 'navbar.removeDefault' : 'navbar.setDefault') | appTranslate"
+                            tooltipPosition="top"
+                            (click)="onToggleDefaultRole(role, $event)"
+                            aria-label="Toggle Default Role"
+                          >
+                            <i [class]="role.id === defaultRoleId() ? 'pi pi-star-fill text-amber-500' : 'pi pi-star'"></i>
+                          </button>
+                        </div>
+                      </ng-template>
+                    </p-select>
+                  </div>
+                </div>
+              }
+
+              <!-- Financial Year & Language Row -->
+              <div class="context-dual-row">
+                <!-- Financial Year -->
+                @if (financialYears().length > 0) {
+                  <div class="context-card dual-card">
+                    <div class="context-card-header">
+                      <span class="card-icon-tag year-tag">
+                        <i class="pi pi-calendar"></i>
+                      </span>
+                      <label class="context-label">{{ 'navbar.financialYear' | appTranslate: 'Fiscal Year' }}</label>
+                    </div>
+                    <div class="context-control">
+                      <p-select
+                        [options]="financialYears()"
+                        [ngModel]="selectedYear()"
+                        (ngModelChange)="onYearChange($event)"
+                        optionLabel="code"
+                        optionValue="code"
+                        [placeholder]="'navbar.financialYear' | appTranslate"
+                        styleClass="luxury-p-select"
+                      >
+                        <ng-template #item let-fy>
+                          <div class="context-item-row">
+                            <span class="item-name">{{ fy.code }}</span>
+                          </div>
+                        </ng-template>
+                      </p-select>
+                    </div>
+                  </div>
+                }
+
+                <!-- Language Selector -->
+                <div class="context-card dual-card">
+                  <div class="context-card-header">
+                    <span class="card-icon-tag lang-tag">
+                      <i class="pi pi-globe"></i>
+                    </span>
+                    <label class="context-label">{{ 'navbar.language' | appTranslate: 'Language' }}</label>
+                  </div>
+                  <div class="context-control">
+                    <p-select
+                      [options]="languages()"
+                      [ngModel]="currentLanguage()"
+                      (ngModelChange)="onLanguageChange($event)"
+                      optionLabel="label"
+                      optionValue="code"
+                      [placeholder]="'navbar.language' | appTranslate"
+                      styleClass="luxury-p-select"
+                      [disabled]="isSwitchingLanguage() || languages().length === 0"
+                    >
+                      <ng-template #selectedItem let-selectedOption>
+                        <div class="lang-option-compact">
+                          <span class="flag-icon" *ngIf="selectedOption?.flag">{{ selectedOption.flag }}</span>
+                          <i class="pi pi-globe mr-1" *ngIf="!selectedOption?.flag"></i>
+                          <span>{{ selectedOption?.label || selectedOption?.code || ('navbar.noLanguagesAvailable' | appTranslate: 'No Languages') }}</span>
+                        </div>
+                      </ng-template>
+                      <ng-template #item let-lang>
+                        <div class="lang-option-item">
+                          <span class="flag-icon" *ngIf="lang.flag">{{ lang.flag }}</span>
+                          <i class="pi pi-globe mr-1" *ngIf="!lang.flag"></i>
+                          <span class="lang-text">{{ lang.label }}</span>
+                        </div>
+                      </ng-template>
+                    </p-select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Divider -->
+            <div class="menu-divider"></div>
+
+            <!-- Account Actions -->
+            <div class="section-title">
+              <span class="section-title-icon"><i class="pi pi-user-edit"></i></span>
+              <span>{{ 'navbar.accountSecurity' | appTranslate: 'Account & Security' }}</span>
+            </div>
+
+            <div class="action-items-list">
+              <!-- Active Sessions Action -->
+              <button
+                type="button"
+                class="action-item-tile"
+                (click)="onOpenActiveSessions()"
+                role="menuitem"
+              >
+                <div class="tile-icon-box sessions-tile">
+                  <i class="pi pi-desktop"></i>
+                </div>
+                <div class="tile-text">
+                  <span class="tile-title">{{ 'navbar.activeSessions' | appTranslate: 'Active Sessions' }}</span>
+                  <span class="tile-desc">{{ 'navbar.activeSessionsDesc' | appTranslate: 'Manage multi-device logins' }}</span>
+                </div>
+                <i class="pi pi-chevron-right tile-arrow"></i>
+              </button>
+
+              <!-- Reset Password Action -->
+              <button
+                type="button"
+                class="action-item-tile"
+                (click)="onResetPassword()"
+                role="menuitem"
+              >
+                <div class="tile-icon-box password-tile">
+                  <i class="pi pi-key"></i>
+                </div>
+                <div class="tile-text">
+                  <span class="tile-title">{{ 'navbar.resetPassword' | appTranslate: 'Reset Password' }}</span>
+                  <span class="tile-desc">{{ 'navbar.resetPasswordDesc' | appTranslate: 'Update login credentials' }}</span>
+                </div>
+                <i class="pi pi-chevron-right tile-arrow"></i>
+              </button>
+
+              <!-- Reset M-PIN Action -->
+              <button
+                type="button"
+                class="action-item-tile"
+                (click)="onResetMpin()"
+                role="menuitem"
+              >
+                <div class="tile-icon-box mpin-tile">
+                  <i class="pi pi-lock"></i>
+                </div>
+                <div class="tile-text">
+                  <span class="tile-title">{{ 'navbar.resetMpin' | appTranslate: 'Reset M-PIN' }}</span>
+                  <span class="tile-desc">{{ 'navbar.resetMpinDesc' | appTranslate: 'Security access PIN' }}</span>
+                </div>
+                <i class="pi pi-chevron-right tile-arrow"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Logout Footer -->
+          <div class="dropdown-footer">
+            <button
+              type="button"
+              class="logout-action-btn"
+              (click)="onLogout()"
+              role="menuitem"
+            >
+              <div class="logout-icon-box">
+                <i class="pi pi-sign-out"></i>
+              </div>
+              <span class="logout-text">{{ 'navbar.logout' | appTranslate: 'Sign Out' }}</span>
+            </button>
+          </div>
         </div>
       }
     </div>
   </div>
 </header>
+
+<!-- Active Sessions Overlay Dialog -->
+<app-active-sessions [(visible)]="isActiveSessionsOpen"></app-active-sessions>

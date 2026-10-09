@@ -95,12 +95,18 @@ describe('UsersListComponent', () => {
 
   it('should navigate to form on Add', () => {
     component.onAdd();
-    expect(routerMock.navigate).toHaveBeenCalledWith(['/settings/users/form'], {
-      state: {
-        mode: 'add',
-        returnUrl: '/settings/users',
-      },
-    });
+    expect(routerMock.navigate).toHaveBeenCalledWith(
+      ['/settings/users/form'],
+      expect.objectContaining({
+        state: expect.objectContaining({
+          info: expect.objectContaining({
+            master: 'user',
+            mode: 'add',
+            returnUrl: '/settings/users',
+          }),
+        }),
+      }),
+    );
   });
 
   it('should navigate to form on Edit row action', () => {
@@ -112,18 +118,20 @@ describe('UsersListComponent', () => {
         fullName: 'Vikram Singh',
       },
     });
-    expect(routerMock.navigate).toHaveBeenCalledWith(['/settings/users/form'], {
-      state: {
-        mode: 'edit',
-        id: 'usr-2',
-        initialValue: {
-          id: 'usr-2',
-          username: 'vikram.singh',
-          fullName: 'Vikram Singh',
-        },
-        returnUrl: '/settings/users',
-      },
-    });
+    expect(routerMock.navigate).toHaveBeenCalledWith(
+      ['/settings/users/form', 'usr-2'],
+      expect.objectContaining({
+        queryParams: { mode: 'edit' },
+        state: expect.objectContaining({
+          info: expect.objectContaining({
+            master: 'user',
+            id: 'usr-2',
+            mode: 'edit',
+            returnUrl: '/settings/users',
+          }),
+        }),
+      }),
+    );
   });
 
   it('should prevent deleting primary admin account and show warning', () => {

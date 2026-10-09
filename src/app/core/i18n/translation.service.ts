@@ -2,17 +2,11 @@
 import { isPlatformBrowser } from '@angular/common';
 import { computed, effect, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { SessionStore } from '@/core/session';
-import { deepMergeLanguage } from './deep-merge-language.util';
+import { deepMergeLanguage, sanitizeLanguagePayload } from './deep-merge-language.util';
 import { DEFAULT_LANGUAGE, DEFAULT_LANGUAGE_CODE, LanguageDictionary } from './default-language';
-import { HINDI_LANGUAGE } from './hindi-language';
 import { IndexedDbStoreService } from './indexeddb-store.service';
 
 export type TranslationParams = Record<string, string | number | boolean | null | undefined>;
-
-export const BUILT_IN_LANGUAGES: Record<string, LanguageDictionary> = {
-  en: DEFAULT_LANGUAGE,
-  hi: HINDI_LANGUAGE,
-};
 
 /**
  * Traverses a nested object by dot-separated path (e.g. 'common.save').
@@ -107,12 +101,12 @@ export class TranslationService {
     const activeDict = this._dictionary();
     let val = getValueByPath(activeDict as unknown as Record<string, unknown>, key);
 
-    // 2. Check default fallback dictionary if missing
-    if (val === undefined || val === null) {
+    // 2. Only if English baseline is active and key is missing, check DEFAULT_LANGUAGE
+    if ((val === undefined || val === null) && this.languageCode() === DEFAULT_LANGUAGE_CODE) {
       val = getValueByPath(DEFAULT_LANGUAGE as unknown as Record<string, unknown>, key);
     }
 
-    // 3. Use provided fallback or return the key itself
+    // 3. Return resolved translation or provided fallback or key itself (no fallback substitution for non-English)
     const resolved = typeof val === 'string' ? val : (fallback ?? key);
 
     // 4. Interpolate tokens like {field}, {count}, etc.
@@ -134,10 +128,6 @@ export class TranslationService {
     const normalized = (lang || DEFAULT_LANGUAGE_CODE).toLowerCase();
     this.sessionStore.setLanguage(normalized);
 
-    // Synchronously update active dictionary so templates refresh immediately
-    const fallbackDict = BUILT_IN_LANGUAGES[normalized] || DEFAULT_LANGUAGE;
-    this._dictionary.set(fallbackDict);
-
     await this.loadLanguageFromDbOrFallback(normalized);
     await this.indexedDbStore.setActiveLanguage(normalized);
     this._languageAppliedVersion.update((v) => v + 1);
@@ -152,18 +142,17 @@ export class TranslationService {
   }
 
   /**
-   * Ingests remote translation payloads (e.g. from backend API), merges them
-   * safely with default fallbacks, and caches them in IndexedDB.
+   * Ingests remote translation payloads (e.g. from backend API).
+   * Stores ONLY the backend-provided dictionary without merging English fallbacks.
    */
   async applyRemoteTranslations(lang: string, payload: unknown): Promise<void> {
     const normalized = (lang || DEFAULT_LANGUAGE_CODE).toLowerCase();
-    const baseDict = BUILT_IN_LANGUAGES[normalized] || DEFAULT_LANGUAGE;
-    const merged = deepMergeLanguage(baseDict, payload);
+    const sanitized = sanitizeLanguagePayload(payload) as LanguageDictionary;
 
-    await this.indexedDbStore.saveLanguage(normalized, merged);
+    await this.indexedDbStore.saveLanguage(normalized, sanitized);
 
     if (this.languageCode() === normalized) {
-      this._dictionary.set(merged);
+      this._dictionary.set(sanitized);
     }
     this._languageAppliedVersion.update((v) => v + 1);
   }
@@ -193,7 +182,11 @@ export class TranslationService {
 
   private async initLanguage(): Promise<void> {
     const initialCode = (this.sessionStore.language() || DEFAULT_LANGUAGE_CODE).toLowerCase();
-    this._dictionary.set(BUILT_IN_LANGUAGES[initialCode] || DEFAULT_LANGUAGE);
+    if (initialCode === DEFAULT_LANGUAGE_CODE) {
+      this._dictionary.set(DEFAULT_LANGUAGE);
+    } else {
+      this._dictionary.set({} as LanguageDictionary);
+    }
 
     if (!this.isBrowser) {
       this._isLoaded.set(true);
@@ -217,26 +210,29 @@ export class TranslationService {
 
   private async loadLanguageFromDbOrFallback(code: string): Promise<void> {
     const normalized = (code || DEFAULT_LANGUAGE_CODE).toLowerCase();
-    const fallbackDict = BUILT_IN_LANGUAGES[normalized] || DEFAULT_LANGUAGE;
+
+    if (normalized === DEFAULT_LANGUAGE_CODE) {
+      this._dictionary.set(DEFAULT_LANGUAGE);
+      return;
+    }
 
     if (!this.isBrowser) {
-      this._dictionary.set(fallbackDict);
+      this._dictionary.set({} as LanguageDictionary);
       return;
     }
 
     try {
       const cached = await this.indexedDbStore.getLanguage(normalized);
       if (cached) {
-        const combined = deepMergeLanguage(fallbackDict, cached);
-        this._dictionary.set(combined);
+        this._dictionary.set(cached as LanguageDictionary);
         return;
       }
     } catch {
       // Ignore IndexedDB read errors
     }
 
-    // Default built-in fallback (Hindi or English)
-    this._dictionary.set(fallbackDict);
+    // Strictly NO fallback dictionary for non-English languages
+    this._dictionary.set({} as LanguageDictionary);
   }
 
   private initBroadcastChannel(): void {

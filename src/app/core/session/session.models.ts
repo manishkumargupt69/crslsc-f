@@ -5,6 +5,16 @@
  * - Single source of truth for storage keys.
  */
 
+export interface BackendLanguageItem {
+  langCode: string;
+  name: string;
+  nativeName?: string;
+  flag?: string;
+  icon?: string;
+  isDefault?: boolean;
+  [key: string]: unknown;
+}
+
 export interface UserProfile {
   id: string;
   name: string;
@@ -13,18 +23,20 @@ export interface UserProfile {
   role?: string;
   roleId?: string;
   roles?: string[];
-  defaultCompanyId?: string;
-  defaultCompanyName?: string;
-  defaultClientId?: string;
-  defaultBranchId?: string;
-  defaultBranchName?: string;
-  defaultRoleId?: string;
-  defaultRoleName?: string;
-  defaultRole?: { roleId?: string; roleName?: string } | string;
-  defaultLanguage?: string;
+  defaultCompanyId?: string | null;
+  defaultCompanyName?: string | null;
+  defaultClientId?: string | null;
+  defaultBranchId?: string | null;
+  defaultBranchName?: string | null;
+  defaultRoleId?: string | null;
+  defaultRoleName?: string | null;
+  defaultRole?: { roleId?: string; roleName?: string } | string | null;
+  defaultLanguage?: string | null;
   userCompany?: any[];
   userBranch?: any[];
   userRole?: any[];
+  financialYear?: any[];
+  languageData?: BackendLanguageItem[];
   clientId?: string | number;
   isSuperAdmin?: boolean;
   isAdmin?: boolean;
@@ -36,6 +48,7 @@ export interface LegacyLoginInfo {
   token?: string;
   userData?: Partial<UserProfile>;
   financialYear?: Array<{ code?: string }>;
+  languageData?: BackendLanguageItem[];
 }
 
 
@@ -84,6 +97,7 @@ export interface SessionData {
   year?: string;
   permissions?: string[];
   language?: string;
+  languageData?: BackendLanguageItem[];
   theme?: ThemeSettings;
 }
 
@@ -101,6 +115,7 @@ export const SESSION_STORAGE_KEYS = Object.freeze({
   PERMISSIONS: 'clsrc_permissions',
   THEME: 'clsrc_theme',
   LANGUAGE: 'clsrc_language',
+  LANGUAGE_DATA: 'clsrc_language_data',
   YEAR: 'clsrc_year',
 });
 

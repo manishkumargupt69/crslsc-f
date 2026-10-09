@@ -20,15 +20,6 @@ function deepMergeObjects(
     }
 
     if (typeof overrideValue === 'string' && overrideValue.trim().length > 0) {
-      // If base value already has a Devanagari Hindi translation, do not let an ASCII English
-      // backend override or stale cache downgrade it to English!
-      if (
-        typeof baseValue === 'string' &&
-        /[\u0900-\u097F]/.test(baseValue) &&
-        !/[\u0900-\u097F]/.test(overrideValue)
-      ) {
-        continue;
-      }
       result[key] = overrideValue;
     }
   }

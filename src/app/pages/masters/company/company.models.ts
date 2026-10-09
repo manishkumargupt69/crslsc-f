@@ -23,6 +23,14 @@ export interface CompanyItem {
   name: string;
   legalName?: string;
   phone?: string;
+  countryId?: string | null;
+  country?: {
+    id?: string;
+    name?: string;
+    code?: string;
+    callingCode?: string;
+    maxMobileLength?: number;
+  };
   email?: string;
   address1?: string;
   address2?: string | null;
@@ -45,7 +53,8 @@ export interface CompanyItem {
   panNo?: string;
   tanNo?: string;
   CIN?: string;
-  isActive: boolean;
+  isActive?: boolean;
+  active?: boolean;
   gstDetail?: CompanyGstDetail[];
   clientId?: number;
   createdAt?: string;
@@ -69,6 +78,7 @@ export interface CreateCompanyPayload {
   name: string;
   legalName: string;
   phone: string;
+  countryId?: string | null;
   email: string;
   address1: string;
   address2?: string;
@@ -78,8 +88,9 @@ export interface CreateCompanyPayload {
   panNo?: string;
   tanNo?: string;
   CIN?: string;
-  isActive?: boolean;
+  active?: boolean;
   gstDetail?: Array<{
+    id?: string;
     address1: string;
     address2?: string;
     stateId: string;
@@ -90,3 +101,4 @@ export interface CreateCompanyPayload {
 export interface UpdateCompanyPayload extends CreateCompanyPayload {
   id?: string;
 }
+
