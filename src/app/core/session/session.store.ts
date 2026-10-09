@@ -1,6 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import {
+  BackendLanguageItem,
   BranchContext,
   ClientContext,
   CompanyContext,
@@ -58,6 +59,7 @@ export class SessionStore {
   private readonly _permissions = signal<ReadonlyArray<string>>([]);
   private readonly _theme = signal<ThemeSettings>(DEFAULT_THEME);
   private readonly _language = signal<string>(DEFAULT_LANGUAGE);
+  private readonly _languageData = signal<ReadonlyArray<BackendLanguageItem>>([]);
   private readonly _isHydrated = signal<boolean>(false);
 
   // ── Read-only Public Signals ─────────────────────────────────────────────────
@@ -72,6 +74,7 @@ export class SessionStore {
   readonly permissions = this._permissions.asReadonly();
   readonly theme = this._theme.asReadonly();
   readonly language = this._language.asReadonly();
+  readonly languageData = this._languageData.asReadonly();
   readonly isHydrated = this._isHydrated.asReadonly();
 
   // ── Computed Signals ────────────────────────────────────────────────────────
@@ -128,6 +131,7 @@ export class SessionStore {
     this.setYear(data.year ?? '');
     this.setPermissions(data.permissions ?? []);
     this.setLanguage(data.language ?? DEFAULT_LANGUAGE);
+    this.setLanguageData(data.languageData ?? data.user?.languageData ?? []);
     this.setTheme(data.theme ?? DEFAULT_THEME);
 
     // 2. Strict ordering for legacy TMS compatibility writes
@@ -140,6 +144,10 @@ export class SessionStore {
           };
           if (data.year) {
             loginInfoPayload['financialYear'] = [{ code: data.year }];
+          }
+          const rawLangs = data.languageData ?? data.user?.languageData;
+          if (Array.isArray(rawLangs) && rawLangs.length > 0) {
+            loginInfoPayload['languageData'] = rawLangs;
           }
           // Write loginInfo first so any immediate storage inspectors find composite data
           localStorage.setItem(LEGACY_STORAGE_KEYS.LOGIN_INFO, JSON.stringify(loginInfoPayload));
@@ -334,6 +342,29 @@ export class SessionStore {
   }
 
   /**
+   * Updates backend-provided supported language choices.
+   */
+  setLanguageData(list: BackendLanguageItem[] | null | undefined): void {
+    const safeList = Array.isArray(list) ? Object.freeze([...list]) : [];
+    this._languageData.set(safeList);
+    this.persistToStorage(SESSION_STORAGE_KEYS.LANGUAGE_DATA, safeList);
+    if (this.isBrowser) {
+      try {
+        const rawInfoStr = localStorage.getItem(LEGACY_STORAGE_KEYS.LOGIN_INFO);
+        if (rawInfoStr) {
+          const parsed = JSON.parse(rawInfoStr);
+          if (typeof parsed === 'object' && parsed !== null) {
+            parsed.languageData = safeList;
+            localStorage.setItem(LEGACY_STORAGE_KEYS.LOGIN_INFO, JSON.stringify(parsed));
+          }
+        }
+      } catch {
+        // Storage restricted
+      }
+    }
+  }
+
+  /**
    * Checks whether the current session has a specific permission.
    * Evaluates explicit admin privilege flags or exact role codes.
    * Never uses substring matching on role names.
@@ -424,6 +455,7 @@ export class SessionStore {
     this._permissions.set([]);
     this._theme.set(DEFAULT_THEME);
     this._language.set(DEFAULT_LANGUAGE);
+    this._languageData.set([]);
   }
 
   /**
@@ -625,6 +657,15 @@ export class SessionStore {
       const rawTheme = this.readStorage<ThemeSettings>(SESSION_STORAGE_KEYS.THEME, true);
       if (isRecord(rawTheme) && typeof rawTheme['darkMode'] === 'boolean') {
         this._theme.set(rawTheme as unknown as ThemeSettings);
+      }
+
+      // 10. Language choices hydration
+      const rawLangData =
+        this.readStorage<BackendLanguageItem[]>(SESSION_STORAGE_KEYS.LANGUAGE_DATA, true) ||
+        (Array.isArray(rawLoginInfo?.languageData) ? rawLoginInfo.languageData : null) ||
+        (Array.isArray(activeUser?.languageData) ? activeUser.languageData : null);
+      if (Array.isArray(rawLangData) && rawLangData.length > 0) {
+        this._languageData.set(Object.freeze(rawLangData));
       }
     } catch {
       // Safe fallback on storage corruption

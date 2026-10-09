@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { map, Observable, of, shareReplay } from 'rxjs';
+import { catchError, map, Observable, of, shareReplay } from 'rxjs';
 import { ApiClientService } from '@/core/api/api-client.service';
 import { DynamicOptionSource, DynamicSelectOption } from './dynamic-form.models';
 
@@ -83,25 +83,61 @@ export class DynamicOptionsService {
           const labelKey = source.optionLabel ?? 'label';
           const valueKey = source.optionValue ?? 'value';
 
-          return rawList.map((item: any) => ({
-            label: String(
-              item[labelKey] ??
-              item.nameCode ??
-              item.name ??
-              item.codeType ??
-              item.title ??
-              item.label ??
-              item.code ??
-              item.key ??
-              '',
-            ),
-            value:
-              item[valueKey] !== undefined
-                ? item[valueKey]
-                : item.id ?? item.codeType ?? item.key ?? item.code ?? item,
-            data: item,
-          }));
+          const processedList: any[] = [];
+          for (const item of rawList) {
+            if (Array.isArray(item?.area) && item.area.length > 0) {
+              for (const a of item.area) {
+                const codeStr = a.code || item.code || '';
+                const nameStr = a.name ? a.name.trim() : '';
+                const displayLabel =
+                  codeStr && nameStr
+                    ? `${codeStr} - ${nameStr}`
+                    : codeStr || nameStr || item.name || '';
+                processedList.push({
+                  ...item,
+                  ...a,
+                  id: a.id || item.id,
+                  label: displayLabel || a[labelKey] || item[labelKey],
+                  value: a.id || item.id,
+                  code: codeStr,
+                  data: a,
+                });
+              }
+            } else {
+              processedList.push(item);
+            }
+          }
+
+          return processedList.map((item: any) => {
+            const postalLabel =
+              item.code && (item.area || item.areaName)
+                ? `${item.code}${typeof item.area === 'object' && !Array.isArray(item.area) ? (item.area?.name ? ' - ' + item.area.name : '') : item.area ? ' - ' + item.area : item.areaName ? ' - ' + item.areaName : ''}`
+                : undefined;
+
+            return {
+              label: String(
+                item.label ??
+                item[labelKey] ??
+                postalLabel ??
+                item.nameCode ??
+                item.name ??
+                item.codeType ??
+                item.title ??
+                item.code ??
+                item.key ??
+                '',
+              ),
+              value:
+                item.value !== undefined
+                  ? item.value
+                  : item[valueKey] !== undefined
+                    ? item[valueKey]
+                    : item.id ?? item.codeType ?? item.key ?? item.code ?? item,
+              data: item,
+            };
+          });
         }),
+        catchError(() => of([])),
         shareReplay(1),
       );
 

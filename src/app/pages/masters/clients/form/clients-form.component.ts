@@ -18,7 +18,9 @@ import {
   FormNavigationState,
 } from '@/core/guards';
 import { TranslatePipe, TranslationService } from '@/core/i18n';
+import { CommonFunctionService } from '@/core/services/common-function.service';
 import { SessionStore } from '@/core/session';
+import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import { DynamicFormComponent } from '@/shared/dynamic-form';
 import { ClientItem } from '@pages/masters/clients/clients.models';
 import { ClientService } from '@pages/masters/clients/clients.service';
@@ -50,13 +52,14 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
   private readonly messageService = inject(MessageService);
   private readonly translationService = inject(TranslationService);
   private readonly sessionStore = inject(SessionStore);
+  private readonly commonFunctionService = inject(CommonFunctionService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly dynamicFormRef = viewChild(DynamicFormComponent);
 
   readonly mode = signal<FormNavigationMode>('add');
   readonly initialValue = signal<Record<string, any>>({});
-  readonly returnUrl = signal<string>('/masters/clients');
+  readonly returnUrl = signal<string>(ROUTE_ENDPOINTS.MASTERS.GLOBAL.CLIENTS.LIST);
   readonly itemId = signal<string | null>(null);
   readonly isSubmitting = signal<boolean>(false);
 
@@ -77,13 +80,7 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
   });
 
   private isSuperAdmin(): boolean {
-    const currentClientId = String(this.sessionStore.clientId() ?? '');
-    const user = this.sessionStore.user();
-    return (
-      currentClientId === '1000' ||
-      user?.['isSuperAdmin'] === true ||
-      (this.sessionStore.roleName() || '').toLowerCase().includes('super')
-    );
+    return this.commonFunctionService.isSuperAdmin();
   }
 
   readonly pageTitle = computed(() => 'label.client');
@@ -138,7 +135,8 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
     const initVal = info.initialValue;
     if (initVal && Object.keys(initVal).length > 0) {
       this.initialValue.set(initVal);
-    } else if (effectiveId) {
+    }
+    if (effectiveId) {
       this.clientService
         .getClientById(String(effectiveId))
         .pipe(takeUntilDestroyed(this.destroyRef))
@@ -168,6 +166,7 @@ export class ClientsFormComponent implements OnInit, ComponentCanDeactivate {
       address2: formData['address2'],
       stateId: formData['stateId'],
       cityId: formData['cityId'],
+      postalCodeId: formData['postalCodeId'] || formData['postalCode'] || undefined,
       panNo: formData['panNo'],
       gstNo: formData['gstNo'],
       tanNo: formData['tanNo'],

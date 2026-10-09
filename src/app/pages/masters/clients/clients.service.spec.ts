@@ -59,6 +59,7 @@ describe('ClientService', () => {
       expect.objectContaining({
         page: 1,
         limit: 25,
+        include: expect.any(Object),
       }),
     );
     expect(result.items.length).toBe(1);
@@ -77,7 +78,7 @@ describe('ClientService', () => {
 
     expect(apiClientMock.post).toHaveBeenCalledWith(
       `${CLIENT_ENDPOINTS.GET_DETAIL}/cl-1`,
-      {},
+      expect.objectContaining({ include: expect.any(Object) }),
     );
     expect(result.clientName).toBe('Test Client');
   });

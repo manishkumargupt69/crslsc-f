@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 import { TranslationService } from '@/core/i18n';
@@ -51,6 +51,19 @@ describe('QuickCodesFormComponent', () => {
         { provide: QuickCodeService, useValue: quickCodeServiceMock },
         { provide: Router, useValue: routerMock },
         { provide: MessageService, useValue: messageServiceMock },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: {
+                get: vi.fn().mockReturnValue(null),
+              },
+              queryParamMap: {
+                get: vi.fn().mockReturnValue(null),
+              },
+            },
+          },
+        },
       ],
     }).compileComponents();
 

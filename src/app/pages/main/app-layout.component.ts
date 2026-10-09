@@ -7,12 +7,10 @@ import {
 import { RouterOutlet } from '@angular/router';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
-import {
-  BreadcrumbComponent,
-  FooterComponent,
-  SidebarComponent,
-  TopbarComponent,
-} from '@shared';
+import { BreadcrumbComponent } from '@/shared/components/breadcrumb/breadcrumb.component';
+import { FooterComponent } from '@/shared/components/footer/footer.component';
+import { SidebarComponent } from '@/shared/components/sidebar/sidebar.component';
+import { TopbarComponent } from '@/shared/components/topbar/topbar.component';
 import { LayoutService } from './layout.service';
 
 /**

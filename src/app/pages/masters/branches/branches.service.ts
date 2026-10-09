@@ -5,6 +5,7 @@ import {
   COUNTRY_ENDPOINTS,
   ITEM_ENDPOINTS,
   LOCATION_ENDPOINTS,
+  LONGITUDE_LATITUDE_ENDPOINTS,
   POSTALCODE_ENDPOINTS,
   QUICK_CODE_ENDPOINTS,
   STATE_ENDPOINTS,
@@ -72,13 +73,20 @@ export class BranchService {
    * Matches TMS AdminService.getLocation payload.
    */
   getBranches(filter?: BranchQueryFilter): Observable<BranchListResponse> {
-    const payload = {
+    const payload: Record<string, any> = {
       page: filter?.page ?? 1,
       limit: filter?.pageSize ?? 25,
       sortBy: filter?.sortBy || 'createdAt',
       sortOrder: filter?.sortOrder || 'desc',
-      ...(filter?.search ? { search: { name: filter.search } } : {}),
-      ...(filter?.branchType ? { filters: { branchType: filter.branchType } } : {}),
+      ...(filter?.search && typeof filter.search === 'string' && filter.search.trim()
+        ? { search: { name: filter.search.trim() } }
+        : typeof filter?.search === 'object' && filter.search
+          ? { search: filter.search }
+          : {}),
+      filters: {
+        ...(filter?.branchType ? { branchType: filter.branchType } : {}),
+        ...((filter as any)?.filters || {}),
+      },
       include: {
         branchStatus: { select: { codeValue: true } },
         branchTypes: { include: { type: { select: { codeValue: true } } } },
@@ -105,8 +113,8 @@ export class BranchService {
           return {
             items,
             totalRecords,
-            page: payload.page,
-            pageSize: payload.limit,
+            page: payload['page'],
+            pageSize: payload['limit'],
           };
         }),
       );
@@ -172,6 +180,34 @@ export class BranchService {
       'api',
       { body: { ids } },
     );
+  }
+
+  /**
+   * Geolocation coordinate lookup from address string matching TMS DynamicOptionsService.getGeoFromLocationName.
+   * Calls LONGITUDE_LATITUDE_ENDPOINTS.LOCATION (public/getLocation) with { address }.
+   */
+  getLocationCoordinates(address: string): Observable<{ latitude: number; longitude: number } | null> {
+    const trimmed = (address || '').trim();
+    if (!trimmed) {
+      return of(null);
+    }
+    return this.apiClient
+      .post<any>(LONGITUDE_LATITUDE_ENDPOINTS.LOCATION, { address: trimmed })
+      .pipe(
+        map((res) => {
+          const data = res?.data ?? res;
+          const lat = data?.latitude ?? data?.lat;
+          const lng = data?.longitude ?? data?.lng ?? data?.long;
+          if (lat !== undefined && lng !== undefined && lat !== null && lng !== null) {
+            const numLat = Number(lat);
+            const numLng = Number(lng);
+            if (!isNaN(numLat) && !isNaN(numLng)) {
+              return { latitude: numLat, longitude: numLng };
+            }
+          }
+          return null;
+        }),
+      );
   }
 
   // ── Lookups ────────────────────────────────────────────────────────────────

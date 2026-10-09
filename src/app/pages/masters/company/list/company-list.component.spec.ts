@@ -3,7 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { of } from 'rxjs';
-import { TranslationService } from '@/core/i18n';
+import { NotificationService, TranslatePipe, TranslationService } from '@/core/i18n';
+import { CommonFunctionService } from '@/core/services/common-function.service';
 import { SessionStore } from '@/core/session';
 import { CompanyListComponent } from './company-list.component';
 import { CompanyItem } from '../company.models';
@@ -22,6 +23,9 @@ describe('CompanyListComponent', () => {
   let messageServiceMock: {
     add: ReturnType<typeof vi.fn>;
   };
+  let commonFunctionServiceMock: {
+    canEditByClientId: ReturnType<typeof vi.fn>;
+  };
 
   const mockCompany: CompanyItem = {
     id: 'c-1',
@@ -31,6 +35,7 @@ describe('CompanyListComponent', () => {
     email: 'acme@test.com',
     address1: '123 Main St',
     isActive: true,
+    clientId: 123,
   };
 
   beforeEach(async () => {
@@ -57,6 +62,10 @@ describe('CompanyListComponent', () => {
       add: vi.fn(),
     };
 
+    commonFunctionServiceMock = {
+      canEditByClientId: vi.fn().mockReturnValue(true),
+    };
+
     await TestBed.configureTestingModule({
       imports: [CompanyListComponent],
       providers: [
@@ -67,6 +76,7 @@ describe('CompanyListComponent', () => {
         { provide: CompanyService, useValue: companyServiceMock },
         { provide: ConfirmationService, useValue: confirmationServiceMock },
         { provide: MessageService, useValue: messageServiceMock },
+        { provide: CommonFunctionService, useValue: commonFunctionServiceMock },
       ],
     }).compileComponents();
 
@@ -109,7 +119,7 @@ describe('CompanyListComponent', () => {
     component.onAdd();
 
     expect(navigateSpy).toHaveBeenCalledWith(
-      ['/masters/company/form'],
+      ['/masters/global/company/form'],
       expect.objectContaining({
         state: expect.objectContaining({ mode: 'add' }),
         info: expect.objectContaining({ master: 'company', mode: 'add' }),
@@ -123,7 +133,7 @@ describe('CompanyListComponent', () => {
     component.onEdit(mockCompany);
 
     expect(navigateSpy).toHaveBeenCalledWith(
-      ['/masters/company/form'],
+      ['/masters/global/company/form', 'c-1'],
       expect.objectContaining({
         state: expect.objectContaining({ mode: 'edit', initialValue: mockCompany }),
         info: expect.objectContaining({ master: 'company', mode: 'edit', initialValue: mockCompany }),
@@ -137,7 +147,7 @@ describe('CompanyListComponent', () => {
     component.onView(mockCompany);
 
     expect(navigateSpy).toHaveBeenCalledWith(
-      ['/masters/company/form'],
+      ['/masters/global/company/form', 'c-1'],
       expect.objectContaining({
         state: expect.objectContaining({ mode: 'view', viewOnly: true }),
         info: expect.objectContaining({ master: 'company', mode: 'view', viewOnly: true }),
@@ -151,6 +161,21 @@ describe('CompanyListComponent', () => {
 
     expect(messageServiceMock.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'warn', detail: 'Please select a company to edit.' }),
+    );
+  });
+
+  it('should prevent editing and show warning when canEditByClientId returns false', () => {
+    commonFunctionServiceMock.canEditByClientId.mockReturnValue(false);
+    const navigateSpy = vi.spyOn((component as any).router, 'navigate');
+
+    component.onEdit(mockCompany);
+
+    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(messageServiceMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'warn',
+        detail: 'You are not allowed to edit records of another client.',
+      }),
     );
   });
 });

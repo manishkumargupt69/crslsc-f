@@ -98,14 +98,8 @@
                         [options]="getFieldOptions(field.name)"
                         optionLabel="label"
                         optionValue="value"
-                        [filter]="field.filter !== false"
-                        filterBy="label"
-                        [filterPlaceholder]="'placeholder.search' | appTranslate"
                         [showClear]="true"
-                        [placeholder]="getFieldPlaceholder(field) | appTranslate"
-                        [disabled]="isFieldDisabled(field)"
-                        (onShow)="onDropdownShow(field)"
-                        appendTo="body"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
                         styleClass="w-full"
                       ></p-select>
                     }
@@ -117,12 +111,7 @@
                         [options]="getFieldOptions(field.name)"
                         optionLabel="label"
                         optionValue="value"
-                        [filter]="field.filter !== false"
-                        filterBy="label"
-                        [placeholder]="getFieldPlaceholder(field) | appTranslate"
-                        [disabled]="isFieldDisabled(field)"
-                        (onShow)="onDropdownShow(field)"
-                        appendTo="body"
+                        [placeholder]="field.placeholderKey ? (field.placeholderKey | appTranslate) : ''"
                         styleClass="w-full"
                       ></p-multiselect>
                     }
