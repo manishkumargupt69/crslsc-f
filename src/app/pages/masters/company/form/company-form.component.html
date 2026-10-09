@@ -2,7 +2,8 @@
   [title]="pageTitle()"
   [subtitle]="'Configure enterprise basic information, addresses, tax registration, and state-wise GST credentials.'"
   [mode]="mode()"
-  [loading]="isSubmitting()"
+  [loading]="isSubmitting() || isDetailLoading()"
+  [disabled]="isDetailLoading() || detailLoadFailed()"
   [formGroup]="form"
   [backUrl]="returnUrl()"
   (save)="onSave(false)"
@@ -11,6 +12,24 @@
   (reset)="onReset()"
 >
   <div class="company-form-layout" [formGroup]="form">
+
+    @if (detailLoadFailed()) {
+      <div class="p-3 mb-3 border border-red-200 bg-red-50 text-red-700 rounded flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <i class="pi pi-exclamation-triangle text-red-600"></i>
+          <span>Failed to load full company record. Unsafe submits are locked.</span>
+        </div>
+        <button
+          type="button"
+          pButton
+          class="p-button-sm p-button-outlined p-button-danger"
+          (click)="reloadCompanyDetail()"
+        >
+          <i class="pi pi-refresh mr-1"></i>
+          Retry
+        </button>
+      </div>
+    }
 
     <!-- ── Group 1: Basic Information (4 Equal Columns) ────────────────── -->
     <section class="form-section-card">
@@ -53,17 +72,15 @@
               </app-form-field>
             </div>
 
-            <!-- Phone (25%) -->
+            <!-- Phone with Country Code (25%) -->
             <div class="form-col col-3">
               <app-form-field [control]="form.controls['phone']" label="label.phone">
-                <input
-                  pInputText
-                  id="phone"
-                  formControlName="phone"
-                  type="text"
-                  placeholder="e.g. 9876543210"
-                  [readOnly]="isReadOnly()"
-                />
+                <app-phone-input
+                  [phoneControl]="form.controls['phone']"
+                  [countryControl]="form.controls['countryId']"
+                  [isReadOnly]="isReadOnly()"
+                  [disabled]="isReadOnly() || isDetailLoading()"
+                ></app-phone-input>
               </app-form-field>
             </div>
 
@@ -156,7 +173,7 @@
                   [loading]="loadingCities()"
                   placeholder="Select City"
                   styleClass="w-full"
-                  [disabled]="isReadOnly() || !form.get('stateId')?.value"
+                  [disabled]="isReadOnly() || !form.get('stateId')?.value || isDetailLoading()"
                 ></p-select>
               </app-form-field>
             </div>
@@ -175,7 +192,7 @@
                   [loading]="loadingPostalCodes()"
                   placeholder="Select Postal Code"
                   styleClass="w-full"
-                  [disabled]="isReadOnly() || !form.get('cityId')?.value"
+                  [disabled]="isReadOnly() || !form.get('cityId')?.value || isDetailLoading()"
                 ></p-select>
               </app-form-field>
             </div>
@@ -275,7 +292,7 @@
           <!-- GST Inline Entry: own <form [formGroup]="gstForm"> ensures formControlName
                binds to gstForm, not the outer company form. Labels and p-select render correctly. -->
           @if (!isReadOnly()) {
-            <form [formGroup]="gstForm" class="gst-inline-entry-container" autocomplete="off">
+            <form [formGroup]="gstForm" (ngSubmit)="saveGstRow()" class="gst-inline-entry-container" autocomplete="off">
               <div class="gst-fields-grid">
 
                 <!-- Address * -->
@@ -341,9 +358,8 @@
               <!-- Add / Update Button Row -->
               <div class="gst-btn-row">
                 <button
-                  type="button"
+                  type="submit"
                   class="gst-btn-add"
-                  (click)="saveGstRow()"
                 >
                   {{ editingGstIndex() !== null ? ('buttons.update' | appTranslate) : ('common.add' | appTranslate) }}
                 </button>
@@ -361,70 +377,51 @@
             </form>
           }
 
-          <!-- GST Records Table -->
+          <!-- GST Records Table using SortableFilterTable -->
           <div class="gst-table-wrapper">
-            <p-table
-              [value]="gstDetails()"
-              [paginator]="true"
+            <app-sortable-filter-table
+              [data]="gstDetails()"
+              [columns]="gstTableColumns()"
+              [cellTemplates]="{ lineNo: lineNoCol, gstNo: gstNoCol }"
+              [actionTemplate]="!isReadOnly() ? gstActionCol : null"
+              [actionHeader]="'common.actions' | appTranslate"
+              [paginator]="gstDetails().length > 10"
               [rows]="10"
               [rowsPerPageOptions]="[5, 10, 25]"
-              styleClass="gst-theme-table"
-              [tableStyle]="{ 'min-width': '50rem' }"
+              [emptyMessage]="'info.noGstDetails' | appTranslate: 'No GST details added yet'"
             >
-              <ng-template pTemplate="header">
-                <tr>
-                  <th style="width: 3.5rem;">#</th>
-                  <th>{{ 'label.address' | appTranslate }}</th>
-                  <th>{{ 'label.address2' | appTranslate }}</th>
-                  <th>{{ 'label.stateName' | appTranslate }}</th>
-                  <th>{{ 'label.gstNo' | appTranslate }}</th>
-                  <th style="width: 6.5rem; text-align: center;">{{ 'common.actions' | appTranslate }}</th>
-                </tr>
-              </ng-template>
+            </app-sortable-filter-table>
 
-              <ng-template pTemplate="body" let-gst let-i="rowIndex">
-                <tr>
-                  <td class="col-index">{{ i + 1 }}</td>
-                  <td>{{ gst.address1 }}</td>
-                  <td>{{ gst.address2 || '—' }}</td>
-                  <td>{{ getStateName(gst.stateId) }}</td>
-                  <td class="font-mono">{{ gst.gstNo || '—' }}</td>
-                  <td style="text-align: center;">
-                    <div class="gst-row-action-btns">
-                      <button
-                        type="button"
-                        class="gst-square-btn edit-btn"
-                        [disabled]="isReadOnly()"
-                        pTooltip="Edit record"
-                        tooltipPosition="top"
-                        (click)="openEditGstDialog(gst, i)"
-                      >
-                        <i class="pi pi-pencil"></i>
-                      </button>
-                      <button
-                        type="button"
-                        class="gst-square-btn delete-btn"
-                        [disabled]="isReadOnly()"
-                        pTooltip="Delete record"
-                        tooltipPosition="top"
-                        (click)="deleteGstRow(i)"
-                      >
-                        <i class="pi pi-trash"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              </ng-template>
+            <ng-template #lineNoCol let-gst let-origIdx="origIdx" let-rowIndex="rowIndex">
+              <span class="col-index">{{ (origIdx !== undefined ? origIdx : rowIndex) + 1 }}</span>
+            </ng-template>
 
-              <ng-template pTemplate="emptymessage">
-                <tr>
-                  <td colspan="6" class="gst-empty-message">
-                    <i class="pi pi-info-circle mr-2"></i>
-                    {{ 'info.noGstDetails' | appTranslate }}
-                  </td>
-                </tr>
-              </ng-template>
-            </p-table>
+            <ng-template #gstNoCol let-gst>
+              <span class="font-mono">{{ gst.gstNo || '—' }}</span>
+            </ng-template>
+
+            <ng-template #gstActionCol let-gst let-origIdx="origIdx">
+              <div class="gst-row-action-btns">
+                <button
+                  type="button"
+                  class="gst-square-btn edit-btn"
+                  [pTooltip]="'tooltips.edit' | appTranslate: 'Edit record'"
+                  tooltipPosition="top"
+                  (click)="openEditGstDialog(gst, origIdx)"
+                >
+                  <i class="pi pi-pencil"></i>
+                </button>
+                <button
+                  type="button"
+                  class="gst-square-btn delete-btn"
+                  [pTooltip]="'tooltips.delete' | appTranslate: 'Delete record'"
+                  tooltipPosition="top"
+                  (click)="deleteGstRow(origIdx)"
+                >
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
+            </ng-template>
           </div>
         }
       </section>

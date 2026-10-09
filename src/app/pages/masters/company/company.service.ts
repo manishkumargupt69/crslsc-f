@@ -78,11 +78,12 @@ export class CompanyService {
     return this.apiClient
       .post<any>(`${COMPANY_ENDPOINTS.GET_DETAIL}/${id}`, {
         include: {
-          state: { select: { id: true, name: true } },
+          state: { select: { id: true, name: true, nameCode: true } },
           city: { select: { id: true, name: true } },
           postalCode: { select: { id: true, code: true } },
+          country: { select: { id: true, name: true, code: true, callingCode: true, maxMobileLength: true } },
           gstDetail: {
-            include: { state: { select: { id: true, nameCode: true } } },
+            include: { state: { select: { id: true, nameCode: true, name: true } } },
           },
         },
       })
@@ -105,9 +106,13 @@ export class CompanyService {
     id: string,
     data: UpdateCompanyPayload,
   ): Observable<{ status: string; message: string; data: CompanyItem }> {
+    const payload = {
+      ...data,
+      id,
+    };
     return this.apiClient.put<{ status: string; message: string; data: CompanyItem }>(
       `${COMPANY_ENDPOINTS.UPDATE}/${id}`,
-      data,
+      payload,
     );
   }
 
@@ -133,16 +138,18 @@ export class CompanyService {
         sortOrder: 'asc',
       })
       .pipe(
-        tap((res: any) => {
+        map((res: any) => {
           const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
-          this.cachedStates = list.map((s: any) => ({
+          const mapped: StateLookupItem[] = list.map((s: any) => ({
             id: s.id,
             name: s.name,
             nameCode: s.nameCode || s.name,
             stateCode: s.stateCode || (s.code && /^\d{2}$/.test(s.code) ? s.code : undefined),
           }));
+          this.cachedStates = mapped;
+          return mapped;
         }),
-      ) as unknown as Observable<StateLookupItem[]>;
+      );
   }
 
   getCities(stateId?: string): Observable<CityLookupItem[]> {
@@ -160,16 +167,17 @@ export class CompanyService {
     return this.apiClient
       .post<any>(CITY_ENDPOINTS.GET_ALL, payload)
       .pipe(
-        tap((res: any) => {
+        map((res: any) => {
           const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
-          const mapped = list.map((c: any) => ({
+          const mapped: CityLookupItem[] = list.map((c: any) => ({
             id: c.id,
             name: c.name,
             stateId: c.stateId,
           }));
           this.cachedCities.set(key, mapped);
+          return mapped;
         }),
-      ) as unknown as Observable<CityLookupItem[]>;
+      );
   }
 
   getPostalCodes(cityId?: string): Observable<PostalCodeLookupItem[]> {
@@ -179,23 +187,24 @@ export class CompanyService {
     }
     const payload = {
       page: 1,
-      limit: 150,
+      limit: 300,
       sortBy: 'code',
       sortOrder: 'asc',
+      include: { area: true },
       ...(cityId ? { filters: { cityId } } : {}),
     };
     return this.apiClient
       .post<any>(POSTALCODE_ENDPOINTS.GET_ALL, payload)
       .pipe(
-        tap((res: any) => {
+        map((res: any) => {
           const list = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
           const mapped: PostalCodeLookupItem[] = [];
           list.forEach((p: any) => {
             if (Array.isArray(p.area) && p.area.length > 0) {
               p.area.forEach((a: any) => {
                 mapped.push({
-                  id: a.id,
-                  code: a.code ? `${a.code}${a.name ? ' - ' + a.name.trim() : ''}` : String(a.id),
+                  id: a.id || p.id,
+                  code: a.code ? `${a.code}${a.name ? ' - ' + a.name.trim() : ''}` : (p.code || String(a.id)),
                   cityId: p.cityId,
                 });
               });
@@ -208,7 +217,8 @@ export class CompanyService {
             }
           });
           this.cachedPostalCodes.set(key, mapped);
+          return mapped;
         }),
-      ) as unknown as Observable<PostalCodeLookupItem[]>;
+      );
   }
 }

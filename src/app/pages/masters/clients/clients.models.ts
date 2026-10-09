@@ -27,8 +27,10 @@ export interface ClientItem {
   address2?: string;
   stateId?: string;
   cityId?: string;
+  postalCodeId?: string;
   state?: { id: string; nameCode: string; stateCode?: string };
   city?: { id: string; name: string };
+  postalCode?: { id: string; code: string; area?: any };
   panNo?: string;
   gstNo?: string;
   tanNo?: string;

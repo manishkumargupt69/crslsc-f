@@ -8,3 +8,5 @@ export * from './dynamic-form';
 export * from './master-list';
 export * from './lazy-dropdown/lazy-dropdown.component';
 export * from './phone-input';
+export * from './topbar/active-sessions/active-sessions.component';
+export * from './sortable-filter-table/sortable-filter-table.component';

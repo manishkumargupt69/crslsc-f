@@ -1,6 +1,7 @@
 import { CommonModule, Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   DestroyRef,
@@ -16,7 +17,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
@@ -24,13 +25,16 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
-import { TranslatePipe, TranslationService } from '@/core/i18n';
+import { NotificationService, TranslatePipe, TranslationService } from '@/core/i18n';
 import { ROUTE_ENDPOINTS } from '@/routeEndPoint';
 import {
   FormFieldComponent,
   FormShellComponent,
+  SortableFilterColumn,
+  SortableFilterTableComponent,
   createMasterFormState,
 } from '@/shared';
+import { PhoneInputComponent } from '@/shared/components/phone-input/phone-input.component';
 import {
   CompanyGstDetail,
   CompanyItem,
@@ -60,6 +64,7 @@ import {
     ReactiveFormsModule,
     FormShellComponent,
     FormFieldComponent,
+    PhoneInputComponent,
     ButtonModule,
     InputTextModule,
     SelectModule,
@@ -68,6 +73,7 @@ import {
     DialogModule,
     TooltipModule,
     TranslatePipe,
+    SortableFilterTableComponent,
   ],
   templateUrl: './company-form.component.html',
   styleUrl: './company-form.component.scss',
@@ -76,17 +82,24 @@ import {
 export class CompanyFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly companyService = inject(CompanyService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
+  private readonly notificationService = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly location = inject(Location);
   private readonly destroyRef = inject(DestroyRef);
   private readonly translationService = inject(TranslationService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly state = createMasterFormState();
   readonly mode = this.state.mode;
   readonly isSubmitting = this.state.isSubmitting;
   readonly isReadOnly = this.state.isReadOnly;
+  readonly isDetailLoading = signal<boolean>(false);
+  readonly detailLoadFailed = signal<boolean>(false);
+  private isPatching = false;
+  private originalData: any = null;
 
   readonly returnUrl = signal<string>('/masters/company');
   readonly currentCompanyId = signal<string | null>(null);
@@ -104,6 +117,48 @@ export class CompanyFormComponent implements OnInit {
   readonly isGstSectionExpanded = signal<boolean>(true);
   readonly gstDialogMode = signal<'add' | 'edit'>('add');
   readonly editingGstIndex = signal<number | null>(null);
+
+  readonly gstTableColumns = computed<SortableFilterColumn[]>(() => [
+    {
+      key: 'lineNo',
+      header: '#',
+      minWidth: '3.5rem',
+      align: 'center',
+      sortable: false,
+      filterable: false,
+    },
+    {
+      key: 'address1',
+      header: this.translationService.translate('label.address', 'Address'),
+      sortable: true,
+      filterable: true,
+      minWidth: '14rem',
+    },
+    {
+      key: 'address2',
+      header: this.translationService.translate('label.address2', 'Address 2'),
+      sortable: true,
+      filterable: true,
+      minWidth: '12rem',
+      getValue: (row) => row.address2 || '—',
+    },
+    {
+      key: 'stateName',
+      header: this.translationService.translate('label.stateName', 'State Name'),
+      sortable: true,
+      filterable: true,
+      minWidth: '12rem',
+      getValue: (row) => row.stateName || this.getStateName(row.stateId) || '—',
+    },
+    {
+      key: 'gstNo',
+      header: this.translationService.translate('label.gstNo', 'GST No'),
+      sortable: true,
+      filterable: true,
+      minWidth: '12rem',
+      getValue: (row) => row.gstNo || '—',
+    },
+  ]);
 
   // ── Reactive Forms ─────────────────────────────────────────────────────────
   form!: FormGroup;
@@ -124,13 +179,14 @@ export class CompanyFormComponent implements OnInit {
     this.form = this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(150)]],
       legalName: ['', [Validators.required, Validators.maxLength(150)]],
-      phone: ['', [Validators.required, Validators.pattern('^[0-9]{10,12}$')]],
+      countryId: [''],
+      phone: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.email]],
       address1: ['', [Validators.required, Validators.maxLength(250)]],
       address2: ['', [Validators.maxLength(250)]],
       stateId: ['', Validators.required],
-      cityId: [''],
-      postalCodeId: [''],
+      cityId: ['', Validators.required],
+      postalCodeId: ['', Validators.required],
       panNo: ['', [Validators.pattern('^[A-Z]{5}[0-9]{4}[A-Z]$')]],
       tanNo: ['', [Validators.pattern('^[A-Z]{4}[0-9]{5}[A-Z]$')]],
       CIN: ['', [Validators.pattern('^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$')]],
@@ -162,6 +218,7 @@ export class CompanyFormComponent implements OnInit {
       .get('stateId')
       ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((stateId) => {
+        if (this.isPatching) return;
         this.form.get('cityId')?.setValue('', { emitEvent: false });
         this.form.get('postalCodeId')?.setValue('', { emitEvent: false });
         this.cities.set([]);
@@ -187,6 +244,7 @@ export class CompanyFormComponent implements OnInit {
       .get('cityId')
       ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((cityId) => {
+        if (this.isPatching) return;
         this.form.get('postalCodeId')?.setValue('', { emitEvent: false });
         this.postalCodes.set([]);
 
@@ -263,26 +321,38 @@ export class CompanyFormComponent implements OnInit {
     }
 
     if (id) {
-      this.companyService
-        .getCompanyById(id)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: (res: any) => {
-            const data = res?.data?.data || res?.data || res;
-            if (data && typeof data === 'object') {
-              this.patchFormValues(data);
-            }
-          },
-          error: () => {
-            if (!target) {
-              this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to load company details.',
-              });
-            }
-          },
-        });
+      this.loadCompanyDetail(id);
+    }
+  }
+
+  loadCompanyDetail(id: string): void {
+    this.isDetailLoading.set(true);
+    this.detailLoadFailed.set(false);
+    this.companyService
+      .getCompanyById(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res: any) => {
+          this.isDetailLoading.set(false);
+          const data = res?.data?.data || res?.data || res;
+          if (data && typeof data === 'object') {
+            this.patchFormValues(data);
+          }
+        },
+        error: () => {
+          this.isDetailLoading.set(false);
+          this.detailLoadFailed.set(true);
+          this.notificationService.error('common.somethingWentWrong', {
+            fallback: 'Failed to load company details. Please try again or go back.',
+          });
+        },
+      });
+  }
+
+  reloadCompanyDetail(): void {
+    const id = this.currentCompanyId();
+    if (id) {
+      this.loadCompanyDetail(id);
     }
   }
 
@@ -291,6 +361,10 @@ export class CompanyFormComponent implements OnInit {
     const company: CompanyItem = Array.isArray(compData) ? compData[0] : compData;
     if (!company) return;
 
+    if (!this.originalData) {
+      this.originalData = JSON.parse(JSON.stringify(company));
+    }
+
     if (company.id) {
       this.currentCompanyId.set(company.id);
     }
@@ -298,44 +372,43 @@ export class CompanyFormComponent implements OnInit {
     const stateId = company.stateId || company.state?.id || '';
     const cityId = company.cityId || company.city?.id || '';
     const postalCodeId = company.postalCodeId || company.postalCode?.id || '';
+    const countryId = company.countryId || company.country?.id || '';
 
-    // Preload cascaded dropdowns for existing values
-    if (stateId) {
-      this.loadingCities.set(true);
-      this.companyService.getCities(stateId).subscribe({
-        next: (cities) => {
-          this.loadingCities.set(false);
-          this.cities.set(cities || []);
-          if (cityId) {
-            this.loadingPostalCodes.set(true);
-            this.companyService.getPostalCodes(cityId).subscribe({
-              next: (postals) => {
-                this.loadingPostalCodes.set(false);
-                this.postalCodes.set(postals || []);
-              },
-              error: () => this.loadingPostalCodes.set(false),
-            });
-          }
-        },
-        error: () => this.loadingCities.set(false),
-      });
+    this.isPatching = true;
+
+    // Seed options if present so UI immediately resolves labels without blank flicker
+    if (cityId && !this.cities().some((c) => c.id === cityId)) {
+      this.cities.set([
+        { id: cityId, name: company.city?.name || cityId, stateId },
+        ...this.cities(),
+      ]);
+    }
+    if (postalCodeId && !this.postalCodes().some((p) => p.id === postalCodeId)) {
+      this.postalCodes.set([
+        { id: postalCodeId, code: company.postalCode?.code || postalCodeId, cityId },
+        ...this.postalCodes(),
+      ]);
     }
 
-    this.form.patchValue({
-      name: company.name || '',
-      legalName: company.legalName || company.name || '',
-      phone: company.phone || '',
-      email: company.email || '',
-      address1: company.address1 || '',
-      address2: company.address2 || '',
-      stateId,
-      cityId,
-      postalCodeId,
-      panNo: company.panNo || '',
-      tanNo: company.tanNo || '',
-      CIN: company.CIN || '',
-      isActive: (company as any).active ?? company.isActive ?? true,
-    });
+    this.form.patchValue(
+      {
+        name: company.name || '',
+        legalName: company.legalName || company.name || '',
+        phone: company.phone || '',
+        countryId,
+        email: company.email || '',
+        address1: company.address1 || '',
+        address2: company.address2 || '',
+        stateId,
+        cityId,
+        postalCodeId,
+        panNo: company.panNo || '',
+        tanNo: company.tanNo || '',
+        CIN: company.CIN || '',
+        isActive: (company as any).active ?? company.isActive ?? true,
+      },
+      { emitEvent: false },
+    );
 
     if (this.isReadOnly()) {
       this.form.disable();
@@ -345,11 +418,78 @@ export class CompanyFormComponent implements OnInit {
     if (Array.isArray(company.gstDetail) && company.gstDetail.length > 0) {
       const enrichedGst = company.gstDetail.map((g) => ({
         ...g,
-        stateName: g.state?.nameCode || g.state?.name || g.stateId,
+        stateName: g.state?.nameCode || g.state?.name || g.stateName || g.stateId,
       }));
       this.gstDetails.set(enrichedGst);
+
+      // Seed state lookup options for GST rows if missing so that p-select in edit dialog resolves correctly
+      const missingStates: StateLookupItem[] = [];
+      company.gstDetail.forEach((g) => {
+        if (
+          g.stateId &&
+          !this.states().some((s) => s.id === g.stateId) &&
+          !missingStates.some((s) => s.id === g.stateId)
+        ) {
+          missingStates.push({
+            id: g.stateId,
+            name: g.state?.name || g.stateName || g.stateId,
+            nameCode: g.state?.nameCode || g.stateName || g.stateId,
+            stateCode: (g.state as any)?.stateCode,
+          });
+        }
+      });
+      if (missingStates.length > 0) {
+        this.states.set([...this.states(), ...missingStates]);
+      }
     } else {
       this.gstDetails.set([]);
+    }
+
+    // Preload cascaded dropdowns for existing values
+    if (stateId) {
+      this.loadingCities.set(true);
+      this.companyService.getCities(stateId).subscribe({
+        next: (cities) => {
+          this.loadingCities.set(false);
+          const list = cities || [];
+          const existing = cityId && !list.some((c) => c.id === cityId)
+            ? [{ id: cityId, name: company.city?.name || cityId, stateId }, ...list]
+            : list;
+          this.cities.set(existing);
+
+          if (cityId) {
+            this.loadingPostalCodes.set(true);
+            this.companyService.getPostalCodes(cityId).subscribe({
+              next: (postals) => {
+                this.loadingPostalCodes.set(false);
+                const pList = postals || [];
+                const existingP = postalCodeId && !pList.some((p) => p.id === postalCodeId)
+                  ? [{ id: postalCodeId, code: company.postalCode?.code || postalCodeId, cityId }, ...pList]
+                  : pList;
+                this.postalCodes.set(existingP);
+                this.isPatching = false;
+                this.cdr.markForCheck();
+              },
+              error: () => {
+                this.loadingPostalCodes.set(false);
+                this.isPatching = false;
+                this.cdr.markForCheck();
+              },
+            });
+          } else {
+            this.isPatching = false;
+            this.cdr.markForCheck();
+          }
+        },
+        error: () => {
+          this.loadingCities.set(false);
+          this.isPatching = false;
+          this.cdr.markForCheck();
+        },
+      });
+    } else {
+      this.isPatching = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -415,6 +555,7 @@ export class CompanyFormComponent implements OnInit {
     this.gstDialogMode.set('add');
     this.editingGstIndex.set(null);
     this.gstForm.reset();
+    this.cdr.markForCheck();
   }
 
   toggleGstSection(): void {
@@ -422,30 +563,49 @@ export class CompanyFormComponent implements OnInit {
   }
 
   saveGstRow(): void {
+    if (this.isReadOnly()) return;
+
     if (this.gstForm.invalid) {
       this.gstForm.markAllAsTouched();
-      this.messageService.add({
-        severity: 'warn',
-        summary: this.translationService.translate('dialogs.warningTitle', 'Validation Required'),
-        detail: this.gstForm.get('gstNo')?.hasError('pattern')
-          ? this.translationService.translate('errorMessages.invalidGst', 'GST format is invalid (e.g. 22AAAAA0000A1Z5)')
-          : this.translationService.translate('errorMessages.fillAllFields', 'Please enter Address and select State Name for GST details.'),
+      this.notificationService.warning('errorMessages.fillAllFields', {
+        fallback: this.gstForm.get('gstNo')?.hasError('pattern')
+          ? 'GST format is invalid (e.g. 22AAAAA0000A1Z5)'
+          : 'Please enter Address and select State Name for GST details.',
       });
       return;
     }
 
     const val = this.gstForm.value;
+    const gstNo = (val.gstNo || '').trim().toUpperCase();
+    const current = [...this.gstDetails()];
+    const index = this.editingGstIndex();
+
+    // Enforce uniqueness on gstNo across rows, matching TMS dynamic-form compareKeys=['gstNo']
+    if (gstNo) {
+      const isDuplicate = current.some((r, i) =>
+        (index === null || index !== i) &&
+        (r.gstNo || '').trim().toUpperCase() === gstNo
+      );
+      if (isDuplicate) {
+        this.notificationService.warning('errorMessages.duplicateDataNotAllowed', {
+          fallback: 'Duplicate data is not allowed.',
+        });
+        return;
+      }
+    }
+
     const selectedState = this.states().find((s) => s.id === val.stateId);
+    const existingRow = index !== null && index >= 0 ? current[index] : null;
+
     const row: CompanyGstDetail = {
+      ...(existingRow?.id ? { id: existingRow.id } : {}),
+      ...(existingRow?.companyId ? { companyId: existingRow.companyId } : {}),
       address1: (val.address1 || '').trim(),
       address2: val.address2 ? val.address2.trim() : null,
       stateId: val.stateId,
-      stateName: selectedState?.nameCode || selectedState?.name || val.stateId,
-      gstNo: (val.gstNo || '').trim().toUpperCase(),
+      stateName: selectedState?.nameCode || selectedState?.name || existingRow?.stateName || val.stateId,
+      gstNo,
     };
-
-    const current = [...this.gstDetails()];
-    const index = this.editingGstIndex();
 
     if (index !== null && index >= 0) {
       current[index] = { ...current[index], ...row };
@@ -457,22 +617,38 @@ export class CompanyFormComponent implements OnInit {
     this.cancelGstEdit();
     this.isGstDialogOpen.set(false);
     this.form.markAsDirty();
+    this.cdr.markForCheck();
   }
 
   deleteGstRow(index: number): void {
     if (this.isReadOnly()) return;
-    const current = this.gstDetails().filter((_, i) => i !== index);
-    this.gstDetails.set(current);
-    const editingIdx = this.editingGstIndex();
-    if (editingIdx === index) {
-      this.cancelGstEdit();
-    } else if (editingIdx !== null && editingIdx > index) {
-      this.editingGstIndex.set(editingIdx - 1);
-    }
-    this.form.markAsDirty();
+    this.confirmationService.confirm({
+      message: this.translationService.translate(
+        'dialogs.confirmRemoveRowMessage',
+        'Are you sure you want to remove this row?',
+      ),
+      header: this.translationService.translate(
+        'dialogs.confirmRemoveRowTitle',
+        'Confirm Remove Row',
+      ),
+      icon: 'pi pi-exclamation-triangle',
+      accept: () => {
+        const current = this.gstDetails().filter((_, i) => i !== index);
+        this.gstDetails.set(current);
+        const editingIdx = this.editingGstIndex();
+        if (editingIdx === index) {
+          this.cancelGstEdit();
+        } else if (editingIdx !== null && editingIdx > index) {
+          this.editingGstIndex.set(editingIdx - 1);
+        }
+        this.form.markAsDirty();
+        this.cdr.markForCheck();
+      },
+    });
   }
 
-  getStateName(stateId: string): string {
+  getStateName(stateId: string, rowStateName?: string): string {
+    if (rowStateName) return rowStateName;
     const s = this.states().find((item) => item.id === stateId);
     return s?.nameCode || s?.name || stateId || '—';
   }
@@ -485,21 +661,25 @@ export class CompanyFormComponent implements OnInit {
       return;
     }
 
+    if (this.isSubmitting() || this.isDetailLoading() || this.detailLoadFailed()) {
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Validation Required',
-        detail: 'Please fill in all mandatory company fields.',
+      this.notificationService.warning('errorMessages.fillAllFields', {
+        fallback: 'Please fill all required fields before submitting',
       });
       return;
     }
 
     const formVal = this.form.value;
+    const isEdit = this.mode() === 'edit' && !!this.currentCompanyId();
     const payload: CreateCompanyPayload | any = {
       name: formVal.name.trim(),
       legalName: formVal.legalName ? formVal.legalName.trim() : formVal.name.trim(),
-      phone: formVal.phone.trim(),
+      phone: formVal.phone ? String(formVal.phone).trim() : '',
+      countryId: formVal.countryId || null,
       email: formVal.email.trim(),
       address1: formVal.address1.trim(),
       address2: formVal.address2 ? formVal.address2.trim() : undefined,
@@ -509,9 +689,9 @@ export class CompanyFormComponent implements OnInit {
       panNo: formVal.panNo ? formVal.panNo.trim().toUpperCase() : undefined,
       tanNo: formVal.tanNo ? formVal.tanNo.trim().toUpperCase() : undefined,
       CIN: formVal.CIN ? formVal.CIN.trim().toUpperCase() : undefined,
-      isActive: formVal.isActive ?? true,
       active: formVal.isActive ?? true,
       gstDetail: this.gstDetails().map((g) => ({
+        ...(g.id ? { id: g.id } : {}),
         address1: g.address1,
         address2: g.address2 || undefined,
         stateId: g.stateId,
@@ -519,7 +699,10 @@ export class CompanyFormComponent implements OnInit {
       })),
     };
 
-    const isEdit = this.mode() === 'edit' && !!this.currentCompanyId();
+    if (isEdit) {
+      payload.id = this.currentCompanyId();
+    }
+
     this.isSubmitting.set(true);
 
     const request$ = isEdit
@@ -531,25 +714,23 @@ export class CompanyFormComponent implements OnInit {
         this.isSubmitting.set(false);
         this.form.markAsPristine();
 
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Success',
-          detail: res?.message || 'Company saved successfully.',
-        });
+        this.notificationService.success(
+          isEdit ? 'common.updatedSuccessfully' : 'common.createdSuccessfully',
+          { fallback: res?.message || 'Company saved successfully.' },
+        );
 
         if (andExit) {
           this.router.navigateByUrl(this.returnUrl());
         } else if (!isEdit && res?.data?.id) {
           this.currentCompanyId.set(res.data.id);
           this.mode.set('edit');
+          this.location.replaceState(`/masters/company/form/${res.data.id}`);
         }
       },
       error: (err) => {
         this.isSubmitting.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: err?.error?.message || 'Failed to save company record.',
+        this.notificationService.error('common.somethingWentWrong', {
+          fallback: err?.error?.message || 'Failed to save company record.',
         });
       },
     });
@@ -566,7 +747,12 @@ export class CompanyFormComponent implements OnInit {
   }
 
   onReset(): void {
-    this.form.reset({ isActive: true });
-    this.gstDetails.set([]);
+    if (this.mode() === 'edit' && this.originalData) {
+      this.patchFormValues(this.originalData);
+    } else {
+      this.form.reset({ isActive: true });
+      this.gstDetails.set([]);
+      this.cancelGstEdit();
+    }
   }
 }
