@@ -1,0 +1,71 @@
+<div (click)="onCardClick()" [ngClass]="{
+    'is-selected': isSelected()
+  }" class="ticket-item-card group min-h-[110px] p-3.5 border rounded-xl cursor-pointer flex flex-col justify-between gap-2.5 min-w-0 relative">
+
+    <!-- Row 1: Ticket No & Date (Left) | Assignee Avatar (Right) -->
+    <div class="flex items-center justify-between gap-1.5 min-w-0 w-full">
+        <div appWheelScroll class="flex items-center gap-1.5 min-w-0 flex-1">
+            <span class="flex items-center gap-1 text-primary font-bold text-xs shrink-0" [pTooltip]="ticket().ticketNumber"
+                tooltipPosition="top">
+                <i class="pi pi-ticket text-[11px] shrink-0"></i>
+                <span class="shrink-0">{{ ticket().ticketNumber }}</span>
+            </span>
+            <span class="text-[10px] text-slate-400 shrink-0"
+                [pTooltip]="(ticket().createdAt | date:'dd MMM yyyy, hh:mm a') || ''" tooltipPosition="top">
+                {{ ticket().createdAt | date:'dd MMM' }}
+            </span>
+        </div>
+
+        <span
+            class="w-5 h-5 rounded-full bg-violet-100 text-violet-700 text-[9px] font-bold flex items-center justify-center shrink-0 uppercase shadow-2xs"
+            [pTooltip]="(t('supportTicket.assignedTo', 'Assigned To')) + ': ' + (getAssigneeName(ticket()) || (t('supportTicket.unassigned', 'Unassigned')))"
+            tooltipPosition="top">
+            {{ getInitials(getAssigneeName(ticket())) }}
+        </span>
+    </div>
+
+    <!-- Row 2: Status Badge (Scrolls on wheel if long, zero overlap) -->
+    <div appWheelScroll class="flex items-center gap-1.5 min-w-0 w-full">
+        <span
+            class="inline-flex items-center gap-1 text-[9.5px] font-semibold px-2 py-0.5 rounded-full border shrink-0"
+            [ngClass]="getStatusStyle(ticket().status.codeValue)"
+            [pTooltip]="(t('supportTicket.status', 'Status')) + ': ' + ticket().status.codeValue"
+            tooltipPosition="top">
+            <span class="w-1.5 h-1.5 rounded-full inline-block shrink-0" [ngClass]="getStatusDot(ticket().status.codeValue)"></span>
+            <span class="shrink-0">{{ ticket().status.codeValue }}</span>
+        </span>
+    </div>
+
+    <!-- Row 3: Summary (Scrolls on wheel if hidden, no scroll bars) -->
+    <div appWheelScroll class="w-full min-w-0 py-0.5">
+        <span class="text-xs font-semibold text-slate-800 leading-snug group-hover:text-primary transition-colors shrink-0 inline-block"
+            [ngClass]="{ 'text-primary': isSelected() }"
+            [pTooltip]="ticket().typeSummary" tooltipPosition="top">
+            {{ ticket().typeSummary }}
+        </span>
+    </div>
+
+    <!-- Row 4: Problem Type (Shifted from middle bar to ticket card) -->
+    @if (ticket().problemType?.name) {
+    <div appWheelScroll class="flex items-center gap-1.5 min-w-0 pt-1.5 border-t border-slate-100">
+        <span class="inline-flex items-center gap-1 text-[10px] font-medium text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded shrink-0"
+            [pTooltip]="(t('supportTicket.problemType', 'Problem Type')) + ': ' + ticket().problemType?.name"
+            tooltipPosition="top">
+            <i class="pi pi-tag text-[9px] text-slate-400"></i>
+            <span class="text-slate-400 font-normal">Problem:</span>
+            <span class="font-semibold text-slate-700">{{ ticket().problemType?.name }}</span>
+        </span>
+    </div>
+    }
+
+    <!-- Row 5: Reported By (Scrolls on wheel if hidden, no scroll bars) -->
+    <div appWheelScroll class="w-full flex items-center gap-1.5 text-[10px] text-slate-500 min-w-0 cursor-default"
+        [pTooltip]="(t('supportTicket.reportedBy', 'Reported By')) + ': ' + getReportedByName(ticket())"
+        tooltipPosition="top">
+        <i class="pi pi-user text-[9px] text-slate-400 shrink-0"></i>
+        <span class="text-slate-400 shrink-0 font-normal">Reported By:</span>
+        <span class="font-semibold text-slate-700 shrink-0">{{ getReportedByName(ticket()) }}</span>
+    </div>
+
+</div>
+

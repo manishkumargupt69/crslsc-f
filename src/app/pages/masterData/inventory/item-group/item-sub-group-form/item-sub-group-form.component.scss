@@ -1,0 +1,96 @@
+.subprocess-card {
+  overflow: visible !important;
+  background: var(--surface-card, #ffffff);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--surface-border, #e2e8f0);
+}
+
+app-item-sub-group-form {
+  .sft-container {
+    width: 100%;
+
+    .sft-scroll {
+      overflow-x: auto !important;
+      overflow-y: visible !important;
+    }
+
+    .sft-table {
+      width: 100% !important;
+      min-width: 100% !important;
+      table-layout: fixed !important;
+
+      /* Column 1: # */
+      th:nth-child(1),
+      td:nth-child(1) {
+        width: 3.5rem !important;
+        min-width: 3.5rem !important;
+        max-width: 3.5rem !important;
+        text-align: center;
+      }
+
+      /* Column 2: Name */
+      th:nth-child(2),
+      td:nth-child(2) {
+        width: 45% !important;
+        min-width: 16rem !important;
+      }
+
+      /* Column 3: Ledger Account */
+      th:nth-child(3),
+      td:nth-child(3) {
+        width: 45% !important;
+        min-width: 18rem !important;
+      }
+
+      /* Column 4: Actions */
+      th.sft-th--action,
+      td.sft-td--action {
+        width: 6.5rem !important;
+        min-width: 6.5rem !important;
+        max-width: 6.5rem !important;
+        text-align: center;
+      }
+
+      td {
+        padding: 0.4rem 0.5rem !important;
+        vertical-align: middle;
+
+        .sft-cell-content {
+          max-width: none !important;
+          width: 100% !important;
+          overflow: visible !important;
+          white-space: normal !important;
+          display: block !important;
+        }
+      }
+    }
+  }
+
+  /* Full width for LazyDropdownComponent inside table cells */
+  app-lazy-dropdown {
+    width: 100% !important;
+    display: block !important;
+
+    .lazy-dropdown-wrapper {
+      width: 100% !important;
+      display: block !important;
+    }
+
+    .lazy-dropdown-trigger {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+      min-height: 34px !important;
+      padding: 0.35rem 0.65rem !important;
+    }
+  }
+
+  /* Full width for input text inside table cells */
+  input.p-inputtext {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: block !important;
+    box-sizing: border-box !important;
+    min-height: 34px !important;
+  }
+}

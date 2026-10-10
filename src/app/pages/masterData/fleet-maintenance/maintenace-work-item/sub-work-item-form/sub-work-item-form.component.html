@@ -1,0 +1,156 @@
+<div class="card w-full mt-1.5 p-8">
+
+  <!-- Read-only Work Group field -->
+  <div class="details-fields grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 gap-4 w-full mb-6">
+    <div class="form-field w-full">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+        <label class="font-medium block" style="margin-bottom: 0;">
+          {{ t('label.workGroup', 'Work Group') }}
+        </label>
+      </div>
+      <input pInputText [value]="workGroupLabel" [disabled]="true" class="w-full" readonly />
+    </div>
+  </div>
+
+  <!-- Maintenance Work Items Table -->
+  <div *ngIf="parentRow" class="subservice-card" style="border-radius:8px; padding:1.5rem; overflow:visible;">
+    <div class="ali flex justify-end mb-4">
+      <button *ngIf="!viewOnly" pButton type="button" icon="pi pi-plus"
+        [label]="t('buttons.addWorkItem', 'Add Work Item')" class="p-button-sm" (click)="addNewRow()">
+      </button>
+    </div>
+
+    <app-sortable-filter-table [data]="workItems" [columns]="tableColumns" [cellTemplates]="cellTemplatesMap"
+      [actionTemplate]="!viewOnly ? actionCol : null" [actionHeader]="t('label.actions', 'Actions')" [paginator]="true"
+      [rows]="10" [rowsPerPageOptions]="[5, 10, 25, 50]"
+      [emptyMessage]="t('info.noWorkItemsFound', 'No work items found. Click \'Add Work Item\' to create one.')">
+    </app-sortable-filter-table>
+  </div>
+
+</div>
+
+<!-- Cell Templates for SortableFilterTable -->
+<ng-template #lineNoCol let-row let-origIdx="origIdx" let-rowIndex="rowIndex">
+  <span>{{ (origIdx !== undefined ? origIdx : rowIndex) + 1 }}</span>
+</ng-template>
+
+<ng-template #workSubGroupCol let-row>
+  <ng-container *ngIf="row.editing; else viewWorkSubGroup">
+    <app-lazy-dropdown [endpoint]="'itemWorkSubGroup/search-itemWorkSubGroup'" [payload]="buildWorkSubGroupPayload()"
+      [optionLabel]="'codeValue'" [optionValue]="'id'" [labelField]="'itemWorkSubGroup.codeValue'"
+      [(value)]="row.workSubGroupId" [selectedOptionData]="row._selectedWorkSubGroupOption"
+      [responseTransform]="workSubGroupTransform"
+      [placeholder]="t('placeholder.selectWorkSubGroup', 'Select Work Sub Group')"
+      (optionSelect)="onWorkSubGroupSelect(row, $event)" style="width: 100%; display: block;">
+    </app-lazy-dropdown>
+  </ng-container>
+  <ng-template #viewWorkSubGroup>{{ row._workSubGroupLabel }}</ng-template>
+</ng-template>
+
+<ng-template #workItemCol let-row>
+  <ng-container *ngIf="row.editing; else viewWorkItem">
+    <app-lazy-dropdown [endpoint]="'item/search-item'" [payload]="row._workItemPayload" [optionLabel]="'nameCode'"
+      [optionValue]="'id'" [labelField]="'nameCode'" [(value)]="row.workItemId"
+      [selectedOptionData]="row._selectedWorkItemOption" [responseTransform]="workItemTransform"
+      [disabled]="!row.workSubGroupId" [placeholder]="t('placeholder.selectWorkItem', 'Select Work Item')"
+      (optionSelect)="onWorkItemSelect(row, $event)" style="width: 100%; display: block;">
+    </app-lazy-dropdown>
+  </ng-container>
+  <ng-template #viewWorkItem>{{ row._workItemLabel }}</ng-template>
+</ng-template>
+
+<ng-template #workItemDescriptionCol let-row>
+  <ng-container *ngIf="row.editing; else viewDescription">
+    <input pInputText [(ngModel)]="row.workItemDescription"
+      [placeholder]="t('placeholder.enterWorkItemDescription', 'Enter description')" class="w-full" />
+  </ng-container>
+  <ng-template #viewDescription>{{ row.workItemDescription }}</ng-template>
+</ng-template>
+
+<ng-template #skillIdCol let-row>
+  <ng-container *ngIf="row.editing; else viewSkill">
+    <app-lazy-dropdown [endpoint]="'skillMaster/search-skillMaster'" [payload]="row._skillPayload"
+      [optionLabel]="'codeValue'" [optionValue]="'id'" [labelField]="'codeValue'" [(value)]="row.skillId"
+      [selectedOptionData]="row._selectedSkillOption" [responseTransform]="skillTransform"
+      [disabled]="!row.workSubGroupId" [placeholder]="t('placeholder.selectSkill', 'Select Skill')"
+      (optionSelect)="onSkillSelect(row, $event)" style="width: 100%; display: block;">
+    </app-lazy-dropdown>
+  </ng-container>
+  <ng-template #viewSkill>{{ row._skillLabel }}</ng-template>
+</ng-template>
+
+<ng-template #labelIdCol let-row>
+  <ng-container *ngIf="row.editing; else viewLabel">
+    <app-lazy-dropdown [endpoint]="quickCodeEndpoint" [payload]="buildLabelPayload()" [optionLabel]="'codeValue'"
+      [optionValue]="'id'" [labelField]="'codeValue'" [(value)]="row.labelId"
+      [selectedOptionData]="row._selectedLabelOption"
+      [placeholder]="t('placeholder.selectSkillLevel', 'Select Skill Level')"
+      (optionSelect)="onLabelSelect(row, $event)" style="width: 100%; display: block;">
+    </app-lazy-dropdown>
+  </ng-container>
+  <ng-template #viewLabel>{{ row._labelLabel }}</ng-template>
+</ng-template>
+
+<ng-template #timeTakenCol let-row>
+  <ng-container *ngIf="row.editing; else viewTimeTaken">
+    <input pInputText type="number" [(ngModel)]="row.timeTaken"
+      [placeholder]="t('placeholder.enterTimeTaken', 'Enter time taken')" class="w-full" />
+  </ng-container>
+  <ng-template #viewTimeTaken>{{ row.timeTaken }}</ng-template>
+</ng-template>
+<ng-template #actionCol let-row>
+  <div class="flex gap-2">
+    <ng-container *ngIf="row.editing; else rowActionBtns">
+      <button pButton type="button" icon="pi pi-check"
+        class="p-button-sm p-button-success p-button-outlined p-button-rounded p-button-icon-only"
+        (click)="saveRow(row)" [pTooltip]="t('tooltips.save', 'Save')" tooltipPosition="top"
+        style="width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;">
+      </button>
+      <button pButton type="button" icon="pi pi-times"
+        class="p-button-sm p-button-secondary p-button-outlined p-button-rounded p-button-icon-only"
+        (click)="cancelRow(row)" [pTooltip]="t('tooltips.cancel', 'Cancel')" tooltipPosition="top"
+        style="width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;">
+      </button>
+    </ng-container>
+    <ng-template #rowActionBtns>
+      <button pButton type="button" icon="pi pi-pencil"
+        class="p-button-sm p-button-info p-button-outlined p-button-rounded" (click)="editRow(row)"
+        [pTooltip]="t('tooltips.edit', 'Edit')" tooltipPosition="top"
+        style="width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;">
+      </button>
+      <button pButton type="button" icon="pi pi-trash"
+        class="p-button-sm p-button-danger p-button-outlined p-button-rounded" (click)="confirmDeleteRow(row)"
+        [pTooltip]="t('tooltips.delete', 'Delete')" tooltipPosition="top"
+        style="background: #fff !important; color: #e53935; border: 1px solid #e53935 !important; width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;">
+      </button>
+    </ng-template>
+  </div>
+</ng-template>
+
+<!-- Delete Confirmation Dialog -->
+<p-dialog [header]="t('dialogs.confirmDelete', 'Confirm Delete')" [(visible)]="showDeleteDialog" [modal]="true"
+  [closable]="false" [style]="{width: '350px'}">
+  <div style="text-align:center; padding:1rem;">
+    <span class="pi pi-exclamation-triangle" style="font-size:2rem; color:#F25C05;"></span>
+    <div style="margin-top:1rem; font-weight:600;">
+      {{ t('dialogs.deleteWorkItemConfirmMessage', 'Are you sure you want to delete this work item?') }}
+    </div>
+    <div style="margin-top:2rem; display:flex; justify-content:center; gap:1rem;">
+      <button pButton type="button" [label]="t('buttons.yesDelete', 'Yes, Delete')" icon="pi pi-check"
+        class="p-button-primary" (click)="handleDeleteConfirmed()">
+      </button>
+      <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+        class="p-button-secondary" (click)="handleDeleteCancelled()">
+      </button>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- Footer Sticky Actions -->
+<div class="dynamic-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4 px-8 pb-8">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="cancel()" icon="pi pi-arrow-left" class="p-button-primary p-button-outlined"
+      [label]="t('buttons.back', 'Back')">
+    </button>
+  </div>
+</div>

@@ -1,0 +1,417 @@
+:host {
+  display: block;
+  min-height: calc(100dvh - 8rem);
+  overflow: visible;
+}
+
+.duplicate-image-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: calc(100dvh - 8rem);
+  max-height: none;
+  overflow: visible;
+}
+
+/* Card 1: Filter bar */
+
+.filter-card ::ng-deep .p-card-body {
+  padding: 0.4rem 0.55rem;
+}
+
+.filter-container {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.filter-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  flex: 1;
+  align-items: flex-end;
+}
+
+.filter-item-reset-button {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 4rem;
+}
+
+.filter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 9rem;
+}
+
+.filter-item label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.filter-card ::ng-deep .p-inputtext,
+.filter-card ::ng-deep .p-dropdown,
+.filter-card ::ng-deep .p-dropdown .p-dropdown-label,
+.filter-card ::ng-deep .p-button {
+  min-height: 1.75rem;
+  font-size: 0.76rem;
+}
+
+.filter-card ::ng-deep .p-dropdown .p-dropdown-label {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.filter-card ::ng-deep .p-button {
+  padding: 0.25rem 0.55rem;
+}
+
+:host ::ng-deep .p-tag {
+  font-size: 0.72rem;
+  padding: 0.18rem 0.45rem;
+}
+
+.toggle-item {
+  min-width: 6.5rem;
+}
+
+.toggle-switch-wrapper {
+  display: flex;
+  align-items: center;
+  height: 1.75rem;
+}
+
+.filter-actions {
+  display: flex;
+  align-items: flex-end;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* Card 2: Summary table */
+
+.summary-card {
+  flex-shrink: 0;
+}
+
+.summary-card ::ng-deep .p-card-body {
+  padding: 0;
+}
+
+.summary-card ::ng-deep .p-card-header {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.35rem 0.55rem;
+}
+
+.summary-card ::ng-deep .p-card-content {
+  padding: 0;
+}
+
+.table-container {
+  overflow: hidden;
+}
+
+.table-container ::ng-deep .p-datatable-wrapper {
+  max-height: 22rem;
+  overflow: auto;
+}
+
+.table-container ::ng-deep .p-datatable-table {
+  min-width: max-content;
+}
+
+.table-container ::ng-deep .p-datatable .p-datatable-thead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.table-container ::ng-deep .p-datatable .p-datatable-thead>tr>th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  padding: 0.32rem 0.45rem;
+  background: var(--surface-100, #f1f5f9);
+  box-shadow: inset 0 -1px 0 #e2e8f0;
+}
+
+.table-container ::ng-deep .p-datatable .p-datatable-tbody>tr>td {
+  font-size: 0.75rem;
+  padding: 0.3rem 0.45rem;
+  white-space: nowrap;
+}
+
+.user-merged-cell {
+  vertical-align: middle;
+  min-width: 12rem;
+  background: var(--surface-50, #f8fafc);
+}
+
+.text-right {
+  text-align: right !important;
+}
+
+.text-center {
+  text-align: center !important;
+}
+
+.text-muted {
+  color: #64748b;
+}
+
+.text-danger {
+  color: #dc2626;
+}
+
+.clickable-count {
+  cursor: pointer;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+.clickable-count:hover {
+  color: #1d4ed8;
+  text-decoration-style: solid;
+}
+
+/* Card 3: Detail list */
+
+.detail-card {
+  flex: 1;
+  min-height: 34rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-card ::ng-deep .p-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-card ::ng-deep .p-card-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.detail-card ::ng-deep .p-card-header {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.35rem 0.55rem;
+}
+
+.detail-card ::ng-deep .p-card-content {
+  padding: 0.35rem 0.55rem 0.45rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.detail-content-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.detail-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  flex: 1;
+  padding: 2rem 1rem;
+  color: #64748b;
+}
+
+.detail-empty-state .info-icon {
+  font-size: 2.2rem;
+  color: #94a3b8;
+  margin-bottom: 0.6rem;
+}
+
+.detail-empty-state h4 {
+  margin: 0 0 0.35rem;
+  color: #334155;
+  font-size: 0.95rem;
+}
+
+.detail-empty-state p {
+  margin: 0;
+  font-size: 0.82rem;
+  max-width: 30rem;
+}
+
+/* Shared panel header */
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.panel-header h3 {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.1;
+}
+
+.panel-header small {
+  color: #64748b;
+  font-size: 0.68rem;
+}
+
+.header-metrics {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.detail-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.detail-context {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 24rem;
+}
+
+/* Detail list host */
+
+.detail-list-host {
+  --detail-list-max-height: none;
+  width: 100%;
+  height: 32rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 32rem;
+}
+
+.detail-list-host ::ng-deep .master-list-shell {
+  width: 100%;
+  height: 32rem;
+  min-height: 32rem;
+  max-height: none;
+  flex: 1;
+}
+
+.detail-list-host.empty ::ng-deep .master-list-shell {
+  min-height: 32rem;
+  max-height: none;
+}
+
+.detail-list-host ::ng-deep .master-list-grid {
+  overflow: hidden;
+  flex: 1;
+  min-height: 27rem;
+}
+
+.detail-list-host ::ng-deep .master-list-grid-table {
+  height: 100%;
+  min-height: 27rem;
+}
+
+.detail-list-host ::ng-deep .ag-root-wrapper {
+  height: 100%;
+  min-height: 0;
+}
+
+.detail-list-host ::ng-deep .ag-header {
+  min-height: 2rem;
+}
+
+.detail-list-host ::ng-deep .ag-center-cols-viewport {
+  min-height: 2.2rem;
+}
+
+.detail-list-host ::ng-deep .master-list-toolbar {
+  gap: 0.2rem;
+}
+
+.detail-list-host ::ng-deep .master-list-toolbar,
+.detail-list-host ::ng-deep .master-list-footer {
+  min-height: 1.8rem;
+}
+
+.detail-list-host ::ng-deep .master-list-sort-hint {
+  height: 1.75rem;
+  font-size: 0.66rem;
+}
+
+/* Responsive */
+
+@media (max-width: 1100px) {
+  :host {
+    height: auto;
+    overflow: visible;
+  }
+
+  .duplicate-image-dashboard {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .table-container {
+    overflow: hidden;
+  }
+
+  .table-container ::ng-deep .p-datatable-wrapper {
+    max-height: 24rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .filter-container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-inputs {
+    flex-direction: column;
+  }
+
+  .filter-actions {
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+
+  .panel-header {
+    align-items: flex-start;
+  }
+
+  .detail-title-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+  }
+
+  .detail-context {
+    max-width: 100%;
+  }
+}

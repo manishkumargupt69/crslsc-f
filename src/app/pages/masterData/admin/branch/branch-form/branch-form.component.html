@@ -1,0 +1,280 @@
+<div class="form-page">
+  <form *ngIf="branchForm" [formGroup]="branchForm" (ngSubmit)="onSubmit()" class="branch-form" autocomplete="off">
+
+    <!-- Section 1: Basic Information Card -->
+    <div class="card w-full mt-1.5 p-6 branch-form__card">
+      <h3 class="underline font-semibold text-grey-800">
+        {{ t('group.basicInformation', 'Basic Information') }}
+      </h3>
+      <div class="grid grid-cols-12 gap-4">
+
+        <!-- Branch Code -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="branchCode" class="form-label">
+            {{ t('label.code', 'Branch Code') }} <span class="text-red-500">*</span>
+          </label>
+          <input id="branchCode" pInputText formControlName="branchCode" class="w-full uppercase"
+            [readonly]="isReadOnly" [placeholder]="t('placeholder.enterBranchCode', 'Enter Branch Code')" />
+          <div *ngIf="hasError('branchCode', 'required')" class="form-error">
+            {{ t('errorMessages.branchCodeRequired', 'Branch code is required.') }}
+          </div>
+        </div>
+
+        <!-- Branch Name -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="branchName" class="form-label">
+            {{ t('label.name', 'Branch Name') }} <span class="text-red-500">*</span>
+          </label>
+          <input id="branchName" pInputText formControlName="branchName" class="w-full" [readonly]="isReadOnly"
+            [placeholder]="t('placeholder.enterBranchName', 'Enter Branch Name')" />
+          <div *ngIf="hasError('branchName', 'required')" class="form-error">
+            {{ t('errorMessages.branchNameRequired', 'Branch name is required.') }}
+          </div>
+        </div>
+
+        <!-- Branch Status (app-lazy-dropdown) -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="branchStatusId" class="form-label">
+            {{ t('label.status', 'Branch Status') }} <span class="text-red-500">*</span>
+          </label>
+          <app-lazy-dropdown formControlName="branchStatusId" [endpoint]="endpoints.status" [payload]="statusPayload"
+            optionLabel="codeValue" optionValue="id" labelField="codeValue"
+            [placeholder]="t('placeholder.selectBranchStatus', 'Select Branch Status')"
+            [selectedOptionData]="selectedStatusOption" [readonly]="isReadOnly" class="w-full"></app-lazy-dropdown>
+          <div *ngIf="hasError('branchStatusId', 'required')" class="form-error">
+            {{ t('errorMessages.branchStatusRequired', 'Please select a branch status.') }}
+          </div>
+        </div>
+
+        <!-- Branch Types (p-multiSelect) -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="branchTypes" class="form-label">
+            {{ t('label.type', 'Branch Type') }} <span class="text-red-500">*</span>
+          </label>
+          <p-multiSelect id="branchTypes" [options]="branchTypeOptions" formControlName="branchTypes"
+            optionLabel="label" optionValue="value" [appendTo]="'body'"
+            [placeholder]="t('placeholder.selectBranchType', 'Select Branch Type')" [disabled]="isReadOnly"
+            display="chip" class="w-full"></p-multiSelect>
+          <div *ngIf="hasError('branchTypes', 'required')" class="form-error">
+            {{ t('errorMessages.branchTypeRequired', 'Please select a branch type.') }}
+          </div>
+        </div>
+
+        <!-- Open Date (p-datepicker) -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="branchOpenDate" class="form-label">
+            {{ t('label.openDate', 'Branch Open Date') }} <span class="text-red-500">*</span>
+          </label>
+          <p-datepicker id="branchOpenDate" formControlName="branchOpenDate" dateFormat="dd/mm/yy" [appendTo]="'body'"
+            [showIcon]="true" [readonlyInput]="isReadOnly" [disabled]="isReadOnly"
+            [placeholder]="t('placeholder.selectBranchOpenDate', 'Select Branch Open Date')" class="w-full"
+            [style]="{'width':'100%'}"></p-datepicker>
+          <div *ngIf="hasError('branchOpenDate', 'required')" class="form-error">
+            {{ t('errorMessages.branchOpenDateRequired', 'Branch open date is required.') }}
+          </div>
+        </div>
+
+        <!-- Branch Manager (app-lazy-dropdown) -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="branchManagerId" class="form-label">
+            {{ t('label.manager', 'Branch Manager') }} <span class="text-red-500">*</span>
+          </label>
+          <app-lazy-dropdown formControlName="branchManagerId" [endpoint]="endpoints.manager" [payload]="managerPayload"
+            optionLabel="nameCode" optionValue="id" labelField="nameCode"
+            [placeholder]="t('placeholder.selectBranchManager', 'Select Branch Manager')"
+            [selectedOptionData]="selectedManagerOption" [readonly]="isReadOnly" class="w-full"></app-lazy-dropdown>
+          <div *ngIf="hasError('branchManagerId', 'required')" class="form-error">
+            {{ t('errorMessages.branchManagerRequired', 'Please select a branch manager.') }}
+          </div>
+        </div>
+
+        <!-- Offered Service (p-multiSelect) -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="offeredService" class="form-label">
+            {{ t('label.offeredService', 'Offered Service') }}
+          </label>
+          <p-multiSelect id="offeredService" [options]="offeredServiceOptions" formControlName="offeredService"
+            optionLabel="label" optionValue="value" [appendTo]="'body'"
+            [placeholder]="t('placeholder.selectOfferedService', 'Select Offered Service')" [disabled]="isReadOnly"
+            display="chip" class="w-full"></p-multiSelect>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Section 2: Address Information Card -->
+    <div class="card w-full mt-4 p-6">
+      <h6 class="underline font-semibold text-grey-800">
+        {{ t('group.addressInformation', 'Address Information') }}
+      </h6>
+      <div class="grid grid-cols-12 gap-4">
+
+        <!-- Address Line 1 (with blur for lat/lng geocoding) -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="branchAddress1" class="form-label">
+            {{ t('label.address1', 'Address Line 1') }} <span class="text-red-500">*</span>
+          </label>
+          <input id="branchAddress1" pInputText formControlName="branchAddress1" class="w-full" [readonly]="isReadOnly"
+            (blur)="onAddressBlur()" [placeholder]="t('placeholder.address1', 'e.g. 123 Main St, Apt 4B')" />
+          <div *ngIf="hasError('branchAddress1', 'required')" class="form-error">
+            {{ t('errorMessages.addressRequired', 'Address is required.') }}
+          </div>
+        </div>
+
+        <!-- Address Line 2 -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="branchAddress2" class="form-label">
+            {{ t('label.address2', 'Address Line 2') }}
+          </label>
+          <input id="branchAddress2" pInputText formControlName="branchAddress2" class="w-full" [readonly]="isReadOnly"
+            [placeholder]="t('placeholder.address2', 'e.g. Landmark / Suite')" />
+        </div>
+
+        <!-- State (app-lazy-dropdown) -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="stateId" class="form-label">
+            {{ t('label.stateName', 'State') }} <span class="text-red-500">*</span>
+          </label>
+          <app-lazy-dropdown formControlName="stateId" [endpoint]="endpoints.state" [payload]="statePayload"
+            optionLabel="nameCode" optionValue="id" labelField="nameCode"
+            [placeholder]="t('placeholder.selectState', 'Select a State')" [selectedOptionData]="selectedStateOption"
+            (optionSelect)="onStateSelect($event)" [readonly]="isReadOnly" class="w-full"></app-lazy-dropdown>
+          <div *ngIf="hasError('stateId', 'required')" class="form-error">
+            {{ t('errorMessages.stateRequired', 'Please select a state.') }}
+          </div>
+        </div>
+
+        <!-- City (app-lazy-dropdown dependent on State) -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="cityId" class="form-label">
+            {{ t('label.cityName', 'City') }} <span class="text-red-500">*</span>
+          </label>
+          <app-lazy-dropdown formControlName="cityId" [endpoint]="endpoints.city" [payload]="cityPayload"
+            optionLabel="name" optionValue="id" labelField="name"
+            [placeholder]="!branchForm.get('stateId')?.value ? t('placeholder.selectStateFirst', 'Select state first') : t('placeholder.selectCity', 'Select a City')"
+            [selectedOptionData]="selectedCityOption" (optionSelect)="onCitySelect($event)"
+            [readonly]="isReadOnly || !branchForm.get('stateId')?.value" class="w-full"></app-lazy-dropdown>
+          <div *ngIf="hasError('cityId', 'required')" class="form-error">
+            {{ t('errorMessages.cityRequired', 'Please select a city.') }}
+          </div>
+        </div>
+
+        <!-- Postal Code (app-lazy-dropdown dependent on City) -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="postalCodeId" class="form-label">
+            {{ t('label.postalCode', 'Postal Code') }} <span class="text-red-500">*</span>
+          </label>
+          <app-lazy-dropdown formControlName="postalCodeId" [endpoint]="endpoints.postalCode"
+            [payload]="postalCodePayload" [responseTransform]="postalCodeResponseTransform" optionLabel="code"
+            optionValue="id" labelField="code"
+            [placeholder]="!branchForm.get('cityId')?.value ? t('placeholder.selectCityFirst', 'Select city first') : t('placeholder.selectPostalCode', 'Select Postal Code')"
+            [selectedOptionData]="selectedPostalCodeOption" [readonly]="isReadOnly || !branchForm.get('cityId')?.value"
+            class="w-full"></app-lazy-dropdown>
+          <div *ngIf="hasError('postalCodeId', 'required')" class="form-error">
+            {{ t('errorMessages.postalCodeRequired', 'Please select postal code.') }}
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Section 3: Geographical Information Card -->
+    <div class="card w-full mt-4 p-6">
+      <h6 class="underline font-semibold text-grey-800">
+        {{ t('group.geographicalInformation', 'Geographical Information') }}
+      </h6>
+      <div class="grid grid-cols-12 gap-4">
+
+        <!-- Latitude -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="latitude" class="form-label">
+            {{ t('label.latitude', 'Latitude') }}
+          </label>
+          <input id="latitude" type="number" step="any" pInputText formControlName="latitude" class="w-full"
+            [readonly]="isReadOnly"
+            [placeholder]="t('placeholder.autofilledFromLocation', 'Autofilled from location')" />
+        </div>
+
+        <!-- Longitude -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="longitude" class="form-label">
+            {{ t('label.longitude', 'Longitude') }}
+          </label>
+          <input id="longitude" type="number" step="any" pInputText formControlName="longitude" class="w-full"
+            [readonly]="isReadOnly"
+            [placeholder]="t('placeholder.autofilledFromLocation', 'Autofilled from location')" />
+        </div>
+
+        <!-- Zone (app-lazy-dropdown) -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="zoneId" class="form-label">
+            {{ t('label.zone', 'Zone') }}
+          </label>
+          <app-lazy-dropdown formControlName="zoneId" [endpoint]="endpoints.zone" [payload]="zonePayload"
+            optionLabel="nameCode" optionValue="id" labelField="nameCode"
+            [placeholder]="t('placeholder.selectZone', 'Select Zone')" [selectedOptionData]="selectedZoneOption"
+            [readonly]="isReadOnly" class="w-full"></app-lazy-dropdown>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Section 4: Contact Information Card -->
+    <div class="card w-full mt-4 p-6">
+      <h6 class="underline font-semibold text-grey-800">
+        {{ t('group.contactInformation', 'Contact Information') }}
+      </h6>
+      <div class="grid grid-cols-12 gap-4">
+
+        <!-- Contact Person -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="contactPerson" class="form-label">
+            {{ t('label.name', 'Contact Person') }} <span class="text-red-500">*</span>
+          </label>
+          <input id="contactPerson" pInputText formControlName="contactPerson" class="w-full" [readonly]="isReadOnly"
+            [placeholder]="t('placeholder.contactPerson', 'Enter Contact Person Name')" />
+          <div *ngIf="hasError('contactPerson', 'required')" class="form-error">
+            {{ t('errorMessages.contactPersonRequired', 'Contact person is required (letters and spaces only).') }}
+          </div>
+        </div>
+
+        <!-- Phone with Mobile Country Component -->
+        <div class="col-span-12 md:col-span-3">
+          <app-mobile-country-input [formGroup]="branchForm" [mobileControlName]="'contactPhone'"
+            [countryControlName]="'countryId'" [required]="true">
+          </app-mobile-country-input>
+        </div>
+
+        <!-- Contact Email -->
+        <div class="form-field col-span-12 md:col-span-3">
+          <label for="contactEmail" class="form-label">
+            {{ t('label.email', 'Contact Email') }} <span class="text-red-500">*</span>
+          </label>
+          <input id="contactEmail" type="email" pInputText formControlName="contactEmail" class="w-full"
+            [readonly]="isReadOnly" [placeholder]="t('placeholder.contactEmail', 'Enter Contact Email')" />
+          <div *ngIf="hasError('contactEmail')" class="form-error">
+            {{ t('errorMessages.emailRequired', 'Enter a valid contact email address.') }}
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </form>
+</div>
+<!-- Dynamic Sticky Actions Footer Bar -->
+<div *ngIf="!isReadOnly" class="dynamic-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+      class="p-button-primary"></button>
+
+    <button pButton type="button" (click)="onReset()" [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh"
+      class="p-button-primary p-button-outlined"></button>
+  </div>
+
+  <div class="sticky-actions-right flex gap-2">
+    <button pButton type="button" (click)="onSubmit()"
+      [label]="addEditType === 'Save' ? t('buttons.save', 'Save') : t('buttons.update', 'Update')" icon="pi pi-save"
+      class="p-button-primary" [disabled]="submitting"></button>
+  </div>
+</div>

@@ -1,0 +1,154 @@
+<div class="card">
+    <form [formGroup]="editForm" (ngSubmit)="onSubmit()">
+        <div class="grid grid-cols-12 gap-4">
+            <!-- Vehicle Selection Dropdown -->
+            <div class="col-span-12 md:col-span-3">
+                <label class="block mb-2 font-medium"> {{ t('label.vehicle', 'Vehicle') }} <span
+                        class="text-red-500">*</span> </label>
+                <app-lazy-dropdown [endpoint]="vehicleEndpoint"
+                    [payload]="{ sortBy: 'vehicleNumber', sortOrder: 'asc' }" labelField="vehicleNumber"
+                    optionLabel="vehicleNumber" optionValue="id"
+                    [placeholder]="t('placeholder.selectVehicle', 'Select Vehicle')"
+                    [value]="editForm.get('vehicleId')?.value" [selectedOptionData]="selectedVehicleOption"
+                    [disabled]="isReadOnly" (valueChange)="onVehicleValueChange($event)"
+                    (optionSelect)="onVehicleSelect($event)">
+                </app-lazy-dropdown>
+                <small class="text-red-500 block mt-1"
+                    *ngIf="editForm.get('vehicleId')?.invalid && editForm.get('vehicleId')?.touched">
+                    {{ t('errorMessages.required', 'Please select a vehicle') }}
+                </small>
+            </div>
+
+            <!-- Trip Number (Readonly) -->
+            <div class="col-span-12 md:col-span-3">
+                <label class="block mb-2 font-medium text-gray-600">
+                    {{ t('label.tripNumber', 'Trip Number') }}
+                </label>
+                <input pInputText formControlName="tripNumber" class="w-full"
+                    style="background: #f1f5f9; color: #64748b" />
+            </div>
+
+            <!-- Driver Name (Readonly) -->
+            <div class="col-span-12 md:col-span-3">
+                <label class="block mb-2 font-medium text-gray-600">
+                    {{ t('label.driverName', 'Driver Name') }}
+                </label>
+                <input pInputText formControlName="driverNameCode" class="w-full"
+                    style="background: #f1f5f9; color: #64748b" />
+            </div>
+
+            <!-- Fleet Traffic (Readonly) -->
+            <div class="col-span-12 md:col-span-3">
+                <label class="block mb-2 font-medium text-gray-600">
+                    {{ t('label.fleetTraffic', 'Fleet Traffic') }}
+                </label>
+                <input pInputText formControlName="fleet" class="w-full" style="background: #f1f5f9; color: #64748b" />
+            </div>
+
+            <!-- Segment (Readonly) -->
+            <div class="col-span-12 md:col-span-3">
+                <label class="block mb-2 font-medium text-gray-600">
+                    {{ t('label.segment', 'Segment') }}
+                </label>
+                <input pInputText formControlName="segment" class="w-full"
+                    style="background: #f1f5f9; color: #64748b" />
+            </div>
+
+            <!-- Expense Type Dropdown -->
+            <div class="col-span-12 md:col-span-3">
+                <label class="block mb-2 font-medium"> {{ t('label.expenseType', 'Expense Type') }} <span
+                        class="text-red-500">*</span> </label>
+                <app-lazy-dropdown [endpoint]="quickCodeEndpoint"
+                    [payload]="{ filters: { codeType: 'ExpenseType' }, sortBy: 'codeValue', sortOrder: 'asc' }"
+                    labelField="codeValue" optionLabel="codeValue" optionValue="id"
+                    [placeholder]="t('placeholder.selectExpenseType', 'Select Expense Type')"
+                    [value]="editForm.get('expenseTypeId')?.value" [selectedOptionData]="selectedExpenseTypeOption"
+                    [disabled]="isReadOnly" (valueChange)="onExpenseTypeValueChange($event)"
+                    (optionSelect)="onExpenseTypeSelect($event)">
+                </app-lazy-dropdown>
+                <small class="text-red-500 block mt-1"
+                    *ngIf="editForm.get('expenseTypeId')?.invalid && editForm.get('expenseTypeId')?.touched">
+                    {{ t('errorMessages.required', 'Expense type is required') }}
+                </small>
+            </div>
+
+            <!-- Expense Date -->
+            <div class="col-span-12 md:col-span-3">
+                <label class="block mb-2 font-medium"> {{ t('label.expenseDate', 'Expense Date') }} <span
+                        class="text-red-500">*</span> </label>
+                <p-calendar formControlName="expenseDate" dateFormat="dd-M-yy" [showIcon]="true" [showOnFocus]="false"
+                    [placeholder]="t('placeholder.selectExpenseDate', 'Select Expense Date')" styleClass="w-full"
+                    [disabled]="isReadOnly"> </p-calendar>
+                <small class="text-red-500 block mt-1"
+                    *ngIf="editForm.get('expenseDate')?.invalid && editForm.get('expenseDate')?.touched">
+                    {{ t('errorMessages.required', 'Expense date is required') }}
+                </small>
+            </div>
+
+            <!-- Expense Amount -->
+            <div class="col-span-12 md:col-span-3">
+                <label class="block mb-2 font-medium"> {{ t('label.expenseAmount', 'Expense Amount') }} <span
+                        class="text-red-500">*</span> </label>
+                <p-inputNumber formControlName="expenseAmount" mode="currency" currency="INR"
+                    [placeholder]="t('placeholder.enterAmount', 'Enter Amount')" styleClass="w-full"
+                    [readonly]="isReadOnly"> </p-inputNumber>
+                <small class="text-red-500 block mt-1"
+                    *ngIf="editForm.get('expenseAmount')?.invalid && editForm.get('expenseAmount')?.touched">
+                    {{ t('errorMessages.required', 'Expense amount is required and must be greater than zero') }}
+                </small>
+            </div>
+
+            <!-- Remarks -->
+            <div class="col-span-12 md:col-span-6">
+                <label class="block mb-2 font-medium">
+                    {{ t('label.remarks', 'Remarks') }}
+                </label>
+                <textarea pTextarea formControlName="remarks" rows="2" class="w-full"
+                    [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')" [readonly]="isReadOnly"> </textarea>
+            </div>
+        </div>
+    </form>
+
+    <!-- File Upload Section -->
+    <div class="mt-8">
+        <app-file-upload [config]="fileUploadConfig" [isReadOnly]="isReadOnly"
+            [documentTypeOptionsConfig]="documentTypeOptionsConfig"
+            [existingFiles]="isEditMode ? displayDocumentArray : uploadedFiles" (filesChange)="onFilesChange($event)"
+            (filePreview)="onFilePreview($event)" (fileDownload)="onFileDownload($event)"
+            (fileDelete)="onFileDelete($event)">
+        </app-file-upload>
+    </div>
+</div>
+
+<!-- No Active Trip Warning Dialog -->
+<p-dialog [header]="t('dialogs.noTripFound', 'No Trip Found')" [(visible)]="showNoTripDialog" [modal]="true"
+    [closable]="false" [style]="{ width: '400px' }">
+    <div style="text-align: center; padding: 1rem">
+        <span class="pi pi-exclamation-triangle" style="font-size: 2rem; color: #f25c05"></span>
+        <div style="margin-top: 1rem; font-weight: 600">
+            {{ t('dialogs.noTripAdvanceWarning', 'No active trip exists for this vehicle.') }}
+        </div>
+        <div style="margin-top: 2rem">
+            <button pButton type="button" [label]="t('buttons.close', 'Close')" icon="pi pi-times"
+                class="p-button-primary" (click)="onNoTripDialogClose()"></button>
+        </div>
+    </div>
+</p-dialog>
+
+<!-- Sticky Actions Bar -->
+<div
+    class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+    <div class="sticky-actions-left flex gap-2">
+        <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+            class="p-button-primary"></button>
+        <button *ngIf="!isReadOnly" pButton type="button" (click)="onReset()" [label]="t('buttons.reset', 'Reset')"
+            icon="pi pi-refresh" class="p-button-primary"></button>
+    </div>
+    <div class="sticky-actions-right flex gap-2" *ngIf="!isReadOnly">
+        <button pButton type="button" (click)="onSubmit(false)"
+            [label]="isEditMode ? t('buttons.update', 'Update') : t('buttons.save', 'Save')" icon="pi pi-save"
+            class="p-button-primary" [loading]="isSubmitting"></button>
+        <button pButton type="button" (click)="onSubmit(true)" [label]="t('buttons.submit', 'Submit')"
+            icon="pi pi-check-circle" class="p-button-success" [loading]="isSubmitting"></button>
+    </div>
+</div>

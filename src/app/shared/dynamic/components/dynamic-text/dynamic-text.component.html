@@ -1,0 +1,37 @@
+<ng-container *ngIf="control">
+  <!-- Numeric Input -->
+  <input
+    *ngIf="inputType === 'number'; else standardInput"
+    pInputText
+    type="number"
+    [id]="field.name"
+    [formControl]="control"
+    [placeholder]="placeholder"
+    [readonly]="isReadonly"
+    [attr.min]="min"
+    [attr.max]="max"
+    [attr.step]="step"
+    (input)="onNumberInput($event)"
+    class="w-full dynamic-input"
+    [ngClass]="{ 'p-invalid': isInvalid, 'bg-gray-100': isReadonly || isDisabled }"
+  />
+
+  <!-- Text / Email / Password Input -->
+  <ng-template #standardInput>
+    <input
+      pInputText
+      [type]="inputType"
+      [id]="field.name"
+      [formControl]="control"
+      [placeholder]="placeholder"
+      [readonly]="isReadonly"
+      appInputTransform
+      [field]="field"
+      [transformType]="field.transformType || 'none'"
+      [specialCase]="field.specialCase"
+      class="w-full dynamic-input"
+      [ngClass]="{ 'p-invalid': isInvalid, 'bg-gray-100': isReadonly || isDisabled }"
+    />
+  </ng-template>
+</ng-container>
+

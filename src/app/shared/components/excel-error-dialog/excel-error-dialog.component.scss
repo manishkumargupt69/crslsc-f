@@ -1,0 +1,107 @@
+::ng-deep .excel-error-dialog {
+    .p-dialog-header {
+        padding-bottom: 0.5rem;
+    }
+
+    .p-datatable {
+        border: 1px solid var(--p-surface-200, #e5e7eb);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .p-datatable-thead > tr > th {
+        background: var(--p-surface-100, #f3f4f6);
+        text-transform: uppercase;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: var(--p-text-color, #374151);
+        padding: 0.6rem 0.8rem;
+        border-bottom: 2px solid var(--p-surface-300, #d1d5db);
+        white-space: nowrap;
+    }
+
+    .p-datatable-tbody > tr > td {
+        padding: 0;
+        border-color: var(--p-surface-200, #e5e7eb);
+        vertical-align: top;
+    }
+
+    .p-datatable-tbody > tr:hover {
+        background: var(--p-surface-50, #f9fafb);
+    }
+}
+
+.excel-error-dialog__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 1rem;
+}
+
+.excel-error-dialog__title {
+    font-weight: 600;
+    font-size: 1.05rem;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.excel-error-dialog__message {
+    margin-bottom: 0.85rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: 6px;
+    background: var(--p-surface-100, #f5f5f5);
+    color: var(--p-text-color, inherit);
+    font-size: 0.92rem;
+    line-height: 1.5;
+    border-left: 3px solid var(--p-red-400, #e53935);
+}
+
+.excel-error-dialog__th {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+.excel-error-dialog__td {
+    vertical-align: top;
+    padding: 0 !important;
+}
+
+.excel-error-dialog__cell-scroll {
+    max-height: 72px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0.45rem 0.8rem;
+    word-break: break-word;
+    white-space: pre-wrap;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    scrollbar-width: thin;
+    scrollbar-color: var(--p-surface-400, #9ca3af) transparent;
+
+    &::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: var(--p-surface-100, #f3f4f6);
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background-color: var(--p-surface-400, #9ca3af);
+        border-radius: 3px;
+    }
+}
+
+.excel-error-dialog__empty {
+    text-align: center;
+    padding: 1.5rem;
+    color: var(--p-text-muted-color, #6b7280);
+}

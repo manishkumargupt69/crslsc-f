@@ -1,0 +1,199 @@
+<form *ngIf="editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
+  
+  <div class="card w-full mt-1.5 p-8">    
+    <div class="grid grid-cols-12 gap-4">
+
+      <!-- First Name -->
+      <div class="form-field col-span-3">
+        <label for="firstName" class="form-label">{{ t('label.firstName', 'First Name') }} <span style="color: red">*</span></label>
+        <input pInputText id="firstName" formControlName="firstName" [readonly]="isReadOnly"
+          [placeholder]="t('placeholder.enterFirstName', 'Enter first name')" class="form-input" />
+        <small *ngIf="editForm.get('firstName')?.hasError('required') && editForm.get('firstName')?.touched"
+          class="p-error">
+          {{ t('errorMessages.firstNameRequired', 'First name is required') }}
+        </small>
+      </div>
+
+      <!-- Last Name -->
+      <div class="form-field col-span-3">
+        <label for="lastName" class="form-label">{{ t('label.lastName', 'Last Name') }} <span style="color: red">*</span></label>
+        <input pInputText id="lastName" formControlName="lastName" [readonly]="isReadOnly"
+          [placeholder]="t('placeholder.enterLastName', 'Enter last name')" class="form-input" />
+        <small *ngIf="editForm.get('lastName')?.hasError('required') && editForm.get('lastName')?.touched"
+          class="p-error">
+          {{ t('errorMessages.lastNameRequired', 'Last name is required') }}
+        </small>
+      </div>
+
+      <!-- Date of Birth -->
+      <div class="form-field col-span-3">
+        <label for="dob" class="form-label">{{ t('label.dob', 'DOB') }} <span style="color: red">*</span></label>
+        <p-datepicker id="dob" formControlName="dob" dateFormat="dd-M-yy" [placeholder]="t('placeholder.selectDob', 'Select DOB')"
+          class="w-full" [disabled]="isReadOnly" appendTo="body" [showIcon]="true" [showOnFocus]="false"
+          [readonlyInput]="isReadOnly" [style]="{ 'width': '100%' }">
+        </p-datepicker>
+        <small *ngIf="editForm.get('dob')?.hasError('required') && editForm.get('dob')?.touched"
+          class="p-error">
+          {{ t('errorMessages.dobRequired', 'DOB is required') }}
+        </small>
+      </div>
+
+      <!-- Father Name -->
+      <div class="form-field col-span-3">
+        <label for="fatherName" class="form-label">{{ t('label.fatherName', 'Father Name') }} <span style="color: red">*</span></label>
+        <input pInputText id="fatherName" formControlName="fatherName" [readonly]="isReadOnly"
+          [placeholder]="t('placeholder.enterFatherName', 'Enter father name')" class="form-input" />
+        <small *ngIf="editForm.get('fatherName')?.hasError('required') && editForm.get('fatherName')?.touched"
+          class="p-error">
+          {{ t('errorMessages.fatherNameRequired', 'Father name is required') }}
+        </small>
+      </div>
+
+      <!-- Gender -->
+      <div class="form-field col-span-3">
+        <label for="gender" class="form-label">{{ t('label.gender', 'Gender') }} <span style="color: red">*</span></label>
+        <p-dropdown id="gender" formControlName="gender" [options]="genderOptions" 
+          [readonly]="isReadOnly" optionLabel="label" optionValue="value" [placeholder]="t('placeholder.selectGender', 'Select gender')" 
+          class="form-dropdown" [showClear]="true"></p-dropdown>
+        <small *ngIf="editForm.get('gender')?.hasError('required') && editForm.get('gender')?.touched"
+          class="p-error">
+          {{ t('errorMessages.genderRequired', 'Gender is required') }}
+        </small>
+      </div>
+
+      <!-- Role Dropdown -->
+      <div class="form-field col-span-3">
+        <label for="roleId" class="form-label">{{ t('label.roleName', 'Role') }} <span style="color: red">*</span></label>
+        <p-dropdown id="roleId" formControlName="roleId" [options]="roleOptions" 
+          [readonly]="isReadOnly" optionLabel="label" optionValue="value" [placeholder]="t('placeholder.selectRole', 'Select role')" 
+          class="form-dropdown" (onFilter)="onRoleDropdownTypeahead($event)" filter="true" 
+          [showClear]="true"></p-dropdown>
+        <small *ngIf="editForm.get('roleId')?.hasError('required') && editForm.get('roleId')?.touched"
+          class="p-error">
+          {{ t('errorMessages.roleRequired', 'Role is required') }}
+        </small>
+      </div>
+
+      <!-- Aadhar Number -->
+      <div class="form-field col-span-3">
+        <label for="aadharNo" class="form-label">{{ t('label.aadharNo', 'Aadhar No') }} <span style="color: red">*</span></label>
+        <input pInputText id="aadharNo" formControlName="aadharNo" [readonly]="isReadOnly"
+          [placeholder]="t('placeholder.enterAadharNumber', 'Enter 12-digit Aadhar number')" class="form-input" maxlength="12" />
+        <small *ngIf="editForm.get('aadharNo')?.hasError('pattern') && editForm.get('aadharNo')?.touched"
+          class="p-error">
+          {{ t('errorMessages.aadharInvalidFormat', 'Aadhar number must be 12 digits') }}
+        </small>
+        <small *ngIf="editForm.get('aadharNo')?.hasError('required') && editForm.get('aadharNo')?.touched"
+          class="p-error">
+          {{ t('errorMessages.aadharRequired', 'Aadhar number is required') }}
+        </small>
+      </div>
+
+      <!-- PAN Number -->
+      <div class="form-field col-span-3">
+        <label for="panNo" class="form-label">{{ t('label.panNo', 'PAN No') }}</label>
+        <input pInputText id="panNo" formControlName="panNo" [readonly]="isReadOnly"
+          [placeholder]="t('placeholder.enterPanNo', 'Enter PAN No (e.g., ABCDE1234F)')" class="form-input" maxlength="10"
+          style="text-transform: uppercase" />
+        <small *ngIf="editForm.get('panNo')?.hasError('pattern') && editForm.get('panNo')?.touched" 
+          class="p-error">
+          {{ t('errorMessages.panInvalidFormat', 'Invalid PAN format (e.g., ABCDE1234F)') }}
+        </small>
+      </div>
+
+      <!-- Mobile -->
+      <div class="col-span-3">
+        <app-mobile-country-input
+          [formGroup]="editForm"
+          [mobileControlName]="'mobile'"
+          [countryControlName]="'countryId'"
+          [required]="true">
+        </app-mobile-country-input>
+      </div>
+
+      <!-- Email -->
+      <div class="form-field col-span-3">
+        <label for="email" class="form-label">{{ t('label.email', 'Email') }} <span style="color: red">*</span></label>
+        <input pInputText id="email" formControlName="email" [readonly]="isReadOnly" type="email"
+          [placeholder]="t('placeholder.enterEmail', 'Enter email')" class="form-input" />
+        <small *ngIf="editForm.get('email')?.hasError('required') && editForm.get('email')?.touched" 
+          class="p-error">
+          {{ t('errorMessages.emailRequired', 'Email is required') }}
+        </small>
+        <small *ngIf="editForm.get('email')?.hasError('email') && editForm.get('email')?.touched" 
+          class="p-error">
+          {{ t('errorMessages.emailInvalidFormat', 'Invalid email format') }}
+        </small>
+      </div>
+
+      <!-- Date of Joining -->
+      <div class="form-field col-span-3">
+        <label for="doj" class="form-label">{{ t('label.doj', 'DOJ') }}</label>
+        <p-datepicker id="doj" formControlName="doj" dateFormat="dd-M-yy" [placeholder]="t('placeholder.selectDoj', 'Select DOJ')"
+          class="w-full" [disabled]="isReadOnly" appendTo="body" [showIcon]="true" [showOnFocus]="false"
+          [readonlyInput]="isReadOnly" [style]="{ 'width': '100%' }">
+        </p-datepicker>
+      </div>
+
+      <!-- Last Working Date -->
+      <div class="form-field col-span-3">
+        <label for="lastWorkingDate" class="form-label">{{ t('label.lastWorkingDate', 'Last Working Date') }}</label>
+        <p-datepicker id="lastWorkingDate" formControlName="lastWorkingDate" dateFormat="dd-M-yy" 
+          [placeholder]="t('placeholder.selectLastWorkingDate', 'Select Last Working Date')" class="w-full" [disabled]="isReadOnly" appendTo="body" 
+          [showIcon]="true" [showOnFocus]="false" [readonlyInput]="isReadOnly" 
+          [style]="{ 'width': '100%' }">
+        </p-datepicker>
+      </div>
+
+      <!-- Team Member Code -->
+      <div class="form-field col-span-3">
+        <label for="teamMember" class="form-label">{{ t('label.teamMemberCode', 'Team Member Code') }} <span style="color: red">*</span></label>
+        <input pInputText id="teamMember" formControlName="teamMember" [readonly]="isReadOnly"
+          [placeholder]="t('placeholder.enterTeamMemberCode', 'Enter team member code')" class="form-input" />
+        <small *ngIf="editForm.get('teamMember')?.hasError('required') && editForm.get('teamMember')?.touched"
+          class="p-error">
+          {{ t('errorMessages.teamMemberCodeRequired', 'Team member code is required') }}
+        </small>
+      </div>
+
+      <!-- Auto User Checkbox -->
+      <div class="form-field col-span-3">
+        <label for="autoUser" class="form-label">{{ t('label.autoUser', 'Auto User') }}</label>
+        <div class="flex items-center h-[42px]">
+          <p-checkbox id="autoUser" formControlName="autoUser" [binary]="true" [disabled]="isReadOnly"></p-checkbox>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- File Upload Section -->
+  <div class="mt-4">
+    <app-file-upload 
+      [config]="fileUploadConfig" 
+      [isReadOnly]="isReadOnly"
+      [documentTypeOptionsConfig]="documentTypeOptionsConfig"
+      [existingFiles]="isEditMode ? displayDocumentArray : uploadedFiles" 
+      (filesChange)="onFilesChange($event)"
+      (filePreview)="onFilePreview($event)" 
+      (fileDownload)="onFileDownload($event)" 
+      (fileDelete)="onFileDelete($event)">
+    </app-file-upload>
+  </div>
+
+</form>
+
+<!-- Action Buttons -->
+<div *ngIf="!isReadOnly" class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+      class="p-button-primary"></button>
+    <button pButton type="reset" (click)="onReset()" [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh"
+      class="p-button-primary"></button>
+  </div>
+  <div class="sticky-actions-right flex gap-2">
+    <button pButton type="button" (click)="onSubmit()" [label]="addEditType === 'Save' ? (t('buttons.save', 'Save')) : (t('buttons.update', 'Update'))" icon="pi pi-save" 
+      class="p-button-primary" [disabled]="!editForm.valid"></button>
+  </div>
+</div>
+

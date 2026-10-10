@@ -1,0 +1,141 @@
+<app-master-list [tableKey]="'BR-EXECUTION-PLAN'" [rowData]="rowData" [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
+  [limit]="lastPayload.limit" [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true"
+  [showPagination]="true" [exportFn]="exportFn" (payloadChange)="onTablePayload($event)" (add)="addData()"
+  [showAdd]="showAdd" [showEdit]="showEdit" [showDelete]="showDelete" [showView]="showView" [button1Show]="showPlanning"
+  [button1Label]="t('buttons.jobExecution', 'Execution')" [button1Icon]="'pi pi-send'"
+  [button1Tooltip]="t('tooltips.jobExecution', 'Job Execution')" (button1Function)="executeJob($event)"
+  [moduleName]="moduleName" [componentName]="componentName">
+</app-master-list>
+
+<app-issue-packing-material-execution
+  [(visible)]="issuePackingMaterialDialogVisible"
+  [selectedPlanningRow]="selectedPlanningRow"
+  (closed)="closePlanningDialog()">
+</app-issue-packing-material-execution>
+
+<app-crew-assignment-execution
+  [(visible)]="crewAssignmentDialogVisible"
+  [selectedPlanningRow]="selectedPlanningRow"
+  (closed)="closePlanningDialog()"
+  (refreshed)="refreshExecutionDetailsAndKeepPopupState()">
+</app-crew-assignment-execution>
+
+<app-default-job-execution
+  [(visible)]="defaultExecutionDialogVisible"
+  [selectedPlanningRow]="selectedPlanningRow"
+  [isCompletingAction]="isCompletingAction"
+  [startingTaskIds]="startingTaskIds"
+  [endingTaskIds]="endingTaskIds"
+  (closed)="closePlanningDialog()"
+  (instructionRequested)="openInstructionsDialog($any($event))"
+  (actionRequested)="openActionsDialog($any($event))"
+  (startRequested)="startTask($any($event))"
+  (endRequested)="endTask($any($event))">
+</app-default-job-execution>
+
+<p-dialog [header]="getTaskOperationDialogHeader()" [(visible)]="taskOperationDialogVisible" [modal]="true"
+  [appendTo]="'body'" [baseZIndex]="12000" [style]="{ width: '32vw' }" [draggable]="false" [resizable]="false"
+  [maximizable]="false" (onHide)="closeTaskOperationDialog()">
+  <div class="task-operation-form">
+    <div class="task-operation-field">
+      <label class="task-operation-label">{{ t('label.dateTime', 'Date & Time') }}</label>
+      <input type="datetime-local" class="task-operation-input" [readonly]="isTaskOperationReadOnly()"
+        [disabled]="isTaskOperationReadOnly()" [value]="operationDateTime"
+        (input)="operationDateTime = $any($event.target).value" />
+    </div>
+
+    <div class="task-operation-field">
+      <label class="task-operation-label">{{ t('label.remarks', 'Remarks') }}</label>
+      <textarea class="task-operation-textarea" rows="3" [readonly]="isTaskOperationReadOnly()"
+        [disabled]="isTaskOperationReadOnly()" [value]="operationRemark"
+        [placeholder]="t('placeholder.enterRemarks', 'Enter remarks (optional)')"
+        (input)="operationRemark = $any($event.target).value"></textarea>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="assign-resource-footer">
+      <button pButton type="button" class="p-button-outlined" [label]="t('buttons.close', 'Close')"
+        (click)="closeTaskOperationDialog()"></button>
+      <button pButton type="button" [label]="t('buttons.submit', 'Submit')" [loading]="isTaskOperationSubmitLoading()"
+        [disabled]="!operationDateTime || isTaskOperationReadOnly()" (click)="confirmTaskOperation()"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<p-dialog [header]="t('label.taskInstructions', 'Task Instructions')" [(visible)]="instructionDialogVisible"
+  [modal]="true" [style]="{ width: '60vw' }" [draggable]="false" [resizable]="true" [maximizable]="true"
+  (onHide)="closeInstructionsDialog()">
+  <p-table [value]="selectedInstructionTask?.taskInstructions || []" dataKey="id"
+    styleClass="p-datatable-sm p-datatable-gridlines">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>{{ t('label.instructionName', 'Instruction Name') }}</th>
+        <th>{{ t('label.code', 'Code') }}</th>
+        <th>{{ t('label.description', 'Description') }}</th>
+        <th>{{ t('label.remarks', 'Remarks') }}</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-item>
+      <tr>
+        <td>{{ item.instruction?.nameCode || '-' }}</td>
+        <td>{{ item.instruction?.code || '-' }}</td>
+        <td>{{ item.instruction?.description || '-' }}</td>
+        <td>{{ item.remarks || '-' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="5" class="empty-nested-table">{{ t('common.noDataFound', 'No data found') }}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <ng-template pTemplate="footer">
+    <div class="assign-resource-footer">
+      <button pButton type="button" class="p-button-outlined" [label]="t('buttons.close', 'Close')"
+        (click)="closeInstructionsDialog()"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<p-dialog [header]="t('label.taskActions', 'Task Actions')" [(visible)]="actionDialogVisible" [modal]="true"
+  [style]="{ width: '50vw' }" [draggable]="false" [resizable]="true" [maximizable]="true"
+  (onHide)="closeActionsDialog()">
+  <p-table [value]="selectedActionList" dataKey="id" styleClass="p-datatable-sm p-datatable-gridlines">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>{{ t('label.actionType', 'Action Type') }}</th>
+        <th>{{ t('label.actionText', 'Action Text') }}</th>
+        <th>{{ t('label.mandatory', 'Mandatory') }}</th>
+        <th>{{ t('label.status', 'Status') }}</th>
+        <th>{{ t('buttons.complete', 'Complete') }}</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-item>
+      <tr>
+        <td>{{ item.actionType || '-' }}</td>
+        <td>{{ item.actionText || '-' }}</td>
+        <td>{{ item.mandatory ? t('common.yes', 'Yes') : t('common.no', 'No') }}</td>
+        <td>{{ item.status || '-' }}</td>
+        <td>
+          <button pButton type="button" class="p-button-sm" [label]="t('buttons.complete', 'Complete')"
+            [disabled]="isTaskActionCompleted(item) || isCompletingAction" (click)="completeTaskAction(item)"></button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="5" class="empty-nested-table">{{ t('common.noDataFound', 'No data found') }}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <ng-template pTemplate="footer">
+    <div class="assign-resource-footer">
+      <button pButton type="button" class="p-button-outlined" [label]="t('buttons.close', 'Close')"
+        (click)="closeActionsDialog()"></button>
+    </div>
+  </ng-template>
+</p-dialog>

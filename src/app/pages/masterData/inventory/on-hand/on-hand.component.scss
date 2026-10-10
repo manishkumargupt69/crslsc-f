@@ -1,0 +1,419 @@
+::ng-deep .inventory-dialog {
+  .p-dialog-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 0.75rem 1rem;
+    
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      font-size: 1.1rem;
+      font-weight: 600;
+      
+      .dialog-title {
+        color: white;
+      }
+    }
+  }
+
+  .p-dialog-content {
+    padding: 0.75rem;
+    background: #f8f9fa;
+  }
+
+  .p-dialog-footer {
+    padding: 0.5rem 1rem;
+    background: white;
+    border-top: 1px solid #e9ecef;
+  }
+}
+
+.inventory-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  // Info Card Styles
+  .info-card {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    border-radius: 6px;
+    overflow: hidden;
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.75rem;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+      padding: 0.75rem;
+
+      .info-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+
+        label {
+          font-size: 0.75rem;
+          color: #6c757d;
+          font-weight: 500;
+          text-transform: uppercase;
+          letter-spacing: 0.3px;
+        }
+
+        span {
+          font-size: 0.9rem;
+          color: #212529;
+          font-weight: 600;
+        }
+      }
+    }
+  }
+
+  // Summary Grid
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.5rem;
+
+    .summary-card {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.6rem;
+      background: white;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      transition: all 0.3s ease;
+
+      &:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      }
+
+      .summary-icon {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        font-size: 1.2rem;
+        color: white;
+        flex-shrink: 0;
+
+        &.total-records {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        &.total-qty {
+          background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        &.total-value {
+          background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        &.locations {
+          background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        &.stores {
+          background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+      }
+
+      .summary-content {
+        flex: 1;
+        min-width: 0;
+
+        .summary-label {
+          font-size: 0.7rem;
+          color: #6c757d;
+          margin-bottom: 0.1rem;
+        }
+
+        .summary-value {
+          font-size: 1.1rem;
+          font-weight: 700;
+          color: #212529;
+        }
+      }
+    }
+  }
+
+  // Status Card
+  .status-card {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    border-radius: 6px;
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.75rem;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+      padding: 0.75rem;
+
+      .status-item {
+        padding: 0.6rem;
+        background: #f8f9fa;
+        border-radius: 6px;
+        border-left: 3px solid transparent;
+
+        &:has(.status-available) {
+          border-left-color: #28a745;
+        }
+
+        &:has(.status-allocated) {
+          border-left-color: #ffc107;
+        }
+
+        &:has(.status-in-transit) {
+          border-left-color: #17a2b8;
+        }
+
+        .status-badge {
+          display: inline-block;
+          padding: 0.25rem 0.6rem;
+          border-radius: 12px;
+          font-weight: 600;
+          font-size: 0.75rem;
+          margin-bottom: 0.5rem;
+
+          &.status-available {
+            background: #d4edda;
+            color: #155724;
+          }
+
+          &.status-allocated {
+            background: #fff3cd;
+            color: #856404;
+          }
+
+          &.status-in-transit {
+            background: #d1ecf1;
+            color: #0c5460;
+          }
+        }
+
+        .status-details {
+          display: flex;
+          flex-direction: column;
+          gap: 0.3rem;
+
+          .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            .status-label {
+              font-size: 0.75rem;
+              color: #6c757d;
+            }
+
+            .status-value {
+              font-weight: 600;
+              font-size: 0.85rem;
+              color: #212529;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Records Card
+  .records-card {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    border-radius: 6px;
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.75rem;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .record-details {
+      .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 0.6rem;
+        margin-bottom: 0.75rem;
+
+        .detail-item {
+          display: flex;
+          flex-direction: column;
+          gap: 0.25rem;
+
+          label {
+            font-size: 0.7rem;
+            color: #6c757d;
+            font-weight: 500;
+          }
+
+          span {
+            font-size: 0.85rem;
+            color: #212529;
+            font-weight: 600;
+
+            &.status-badge-small {
+              display: inline-block;
+              padding: 0.2rem 0.5rem;
+              border-radius: 10px;
+              font-size: 0.75rem;
+              width: fit-content;
+
+              &.status-available {
+                background: #d4edda;
+                color: #155724;
+              }
+
+              &.status-allocated {
+                background: #fff3cd;
+                color: #856404;
+              }
+
+              &.status-in-transit {
+                background: #d1ecf1;
+                color: #0c5460;
+              }
+            }
+
+            &.qty-badge {
+              background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+              color: white;
+              padding: 0.3rem 0.6rem;
+              border-radius: 12px;
+              font-size: 0.8rem;
+              width: fit-content;
+            }
+
+            &.value-badge {
+              background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+              color: white;
+              padding: 0.3rem 0.6rem;
+              border-radius: 12px;
+              font-size: 0.8rem;
+              width: fit-content;
+            }
+          }
+        }
+      }
+
+      .lot-section {
+        margin-top: 0.75rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid #e9ecef;
+
+        .section-title {
+          display: flex;
+          align-items: center;
+          gap: 0.4rem;
+          font-size: 0.95rem;
+          font-weight: 600;
+          color: #495057;
+          margin-bottom: 0.5rem;
+        }
+
+        .lot-table {
+          ::ng-deep {
+            .p-datatable-thead > tr > th {
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              color: white;
+              font-weight: 600;
+              padding: 0.5rem 0.75rem;
+              font-size: 0.85rem;
+            }
+
+            .p-datatable-tbody > tr {
+              &:hover {
+                background: #f8f9fa;
+              }
+
+              > td {
+                padding: 0.4rem 0.75rem;
+                font-size: 0.85rem;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+// Tab View Styling
+::ng-deep .p-tabview {
+  .p-tabview-nav {
+    background: white;
+    border-bottom: 1px solid #e9ecef;
+
+    .p-tabview-nav-link {
+      border: none;
+      color: #6c757d;
+      font-weight: 500;
+      padding: 0.5rem 1rem;
+      font-size: 0.85rem;
+      transition: all 0.3s ease;
+
+      &:hover {
+        background: #f8f9fa;
+        color: #495057;
+      }
+    }
+
+    .p-highlight .p-tabview-nav-link {
+      color: #667eea;
+      border-bottom: 2px solid #667eea;
+    }
+  }
+
+  .p-tabview-panels {
+    padding: 0.75rem;
+    background: white;
+  }
+}
+
+// Responsive Design
+@media (max-width: 768px) {
+  .inventory-content {
+    .summary-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .status-grid,
+    .detail-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  ::ng-deep .inventory-dialog {
+    .p-dialog {
+      width: 95vw !important;
+      margin: 0.5rem;
+    }
+  }
+}

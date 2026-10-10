@@ -1,0 +1,262 @@
+<div>
+  <!-- Header + Add Button -->
+  <div class="flex justify-between items-center mb-3">
+    <h4 class="font-bold text-lg m-0">{{ t('label.driverComplaints', 'Driver Complaints') }}</h4>
+    <button *ngIf="!isReadOnly" pButton type="button" icon="pi pi-plus"
+      [label]="t('buttons.addComplaint', 'Add Complaint')" class="p-button p-button-primary p-button-sm"
+      (click)="addManualComplaint()"></button>
+  </div>
+
+  <!-- Summary Table -->
+  <div class="compact-table-container">
+    <app-sortable-filter-table
+      [data]="complaintsTableData()"
+      [columns]="complaintTableColumns"
+      [cellTemplates]="complaintCellTemplates"
+      [actionTemplate]="!isReadOnly ? complaintActions : null"
+      [actionHeader]="t('label.action', 'Action')"
+      [emptyMessage]="t('label.noComplaints', 'No complaints added.')"
+      [frozenActionColumn]="true">
+    </app-sortable-filter-table>
+  </div>
+
+  <!-- Custom Column Cell Templates -->
+  <ng-template #lineNoCol let-row let-origIdx="origIdx">
+    <span class="text-sm">{{ origIdx + 1 }}</span>
+  </ng-template>
+
+  <ng-template #workGroupCol let-row let-origIdx="origIdx">
+    <div [formGroup]="row" class="w-full p-fluid">
+      <app-lazy-dropdown *ngIf="!isReadOnly && isRowEditing(origIdx, row)"
+        formControlName="workGroupId"
+        [endpoint]="workGroupEndpoint" [payload]="workGroupPayload"
+        [responseTransform]="workGroupResponseTransform"
+        [placeholder]="t('placeholder.selectGroup', 'Select Group')"
+        [appendToBody]="true" [labelField]="'itemWorkSubGroup.codeValue'"
+        [selectedOptionData]="{ value: row.get('workGroupId')?.value, label: row.get('workGroupName')?.value }"
+        (optionSelect)="onRowWorkGroupChange($event, row)"
+        [class.ng-invalid]="row.get('workGroupId')?.invalid && row.get('workGroupId')?.touched"
+        [class.ng-dirty]="row.get('workGroupId')?.invalid && row.get('workGroupId')?.touched"></app-lazy-dropdown>
+      <div class="error-message text-red-500 text-xs mt-0.5"
+        *ngIf="!isReadOnly && isRowEditing(origIdx, row) && row.get('workGroupId')?.invalid && row.get('workGroupId')?.touched">
+        {{ t('errorMessages.workGroupRequired', 'Work Group is required') }}
+      </div>
+      <span *ngIf="isReadOnly || !isRowEditing(origIdx, row)" class="text-sm">
+        {{ getWorkGroupName(row.get('workGroupId')?.value, row.get('workGroupName')?.value) }}
+      </span>
+    </div>
+  </ng-template>
+
+  <ng-template #workItemCol let-row let-origIdx="origIdx">
+    <div [formGroup]="row" class="w-full p-fluid">
+      <app-lazy-multiselect-dropdown *ngIf="!isReadOnly && isRowEditing(origIdx, row)"
+        formControlName="workItemIds"
+        [endpoint]="workItemEndpoint"
+        [payload]="getRowWorkItemPayload(row.get('workGroupId')?.value)"
+        [responseTransform]="workItemResponseTransform"
+        [placeholder]="t('placeholder.selectWorkItem', 'Select Item')"
+        [disabled]="!row.get('workGroupId')?.value"
+        [labelField]="'nameCode'"
+        [appendToBody]="true"
+        [selectedOptionsData]="getWorkItemSelectedOptionsData(row)"
+        (optionSelect)="onRowWorkItemMultiSelect($event, row)"
+        [class.ng-invalid]="row.get('workItemIds')?.invalid && row.get('workItemIds')?.touched"
+        [class.ng-dirty]="row.get('workItemIds')?.invalid && row.get('workItemIds')?.touched"></app-lazy-multiselect-dropdown>
+      <div class="error-message text-red-500 text-xs mt-0.5"
+        *ngIf="!isReadOnly && isRowEditing(origIdx, row) && row.get('workItemIds')?.invalid && row.get('workItemIds')?.touched">
+        {{ t('errorMessages.workItemRequired', 'Work Item is required') }}
+      </div>
+      <span *ngIf="isReadOnly || !isRowEditing(origIdx, row)" class="text-sm">
+        {{ getWorkItemName(row.get('workItemId')?.value, row.get('workItemName')?.value) }}
+      </span>
+    </div>
+  </ng-template>
+
+  <ng-template #complaintCol let-row let-origIdx="origIdx">
+    <div [formGroup]="row" class="w-full p-fluid">
+      <input *ngIf="!isReadOnly && isRowEditing(origIdx, row)" pInputText formControlName="complaint"
+        [placeholder]="t('placeholder.enterComplaint', 'Enter complaint details')" class="w-full p-inputtext-sm"
+        [class.ng-invalid]="row.get('complaint')?.invalid && row.get('complaint')?.touched"
+        [class.ng-dirty]="row.get('complaint')?.invalid && row.get('complaint')?.touched" />
+      <div class="error-message text-red-500 text-xs mt-0.5"
+        *ngIf="!isReadOnly && isRowEditing(origIdx, row) && row.get('complaint')?.invalid && row.get('complaint')?.touched">
+        {{ t('errorMessages.complaintRequired', 'Complaint is required') }}
+      </div>
+      <span *ngIf="isReadOnly || !isRowEditing(origIdx, row)" class="text-sm">
+        {{ row.get('complaint')?.value || '—' }}
+      </span>
+    </div>
+  </ng-template>
+
+  <ng-template #actionRemarksCol let-row let-origIdx="origIdx">
+    <div [formGroup]="row" class="w-full p-fluid">
+      <input *ngIf="!isReadOnly && isRowEditing(origIdx, row)" pInputText formControlName="actionRemarks"
+        [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')" class="w-full p-inputtext-sm" />
+      <span *ngIf="isReadOnly || !isRowEditing(origIdx, row)" class="text-sm">
+        {{ row.get('actionRemarks')?.value || '—' }}
+      </span>
+    </div>
+  </ng-template>
+
+  <ng-template #audioCol let-row let-origIdx="origIdx">
+    <div class="flex justify-center items-center gap-2">
+      <!-- Read only mode OR Not editing this row -->
+      <ng-container *ngIf="isReadOnly || !isRowEditing(origIdx, row)">
+        <audio *ngIf="row.get('audioUrl')?.value" [src]="getAudioUrl(row.get('audioUrl')?.value)" controls class="h-8 w-36"></audio>
+        <span *ngIf="!row.get('audioUrl')?.value" class="text-gray-400 text-xs">{{ t('label.noAudio', 'No Audio') }}</span>
+      </ng-container>
+
+      <!-- Editable mode -->
+      <ng-container *ngIf="!isReadOnly && isRowEditing(origIdx, row)">
+        <!-- If recording this specific row -->
+        <ng-container *ngIf="isRecording && (recordingRow === row || recordingRowIndex === origIdx)">
+          <button pButton type="button" icon="pi pi-stop-circle"
+            class="p-button-rounded p-button-danger p-button-sm"
+            [pTooltip]="t('buttons.stopRecording', 'Stop')" (click)="stopRecordingForRow(row)"></button>
+          <span class="text-red-500 text-xs font-semibold animate-pulse flex items-center gap-0.5">
+            <i class="pi pi-circle-fill" style="font-size: 0.4rem"></i> Rec...
+          </span>
+        </ng-container>
+
+        <!-- If not recording and audio URL is not set -->
+        <ng-container *ngIf="(!isRecording || (recordingRow !== row && recordingRowIndex !== origIdx)) && !row.get('audioUrl')?.value">
+          <button pButton type="button" icon="pi pi-microphone"
+            class="p-button-rounded p-button-outlined p-button-primary p-button-sm"
+            [disabled]="isRecording"
+            [pTooltip]="t('buttons.startRecording', 'Record')" (click)="startRecordingForRow(row, origIdx)"></button>
+          <span class="text-gray-400 text-xs">{{ t('label.noAudio', 'No Audio') }}</span>
+        </ng-container>
+
+        <!-- If audio URL is set -->
+        <ng-container *ngIf="row.get('audioUrl')?.value">
+          <audio [src]="getAudioUrl(row.get('audioUrl')?.value)" controls class="h-8 w-36"></audio>
+          <button pButton type="button" icon="pi pi-trash"
+            class="p-button-rounded p-button-text p-button-danger p-button-sm"
+            [pTooltip]="t('buttons.deleteRecording', 'Delete Recording')" (click)="deleteRecordingForRow(row)"></button>
+        </ng-container>
+      </ng-container>
+    </div>
+  </ng-template>
+
+  <ng-template #documentCol let-row let-origIdx="origIdx">
+    <div class="flex justify-center items-center gap-2">
+      <!-- Read only mode OR Not editing this row -->
+      <ng-container *ngIf="isReadOnly || !isRowEditing(origIdx, row)">
+        <button *ngIf="row.get('documentUrl')?.value" type="button"
+          class="p-button p-button-link p-button-sm p-0 flex items-center gap-1"
+          [pTooltip]="t('buttons.viewDocument', 'View Document')"
+          (click)="previewDocument(row)">
+          <i class="pi pi-file"></i>
+          <span class="truncate max-w-[8rem] text-xs" [title]="row.get('documentFileName')?.value">{{ row.get('documentFileName')?.value || t('label.document', 'Document') }}</span>
+        </button>
+        <span *ngIf="!row.get('documentUrl')?.value" class="text-gray-400 text-xs">{{ t('label.noDocument', 'No Document') }}</span>
+      </ng-container>
+
+      <!-- Editable mode -->
+      <ng-container *ngIf="!isReadOnly && isRowEditing(origIdx, row)">
+        <!-- If document URL is not set -->
+        <ng-container *ngIf="!row.get('documentUrl')?.value">
+          <input type="file" #fileInput hidden (change)="onFileSelected($event, row)" accept="image/*,application/pdf,.doc,.docx,.txt" />
+          <button pButton type="button" icon="pi pi-upload"
+            class="p-button-rounded p-button-outlined p-button-primary p-button-sm"
+            [pTooltip]="t('buttons.uploadDocument', 'Upload')" (click)="fileInput.click()"></button>
+          <span class="text-gray-400 text-xs">{{ t('label.noDocument', 'No Document') }}</span>
+        </ng-container>
+
+        <!-- If document URL is set -->
+        <ng-container *ngIf="row.get('documentUrl')?.value">
+          <button type="button"
+            class="p-button p-button-link p-button-sm p-0 flex items-center gap-1"
+            [pTooltip]="t('buttons.viewDocument', 'View Document')"
+            (click)="previewDocument(row)">
+            <i class="pi pi-file"></i>
+            <span class="truncate max-w-[8rem] text-xs" [title]="row.get('documentFileName')?.value">{{ row.get('documentFileName')?.value || t('label.document', 'Document') }}</span>
+          </button>
+          <button pButton type="button" icon="pi pi-trash"
+            class="p-button-rounded p-button-text p-button-danger p-button-sm"
+            [pTooltip]="t('buttons.deleteDocument', 'Delete Document')" (click)="deleteDocumentForRow(row)"></button>
+        </ng-container>
+      </ng-container>
+    </div>
+  </ng-template>
+
+  <ng-template #moveToWorkListCol let-row let-origIdx="origIdx">
+    <div [formGroup]="row" class="flex justify-center items-center">
+      <p-checkbox formControlName="moveToWorkList" [binary]="true"
+        (onChange)="onRowMoveToWorkListChange(row)"></p-checkbox>
+    </div>
+  </ng-template>
+
+  <ng-template #complaintActions let-row let-origIdx="origIdx">
+    <div class="flex justify-center gap-1">
+      <button *ngIf="!isRowEditing(origIdx, row)" pButton type="button" icon="pi pi-pencil"
+        class="p-button-rounded p-button-info p-button-text p-button-sm"
+        [pTooltip]="t('buttons.edit', 'Edit')" (click)="editRow(origIdx, row)"
+        [disabled]="isReadOnly"></button>
+      <button *ngIf="isRowEditing(origIdx, row)" pButton type="button" icon="pi pi-check"
+        class="p-button-rounded p-button-success p-button-text p-button-sm"
+        [pTooltip]="t('buttons.save', 'Save')" (click)="saveRow(origIdx, row)"
+        [disabled]="isReadOnly"></button>
+      <button pButton type="button" icon="pi pi-trash"
+        class="p-button-rounded p-button-danger p-button-text p-button-sm"
+        [pTooltip]="t('buttons.delete', 'Delete')" (click)="removeRow(origIdx)"
+        [disabled]="isReadOnly"></button>
+    </div>
+  </ng-template>
+
+</div>
+
+<!-- File Preview Modal -->
+<p-dialog [(visible)]="filePreviewVisible" [modal]="true" [style]="{width: '80vw', height: '80vh'}"
+  [maximizable]="true" [header]="t('label.filePreview', 'File Preview')">
+
+  <div class="file-preview-container" *ngIf="currentPreviewFile"
+    style="padding: 24px 16px; display: flex; flex-direction: column; gap: 0;">
+    <div
+      style="background: #f8fafc; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); padding: 16px 20px; margin-bottom: 22px; display: flex; flex-wrap: wrap; gap: 24px 32px; align-items: center;">
+      <div style="display: flex; align-items: center; gap: 6px; font-size: 1.05rem; color: #222;">
+        <span style="font-weight: 600; color: #222;">{{ t('label.fileName', 'File Name') }}:</span>
+        <span style="font-weight: 400; color: #333;">{{ currentPreviewFile.name }}</span>
+      </div>
+    </div>
+    <div
+      style="padding: 16px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 300px;">
+      <ng-container *ngIf="currentPreviewFile.url; else noPreviewUrl">
+        <!-- Image Preview -->
+        <div *ngIf="isImageFile(currentPreviewFile.name, currentPreviewFile.url)"
+          style="margin-bottom: 16px; display: flex; justify-content: center; align-items: center; width: 100%;">
+          <img [src]="currentPreviewFile.url" [alt]="currentPreviewFile.name"
+            style="max-width: 100%; max-height: 60vh; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+        </div>
+        <!-- PDF Preview -->
+        <div *ngIf="isPdfFile(currentPreviewFile.name, currentPreviewFile.url)" style="width: 100%; margin-bottom: 16px;">
+          <iframe *ngIf="currentPreviewSafeUrl" [src]="currentPreviewSafeUrl" width="100%" height="500px"
+            style="border: none; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+          </iframe>
+        </div>
+        <!-- Other Files Preview (DOC, Excel, PPT, etc.) -->
+        <div *ngIf="!isImageFile(currentPreviewFile.name, currentPreviewFile.url) && !isPdfFile(currentPreviewFile.name, currentPreviewFile.url)"
+          style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 500px; margin: 20px auto; background: #f8fafc; border: 2px dashed #cbd5e1; padding: 40px 24px; border-radius: 12px; text-align: center;">
+          <div style="margin-bottom: 16px;">
+            <i class="pi pi-file" style="font-size: 4rem; color: #2563eb;"></i>
+          </div>
+          <h5 style="margin: 0 0 6px 0; font-size: 1.2rem; font-weight: 600; color: #1e293b;">{{ currentPreviewFile.name }}</h5>
+          <button pButton type="button" [label]="t('buttons.downloadDocument', 'Download Document')" icon="pi pi-download" class="p-button-primary p-button-lg"
+            (click)="downloadDocument(currentPreviewFile.url)">
+          </button>
+        </div>
+      </ng-container>
+      <ng-template #noPreviewUrl>
+        <div style="color: #c00; font-size: 0.95rem; margin-top: 24px;">{{ t('errorMessages.previewNotAvailable', 'Preview not available: missing file URL.') }}</div>
+      </ng-template>
+    </div>
+    <div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px;">
+      <button *ngIf="currentPreviewFile.url" pButton type="button" [label]="t('buttons.download', 'Download')"
+        icon="pi pi-download" class="p-button-outlined p-button-success" (click)="downloadDocument(currentPreviewFile.url)">
+      </button>
+      <button pButton type="button" [label]="t('buttons.close', 'Close')" icon="pi pi-times" class="p-button-secondary"
+        (click)="closeFilePreview()">
+      </button>
+    </div>
+  </div>
+</p-dialog>

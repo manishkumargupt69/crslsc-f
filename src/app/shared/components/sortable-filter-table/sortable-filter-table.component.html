@@ -1,6 +1,6 @@
 <div class="sft-container">
 
-  <!-- Action buttons template (reusable in toolbar or paginator bar) -->
+  <!-- Action Buttons Template -->
   <ng-template #actionButtons>
     <button *ngIf="download"
       type="button" pButton
@@ -29,12 +29,12 @@
     </button>
   </ng-template>
 
-  <!-- Toolbar: excel export & clear all filters / sorts (top-right) -->
+  <!-- ── Toolbar: excel export & clear all filters / sorts (top-right) ──────────── -->
   <div class="sft-toolbar" *ngIf="!isPaginator && (download || hasActiveFilters || hasActiveSort)">
     <ng-container *ngTemplateOutlet="actionButtons"></ng-container>
   </div>
 
-  <!-- Scrollable table (sticky header; all data rendered; scroll for overflow) -->
+  <!-- ── Scrollable table (sticky header; all data rendered; scroll for overflow) ── -->
   <div class="sft-scroll" #scrollContainer>
     <table class="sft-table">
 
@@ -47,7 +47,7 @@
             [class.sft-th--sortable]="column.sortable !== false"
             (click)="column.sortable !== false ? toggleSort(column.key, $event) : null">
 
-            <!-- Label + sort icon + filter icon - all in one flex row -->
+            <!-- Label + sort icon + filter icon — all in one flex row -->
             <div class="sft-th-inner">
 
               <!-- Header label -->
@@ -141,7 +141,7 @@
     </table>
   </div>
 
-  <!-- Local Pagination bar -->
+  <!-- ── Local Pagination bar ── -->
   <div class="sft-paginator-wrapper flex items-center justify-between" *ngIf="isPaginator && processedData.length">
     <div class="flex items-center gap-2 pl-3">
       <ng-container *ngTemplateOutlet="actionButtons"></ng-container>
@@ -152,7 +152,7 @@
         [totalRecords]="processedData.length"
         [first]="first"
         [rowsPerPageOptions]="rowsPerPageOptions"
-        appendTo="body"
+        dropdownAppendTo="body"
         (onPageChange)="onPageChange($event)">
       </p-paginator>
     </div>
@@ -173,10 +173,10 @@
       <button
         type="button" pButton
         icon="pi pi-filter-slash"
+        [label]="t('buttons.clear', 'Clear')"
         class="p-button-text p-button-sm p-button-danger sft-popup__clear-btn"
         [disabled]="!getPendingFilterValue(activeFilterColumnKey)"
         (click)="clearFilter(activeFilterColumnKey)">
-        <span>{{ t('buttons.clear', 'Clear') }}</span>
       </button>
     </div>
   </p-popover>

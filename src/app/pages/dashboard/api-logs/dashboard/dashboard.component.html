@@ -1,0 +1,273 @@
+<div class="api-log-dashboard">
+    <form [formGroup]="filterForm" class="filter-card">
+        <div class="filter-topline">
+            <div class="filter-topline-left">
+                <div class="scope-chip" [ngClass]="isSuperAdmin ? 'global-chip' : 'client-chip'">
+                    <i class="pi" [ngClass]="isSuperAdmin ? 'pi-globe' : 'pi-building'"></i>
+                    <span>{{ isSuperAdmin ? t('label.superAdminView', 'Super Admin View') : t('label.clientView', 'Client View') }}</span>
+                </div>
+
+                <button
+                    pButton
+                    type="button"
+                    class="p-button-sm p-button-text p-button-rounded filter-toggle"
+                    [icon]="showFilters ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+                    [text]="true"
+                    (click)="toggleFilters()"
+                ></button>
+            </div>
+        </div>
+
+        <div class="filter-grid" *ngIf="showFilters">
+            <div class="filter-field">
+                <label>{{ t('label.fromDate', 'From Date') }}</label>
+                <p-datePicker formControlName="fromDate" [showIcon]="true" [showOnFocus]="false" appendTo="body" dateFormat="dd-M-yy"></p-datePicker>
+            </div>
+
+            <div class="filter-field">
+                <label>{{ t('label.toDate', 'To Date') }}</label>
+                <p-datePicker formControlName="toDate" [showIcon]="true" [showOnFocus]="false" appendTo="body" dateFormat="dd-M-yy"></p-datePicker>
+            </div>
+
+            <div class="filter-field">
+                <label>{{ t('label.api', 'API') }}</label>
+                <p-dropdown formControlName="apiId" [options]="apiOptions" optionLabel="apiName" optionValue="apiId" [placeholder]="t('placeholder.allApis', 'All APIs')" [showClear]="true" appendTo="body"></p-dropdown>
+            </div>
+
+            <div class="filter-field">
+                <label>{{ t('label.statusCode', 'Status Code') }}</label>
+                <p-dropdown formControlName="statusCode" [options]="statusOptions" optionLabel="label" optionValue="value" [placeholder]="t('placeholder.all', 'All')" [showClear]="true" appendTo="body"></p-dropdown>
+            </div>
+
+            <div class="filter-field" *ngIf="isSuperAdmin">
+                <label>{{ t('label.client', 'Client') }}</label>
+                <p-dropdown formControlName="clientId" [options]="clientOptions" optionLabel="clientName" optionValue="clientId" [placeholder]="t('placeholder.allClients', 'All Clients')" [showClear]="true" appendTo="body"></p-dropdown>
+            </div>
+        </div>
+
+        <div class="filter-actions-row" *ngIf="showFilters">
+            <div class="filter-actions">
+                <button pButton type="button" icon="pi pi-filter" class="p-button-sm" (click)="applyFilters()">{{ t('buttons.apply', 'Apply') }}</button>
+                <button pButton type="button" icon="pi pi-refresh" class="p-button-sm p-button-outlined filter-reset-btn" (click)="resetFilters()">{{ t('buttons.reset', 'Reset') }}</button>
+            </div>
+        </div>
+    </form>
+
+    <ng-container *ngIf="isLoading; else dashboardContent">
+        <div class="metric-grid">
+            <div class="metric-card card" *ngFor="let item of [1, 2, 3, 4]">
+                <p-skeleton height="0.75rem" width="6rem"></p-skeleton>
+                <p-skeleton height="1.4rem" width="5rem" styleClass="mt-2"></p-skeleton>
+                <p-skeleton height="0.7rem" width="8rem" styleClass="mt-2"></p-skeleton>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <div class="card"><p-skeleton height="14rem"></p-skeleton></div>
+            <div class="card"><p-skeleton height="14rem"></p-skeleton></div>
+        </div>
+    </ng-container>
+
+    <ng-template #dashboardContent>
+        <div class="metric-grid" *ngIf="dashboardData">
+            <!-- Total APIs Card (first, clickable) -->
+            <div
+                class="metric-card card accent-api clickable-card"
+                [class.active-card]="showApiList"
+                (click)="toggleApiList()"
+                [attr.title]="t('tooltips.clickToToggleApiList', 'Click to toggle API list')"
+            >
+                <div class="metric-header">
+                    <span>{{ t('label.totalApis', 'Total APIs') }}</span>
+                    <i class="pi pi-list"></i>
+                </div>
+                <div class="metric-value">{{ totalApiCount }}</div>
+                <div class="metric-helper">
+                    <span>{{ showApiList ? 'Click to hide list' : 'Click to view list' }}</span>
+                    <i class="pi" [ngClass]="showApiList ? 'pi-chevron-up' : 'pi-chevron-down'" style="font-size:0.6rem; margin-left:0.25rem;"></i>
+                </div>
+            </div>
+
+            <!-- Dynamic summary cards (Data Usage card removed) -->
+            <div
+                class="metric-card card"
+                *ngFor="let metric of dashboardData.summaryCards"
+                [ngClass]="[
+                    metric.accentClass,
+                    isExecutionLogCard(metric) ? 'clickable-card' : '',
+                    isExecutionLogCardActive(metric) ? 'active-card' : ''
+                ]"
+                (click)="onSummaryCardClick(metric)"
+                [attr.title]="
+                    metric.key === 'TOTAL_HITS'
+                        ? 'Click to view hits list'
+                        : metric.key === 'TOTAL_ERRORS'
+                          ? 'Click to view error list (FAILED)'
+                          : null
+                "
+            >
+                <div class="metric-header">
+                    <span>{{ metric.label }}</span>
+                    <i [class]="metric.icon"></i>
+                </div>
+                <div class="metric-value">{{ metric.value }}</div>
+                <div class="metric-helper">{{ metric.helper }}</div>
+            </div>
+        </div>
+
+        <ng-container *ngIf="!showExecutionLogList">
+            <div class="content-grid" *ngIf="dashboardData as data">
+                <div class="card panel-card trend-panel">
+                    <div class="panel-header">
+                        <h3>{{ isSuperAdmin && !filterForm.controls.clientId.value ? 'API Hits Over Time' : 'Client API Hits Trend' }}</h3>
+                    </div>
+                    <div class="chart-shell bar-shell">
+                        <p-chart type="bar" [data]="hitsTrendData" [options]="hitsTrendOptions"></p-chart>
+                    </div>
+                </div>
+
+                <div class="card panel-card status-panel">
+                    <div class="panel-header">
+                        <h3>{{ t('label.statusDistribution', 'Status Distribution') }}</h3>
+                    </div>
+                    <div class="chart-shell donut-shell">
+                        <p-chart type="doughnut" [data]="statusChartData" [options]="statusChartOptions"></p-chart>
+                    </div>
+                </div>
+
+                <div class="card panel-card endpoint-panel">
+                    <div class="panel-header">
+                        <h3>{{ t('label.topEndpoints', 'Top Endpoints') }}</h3>
+                    </div>
+                    <div class="chart-shell bar-shell">
+                        <p-chart type="bar" [data]="endpointChartData" [options]="endpointChartOptions"></p-chart>
+                    </div>
+                </div>
+
+                <div class="card panel-card top-client-panel" *ngIf="isSuperAdmin && !filterForm.controls.clientId.value">
+                    <div class="panel-header">
+                        <h3>{{ t('label.topClients', 'Top Clients') }}</h3>
+                    </div>
+                    <div class="chart-shell bar-shell">
+                        <p-chart type="bar" [data]="topClientChartData" [options]="topClientChartOptions"></p-chart>
+                    </div>
+                    <div class="client-chip-list">
+                        <button pButton type="button" text *ngFor="let client of data.topClients" (click)="onTopClientSelect(client)">
+                            {{ client.label }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </ng-container>        
+
+        <!-- Execution Logs Table (shown when Total Hits / Total Errors is clicked) -->
+        <div class="card api-execution-log-panel" *ngIf="showExecutionLogList">
+            <div class="panel-header">
+                <h3>
+                    <i class="pi pi-history" style="margin-right:0.4rem;"></i>
+                    {{ t('label.apiExecutionLogs', 'API Execution Logs') }}
+                </h3>
+                <div class="log-header-right">
+                    <span class="log-filter-badge" [ngClass]="executionLogMode === 'FAILED' ? 'log-filter-fail' : 'log-filter-all'">
+                        {{ executionLogMode === 'FAILED' ? 'Status: FAILED' : 'Status: All' }}
+                    </span>
+                    <span class="api-count-badge">{{ executionLogs.length }} Records</span>
+                </div>
+            </div>
+
+            <div class="api-table-scroll">
+                <table class="api-table execution-log-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>{{ t('label.client', 'Client') }}</th>
+                            <th>{{ t('label.api', 'API') }}</th>
+                            <th>{{ t('label.schedule', 'Schedule') }}</th>
+                            <th>{{ t('label.status', 'Status') }}</th>
+                            <th>{{ t('label.startedAt', 'Started At') }}</th>
+                            <th>{{ t('label.endedAt', 'Ended At') }}</th>
+                            <th>{{ t('label.durationMs', 'Duration (ms)') }}</th>
+                            <th>{{ t('label.error', 'Error') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let log of executionLogs; let i = index">
+                            <td class="row-num">{{ i + 1 }}</td>
+                            <td class="nowrap">{{ log.clientName }}</td>
+                            <td class="api-name-cell">
+                                <div class="api-log-name">{{ log.apiName }}</div>
+                                <div class="api-log-sub">{{ log.handlerKey }}</div>
+                            </td>
+                            <td class="nowrap">{{ log.scheduleName || '-' }}</td>
+                            <td>
+                                <span
+                                    class="log-status-badge"
+                                    [ngClass]="log.status === 'SUCCESS' ? 'log-success' : log.status === 'FAILED' ? 'log-fail' : 'log-other'"
+                                >
+                                    {{ log.status || '-' }}
+                                </span>
+                            </td>
+                            <td class="nowrap">{{ log.startedAt || '-' }}</td>
+                            <td class="nowrap">{{ log.endedAt || '-' }}</td>
+                            <td class="nowrap">{{ log.durationMs }}</td>
+                            <td class="error-cell">
+                                <span *ngIf="log.errorMessage; else noError">{{ log.errorMessage }}</span>
+                                <ng-template #noError>-</ng-template>
+                            </td>
+                        </tr>
+                        <tr *ngIf="isExecutionLogLoading">
+                            <td colspan="9" class="empty-row">{{ t('info.loading', 'Loading...') }}</td>
+                        </tr>
+                        <tr *ngIf="!isExecutionLogLoading && executionLogs.length === 0">
+                            <td colspan="9" class="empty-row">{{ t('info.noLogsFound', 'No logs found.') }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- API List Table — full width, at the bottom -->
+        <div class="card api-list-panel" *ngIf="showApiList">
+            <div class="panel-header">
+                <h3><i class="pi pi-list" style="margin-right:0.4rem;"></i>All APIs</h3>
+                <span class="api-count-badge">{{ flatApiList.length }} APIs</span>
+            </div>
+            <div class="api-table-scroll">
+                <table class="api-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>{{ t('label.category', 'Category') }}</th>
+                            <th>{{ t('label.apiName', 'API Name') }}</th>
+                            <th>{{ t('label.path', 'Path') }}</th>
+                            <th>{{ t('label.method', 'Method') }}</th>
+                            <th>{{ t('label.type', 'Type') }}</th>
+                            <th>{{ t('label.status', 'Status') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let api of flatApiList; let i = index">
+                            <td class="row-num">{{ i + 1 }}</td>
+                            <td>
+                                <span class="category-badge">{{ api.category }}</span>
+                            </td>
+                            <td class="api-name-cell">{{ api.apiName }}</td>
+                            <td class="path-cell"><code>{{ api.path }}</code></td>
+                            <td>
+                                <span class="method-badge" [ngClass]="'method-' + api.method.toLowerCase()">{{ api.method }}</span>
+                            </td>
+                            <td>{{ api.apiType }}</td>
+                            <td>
+                                <span class="status-dot" [ngClass]="api.isActive ? 'dot-active' : 'dot-inactive'"></span>
+                                {{ api.isActive ? t('label.active', 'Active') : t('label.inactive', 'Inactive') }}
+                            </td>
+                        </tr>
+                        <tr *ngIf="flatApiList.length === 0">
+                            <td colspan="7" class="empty-row">{{ t('info.noApisFound', 'No APIs found.') }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </ng-template>
+</div>

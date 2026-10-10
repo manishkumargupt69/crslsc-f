@@ -1,0 +1,36 @@
+<app-master-list
+  [tableKey]="'GPS-POI'"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  (view)="viewData($event)"
+  [showAdd]="false"
+  [showEdit]="false"
+  [showDelete]="false"
+  [showActionToolbar]="true"
+  [showGlobalSearch]="true"
+  [showExportButtons]="true"
+  [showPagination]="true"
+  [exportFn]="exportFn"
+  (payloadChange)="onTablePayload($event)"
+  (hyperLinkClicked)="onHyperlinkClicked($event)"
+  [showView]="showView"
+  [moduleName]="moduleName"
+  [componentName]="componentName">
+</app-master-list>
+
+<!-- Map Viewer Dialog -->
+<app-map-viewer
+  [(visible)]="showMapDialog"
+  [latitude]="mapLatitude"
+  [longitude]="mapLongitude"
+  [address]="mapAddress"
+  [title]="'Location Details'"
+  (close)="onMapDialogClose()">
+</app-map-viewer>
+
+<p-confirmDialog></p-confirmDialog>

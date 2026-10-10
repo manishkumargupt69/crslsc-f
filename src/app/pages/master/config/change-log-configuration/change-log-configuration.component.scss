@@ -1,0 +1,15 @@
+.change-log-form-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+  background: #F1F5F9;
+  /* Light background for contrast */
+  padding: 0rem;
+  /* Add left and right padding */
+
+  button,
+  p-button {
+    margin-left: 0.25rem;
+    margin-right: 0.25rem;
+  }
+}

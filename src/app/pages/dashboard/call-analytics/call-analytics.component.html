@@ -1,0 +1,115 @@
+<div class="call-analytics-dashboard">
+  
+  <div *ngIf="isLoading" class="state-message">
+    <i class="pi pi-spin pi-spinner"></i> {{ t('info.loadingAnalytics', 'Loading analytics...') }}
+  </div>
+
+  <ng-container *ngIf="!isLoading && config">
+    
+    <!-- Top Date Range Selector -->
+    <div class="dashboard-header">
+      <div class="quick-date-selector">
+        <p-selectButton 
+          [options]="quickDateRanges" 
+          [(ngModel)]="globalFilters.dateRange.preset" 
+          optionLabel="label" 
+          optionValue="key"
+          (onChange)="onDateRangePresetChange()">
+        </p-selectButton>
+        <p-datepicker 
+          *ngIf="globalFilters.dateRange.preset === 'custom'" 
+          [(ngModel)]="customDateRange" 
+          selectionMode="range" 
+          (onSelect)="onCustomDateSelect()"
+          dateFormat="dd-M-yy"
+          [placeholder]="t('placeholder.selectDateRange', 'Select Date Range')">
+        </p-datepicker>
+      </div>
+    </div>
+
+    <!-- Widgets Grid -->
+    <div class="dashboard-grid">
+      <ng-container *ngFor="let widget of widgets">
+        
+        <div [class]="'widget-wrapper widget-' + widget.id">
+          <p-card [styleClass]="widget.chartType === 'table' ? 'widget-card has-table-card' : 'widget-card'">
+            <ng-template pTemplate="header">
+              <div class="panel-header-flex">
+                <div class="panel-title">
+                  {{ widget.title }} 
+                </div>
+                
+                <div class="widget-filters">
+                  <p-select 
+                    [options]="widget.widgetFilters.agent.options" 
+                    [(ngModel)]="widget.widgetFilters.agent.selected"
+                    (onChange)="onWidgetFilterChange(widget.id, 'agent', $event)"
+                    [placeholder]="t('placeholder.agent', 'Agent')"
+                    [showClear]="true"
+                    optionLabel="label"
+                    optionValue="value">
+                  </p-select>
+                  <p-select 
+                    [options]="widget.widgetFilters.campaign.options" 
+                    [(ngModel)]="widget.widgetFilters.campaign.selected"
+                    (onChange)="onWidgetFilterChange(widget.id, 'campaign', $event)"
+                    [placeholder]="t('placeholder.campaign', 'Campaign')"
+                    [showClear]="true"
+                    optionLabel="label"
+                    optionValue="value">
+                  </p-select>
+                </div>
+              </div>
+            </ng-template>
+
+            <div class="widget-content" [ngStyle]="{'height': (widget.chartType === 'table' || widget.chartType === 'pie' || widget.chartType === 'donut') ? '240px' : '120px'}">
+              
+              <!-- Charts (bar, groupedBar, donut, pie) -->
+              <p-chart 
+                *ngIf="(widget.chartType === 'bar' || widget.chartType === 'groupedBar' || widget.chartType === 'donut' || widget.chartType === 'pie') && widgetCharts[widget.id]" 
+                [type]="widget.chartType === 'groupedBar' ? 'bar' : (widget.chartType === 'donut' ? 'doughnut' : (widget.chartType === 'pie' ? 'pie' : 'bar'))" 
+                [data]="widgetCharts[widget.id].data" 
+                [options]="widgetCharts[widget.id].options" 
+                [style]="{'height': '100%', 'max-height': '200px', 'display': 'block', 'width': '100%'}">
+              </p-chart>
+
+              <!-- Table -->
+              <p-table 
+                *ngIf="widget.chartType === 'table'"
+                [value]="widgetData[widget.id]"
+                [columns]="widget.columns"
+                responsiveLayout="scroll"
+                [paginator]="true"
+                styleClass="p-datatable-sm dash-table"
+                [rows]="5">
+                <ng-template pTemplate="header" let-columns>
+                  <tr>
+                    <th *ngFor="let col of columns">
+                      {{col.header}}
+                    </th>
+                  </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-rowData let-columns="columns">
+                  <tr>
+                    <td *ngFor="let col of columns">
+                      <ng-container *ngIf="col.field === 'agentId'; else defaultCell">
+                        <span [pTooltip]="rowData['agentName']" tooltipPosition="top">
+                          {{rowData[col.field]}}
+                        </span>
+                      </ng-container>
+                      <ng-template #defaultCell>
+                        {{col.type === 'date' ? (rowData[col.field] | date:'dd-MMM-yyyy') : rowData[col.field]}}
+                      </ng-template>
+                    </td>
+                  </tr>
+                </ng-template>
+              </p-table>
+
+            </div>
+          </p-card>
+        </div>
+      </ng-container>
+    </div>
+
+  </ng-container>
+</div>

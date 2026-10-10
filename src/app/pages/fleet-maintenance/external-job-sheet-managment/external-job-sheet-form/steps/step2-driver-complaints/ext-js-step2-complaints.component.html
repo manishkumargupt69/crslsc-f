@@ -1,0 +1,130 @@
+<div>
+  <!-- Header + Add Button -->
+  <div class="flex justify-between items-center mb-3">
+    <h4 class="font-bold text-lg m-0">{{ t('label.driverComplaints', 'Driver Complaints') }}</h4>
+    <button *ngIf="!isReadOnly" pButton type="button" icon="pi pi-plus"
+      [label]="t('buttons.addComplaint', 'Add Complaint')"
+      class="p-button p-button-primary p-button-sm"
+      (click)="addManualComplaint()"></button>
+  </div>
+
+  <!-- Table -->
+  <div class="compact-table-container">
+    <app-sortable-filter-table
+      [data]="tableData()"
+      [columns]="columns"
+      [cellTemplates]="cellTemplates"
+      [actionTemplate]="!isReadOnly ? rowActions : null"
+      [actionHeader]="t('label.action', 'Action')"
+      [emptyMessage]="t('label.noComplaints', 'No complaints added.')"
+      [frozenActionColumn]="true">
+    </app-sortable-filter-table>
+  </div>
+
+  <!-- #lineNoCol -->
+  <ng-template #lineNoCol let-row let-origIdx="origIdx">
+    <span class="text-sm">{{ origIdx + 1 }}</span>
+  </ng-template>
+
+  <!-- #workGroupCol -->
+  <ng-template #workGroupCol let-row let-origIdx="origIdx">
+    <div [formGroup]="row" class="w-full p-fluid">
+      <app-lazy-dropdown *ngIf="!isReadOnly && isRowEditing(origIdx, row)"
+        formControlName="workGroupId"
+        [endpoint]="workGroupEndpoint" [payload]="workGroupPayload"
+        [responseTransform]="workGroupResponseTransform"
+        [placeholder]="t('placeholder.selectGroup', 'Select Group')"
+        [appendToBody]="true" [labelField]="'itemWorkSubGroup.codeValue'"
+        [selectedOptionData]="{ value: row.get('workGroupId')?.value, label: row.get('workGroupName')?.value }"
+        (optionSelect)="onRowWorkGroupChange($event, row)">
+      </app-lazy-dropdown>
+      <span *ngIf="isReadOnly || !isRowEditing(origIdx, row)" class="text-sm">
+        {{ getWorkGroupName(row.get('workGroupId')?.value, row.get('workGroupName')?.value) || '—' }}
+      </span>
+    </div>
+  </ng-template>
+
+  <!-- #workItemCol -->
+  <ng-template #workItemCol let-row let-origIdx="origIdx">
+    <div [formGroup]="row" class="w-full p-fluid">
+      <app-lazy-multiselect-dropdown *ngIf="!isReadOnly && isRowEditing(origIdx, row)"
+        formControlName="workItemIds"
+        [endpoint]="workItemEndpoint"
+        [payload]="getRowWorkItemPayload(row.get('workGroupId')?.value)"
+        [responseTransform]="workItemResponseTransform"
+        [placeholder]="t('placeholder.selectWorkItem', 'Select Item')"
+        [disabled]="!row.get('workGroupId')?.value"
+        [labelField]="'nameCode'" [appendToBody]="true"
+        [selectedOptionsData]="getWorkItemSelectedOptionsData(row)"
+        (optionSelect)="onRowWorkItemMultiSelect($event, row)">
+      </app-lazy-multiselect-dropdown>
+      <span *ngIf="isReadOnly || !isRowEditing(origIdx, row)" class="text-sm">
+        {{ getWorkItemName(row.get('workItemId')?.value, row.get('workItemName')?.value) || '—' }}
+      </span>
+    </div>
+  </ng-template>
+
+  <!-- #complaintCol -->
+  <ng-template #complaintCol let-row let-origIdx="origIdx">
+    <div [formGroup]="row" class="w-full p-fluid">
+      <input *ngIf="!isReadOnly && isRowEditing(origIdx, row)" pInputText
+        formControlName="complaint"
+        [placeholder]="t('placeholder.enterComplaint', 'Enter complaint details')"
+        class="w-full p-inputtext-sm"
+        [class.ng-invalid]="row.get('complaint')?.invalid && row.get('complaint')?.touched"
+        [class.ng-dirty]="row.get('complaint')?.invalid && row.get('complaint')?.touched" />
+      <div class="error-message text-red-500 text-xs mt-0.5"
+        *ngIf="!isReadOnly && isRowEditing(origIdx, row) && row.get('complaint')?.invalid && row.get('complaint')?.touched">
+        {{ t('errorMessages.complaintRequired', 'Complaint is required') }}
+      </div>
+      <span *ngIf="isReadOnly || !isRowEditing(origIdx, row)" class="text-sm">
+        {{ row.get('complaint')?.value || '—' }}
+      </span>
+    </div>
+  </ng-template>
+
+  <!-- #actionRemarksCol -->
+  <ng-template #actionRemarksCol let-row let-origIdx="origIdx">
+    <div [formGroup]="row" class="w-full p-fluid">
+      <input *ngIf="!isReadOnly && isRowEditing(origIdx, row)" pInputText
+        formControlName="actionRemarks"
+        [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')"
+        class="w-full p-inputtext-sm" />
+      <span *ngIf="isReadOnly || !isRowEditing(origIdx, row)" class="text-sm">
+        {{ row.get('actionRemarks')?.value || '—' }}
+      </span>
+    </div>
+  </ng-template>
+
+  <!-- #moveToWorkListCol -->
+  <ng-template #moveToWorkListCol let-row let-origIdx="origIdx">
+    <div [formGroup]="row" class="flex justify-center">
+      <p-toggleButton formControlName="moveToWorkList"
+        [onLabel]="t('label.yes', 'Yes')" [offLabel]="t('label.no', 'No')"
+        [disabled]="isReadOnly || !isRowEditing(origIdx, row)"
+        styleClass="p-button-sm text-xs py-1 px-2">
+      </p-toggleButton>
+    </div>
+  </ng-template>
+
+  <!-- Row Actions Template -->
+  <ng-template #rowActions let-row let-origIdx="origIdx">
+    <div class="flex gap-1 justify-center">
+      <button *ngIf="!isRowEditing(origIdx, row)" pButton type="button"
+        icon="pi pi-pencil" class="p-button-sm p-button-text p-button-info"
+        [pTooltip]="t('tooltips.edit', 'Edit')" tooltipPosition="top"
+        (click)="startEditRow(origIdx)">
+      </button>
+      <button *ngIf="isRowEditing(origIdx, row)" pButton type="button"
+        icon="pi pi-check" class="p-button-sm p-button-text p-button-success"
+        [pTooltip]="t('tooltips.save', 'Save')" tooltipPosition="top"
+        (click)="saveRow(origIdx)">
+      </button>
+      <button pButton type="button" icon="pi pi-trash"
+        class="p-button-sm p-button-text p-button-danger"
+        [pTooltip]="t('tooltips.delete', 'Delete')" tooltipPosition="top"
+        (click)="deleteRow(origIdx)">
+      </button>
+    </div>
+  </ng-template>
+</div>

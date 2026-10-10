@@ -1,0 +1,249 @@
+<form [formGroup]="form" class="card w-full mt-1.5 p-8" (ngSubmit)="submit()">
+    <div class="grid grid-cols-12 gap-4">
+        <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+            <label class="form-label">{{ t('label.mrDate', 'MR Date') }} *</label>
+            <p-datepicker formControlName="mrDate"
+                [placeholder]="t('placeholder.selectDate', 'Select Date')"
+                [minDate]="(!isReadOnly && !requestId) ? minDate : undefined" [showIcon]="true"
+                [showOnFocus]="false" [readonlyInput]="isReadOnly" appendTo="body" class="w-full"></p-datepicker>
+            <small class="p-error" *ngIf="form.controls.mrDate.touched && form.controls.mrDate.invalid">
+                {{ t('errorMessages.mrDateRequired', 'MR Date is required.') }}
+            </small>
+        </div>
+        
+        <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+            <label class="form-label">{{ t('label.requestType', 'Request Type') }} *</label>
+            <p-select formControlName="requestType" [options]="requestTypeOptions"
+                optionLabel="label" optionValue="value"
+                [placeholder]="t('placeholder.selectRequestType', 'Select Request Type')"
+                [disabled]="isReadOnly" appendTo="body" class="w-full"></p-select>
+            <small class="p-error" *ngIf="form.controls.requestType.touched && form.controls.requestType.invalid">
+                {{ t('errorMessages.requestTypeRequired', 'Request Type is required.') }}
+            </small>
+        </div>
+
+        <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+            <label class="form-label">{{ t('label.branch', 'Branch') }} *</label>
+            <app-lazy-dropdown formControlName="branchId" [endpoint]="endpoints.branch" [payload]="payloads.branch"
+                optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                [placeholder]="t('placeholder.selectBranch', 'Select Branch')"
+                [selectedOptionData]="selected.branch" (optionSelect)="onBranchSelected($event)"
+                [readonly]="isReadOnly"></app-lazy-dropdown>
+            <small class="p-error" *ngIf="form.controls.branchId.touched && form.controls.branchId.invalid">
+                {{ t('errorMessages.branchRequired', 'Branch is required.') }}
+            </small>
+        </div>
+
+        <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+            <label class="form-label">{{ t('label.store', 'Store') }} *</label>
+            <app-lazy-dropdown formControlName="storeId" [endpoint]="endpoints.store" [payload]="storePayload"
+                optionLabel="storeName" optionValue="id" labelField="storeName"
+                [placeholder]="t('placeholder.selectStore', 'Select Store')"
+                [selectedOptionData]="selected.store" (optionSelect)="selected.store = $event"
+                [readonly]="isReadOnly"></app-lazy-dropdown>
+            <small class="p-error" *ngIf="form.controls.storeId.touched && form.controls.storeId.invalid">
+                {{ t('errorMessages.storeRequired', 'Store is required.') }}
+            </small>
+        </div>
+
+        <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field" *ngIf="isEmployeeRequired">
+            <label class="form-label">
+                {{ t('label.employee', 'Employee') }} *
+            </label>
+            <app-lazy-dropdown formControlName="employeeId" [endpoint]="endpoints.employee" [payload]="payloads.employee"
+                optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                [placeholder]="t('placeholder.selectEmployee', 'Select Employee')"
+                [selectedOptionData]="selected.employee" (optionSelect)="selected.employee = $event"
+                [readonly]="isReadOnly"></app-lazy-dropdown>
+            <small class="p-error" *ngIf="form.controls.employeeId.touched && form.controls.employeeId.invalid">
+                {{ t('errorMessages.employeeRequired', 'Please select an employee.') }}
+            </small>
+        </div>
+
+        <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field" *ngIf="isVehicleRequired">
+            <label class="form-label">
+                {{ t('label.vehicle', 'Vehicle') }} *
+            </label>
+            <app-lazy-dropdown formControlName="vehicleId" [endpoint]="endpoints.vehicle" [payload]="payloads.vehicle"
+                optionLabel="vehicleNumber" optionValue="id" labelField="vehicleNumber"
+                [placeholder]="t('placeholder.selectVehicle', 'Select Vehicle')"
+                [selectedOptionData]="selected.vehicle" (optionSelect)="selected.vehicle = $event"
+                [readonly]="isReadOnly"></app-lazy-dropdown>
+            <small class="p-error" *ngIf="form.controls.vehicleId.touched && form.controls.vehicleId.invalid">
+                {{ t('errorMessages.vehicleRequired', 'Vehicle is required.') }}
+            </small>
+        </div>
+
+        <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+            <label class="form-label">{{ t('label.remarks', 'Remarks') }}</label>
+            <input pInputText formControlName="remarks"
+                [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')" [readonly]="isReadOnly"
+                class="w-full" />
+        </div>
+    </div>
+
+    <div class="mt-8">
+        <div *ngIf="!isReadOnly" class="flex items-center gap-1 text-gray-800 font-semibold cursor-pointer mb-3"
+            (click)="toggleDetailForm()">
+            <i class="pi" [ngClass]="showDetailForm ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
+            <span>{{ t('label.materialRequestDetails', 'Material Request Details') }}</span>
+            <i class="pi" [ngClass]="showDetailForm ? 'pi-eye-slash' : 'pi-eye'"></i>
+        </div>
+
+        <div *ngIf="!isReadOnly && showDetailForm" [formGroup]="detailForm" class="pr-details-form mb-4">
+            <div class="grid grid-cols-12 gap-4">
+                <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.itemGroup', 'Item Group') }} *</label>
+                    <app-lazy-dropdown formControlName="itemGroupId" [endpoint]="endpoints.itemGroup"
+                        [payload]="payloads.itemGroup" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                        [placeholder]="t('placeholder.selectItemGroup', 'Select Item Group')"
+                        [selectedOptionData]="detailForm.get('itemGroupOption')?.value"
+                        (optionSelect)="onDetailItemGroupSelected($event)"
+                        [readonly]="isReadOnly"></app-lazy-dropdown>
+                    <small class="p-error"
+                        *ngIf="detailForm.controls.itemGroupId.touched && detailForm.controls.itemGroupId.invalid">
+                        {{ t('errorMessages.itemGroupRequired', 'Item Group is required.') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.itemSubGroup', 'Item Sub Group') }} *</label>
+                    <app-lazy-dropdown formControlName="itemSubGroupId" [endpoint]="endpoints.itemSubGroup"
+                        [payload]="itemSubGroupPayload()" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                        [placeholder]="t('placeholder.selectItemSubGroup', 'Select Item Sub Group')"
+                        [selectedOptionData]="detailForm.get('itemSubGroupOption')?.value"
+                        (optionSelect)="onDetailItemSubGroupSelected($event)"
+                        [readonly]="isReadOnly || !detailForm.get('itemGroupId')?.value"></app-lazy-dropdown>
+                    <small class="p-error"
+                        *ngIf="detailForm.controls.itemSubGroupId.touched && detailForm.controls.itemSubGroupId.invalid">
+                        {{ t('errorMessages.itemSubGroupRequired', 'Item Sub Group is required.') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.item', 'Item') }} *</label>
+                    <app-lazy-dropdown formControlName="itemId" [endpoint]="endpoints.item"
+                        [payload]="itemPayload(detailForm)" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                        [placeholder]="t('placeholder.selectItem', 'Select Item')"
+                        [selectedOptionData]="detailForm.get('itemOption')?.value"
+                        [readonly]="isReadOnly || !detailForm.get('itemSubGroupId')?.value"
+                        (optionSelect)="onDetailItemSelected($event)"></app-lazy-dropdown>
+                    <small class="p-error"
+                        *ngIf="detailForm.controls.itemId.touched && detailForm.controls.itemId.invalid">
+                        {{ t('errorMessages.itemRequired', 'Item is required.') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.itemDescription', 'Item Description') }}</label>
+                    <input pInputText formControlName="itemDescription" [placeholder]="t('label.itemDescription', 'Item Description')" class="w-full" readonly />
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.quantity', 'Quantity') }} *</label>
+                    <p-inputNumber formControlName="requestedQty"
+                        [placeholder]="t('placeholder.enterQuantity', 'Enter Quantity')" [min]="1" class="w-full"></p-inputNumber>
+                    <small class="p-error" *ngIf="detailForm.get('requestedQty')?.touched && detailForm.get('requestedQty')?.invalid">
+                        {{ t('errorMessages.itemQtyRequired', 'Quantity is required and must be at least 1.') }}
+                    </small>
+                </div>
+                
+                <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.uom', 'UOM') }}</label>
+                    <input pInputText formControlName="uom" [placeholder]="t('label.uom', 'UOM')" class="w-full" readonly />
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.stockStatus', 'Stock Status') }}</label>
+                    <app-lazy-dropdown formControlName="stockStatusId" [endpoint]="endpoints.stockStatus"
+                        [payload]="payloads.stockStatus" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                        [placeholder]="t('placeholder.selectStockStatus', 'Select Stock Status')"
+                        [selectedOptionData]="detailForm.get('stockStatusOption')?.value"
+                        (optionSelect)="onDetailStockStatusSelected($event)"
+                        [readonly]="isReadOnly"></app-lazy-dropdown>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.inventoryStatus', 'Inventory Status') }}</label>
+                    <app-lazy-dropdown formControlName="inventoryStatusId" [endpoint]="endpoints.inventoryStatus"
+                        [payload]="payloads.inventoryStatus" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                        [placeholder]="t('placeholder.selectInventoryStatus', 'Select Inventory Status')"
+                        [selectedOptionData]="detailForm.get('inventoryStatusOption')?.value"
+                        (optionSelect)="onDetailInventoryStatusSelected($event)"
+                        [readonly]="isReadOnly"></app-lazy-dropdown>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.needDate', 'Need Date') }} *</label>
+                    <p-datepicker formControlName="needDate"
+                        [placeholder]="t('placeholder.selectNeedDate', 'Select Need Date')"
+                        [minDate]="(!isReadOnly && !requestId) ? minDate : undefined" [showIcon]="true"
+                        [showOnFocus]="false" [readonlyInput]="isReadOnly" appendTo="body" class="w-full"></p-datepicker>
+                    <small class="p-error" *ngIf="detailForm.controls.needDate.touched && detailForm.controls.needDate.invalid">
+                        {{ t('errorMessages.needDateRequired', 'Need Date is required.') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 md:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.remarks', 'Remarks') }}</label>
+                    <input pInputText formControlName="remarks" [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')" class="w-full" />
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 md:col-span-6 flex items-end pb-0.5">
+                    <div class="flex flex-wrap gap-2">
+                        <button pButton type="button" class="p-button-success" (click)="saveDetail()">
+                            {{ editingDetailIndex !== null ? t('buttons.update', 'Update') : t('buttons.add', 'Add') }}
+                        </button>
+                        <button *ngIf="editingDetailIndex !== null" pButton type="button"
+                            class="p-button-secondary p-button-outlined" (click)="cancelDetailEdit()">
+                            {{ t('buttons.cancel', 'Cancel') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pr-details-table-wrap">
+            <app-sortable-filter-table
+                [data]="tableData"
+                [columns]="tableColumns"
+                [actionTemplate]="actionTemplate"
+                [actionHeader]="t('label.actions', 'Actions')"
+                [emptyMessage]="t('messages.noRecordsFound', 'No records found.')"
+            ></app-sortable-filter-table>
+
+            <ng-template #actionTemplate let-row let-index="origIdx">
+                <div *ngIf="!isReadOnly" class="flex items-center justify-center gap-2">
+                    <button pButton type="button" icon="pi pi-pencil"
+                        class="p-button-sm p-button-outlined p-button-info"
+                        (click)="startDetailEdit(index)"></button>
+                    <button pButton type="button" icon="pi pi-trash"
+                        class="p-button-sm p-button-text p-button-danger"
+                        (click)="removeDetail(index)"></button>
+                </div>
+            </ng-template>
+        </div>
+    </div>
+</form>
+
+<div *ngIf="showActions && !isReadOnly" class="dynamic-form-sticky-actions split-actions mt-8 flex justify-end gap-2">
+    <div class="sticky-actions-left flex gap-2 flex-grow justify-start">
+        <button pButton type="button" class="p-button p-button-outlined p-button-primary" (click)="cancel()">
+            <i class="pi pi-times mr-1"></i> {{ t('buttons.cancel', 'Cancel') }}
+        </button>
+        <button pButton type="button" class="p-button p-button-outlined p-button-secondary" (click)="resetDetailForm()">
+            <i class="pi pi-refresh mr-1"></i> {{ t('buttons.reset', 'Reset') }}
+        </button>
+    </div>
+
+    <div class="sticky-actions-right flex gap-2">
+        <button pButton type="button" class="p-button p-button-primary" (click)="submit(false)">
+            <i class="pi pi-save mr-1"></i>
+            {{ requestId ? t('buttons.update', 'Update') : t('buttons.save', 'Save') }}
+        </button>
+        <button *ngIf="showSubmitButton" pButton type="button" class="p-button p-button-primary" (click)="submit(true)">
+            <i class="pi pi-send mr-1"></i>
+            {{ t('buttons.submit', 'Submit') }}
+        </button>
+    </div>
+</div>

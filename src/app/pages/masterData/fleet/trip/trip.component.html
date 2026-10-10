@@ -1,0 +1,2812 @@
+<p-confirmDialog></p-confirmDialog>
+
+<app-master-list 
+[printConfig]="printConfig"
+[tableKey]="'TRIP'" [rowData]="rowData" [columnDefs]="columnDefs" [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit"
+  (add)="addData()" (edit)="editData($event)" (delete)="confirmDelete($event)" (view)="viewData($event)"
+  [button1Show]="showAllocateResource && !isSelectedRowCancelled" [button1Label]="''" [button1Icon]="'pi pi-sitemap'"
+  button1Tooltip="{{ t('tooltips.allocateResource', 'Allocate Resource') }}"
+  (button1Function)="openAllocateResourceDialog($event)" [button2Show]="viewBidResponse && !isSelectedRowCancelled"
+  [button2Label]="''" [button2Icon]="'pi pi-send'" button2Tooltip="{{ t('tooltips.response', 'Response') }}"
+  (button2Function)="openViewBidResponseDialog($event)" [button3Show]="!isSelectedRowCancelled"
+  [button3Enable]="enableReleaseButton && !isSelectedRowCancelled" [button3Label]="''"
+  [button3Icon]="'pi pi-check-circle'" button3Tooltip="{{ t('tooltips.release', 'Release') }}"
+  (button3Function)="release($event)" [button4Show]="showInspectionForm && !isSelectedRowCancelled" [button4Label]="''"
+  [button4Icon]="'pi pi-list-check'" button4Tooltip="{{ t('tooltips.inspectionForm', 'Inspection Form') }}"
+  (button4Function)="openInspectionForm($event)" [button5Show]="showEmptyTripCreate" [button5Enable]="true"
+  [button5Label]="''" [button5Icon]="'pi pi-truck'"
+  button5Tooltip="{{ t('tooltips.createEmptyTrip', 'Create empty trip') }}" (button5Function)="createEmptyTrip($event)"
+  [button7Show]="showStartTrip && !isSelectedRowCancelled" [button7Label]="''" [button7Icon]="'pi pi-play'"
+  button7Tooltip="{{ t('tooltips.startSelectedTrip', 'Start selected trip') }}" (button7Function)="startTrip($event)"
+  [button8Show]="showEndTrip && !isSelectedRowCancelled" [button8Label]="''" [button8Icon]="'pi pi-stop'"
+  button8Tooltip="{{ t('tooltips.endSelectedTrip', 'End selected trip') }}" (button8Function)="endTrip($event)"
+  [button6Show]="showCancelTrip && !isSelectedRowCancelled" [button6Label]="''" [button6Icon]="'pi pi-times'"
+  button6Tooltip="{{ t('tooltips.cancelSelectedTrip', 'Cancel selected trip') }}" (button6Function)="cancelTrip($event)"
+  [button9Show]="showCancelTripFilter" [button9Enable]="true"
+  button9Label="{{ t('buttons.viewCancelled', 'View Cancelled') }}" [button9Icon]="'pi pi-eye'"
+  button9Tooltip="{{ t('tooltips.viewCancelledTrips', 'View cancelled trips') }}"
+  (button9Function)="viewCancelledTrips($event)" (selectionChange)="onSelectionChange($event)"
+  [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true" [showPagination]="true"
+  [exportFn]="exportFn" (payloadChange)="onTablePayload($event)" [showAdd]="showAdd"
+  [showEdit]="showEdit && !isSelectedRowCancelled" [showDelete]="showDelete" [showView]="showView"
+  [moduleName]="moduleName" [componentName]="componentName">
+</app-master-list>
+
+<p-dialog [(visible)]="showInspectionDialog" [modal]="true" [draggable]="false" [resizable]="false" [maximizable]="true"
+  [showHeader]="false" [style]="{ width: 'min(1100px, 96vw)' }" (onHide)="closeInspectionDialog()">
+  <div *ngIf="inspectionFormLoading" class="p-6 text-center text-sm text-gray-600">
+    {{ t('common.loadingInspectionForm', 'Loading inspection form...') }}
+  </div>
+
+  <app-form-config-render *ngIf="!inspectionFormLoading && inspectionFormConfig" [renderConfig]="inspectionFormConfig"
+    [previewMode]="inspectionFormSaving" [embeddedMode]="true" (closeRequested)="closeInspectionDialog()"
+    (formSubmitted)="onInspectionFormSubmit($event)">
+  </app-form-config-render>
+</p-dialog>
+
+
+<p-dialog [(visible)]="openEmptyTripDialog" [modal]="true" header="{{ t('dialogs.emptyTrip', 'Empty Trip') }}"
+  [draggable]="false" [resizable]="false" [closable]="true" [maximizable]="true" [showHeader]="true"
+  [style]="{ width: 'min(1100px, 96vw)' }" (onHide)="closeEmptyTripDialog()">
+
+  <app-empty-trip-form *ngIf="openEmptyTripDialog" [selectedTrip]="selectedTrip" [viewOnly]="emptyTripViewOnly"
+    (formSubmitted)="onEmptyTripFormSubmit($event)">
+  </app-empty-trip-form>
+</p-dialog>
+
+<p-dialog [(visible)]="showCancelTripDialog" [modal]="true" header="{{ t('dialogs.cancelTrip', 'Cancel Trip') }}"
+  [style]="{ width: '420px' }" (onHide)="closeCancelTripDialog()">
+  <div class="flex flex-col gap-3 p-2">
+    <div class="form-field">
+      <label class="form-label">{{ t('label.reason', 'Reason') }} <span class="text-red-500">*</span></label>
+      <textarea pInputText [(ngModel)]="cancelTripReason" rows="3"
+        placeholder="{{ t('placeholder.enterCancellationReason', 'Enter reason for cancellation') }}" class="w-full">
+      </textarea>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="{{ t('buttons.no', 'No') }}" icon="pi pi-times" class="p-button-secondary"
+      (click)="closeCancelTripDialog()">
+    </button>
+    <button pButton type="button" label="{{ t('buttons.yes', 'Yes') }}" icon="pi pi-check" class="p-button-primary"
+      [loading]="isCancellingTrip" (click)="confirmCancelTrip()">
+    </button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog [(visible)]="showStartTripDialog" [modal]="true" header="{{ t('dialogs.startTrip', 'Start Trip') }}"
+  [style]="{ width: '440px' }" (onHide)="closeStartTripDialog()">
+  <div class="flex flex-col gap-3 p-2">
+    <div class="form-field">
+      <label class="form-label">{{ t('label.startDate', 'Start Date') }} <span class="text-red-500">*</span></label>
+      <p-calendar [(ngModel)]="startTripDate" [showTime]="true" [hourFormat]="'12'" [showIcon]="true" [showOnFocus]="false" dateFormat="dd-M-yy" [appendTo]="'body'"
+        placeholder="{{ t('placeholder.selectStartDate', 'Select Start Date') }}" styleClass="w-full">
+      </p-calendar>
+    </div>
+    <div class="form-field">
+      <label class="form-label">{{ t('label.remark', 'Remark') }}</label>
+      <textarea pInputText [(ngModel)]="startTripRemark" rows="3"
+        placeholder="{{ t('placeholder.enterRemarkOptional', 'Enter remark (optional)') }}" class="w-full">
+      </textarea>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="{{ t('buttons.no', 'No') }}" icon="pi pi-times" class="p-button-secondary"
+      (click)="closeStartTripDialog()">
+    </button>
+    <button pButton type="button" label="{{ t('buttons.yes', 'Yes') }}" icon="pi pi-check" class="p-button-primary"
+      [loading]="isStartingTrip" (click)="confirmStartTrip()">
+    </button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog [(visible)]="showEndTripDialog" [modal]="true" header="{{ t('dialogs.endTrip', 'End Trip') }}"
+  [style]="{ width: '440px' }" (onHide)="closeEndTripDialog()">
+  <div class="flex flex-col gap-3 p-2">
+    <div class="form-field">
+      <label class="form-label">{{ t('label.endDate', 'End Date') }} <span class="text-red-500">*</span></label>
+      <p-calendar [(ngModel)]="endTripDate" [showTime]="true" [hourFormat]="'12'" [showIcon]="true" [showOnFocus]="false" dateFormat="dd-M-yy" [appendTo]="'body'"
+        placeholder="{{ t('placeholder.selectEndDate', 'Select End Date') }}" styleClass="w-full">
+      </p-calendar>
+    </div>
+    <div class="form-field">
+      <label class="form-label">{{ t('label.remark', 'Remark') }}</label>
+      <textarea pInputText [(ngModel)]="endTripRemark" rows="3"
+        placeholder="{{ t('placeholder.enterRemarkOptional', 'Enter remark (optional)') }}" class="w-full">
+      </textarea>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="{{ t('buttons.no', 'No') }}" icon="pi pi-times" class="p-button-secondary"
+      (click)="closeEndTripDialog()">
+    </button>
+    <button pButton type="button" label="{{ t('buttons.yes', 'Yes') }}" icon="pi pi-check" class="p-button-primary"
+      [loading]="isEndingTrip" (click)="confirmEndTrip()">
+    </button>
+  </ng-template>
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  Resource Allocation Dialog                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<p-dialog *ngIf="openResourceAllocationDialog" [(visible)]="openResourceAllocationDialog" [modal]="true"
+  [style]="{ width: '100vw', height: '100vh' }" [draggable]="true" [baseZIndex]="100" [resizable]="true"
+  [maximizable]="true" styleClass="booking-dialog">
+
+  <!-- Custom Header -->
+  <ng-template pTemplate="header">
+    <div class="ra-dialog-header">
+      <div class="ra-header-left">
+        <i class="pi pi-sitemap ra-header-icon"></i>
+        <div class="ra-header-titles">
+          <span class="ra-header-title">{{ t('label.resourceAllocation', 'Resource Allocation') }} : {{
+            selectedTrip?.tripNumber || 'N/A' }}</span>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="dialog-body p-0 bg-gray-50 h-full overflow-auto">
+    <div class="card shadow-lg bg-white border-0 h-full flex flex-col">
+
+      <!-- Tabs -->
+      <p-tabs value="0" scrollable class="flex-1 flex flex-col">
+
+        <!-- Tab Headers -->
+        <p-tablist class="bg-slate-50 border-b border-slate-200">
+          <ng-template #previcon>
+            <i class="pi pi-chevron-left text-slate-500"></i>
+          </ng-template>
+
+          <p-tab value="0"
+            class="flex items-center !gap-2 px-4 py-2.5 hover:bg-slate-100/50 transition-all duration-150">
+            <i class="pi pi-info-circle text-blue-500 text-base"></i>
+            <span class="font-semibold text-slate-700 text-sm">{{ t('tabs.basicInfo', 'Basic Info') }}</span>
+          </p-tab>
+
+          <p-tab value="1"
+            class="flex items-center !gap-2 px-4 py-2.5 hover:bg-slate-100/50 transition-all duration-150">
+            <i class="pi pi-truck text-emerald-500 text-base"></i>
+            <span class="font-semibold text-slate-700 text-sm">{{ t('tabs.vehicleDriver', 'Vehicle / Driver') }}</span>
+          </p-tab>
+
+          <p-tab value="2"
+            class="flex items-center !gap-2 px-4 py-2.5 hover:bg-slate-100/50 transition-all duration-150">
+            <i class="pi pi-users text-purple-500 text-base"></i>
+            <span class="font-semibold text-slate-700 text-sm">{{ t('tabs.handlers', 'Handlers') }}</span>
+            <span *ngIf="handlers.length > 0"
+              class="ml-1.5 px-2 py-0.5 bg-purple-100 text-purple-700 font-bold text-xs rounded-full border border-purple-200">
+              {{ handlers.length }}
+            </span>
+          </p-tab>
+
+          <p-tab value="3"
+            class="flex items-center !gap-2 px-4 py-2.5 hover:bg-slate-100/50 transition-all duration-150">
+            <i class="pi pi-cog text-orange-500 text-base"></i>
+            <span class="font-semibold text-slate-700 text-sm">{{ t('tabs.equipment', 'Equipment') }}</span>
+            <span *ngIf="equipments.length > 0"
+              class="ml-1.5 px-2 py-0.5 bg-orange-100 text-orange-700 font-bold text-xs rounded-full border border-orange-200">
+              {{ equipments.length }}
+            </span>
+          </p-tab>
+
+          <ng-template #nexticon>
+            <i class="pi pi-chevron-right text-slate-500"></i>
+          </ng-template>
+        </p-tablist>
+
+        <!-- Tab Panels -->
+        <p-tabpanels class="bg-white flex-1 overflow-auto">
+
+          <!-- ═══════════════════════════════════════════════════════════════ -->
+          <!--  Tab 0 – Basic Info                                            -->
+          <!-- ═══════════════════════════════════════════════════════════════ -->
+          <p-tabpanel value="0">
+            <div class="p-4 bg-slate-50/30">
+              <div class="dialog-basic-info-card" style="margin: 0;">
+                <div class="dialog-basic-info-card__header">
+                  <i class="pi pi-info-circle text-blue-500 text-base"></i>
+                  <span>{{ t('label.basicInformation', 'Basic Information') }}</span>
+                </div>
+                <div class="dialog-basic-info-card__grid">
+                  <div class="dialog-basic-info-field">
+                    <span class="dialog-basic-info-field__label">{{ t('label.source', 'Source') }}</span>
+                    <span class="dialog-basic-info-field__value" [title]="selectedTrip?.source || ''">{{ selectedTrip?.source || '—' }}</span>
+                  </div>
+                  <div class="dialog-basic-info-field" *ngIf="selectedTrip?.via">
+                    <span class="dialog-basic-info-field__label">{{ t('label.via', 'Via') }}</span>
+                    <span class="dialog-basic-info-field__value" [title]="selectedTrip?.via">{{ selectedTrip?.via }}</span>
+                  </div>
+                  <div class="dialog-basic-info-field">
+                    <span class="dialog-basic-info-field__label">{{ t('label.destination', 'Destination') }}</span>
+                    <span class="dialog-basic-info-field__value" [title]="selectedTrip?.destination || ''">{{ selectedTrip?.destination || '—' }}</span>
+                  </div>
+                  <div class="dialog-basic-info-field">
+                    <span class="dialog-basic-info-field__label">{{ t('label.routeName', 'Route Name') }}</span>
+                    <span class="dialog-basic-info-field__value" [title]="selectedTrip?.routeName || '0'">
+                      {{ selectedTrip?.routeName || (selectedTrip?.source ? (selectedTrip?.via ? (selectedTrip.source + ' → ' + selectedTrip.via + ' → ' + selectedTrip.destination) : (selectedTrip.source + ' → ' + selectedTrip.destination)) : '0') }}
+                    </span>
+                  </div>
+                  <div class="dialog-basic-info-field">
+                    <span class="dialog-basic-info-field__label">{{ t('label.distance', 'Distance') }}</span>
+                    <span class="dialog-basic-info-field__value" [title]="(selectedTrip?.routeKm ?? '0') + ' Km'">
+                      {{ (selectedTrip?.routeKm ?? '0') }} Km
+                    </span>
+                  </div>
+                  <div class="dialog-basic-info-field" *ngIf="selectedTrip?.vehicleType?.vehicleType">
+                    <span class="dialog-basic-info-field__label">{{ t('label.vehicleType', 'Vehicle Type') }}</span>
+                    <span class="dialog-basic-info-field__value"
+                      [title]="selectedTrip.vehicleType.vehicleType + (selectedTrip.vehicleType.capacity ? ' (Cap: ' + convertWeightToTon(selectedTrip.vehicleType.capacity, selectedTrip.vehicleType.capacityUom) + ')' : '')">
+                      {{ selectedTrip.vehicleType.vehicleType }}
+                      <span *ngIf="selectedTrip.vehicleType.capacity" class="text-xs text-gray-500 font-normal">
+                        (Cap: {{ convertWeightToTon(selectedTrip.vehicleType.capacity, selectedTrip.vehicleType.capacityUom) }})
+                      </span>
+                    </span>
+                  </div>
+                  <div class="dialog-basic-info-field" *ngIf="selectedTrip?.tripPlanStartDate">
+                    <span class="dialog-basic-info-field__label">{{ t('label.tripPlannedStartDate', 'Trip Planned Start Date') }}</span>
+                    <span class="dialog-basic-info-field__value"
+                      [title]="(selectedTrip.tripPlanStartDate | date:'dd MMM yyyy, hh:mm a') || ''">
+                      {{ selectedTrip.tripPlanStartDate | date:'dd MMM yyyy, hh:mm a' }}
+                    </span>
+                  </div>
+                  <div class="dialog-basic-info-field" *ngIf="selectedTrip?.startDate">
+                    <span class="dialog-basic-info-field__label">{{ t('label.period', 'Period') }}</span>
+                    <span class="dialog-basic-info-field__value"
+                      [title]="(selectedTrip.startDate | date:'dd-MMM-yyyy, hh:mm a') + (selectedTrip.endDate ? ' - ' + (selectedTrip.endDate | date:'dd-MMM-yyyy, hh:mm a') : '')">
+                      {{ selectedTrip.startDate | date:'dd-MMM-yyyy, hh:mm a' }}<ng-container *ngIf="selectedTrip.endDate"> - {{ selectedTrip.endDate | date:'dd-MMM-yyyy, hh:mm a' }}</ng-container>
+                    </span>
+                  </div>
+                  <div class="dialog-basic-info-field">
+                    <span class="dialog-basic-info-field__label">{{ t('label.weight', 'Weight') }}</span>
+                    <span class="dialog-basic-info-field__value" [title]="(selectedTrip?.totalWeight ?? '0') + ' Ton'">
+                      {{ (selectedTrip?.totalWeight ?? '0') }} Ton
+                    </span>
+                  </div>
+                  <div class="dialog-basic-info-field">
+                    <span class="dialog-basic-info-field__label">{{ t('label.volume', 'Volume') }}</span>
+                    <span class="dialog-basic-info-field__value" [title]="(selectedTrip?.totalVolume ?? '0') + ' CFT'">
+                      {{ (selectedTrip?.totalVolume ?? '0') }} CFT
+                    </span>
+                  </div>
+                  <div class="dialog-basic-info-field" *ngIf="selectedTrip?.status?.codeValue">
+                    <span class="dialog-basic-info-field__label">{{ t('label.status', 'Status') }}</span>
+                    <span class="dialog-basic-info-field__value">
+                      <span class="vtd-status-chip">{{ selectedTrip.status.codeValue }}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </p-tabpanel>
+
+          <!-- ═══════════════════════════════════════════════════════════════ -->
+          <!--  Tab 1 – Vehicle / Driver                                      -->
+          <!-- ═══════════════════════════════════════════════════════════════ -->
+          <p-tabpanel value="1">
+            <div class="p-0">
+              <div class="bg-white shadow-sm border border-blue-100 overflow-hidden">
+                <form [formGroup]="resourceAllocationForm">
+
+                  <!-- Fields Row -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4">
+
+                    <!-- Ownership Type -->
+                    <div class="flex flex-col w-full">
+                      <label for="ownershipType" class="mb-2 text-sm font-medium text-gray-700">
+                        {{ t('label.ownershipType', 'Ownership Type') }}<span class="text-red-500 ml-0.5">*</span>
+                      </label>
+                      <p-select id="ownershipType" [options]="ownershipOptions" formControlName="ownershipType"
+                        placeholder="{{ t('placeholder.selectOwnershipType', 'Select Ownership Type') }}"
+                        optionLabel="label" optionValue="value" [showClear]="!readOnly" [filter]="!readOnly"
+                        [disabled]="readOnly" [readonly]="readOnly" required="true" appendTo="body" class="w-full"
+                        (onChange)="onOwnershipTypeChange($event)" (onFilter)="onOwnershipTypeFilter($event)">
+                      </p-select>
+                      <div class="text-red-500 text-xs mt-1.5 min-h-[1rem]" *ngIf="!resourceAllocationForm.get('ownershipType')?.value
+                              && resourceAllocationForm.get('ownershipType')?.touched">
+                        {{ t('errorMessages.ownershipTypeRequired', 'Ownership Type is required') }}
+                      </div>
+                    </div>
+
+                    <!-- Market / Contracted: Asking Price -->
+                    <div *ngIf="vehicleOwnershipType === 'Market' || vehicleOwnershipType === 'Contracted'" class="flex flex-col w-full">
+                      <label class="mb-2 text-sm font-medium text-gray-700">{{ t('label.askingPrice', 'Asking Price')
+                        }}<span *ngIf="vehicleOwnershipType === 'Market'" class="text-red-500 ml-0.5">*</span></label>
+                      <input type="number" formControlName="vehicleAskingPrice" [readonly]="vehicleOwnershipType === 'Contracted' || readOnly"
+                        [ngClass]="{ 'bg-gray-50': vehicleOwnershipType === 'Contracted' }"
+                        placeholder="{{ vehicleOwnershipType === 'Contracted' ? 'N/A' : t('placeholder.enterAskingPrice', 'Enter asking price') }}" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md
+                               focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                      <div class="text-red-500 text-xs mt-1.5 min-h-[1rem]" *ngIf="vehicleOwnershipType === 'Market' && !resourceAllocationForm.get('vehicleAskingPrice')?.value
+                              && resourceAllocationForm.get('vehicleAskingPrice')?.touched">
+                        {{ t('errorMessages.askingPriceRequired', 'Asking Price is required') }}
+                      </div>
+                    </div>
+
+                    <!-- Market / Contracted: Last Response Date & Time -->
+                    <div *ngIf="vehicleOwnershipType === 'Market' || vehicleOwnershipType === 'Contracted'" class="flex flex-col w-full">
+                      <label class="mb-2 text-sm font-medium text-gray-700">
+                        {{ t('label.lastResponseDate', 'Last Response Date & Time') }}<span
+                          class="text-red-500 ml-0.5">*</span>
+                      </label>
+                      <p-datePicker formControlName="lastResponseDate" [showTime]="true" [showSeconds]="false"
+                        dateFormat="dd-M-yy" [hourFormat]="'12'" [showIcon]="true" [showOnFocus]="false"
+                        [disabled]="readOnly" [readonlyInput]="readOnly" (onSelect)="onLastResponseDateChange('vehicle', $event)"
+                        placeholder="{{ t('placeholder.selectDateAndTime', 'Select Date & Time') }}" required="true"
+                        appendTo="body" styleClass="w-full min-w-[180px]"
+                        [ngClass]="{ 'ng-invalid ng-dirty': !resourceAllocationForm.get('lastResponseDate')?.value && resourceAllocationForm.get('lastResponseDate')?.touched }">
+                      </p-datePicker>
+                      <div class="text-red-500 text-xs mt-1.5 min-h-[1rem]" *ngIf="!resourceAllocationForm.get('lastResponseDate')?.value
+                              && resourceAllocationForm.get('lastResponseDate')?.touched">
+                        {{ t('errorMessages.lastResponseDateRequired', 'Last Response Date is required') }}
+                      </div>
+                    </div>
+
+                    <!-- Market / Contracted: Remarks -->
+                    <div *ngIf="vehicleOwnershipType === 'Market' || vehicleOwnershipType === 'Contracted'" class="flex flex-col w-full">
+                      <label class="mb-2 text-sm font-medium text-gray-700">{{ t('label.remarks', 'Remarks') }}</label>
+                      <input type="text" formControlName="vehicleRemarks" [readonly]="readOnly"
+                        placeholder="{{ t('placeholder.enterRemarks', 'Enter Remarks') }}" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md
+                               focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+
+                    <!-- Own / Dedicated: Vehicle -->
+                    <div *ngIf="vehicleOwnershipType === 'Own' || vehicleOwnershipType === 'Dedicated'" class="flex flex-col w-full">
+                      <label class="mb-2 text-sm font-medium text-gray-700">
+                        {{ t('label.vehicle', 'Vehicle') }}<span class="text-red-500 ml-0.5">*</span>
+                      </label>
+                      <app-lazy-dropdown
+                        formControlName="vehicleId"
+                        [endpoint]="activeVehicleEndpoint"
+                        [payload]="activeVehiclePayload"
+                        [optionLabel]="activeVehicleOptionLabel"
+                        [optionValue]="activeVehicleOptionValue"
+                        [selectedOptionData]="selectedVehicleData"
+                        placeholder="{{ t('placeholder.selectVehicle', 'Select a vehicle') }}"
+                        [readonly]="readOnly"
+                        (optionSelect)="onVehicleOptionSelect($event)"
+                        (onChange)="onVehicleOptionSelect($event)">
+                      </app-lazy-dropdown>
+                      <div class="text-red-500 text-xs mt-1.5 min-h-[1rem]" *ngIf="!resourceAllocationForm.get('vehicleId')?.value
+                              && resourceAllocationForm.get('vehicleId')?.touched">
+                        {{ t('errorMessages.vehicleIsRequired', 'Vehicle is required') }}
+                      </div>
+                    </div>
+
+                    <!-- Dedicated: Vendor (auto prefilled and readonly) -->
+                    <div *ngIf="vehicleOwnershipType === 'Dedicated'" class="flex flex-col w-full">
+                      <label for="vendorId" class="mb-2 text-sm font-medium text-gray-700">
+                        {{ t('label.vendor', 'Vendor') }} <span class="text-red-500 ml-0.5">*</span>
+                      </label>
+                      <p-select id="vendorId" [options]="ContractedVendorOptions" formControlName="vendorId"
+                        placeholder="{{ t('placeholder.selectVendor', 'Select Vendor') }}" optionLabel="label"
+                        optionValue="value" [disabled]="true" [readonly]="true" [showClear]="false" [filter]="false" appendTo="body" class="w-full">
+                      </p-select>
+                      <div class="text-red-500 text-xs mt-1.5 min-h-[1rem]" *ngIf="!resourceAllocationForm.get('vendorId')?.value
+                              && resourceAllocationForm.get('vendorId')?.touched">
+                        {{ t('errorMessages.vendorIsRequired', 'Vendor is required') }}
+                      </div>
+                    </div>
+
+                    <!-- Own / Dedicated: Driver -->
+                    <div *ngIf="vehicleOwnershipType === 'Own' || vehicleOwnershipType === 'Dedicated'"
+                      class="flex flex-col w-full">
+                      <label for="driverId" class="mb-2 text-sm font-medium text-gray-700">
+                        {{ t('label.driver', 'Driver') }}<span *ngIf="vehicleOwnershipType === 'Own'" class="text-red-500 ml-0.5">*</span>
+                      </label>
+                      <p-select id="driverId" [options]="driverOptions" formControlName="driverId"
+                        placeholder="{{ t('placeholder.selectDriver', 'Select a driver') }}" optionLabel="label"
+                        optionValue="value" [disabled]="true" [readonly]="true" [required]="vehicleOwnershipType === 'Own'" [filter]="false"
+                        [showClear]="false" appendTo="body" class="w-full" (onFilter)="onDriverFilter($event)">
+                      </p-select>
+                      <div class="text-red-500 text-xs mt-1.5 min-h-[1rem]" *ngIf="vehicleOwnershipType === 'Own' && !resourceAllocationForm.get('driverId')?.value
+                              && resourceAllocationForm.get('driverId')?.touched">
+                        {{ t('errorMessages.driverIsRequired', 'Driver is required') }}
+                      </div>
+                    </div>
+
+                  </div><!-- /Fields Row -->
+
+                  <!-- Market / Contracted: Available Vendors Table -->
+                  <div *ngIf="vehicleOwnershipType === 'Market' || vehicleOwnershipType === 'Contracted'" class="p-4 pt-0">
+                    <div class="bg-white shadow-sm border border-green-100 overflow-hidden rounded-lg">
+                      <div class="flex justify-between items-center px-4 py-3 bg-green-50 border-b border-green-200">
+                        <div class="text-sm text-gray-700 font-semibold">
+                          <i class="pi pi-building mr-2 text-green-600"></i>
+                          <span *ngIf="vendors.length === 0">{{ t('info.noVendorsCheckConfig', 'No vendors available.
+                            Please check vendor configuration.') }}</span>
+                          <span *ngIf="vendors.length > 0">{{ t('info.availableVendors', 'Available Vendors') }} ({{
+                            vendors.length }})</span>
+                        </div>
+                      </div>
+                      <div *ngIf="vendors.length === 0"
+                        class="flex flex-col items-center justify-center py-12 text-gray-400">
+                        <i class="pi pi-building text-6xl mb-4"></i>
+                        <p class="text-lg">{{ t('common.noVendorsAvailable', 'No vendors available') }}</p>
+                        <p class="text-sm">Add vendors to your branch configuration</p>
+                      </div>
+                      <div *ngIf="vendors.length > 0" class="overflow-x-auto">
+                        <table class="w-full">
+                          <thead class="bg-green-50 border-b-2 border-green-200">
+                            <tr>
+                              <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">{{
+                                t('label.vendorName', 'Vendor Name') }}</th>
+                              <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">{{
+                                t('label.contactPerson', 'Contact Person') }}</th>
+                              <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">{{
+                                t('label.phoneNumber', 'Phone Number') }}</th>
+                              <th class="px-3 py-2 text-center text-sm font-semibold text-gray-700">{{
+                                t('label.actions', 'Actions') }}</th>
+                            </tr>
+                          </thead>
+                          <tbody formArrayName="vendors">
+                            <tr *ngFor="let row of vendors.controls; let i = index" [formGroupName]="i"
+                              class="border-b border-gray-100 hover:bg-green-50 transition-colors">
+                              <td class="px-3 py-2">
+                                <input type="text" formControlName="vendorName" [readOnly]="true" [disabled]="true"
+                                  class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-gray-50">
+                              </td>
+                              <td class="px-3 py-2">
+                                <input type="text" formControlName="contactPersonName" [readOnly]="true"
+                                  [disabled]="true" placeholder="N/A"
+                                  class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-gray-50">
+                              </td>
+                              <td class="px-3 py-2">
+                                <input type="text" formControlName="contactPersonPhone" [readOnly]="true"
+                                  [disabled]="true" placeholder="N/A"
+                                  class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-gray-50">
+                              </td>
+                              <td class="px-3 py-2 text-center">
+                                <button *ngIf="!row.get('hasResponses')?.value && !readOnly" (click)="removeVendor(i)"
+                                  type="button"
+                                  class="text-red-600 hover:text-red-800 transition-colors p-2 rounded hover:bg-red-50">
+                                  <i class="pi pi-trash text-sm"></i>
+                                </button>
+                                <span *ngIf="row.get('hasResponses')?.value"
+                                  class="text-xs text-orange-500 font-medium">Bids Received</span>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+
+                </form>
+              </div>
+            </div>
+          </p-tabpanel>
+
+          <!-- ═══════════════════════════════════════════════════════════════ -->
+          <!--  Tab 2 – Handlers                                              -->
+          <!-- ═══════════════════════════════════════════════════════════════ -->
+          <p-tabpanel value="2">
+            <div class="p-0" [formGroup]="resourceAllocationForm">
+              <div class="bg-white shadow-sm border border-purple-100 overflow-hidden">
+
+                <!-- Top controls row -->
+                <div
+                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4 border-b border-purple-100 bg-purple-50">
+                  <div class="flex flex-col w-full">
+                    <label class="mb-2 text-sm font-medium text-gray-700">
+                      Ownership Type<span class="text-red-500 ml-0.5">*</span>
+                    </label>
+                    <p-select [options]="ownershipOptions" formControlName="handlerOwnershipType"
+                      placeholder="Select Ownership Type" optionLabel="label" optionValue="value"
+                      [showClear]="!readOnly" [filter]="!readOnly" [disabled]="readOnly"
+                      [readonly]="readOnly" appendTo="body" class="w-full"
+                      (onChange)="onHandlerOwnershipTypeChange($event)">
+                    </p-select>
+                    <div class="text-red-500 text-xs mt-1.5 min-h-[1rem]" *ngIf="!resourceAllocationForm.get('handlerOwnershipType')?.value
+        && resourceAllocationForm.get('handlerOwnershipType')?.touched">
+                      Ownership Type is required
+                    </div>
+                  </div>
+
+                  <ng-container *ngIf="handlerOwnershipType">
+
+                    <div *ngIf="handlerOwnershipType === 'Dedicated'" class="flex flex-col w-full">
+                      <label for="handlerVendorId" class="mb-2 text-sm font-medium text-gray-700">
+                        Vendor <span class="text-red-500 ml-0.5">*</span>
+                      </label>
+                      <app-lazy-dropdown [endpoint]="vendorEndpoint" [payload]="vendorDropdownPayload"
+                        [optionLabel]="'nameCode'" [optionValue]="'id'" [labelField]="'nameCode'"
+                        [disabled]="readOnly" [value]="resourceAllocationForm.get('handlerVendorId')?.value"
+                        [selectedOptionData]="selectedHandlerVendorOption" [appendToBody]="true"
+                        placeholder="Select Vendor"
+                        (optionSelect)="selectedHandlerVendorOption = $event?.data || $event"
+                        (valueChange)="resourceAllocationForm.get('handlerVendorId')?.setValue($event); onHandlerVendorChange({ value: $event })">
+                      </app-lazy-dropdown>
+                      <div class="text-red-500 text-xs mt-1.5 min-h-[1rem]" *ngIf="!resourceAllocationForm.get('handlerVendorId')?.value
+                              && resourceAllocationForm.get('handlerVendorId')?.touched">
+                        Vendor is required
+                      </div>
+                    </div>
+
+                    <!-- Market / Contracted: Last Response Date & Remarks -->
+                    <div *ngIf="handlerOwnershipType === 'Market' || handlerOwnershipType === 'Contracted'" class="flex flex-col w-full">
+                      <label class="mb-2 text-sm font-medium text-gray-700">Last Response Date &amp; Time<span
+                          class="text-red-500 ml-0.5">*</span></label>
+                      <p-datePicker formControlName="handlerLastResponseDate" [showIcon]="true" [showOnFocus]="false"
+                        [disabled]="readOnly" [readonlyInput]="readOnly" [showTime]="true" [showSeconds]="false"
+                        dateFormat="dd-M-yy" [hourFormat]="'12'" (onSelect)="onLastResponseDateChange('handler', $event)"
+                        placeholder="Select Date &amp; Time" appendTo="body" styleClass="w-full min-w-[180px]">
+                      </p-datePicker>
+                      <div class="text-red-500 text-xs mt-1.5 min-h-[1rem]" *ngIf="!resourceAllocationForm.get('handlerLastResponseDate')?.value
+                              && resourceAllocationForm.get('handlerLastResponseDate')?.touched">
+                        Last Response Date is required
+                      </div>
+                    </div>
+                    <div *ngIf="handlerOwnershipType === 'Market' || handlerOwnershipType === 'Contracted'" class="flex flex-col w-full">
+                      <label class="mb-2 text-sm font-medium text-gray-700">Remarks</label>
+                      <input type="text" [readonly]="readOnly" formControlName="handlerRemarks"
+                        placeholder="Enter remarks"
+                        class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 outline-none">
+                    </div>
+                  </ng-container>
+                </div>
+
+                <!-- Add button bar -->
+                <div *ngIf="handlerOwnershipType"
+                  class="flex justify-between items-center px-4 py-3 bg-purple-50 border-b border-purple-200">
+                  <div class="text-sm text-gray-600">
+                    <span *ngIf="handlers.length === 0 && (handlerOwnershipType === 'Own' || handlerOwnershipType === 'Dedicated')">Add handlers for this trip.</span>
+                    <span *ngIf="handlers.length === 0 && (handlerOwnershipType === 'Market' || handlerOwnershipType === 'Contracted')">Add handler requirements.</span>
+                  </div>
+                  <button *ngIf="!readOnly" (click)="addHandler()" type="button"
+                    class="flex items-center gap-2 px-3 py-1.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors shadow-sm text-sm">
+                    <i class="pi pi-plus text-xs"></i><span class="font-semibold">Add Handler</span>
+                  </button>
+                </div>
+
+                <!-- Prompts -->
+                <div *ngIf="!handlerOwnershipType" class="flex flex-col items-center justify-center py-8 text-gray-400">
+                  <i class="pi pi-arrow-up text-4xl mb-3"></i>
+                  <p class="text-base">Please select an Ownership Type above to proceed</p>
+                </div>
+                <div *ngIf="handlerOwnershipType && handlers.length === 0"
+                  class="flex flex-col items-center justify-center py-10 text-gray-400">
+                  <i class="pi pi-users text-5xl mb-4"></i>
+                  <p class="text-lg">No handlers added yet</p>
+                </div>
+
+                <!-- ── Own / Dedicated Handlers Table ── -->
+                <div
+                  *ngIf="(handlerOwnershipType === 'Own' || handlerOwnershipType === 'Dedicated') && handlers.length > 0"
+                  class="overflow-x-auto">
+                  <table class="w-full">
+                    <thead class="bg-purple-50 border-b-2 border-purple-200">
+                      <tr>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Role<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Handler Count<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Time From<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Time To<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Location<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-center text-sm font-semibold text-gray-700">Handler Details<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-center text-sm font-semibold text-gray-700">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody formArrayName="handlers">
+                      <tr *ngFor="let row of handlers.controls; let i = index" [formGroupName]="i"
+                        class="border-b border-gray-100 hover:bg-purple-50 transition-colors">
+
+
+
+                        <!-- Role (editable) -->
+                        <!-- Role (editable for Own/Dedicated, triggers per-row handler load) -->
+                        <!-- Role (editable, triggers per-row handler load) -->
+                        <td class="px-3 py-2">
+                          <app-lazy-dropdown [endpoint]="roleEndpoint" [payload]="roleDropdownPayload"
+                            [optionLabel]="'roleName'" [optionValue]="'id'" [labelField]="'roleName'"
+                            [disabled]="readOnly" [value]="row.get('roleId')?.value" [appendToBody]="true"
+                            [selectedOptionData]="getSelectedRoleData(i)"
+                            placeholder="Select Role"
+                            (optionSelect)="row.get('roleData')?.setValue($event?.data || $event)"
+                            (valueChange)="row.get('roleId')?.setValue($event); onHandlerRowRoleChange({ value: $event }, i)">
+                          </app-lazy-dropdown>
+                          <div class="text-red-500 text-xs mt-1 leading-tight"
+                            *ngIf="!row.get('roleId')?.value && row.get('roleId')?.touched">Required</div>
+                        </td>
+
+                        <!-- Handler Count -->
+                        <td class="px-3 py-2">
+                          <input type="number" [readonly]="readOnly" formControlName="handlerCount" placeholder="Count"
+                            min="1" step="1"
+                            (keydown)="$event.key === '.' || $event.key === ',' || $event.key === 'e' ? $event.preventDefault() : null"
+                            class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 outline-none min-w-[90px]">
+                          <div class="text-red-500 text-xs mt-1 leading-tight"
+                            *ngIf="row.get('handlerCount')?.invalid && row.get('handlerCount')?.touched">
+                            Required (min 1)
+                          </div>
+                          <div class="text-orange-600 text-xs mt-1 leading-tight" *ngIf="handlerOwnershipType === 'Dedicated' && row.get('handlerCount')?.value > 0
+                                   && (getAvailableContractedHandlerCount(i) === 0
+                                       || row.get('handlerCount')?.value > getAvailableContractedHandlerCount(i))">
+                            {{ getAvailableContractedHandlerCount(i) === 0
+                            ? 'No team members available for this role. Please select a role first or check vendor
+                            team.'
+                            : 'Only ' + getAvailableContractedHandlerCount(i) + ' member(s) available for this role' }}
+                          </div>
+                        </td>
+
+                        <!-- Time From -->
+                        <td class="px-3 py-2">
+                          <p-datePicker formControlName="timeFrom" [showTime]="true" [hourFormat]="'12'" [showIcon]="true" [showOnFocus]="false" dateFormat="dd-M-yy"
+                            placeholder="Date &amp; Time" appendTo="body" styleClass="w-full min-w-[180px]">
+                          </p-datePicker>
+                          <div *ngIf="getHandlerTimeError(i, 'timeFrom')"
+                            class="text-red-500 text-xs mt-1 leading-tight">
+                            {{ getHandlerTimeError(i, 'timeFrom') }}
+                          </div>
+                        </td>
+
+                        <!-- Time To -->
+                        <td class="px-3 py-2">
+                          <p-datePicker formControlName="timeTo" [showTime]="true" [hourFormat]="'12'" [showIcon]="true" [showOnFocus]="false" dateFormat="dd-M-yy"
+                            placeholder="Date &amp; Time" appendTo="body" styleClass="w-full min-w-[180px]">
+                          </p-datePicker>
+                          <div *ngIf="getHandlerTimeError(i, 'timeTo')" class="text-red-500 text-xs mt-1 leading-tight">
+                            {{ getHandlerTimeError(i, 'timeTo') }}
+                          </div>
+                        </td>
+
+                        <!-- Location -->
+                        <td class="px-3 py-2">
+                          <p-dropdown [options]="locationOptions" formControlName="location" optionLabel="label"
+                            optionValue="value" placeholder="Select Location" [showClear]="true" [filter]="true"
+                            [appendTo]="'body'" styleClass="w-full min-w-[160px]">
+                          </p-dropdown>
+                          <div class="text-red-500 text-xs mt-1 leading-tight"
+                            *ngIf="!row.get('location')?.value && row.get('location')?.touched">Required</div>
+                        </td>
+
+                        <!-- Handler Details button -->
+                        <td class="px-3 py-2 text-center">
+                          <button (click)="openHandlerDetailPopup(i)" type="button"
+                            class="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded border transition-colors"
+                            [ngClass]="getHandlerDetails(i).length === 0
+              ? 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100'
+              : getHandlerDetails(i).length < (row.get('handlerCount')?.value || 0)
+                ? 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100'
+                : 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'">
+                            <i class="pi pi-users text-xs"></i>
+                            <span>{{ getHandlerDetails(i).length }}/{{ row.get('handlerCount')?.value || 0 }}</span>
+                          </button>
+                          <div class="text-red-500 text-xs mt-1 leading-tight"
+                            *ngIf="getHandlerDetails(i).length === 0 && row.get('handlerCount')?.touched">
+                            Details required
+                          </div>
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="px-3 py-2 text-center">
+                          <button (click)="removeHandler(i)" type="button"
+                            class="text-red-600 hover:text-red-800 p-2 rounded hover:bg-red-50">
+                            <i class="pi pi-trash text-sm"></i>
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- ── Market / Contracted Handlers Table ── -->
+                <div *ngIf="(handlerOwnershipType === 'Market' || handlerOwnershipType === 'Contracted') && handlers.length > 0" class="overflow-x-auto">
+                  <table class="w-full">
+                    <thead class="bg-purple-50 border-b-2 border-purple-200">
+                      <tr>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Role<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Handler Count<span
+                            class="text-red-500">*</span></th>
+                        <th *ngIf="handlerOwnershipType === 'Market' || handlerOwnershipType === 'Contracted'" class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Asking Price<span
+                            *ngIf="handlerOwnershipType === 'Market'" class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Time From<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Time To<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Location<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-center text-sm font-semibold text-gray-700">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody formArrayName="handlers">
+                      <tr *ngFor="let row of handlers.controls; let i = index" [formGroupName]="i"
+                        class="border-b border-gray-100 hover:bg-purple-50 transition-colors">
+
+                        <!-- Role -->
+                        <td class="px-3 py-2">
+                          <app-lazy-dropdown [endpoint]="roleEndpoint" [payload]="roleDropdownPayload"
+                            [optionLabel]="'roleName'" [optionValue]="'id'" [labelField]="'roleName'"
+                            [disabled]="readOnly" [value]="row.get('roleId')?.value" [appendToBody]="true"
+                            [selectedOptionData]="getSelectedRoleData(i)"
+                            placeholder="Select Role"
+                            (optionSelect)="row.get('roleData')?.setValue($event?.data || $event)"
+                            (valueChange)="row.get('roleId')?.setValue($event); onHandlerRowRoleChange({ value: $event }, i)">
+                          </app-lazy-dropdown>
+                          <div class="text-red-500 text-xs mt-1 leading-tight"
+                            *ngIf="!row.get('roleId')?.value && row.get('roleId')?.touched">
+                            Required
+                          </div>
+                        </td>
+
+
+                        <!-- Handler Count -->
+                        <td class="px-3 py-2">
+                          <input type="number" [readonly]="readOnly" formControlName="handlerCount" placeholder="Count"
+                            min="1" step="1"
+                            (keydown)="$event.key === '.' || $event.key === ',' || $event.key === 'e' ? $event.preventDefault() : null"
+                            class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 outline-none min-w-[90px]">
+                          <div class="text-red-500 text-xs mt-1 leading-tight"
+                            *ngIf="row.get('handlerCount')?.invalid && row.get('handlerCount')?.touched">
+                            Required (min 1)
+                          </div>
+                        </td>
+
+                        <!-- Asking Price (Market: mandatory & editable, Contracted: optional & readonly) -->
+                        <td *ngIf="handlerOwnershipType === 'Market' || handlerOwnershipType === 'Contracted'" class="px-3 py-2">
+                          <input type="number" [readonly]="handlerOwnershipType === 'Contracted' || readOnly" formControlName="askingPrice" placeholder="0.00"
+                            min="0"
+                            class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 outline-none min-w-[110px]"
+                            [ngClass]="{ 'bg-gray-50': handlerOwnershipType === 'Contracted' }">
+                          <div class="text-red-500 text-xs mt-1 leading-tight" *ngIf="handlerOwnershipType === 'Market' && (row.get('askingPrice')?.value === null || row.get('askingPrice')?.value === '' || row.get('askingPrice')?.value === undefined)
+                                  && row.get('askingPrice')?.touched">
+                            Required
+                          </div>
+                        </td>
+
+                        <!-- Time From -->
+                        <td class="px-3 py-2">
+                          <p-datePicker formControlName="timeFrom" [showIcon]="true" [showOnFocus]="false"
+                            [disabled]="readOnly" [readonlyInput]="readOnly" [showTime]="true" [hourFormat]="'12'" dateFormat="dd-M-yy"
+                            placeholder="Date &amp; Time" appendTo="body" styleClass="w-full min-w-[180px]">
+                          </p-datePicker>
+                          <div *ngIf="getHandlerTimeError(i, 'timeFrom')"
+                            class="text-red-500 text-xs mt-1 leading-tight">
+                            {{ getHandlerTimeError(i, 'timeFrom') }}
+                          </div>
+                        </td>
+
+                        <!-- Time To -->
+                        <td class="px-3 py-2">
+                          <p-datePicker formControlName="timeTo" [showIcon]="true" [showOnFocus]="false"
+                            [disabled]="readOnly" [readonlyInput]="readOnly" [showTime]="true" [hourFormat]="'12'" dateFormat="dd-M-yy"
+                            placeholder="Date &amp; Time" appendTo="body" styleClass="w-full min-w-[180px]">
+                          </p-datePicker>
+                          <div *ngIf="getHandlerTimeError(i, 'timeTo')" class="text-red-500 text-xs mt-1 leading-tight">
+                            {{ getHandlerTimeError(i, 'timeTo') }}
+                          </div>
+                        </td>
+
+                        <!-- Location -->
+                        <td class="px-3 py-2">
+                          <p-dropdown [options]="locationOptions" [readonly]="readOnly" [disabled]="readOnly"
+                            formControlName="location" optionLabel="label" optionValue="value"
+                            placeholder="Select Location" [showClear]="!readOnly" [filter]="true" [appendTo]="'body'"
+                            styleClass="w-full min-w-[160px]">
+                          </p-dropdown>
+                          <div class="text-red-500 text-xs mt-1 leading-tight"
+                            *ngIf="!row.get('location')?.value && row.get('location')?.touched">
+                            Required
+                          </div>
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="px-3 py-2 text-center">
+                          <button *ngIf="!readOnly" (click)="removeHandler(i)" type="button"
+                            class="text-red-600 hover:text-red-800 p-2 rounded hover:bg-red-50">
+                            <i class="pi pi-trash text-sm"></i>
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Handler Suppliers Table -->
+                <div *ngIf="handlerOwnershipType === 'Market' || handlerOwnershipType === 'Contracted'" class="p-4 pt-3">
+                  <div class="bg-white shadow-sm border border-purple-100 overflow-hidden rounded-lg">
+                    <div class="flex justify-between items-center px-4 py-3 bg-purple-50 border-b border-purple-200">
+                      <div class="text-sm text-gray-700 font-semibold">
+                        <i class="pi pi-building mr-2 text-purple-600"></i>
+                        <span *ngIf="handlerVendors.length === 0">No vendors available.</span>
+                        <span *ngIf="handlerVendors.length > 0">Handler Suppliers ({{ handlerVendors.length }})</span>
+                      </div>
+                    </div>
+                    <div *ngIf="handlerVendors.length > 0" class="overflow-x-auto">
+                      <table class="w-full">
+                        <thead class="bg-purple-50 border-b-2 border-purple-200">
+                          <tr>
+                            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Vendor Name</th>
+                            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Contact Person</th>
+                            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Phone Number</th>
+                            <th class="px-3 py-2 text-center text-sm font-semibold text-gray-700">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody formArrayName="handlerVendors">
+                          <tr *ngFor="let row of handlerVendors.controls; let i = index" [formGroupName]="i"
+                            class="border-b border-gray-100 hover:bg-purple-50 transition-colors">
+                            <td class="px-3 py-2"><input type="text" formControlName="vendorName" [readOnly]="true"
+                                [disabled]="true"
+                                class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-gray-50"></td>
+                            <td class="px-3 py-2"><input type="text" formControlName="contactPersonName"
+                                [readOnly]="true" [disabled]="true" placeholder="N/A"
+                                class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-gray-50"></td>
+                            <td class="px-3 py-2"><input type="text" formControlName="contactPersonPhone"
+                                [readOnly]="true" [disabled]="true" placeholder="N/A"
+                                class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-gray-50"></td>
+                            <td class="px-3 py-2 text-center">
+                              <button *ngIf="!row.get('hasResponses')?.value && !readOnly"
+                                (click)="removeHandlerVendor(i)" type="button"
+                                class="text-red-600 hover:text-red-800 p-2 rounded hover:bg-red-50">
+                                <i class="pi pi-trash text-sm"></i>
+                              </button>
+                              <span *ngIf="row.get('hasResponses')?.value"
+                                class="text-xs text-orange-500 font-medium">Bids Received</span>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </p-tabpanel>
+
+          <!-- ═══════════════════════════════════════════════════════════════ -->
+          <!--  Tab 3 – Equipment                                             -->
+          <!-- ═══════════════════════════════════════════════════════════════ -->
+          <p-tabpanel value="3">
+            <div class="p-0" [formGroup]="resourceAllocationForm">
+              <div class="bg-white shadow-sm border border-orange-100 overflow-hidden">
+
+                <!-- Top controls row -->
+                <div
+                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4 border-b border-orange-100 bg-orange-50">
+                  <div class="flex flex-col w-full">
+                    <label class="mb-2 text-sm font-medium text-gray-700">
+                      Ownership Type<span class="text-red-500 ml-0.5">*</span>
+                    </label>
+                    <p-select [options]="ownershipOptions" formControlName="equipmentOwnershipType"
+                      placeholder="Select Ownership Type" optionLabel="label" optionValue="value"
+                      [showClear]="!readOnly" [filter]="!readOnly" [disabled]="readOnly"
+                      [readonly]="readOnly" appendTo="body" class="w-full"
+                      (onChange)="onEquipmentOwnershipTypeChange($event)">
+                    </p-select>
+                    <div class="text-red-500 text-xs mt-1.5 min-h-[1rem]" *ngIf="!resourceAllocationForm.get('equipmentOwnershipType')?.value
+        && resourceAllocationForm.get('equipmentOwnershipType')?.touched">
+                      Ownership Type is required
+                    </div>
+                  </div>
+
+                  <div *ngIf="equipmentOwnershipType === 'Dedicated'" class="flex flex-col w-full">
+                    <label for="equipmentVendorId" class="mb-2 text-sm font-medium text-gray-700">
+                      Vendor <span class="text-red-500 ml-0.5">*</span>
+                    </label>
+                    <app-lazy-dropdown [endpoint]="vendorEndpoint" [payload]="vendorDropdownPayload"
+                      [optionLabel]="'nameCode'" [optionValue]="'id'" [labelField]="'nameCode'"
+                      [disabled]="readOnly" [value]="resourceAllocationForm.get('equipmentVendorId')?.value"
+                      [selectedOptionData]="selectedEquipmentVendorOption" [appendToBody]="true"
+                      placeholder="Select Vendor"
+                      (optionSelect)="onEquipmentVendorOptionSelect($event)"
+                      (valueChange)="resourceAllocationForm.get('equipmentVendorId')?.setValue($event); onEquipmentVendorChange({ value: $event })">
+                    </app-lazy-dropdown>
+                    <div class="text-red-500 text-xs mt-1.5 min-h-[1rem]" *ngIf="!resourceAllocationForm.get('equipmentVendorId')?.value
+                              && resourceAllocationForm.get('equipmentVendorId')?.touched">
+                      Vendor is required
+                    </div>
+                  </div>
+
+                  <!-- Market / Contracted: Last Response Date & Remarks -->
+                  <div *ngIf="equipmentOwnershipType === 'Market' || equipmentOwnershipType === 'Contracted'" class="flex flex-col w-full">
+                    <label class="mb-2 text-sm font-medium text-gray-700">Last Response Date &amp; Time<span
+                        class="text-red-500 ml-0.5">*</span></label>
+                    <p-datePicker formControlName="equipmentLastResponseDate" [showIcon]="true" [showOnFocus]="false"
+                      [disabled]="readOnly" [readonlyInput]="readOnly" [showTime]="true" [showSeconds]="false"
+                      dateFormat="dd-M-yy" [hourFormat]="'12'" (onSelect)="onLastResponseDateChange('equipment', $event)"
+                      placeholder="Select Date &amp; Time" appendTo="body" styleClass="w-full min-w-[180px]">
+                    </p-datePicker>
+                    <div class="text-red-500 text-xs mt-1.5 min-h-[1rem]" *ngIf="!resourceAllocationForm.get('equipmentLastResponseDate')?.value
+                              && resourceAllocationForm.get('equipmentLastResponseDate')?.touched">
+                      Last Response Date is required
+                    </div>
+                  </div>
+                  <div *ngIf="equipmentOwnershipType === 'Market' || equipmentOwnershipType === 'Contracted'" class="flex flex-col w-full">
+                    <label class="mb-2 text-sm font-medium text-gray-700">Remarks</label>
+                    <input type="text" [readonly]="readOnly" formControlName="equipmentRemarks"
+                      placeholder="Enter remarks"
+                      class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500 outline-none">
+                  </div>
+                </div>
+
+                <!-- Add button bar -->
+                <div *ngIf="equipmentOwnershipType"
+                  class="flex justify-between items-center px-4 py-3 bg-orange-50 border-b border-orange-200">
+                  <span class="text-sm text-gray-600">
+                    <span *ngIf="equipments.length === 0">Add equipment for this trip.</span>
+                  </span>
+                  <button *ngIf="!readOnly" (click)="addEquipment()" type="button"
+                    class="flex items-center gap-2 px-3 py-1.5 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors shadow-sm text-sm">
+                    <i class="pi pi-plus text-xs"></i><span class="font-semibold">Add Equipment</span>
+                  </button>
+                </div>
+
+                <!-- Prompts -->
+                <div *ngIf="!equipmentOwnershipType"
+                  class="flex flex-col items-center justify-center py-8 text-gray-400">
+                  <i class="pi pi-arrow-up text-4xl mb-3"></i>
+                  <p class="text-base">Please select an Ownership Type above to proceed</p>
+                </div>
+                <div *ngIf="equipmentOwnershipType && equipments.length === 0"
+                  class="flex flex-col items-center justify-center py-10 text-gray-400">
+                  <i class="pi pi-cog text-5xl mb-4"></i>
+                  <p class="text-lg">No equipment added yet</p>
+                </div>
+
+                <!-- ── Equipment Table (Own & Market share same structure) ── -->
+                <div *ngIf="equipmentOwnershipType && equipments.length > 0" class="overflow-x-auto">
+                  <table class="w-full">
+                    <thead class="bg-orange-50 border-b-2 border-orange-200">
+                      <tr>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Equipment Name<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Equipment Code</th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Quantity<span
+                            class="text-red-500">*</span></th>
+                        <th *ngIf="equipmentOwnershipType === 'Market' || equipmentOwnershipType === 'Contracted'"
+                          class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Asking Price<span
+                            *ngIf="equipmentOwnershipType === 'Market'" class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Time From<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Time To<span
+                            class="text-red-500">*</span></th>
+                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Location<span
+                            class="text-red-500">*</span></th>
+                        <th *ngIf="equipmentOwnershipType === 'Own' || equipmentOwnershipType === 'Dedicated'"
+                          class="px-3 py-2 text-center text-sm font-semibold text-gray-700">
+                          Equipment Details<span class="text-red-500">*</span>
+                        </th>
+                        <th class="px-3 py-2 text-center text-sm font-semibold text-gray-700">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody formArrayName="equipments">
+                      <tr *ngFor="let row of equipments.controls; let i = index" [formGroupName]="i"
+                        class="border-b border-gray-100 hover:bg-orange-50 transition-colors">
+
+                        <!-- Equipment Name -->
+                        <td class="px-3 py-2">
+                          <p-select *ngIf="equipmentOwnershipType === 'Dedicated'"
+                            [options]="equipmentOptions" formControlName="equipmentId"
+                            placeholder="Select Equipment" optionLabel="label" optionValue="value"
+                            [showClear]="true" [filter]="true" appendTo="body" class="w-full min-w-[180px]"
+                            (onChange)="onEquipmentChange($event, i)">
+                          </p-select>
+
+                          <app-lazy-dropdown *ngIf="equipmentOwnershipType !== 'Dedicated'"
+                            [endpoint]="equipmentEndpoint" [payload]="equipmentDropdownPayload"
+                            [optionLabel]="'nameCode'" [optionValue]="'id'" [labelField]="'nameCode'"
+                            [disabled]="readOnly" [value]="row.get('equipmentId')?.value" [appendToBody]="true"
+                            [selectedOptionData]="getSelectedEquipmentData(i)"
+                            placeholder="Select Equipment"
+                            (optionSelect)="row.get('equipmentData')?.setValue($event?.data || $event)"
+                            (valueChange)="row.get('equipmentId')?.setValue($event); onEquipmentChange({ value: $event }, i)">
+                          </app-lazy-dropdown>
+                          <div class="text-red-500 text-xs mt-1 leading-tight"
+                            *ngIf="!row.get('equipmentId')?.value && row.get('equipmentId')?.touched">
+                            Required
+                          </div>
+                        </td>
+
+                        <!-- Equipment Code (readonly) -->
+                        <td class="px-3 py-2">
+                          <input type="text" [readonly]="readOnly" formControlName="equipmentCode" placeholder="Code"
+                            readonly
+                            class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-gray-50 outline-none">
+                        </td>
+
+                        <!-- Quantity -->
+                        <td class="px-3 py-2">
+                          <input type="number" [readonly]="readOnly" formControlName="quantity" placeholder="Qty"
+                            min="1" step="1"
+                            (keydown)="$event.key === '.' || $event.key === ',' || $event.key === 'e' ? $event.preventDefault() : null"
+                            class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500 outline-none min-w-[70px]">
+                          <div class="text-red-500 text-xs mt-1 leading-tight"
+                            *ngIf="row.get('quantity')?.invalid && row.get('quantity')?.touched">
+                            Required (min 1)
+                          </div>
+                          <div class="text-orange-600 text-xs mt-1 leading-tight" *ngIf="equipmentOwnershipType === 'Dedicated'
+                                   && resourceAllocationForm.get('equipmentVendorId')?.value
+                                   && row.get('equipmentId')?.value
+                                   && row.get('quantity')?.value > 0
+                                   && (getEquipmentSerialOptionsForRow(i).length === 0
+                                       || row.get('quantity')?.value > getEquipmentSerialOptionsForRow(i).length)">
+                            {{ getEquipmentSerialOptionsForRow(i).length === 0
+                            ? 'No serials available for this equipment. Please select equipment first or check vendor
+                            inventory.'
+                            : 'Only ' + getEquipmentSerialOptionsForRow(i).length + ' serial(s) available' }}
+                          </div>
+                        </td>
+
+                        <!-- Asking Price (Market & Contracted) -->
+                        <td *ngIf="equipmentOwnershipType === 'Market' || equipmentOwnershipType === 'Contracted'" class="px-3 py-2">
+                          <input type="number" [readonly]="equipmentOwnershipType === 'Contracted' || readOnly" formControlName="askingPrice"
+                            [placeholder]="equipmentOwnershipType === 'Contracted' ? 'N/A' : '0.00'"
+                            min="0"
+                            [ngClass]="{ 'bg-gray-50': equipmentOwnershipType === 'Contracted' }"
+                            class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500 outline-none min-w-[110px]">
+                          <div class="text-red-500 text-xs mt-1 leading-tight" *ngIf="equipmentOwnershipType === 'Market' && (row.get('askingPrice')?.value === null || row.get('askingPrice')?.value === '' || row.get('askingPrice')?.value === undefined)
+                                  && row.get('askingPrice')?.touched">
+                            Required
+                          </div>
+                        </td>
+
+                        <!-- Time From -->
+                        <td class="px-3 py-2">
+                          <p-datePicker formControlName="timeFrom" [showIcon]="true" [showOnFocus]="false"
+                            [disabled]="readOnly" [readonlyInput]="readOnly" [showTime]="true" [hourFormat]="'12'" dateFormat="dd-M-yy"
+                            placeholder="Date &amp; Time" appendTo="body" styleClass="w-full min-w-[180px]">
+                          </p-datePicker>
+                          <div *ngIf="getEquipmentTimeError(i, 'timeFrom')"
+                            class="text-red-500 text-xs mt-1 leading-tight">
+                            {{ getEquipmentTimeError(i, 'timeFrom') }}
+                          </div>
+                        </td>
+
+                        <!-- Time To -->
+                        <td class="px-3 py-2">
+                          <p-datePicker formControlName="timeTo" [showIcon]="true" [showOnFocus]="false"
+                            [disabled]="readOnly" [readonlyInput]="readOnly" [showTime]="true" [hourFormat]="'12'" dateFormat="dd-M-yy"
+                            placeholder="Date &amp; Time" appendTo="body" styleClass="w-full min-w-[180px]">
+                          </p-datePicker>
+                          <div *ngIf="getEquipmentTimeError(i, 'timeTo')"
+                            class="text-red-500 text-xs mt-1 leading-tight">
+                            {{ getEquipmentTimeError(i, 'timeTo') }}
+                          </div>
+                        </td>
+
+                        <!-- Location -->
+                        <td class="px-3 py-2">
+                          <p-dropdown [options]="locationOptions" [readonly]="readOnly" [disabled]="readOnly"
+                            formControlName="location" optionLabel="label" optionValue="value"
+                            placeholder="Select Location" [showClear]="!readOnly" [filter]="true" [appendTo]="'body'"
+                            styleClass="w-full min-w-[160px]">
+                          </p-dropdown>
+                          <div class="text-red-500 text-xs mt-1 leading-tight"
+                            *ngIf="!row.get('location')?.value && row.get('location')?.touched">
+                            Required
+                          </div>
+                        </td>
+
+                        <!-- Equipment Details button (Own & Dedicated) -->
+                        <td *ngIf="equipmentOwnershipType === 'Own' || equipmentOwnershipType === 'Dedicated'"
+                          class="px-3 py-2 text-center">
+                          <button (click)="openEquipmentDetailPopup(i)" type="button"
+                            class="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded border transition-colors"
+                            [ngClass]="getEquipmentDetails(i).length === 0
+              ? 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100'
+              : getEquipmentDetails(i).length < (row.get('quantity')?.value || 0)
+                ? 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100'
+                : 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'">
+                            <i class="pi pi-cog text-xs"></i>
+                            <span>{{ getEquipmentDetails(i).length }}/{{ row.get('quantity')?.value || 0 }}</span>
+                          </button>
+                          <div class="text-red-500 text-xs mt-1 leading-tight"
+                            *ngIf="getEquipmentDetails(i).length === 0 && row.get('quantity')?.touched">
+                            Details required
+                          </div>
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="px-3 py-2 text-center">
+                          <button *ngIf="!readOnly" (click)="removeEquipment(i)" type="button"
+                            class="text-red-600 hover:text-red-800 p-2 rounded hover:bg-red-50">
+                            <i class="pi pi-trash text-sm"></i>
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Equipment Suppliers Table -->
+                <div *ngIf="equipmentOwnershipType === 'Market' || equipmentOwnershipType === 'Contracted'" class="p-4 pt-3">
+                  <div class="bg-white shadow-sm border border-orange-100 overflow-hidden rounded-lg">
+                    <div class="flex justify-between items-center px-4 py-3 bg-orange-50 border-b border-orange-200">
+                      <div class="text-sm text-gray-700 font-semibold">
+                        <i class="pi pi-building mr-2 text-orange-600"></i>
+                        <span *ngIf="equipmentVendors.length === 0">No vendors available.</span>
+                        <span *ngIf="equipmentVendors.length > 0">Equipment Suppliers ({{ equipmentVendors.length
+                          }})</span>
+                      </div>
+                    </div>
+                    <div *ngIf="equipmentVendors.length > 0" class="overflow-x-auto">
+                      <table class="w-full">
+                        <thead class="bg-orange-50 border-b-2 border-orange-200">
+                          <tr>
+                            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Vendor Name</th>
+                            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Contact Person</th>
+                            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Phone Number</th>
+                            <th class="px-3 py-2 text-center text-sm font-semibold text-gray-700">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody formArrayName="equipmentVendors">
+                          <tr *ngFor="let row of equipmentVendors.controls; let i = index" [formGroupName]="i"
+                            class="border-b border-gray-100 hover:bg-orange-50 transition-colors">
+                            <td class="px-3 py-2"><input type="text" formControlName="vendorName" [readOnly]="true"
+                                [disabled]="true"
+                                class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-gray-50"></td>
+                            <td class="px-3 py-2"><input type="text" formControlName="contactPersonName"
+                                [readOnly]="true" [disabled]="true" placeholder="N/A"
+                                class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-gray-50"></td>
+                            <td class="px-3 py-2"><input type="text" formControlName="contactPersonPhone"
+                                [readOnly]="true" [disabled]="true" placeholder="N/A"
+                                class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-gray-50"></td>
+                            <td class="px-3 py-2 text-center">
+                              <button *ngIf="!row.get('hasResponses')?.value && !readOnly"
+                                (click)="removeEquipmentVendor(i)" type="button"
+                                class="text-red-600 hover:text-red-800 p-2 rounded hover:bg-red-50">
+                                <i class="pi pi-trash text-sm"></i>
+                              </button>
+                              <span *ngIf="row.get('hasResponses')?.value"
+                                class="text-xs text-orange-500 font-medium">Bids Received</span>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </p-tabpanel>
+
+        </p-tabpanels>
+      </p-tabs>
+
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex gap-2 justify-end p-1.5 bg-gray-50 border-t border-gray-200">
+      <p-button label="Submit" icon="pi pi-check" styleClass="p-button-success shadow-md"
+        (onClick)="submitResourceAllocation()">
+      </p-button>
+      <p-button label="Close" icon="pi pi-times" styleClass="p-button-secondary shadow-md"
+        (onClick)="closeAllocateResourceDialog()">
+      </p-button>
+    </div>
+  </ng-template>
+
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  View Bid Response Dialog                                                  -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<p-dialog *ngIf="showBidResponseDialog" [(visible)]="showBidResponseDialog" [modal]="true"
+  [style]="{ width: '100vw', height: '100vh' }" [draggable]="false" [resizable]="false" [maximizable]="false"
+  [baseZIndex]="200" styleClass="brd-dialog" (onHide)="closeBidResponseDialog()">
+
+  <ng-template pTemplate="header">
+    <div class="brd-header">
+      <div class="brd-header__left">
+        <i class="pi pi-reply brd-header-icon" style="margin-right: 0.25rem;"></i>
+        <span>Bid Response : {{ selectedTrip?.tripNumber || 'N/A' }}</span>
+      </div>
+      <div class="brd-header__tags" *ngIf="!bidSummaryLoading && bidSummaryData">
+        <span class="brd-tag" *ngIf="bidSummaryData.vehicle">
+          Vehicle
+          <i *ngIf="isVehicleConfirmed()" class="pi pi-lock brd-tag-lock" title="Vendor already selected"></i>
+        </span>
+        <span class="brd-tag" *ngIf="bidSummaryData.handler">
+          Handler
+          <i *ngIf="isHandlerConfirmed()" class="pi pi-lock brd-tag-lock" title="Some rows already selected"></i>
+        </span>
+        <span class="brd-tag" *ngIf="bidSummaryData.equipment">
+          Equipment
+          <i *ngIf="isEquipmentConfirmed()" class="pi pi-lock brd-tag-lock" title="Some rows already selected"></i>
+        </span>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="brd-body">
+    <!-- Contracted Basic Information Card -->
+    <div class="dialog-basic-info-card" style="margin: 1rem 1rem 0.5rem;">
+      <div class="dialog-basic-info-card__header">
+        <i class="pi pi-info-circle text-blue-500 text-base"></i>
+        <span>Basic Information</span>
+      </div>
+      <div class="dialog-basic-info-card__grid">
+        <div class="dialog-basic-info-field">
+          <span class="dialog-basic-info-field__label">Source</span>
+          <span class="dialog-basic-info-field__value" [title]="selectedTrip?.source || ''">{{ selectedTrip?.source || '—' }}</span>
+        </div>
+        <div class="dialog-basic-info-field" *ngIf="selectedTrip?.via">
+          <span class="dialog-basic-info-field__label">Via</span>
+          <span class="dialog-basic-info-field__value" [title]="selectedTrip?.via">{{ selectedTrip?.via }}</span>
+        </div>
+        <div class="dialog-basic-info-field">
+          <span class="dialog-basic-info-field__label">Destination</span>
+          <span class="dialog-basic-info-field__value" [title]="selectedTrip?.destination || ''">{{ selectedTrip?.destination || '—' }}</span>
+        </div>
+        <div class="dialog-basic-info-field">
+          <span class="dialog-basic-info-field__label">Route Name</span>
+          <span class="dialog-basic-info-field__value" [title]="selectedTrip?.routeName || '0'">
+            {{ selectedTrip?.routeName || (selectedTrip?.source ? (selectedTrip?.via ? (selectedTrip.source + ' → ' + selectedTrip.via + ' → ' + selectedTrip.destination) : (selectedTrip.source + ' → ' + selectedTrip.destination)) : '0') }}
+          </span>
+        </div>
+        <div class="dialog-basic-info-field">
+          <span class="dialog-basic-info-field__label">Distance</span>
+          <span class="dialog-basic-info-field__value" [title]="(selectedTrip?.routeKm ?? '0') + ' Km'">
+            {{ (selectedTrip?.routeKm ?? '0') }} Km
+          </span>
+        </div>
+        <div class="dialog-basic-info-field" *ngIf="selectedTrip?.vehicleType?.vehicleType">
+          <span class="dialog-basic-info-field__label">Vehicle Type</span>
+          <span class="dialog-basic-info-field__value"
+            [title]="selectedTrip.vehicleType.vehicleType + (selectedTrip.vehicleType.capacity ? ' (Cap: ' + convertWeightToTon(selectedTrip.vehicleType.capacity, selectedTrip.vehicleType.capacityUom) + ')' : '')">
+            {{ selectedTrip.vehicleType.vehicleType }}
+            <span *ngIf="selectedTrip.vehicleType.capacity" class="text-xs text-gray-500 font-normal">
+              (Cap: {{ convertWeightToTon(selectedTrip.vehicleType.capacity, selectedTrip.vehicleType.capacityUom) }})
+            </span>
+          </span>
+        </div>
+        <div class="dialog-basic-info-field" *ngIf="selectedTrip?.tripPlanStartDate">
+          <span class="dialog-basic-info-field__label">{{ t('label.tripPlannedStartDate', 'Trip Planned Start Date') }}</span>
+          <span class="dialog-basic-info-field__value"
+            [title]="(selectedTrip.tripPlanStartDate | date:'dd MMM yyyy, hh:mm a') || ''">
+            {{ selectedTrip.tripPlanStartDate | date:'dd MMM yyyy, hh:mm a' }}
+          </span>
+        </div>
+        <div class="dialog-basic-info-field" *ngIf="selectedTrip?.startDate">
+          <span class="dialog-basic-info-field__label">Period</span>
+          <span class="dialog-basic-info-field__value"
+            [title]="(selectedTrip.startDate | date:'dd-MMM-yyyy, hh:mm a') + (selectedTrip.endDate ? ' - ' + (selectedTrip.endDate | date:'dd-MMM-yyyy, hh:mm a') : '')">
+            {{ selectedTrip.startDate | date:'dd-MMM-yyyy, hh:mm a' }}<ng-container *ngIf="selectedTrip.endDate"> - {{ selectedTrip.endDate | date:'dd-MMM-yyyy, hh:mm a' }}</ng-container>
+          </span>
+        </div>
+        <div class="dialog-basic-info-field">
+          <span class="dialog-basic-info-field__label">Weight</span>
+          <span class="dialog-basic-info-field__value" [title]="(selectedTrip?.totalWeight ?? '0') + ' Ton'">
+            {{ (selectedTrip?.totalWeight ?? '0') }} Ton
+          </span>
+        </div>
+        <div class="dialog-basic-info-field">
+          <span class="dialog-basic-info-field__label">Volume</span>
+          <span class="dialog-basic-info-field__value" [title]="(selectedTrip?.totalVolume ?? '0') + ' CFT'">
+            {{ (selectedTrip?.totalVolume ?? '0') }} CFT
+          </span>
+        </div>
+        <div class="dialog-basic-info-field" *ngIf="selectedTrip?.status?.codeValue">
+          <span class="dialog-basic-info-field__label">Status</span>
+          <span class="dialog-basic-info-field__value">
+            <span class="vtd-status-chip">{{ selectedTrip.status.codeValue }}</span>
+          </span>
+        </div>
+      </div>
+    </div>
+    <div *ngIf="bidSummaryLoading" class="brd-state-center">
+      <i class="pi pi-spin pi-spinner" style="font-size:1.4rem; color:#94a3b8;"></i>
+      <span class="brd-state-text">Loading bid responses…</span>
+    </div>
+    <div *ngIf="!bidSummaryLoading && bidSummaryError" class="brd-state-center brd-state-center--error">
+      <i class="pi pi-exclamation-circle" style="font-size:1.2rem;"></i>
+      <span>{{ bidSummaryError }}</span>
+    </div>
+    <ng-container *ngIf="!bidSummaryLoading && !bidSummaryError && bidSummaryData">
+      <p-tabs [value]="defaultBidResponseTab">
+        <p-tablist class="brd-tablist">
+          <p-tab value="0" *ngIf="bidSummaryData.vehicle">
+            <span class="brd-tab-item">
+              Vehicle
+              <span class="brd-tab-count">{{ getRespondedCount(bidSummaryData.vehicle?.suppliers || []) }}/{{
+                bidSummaryData.vehicle?.suppliers?.length || 0 }}</span>
+              <i *ngIf="isVehicleConfirmed()" class="pi pi-lock brd-tab-lock"
+                title="Vendor confirmed — tab is locked"></i>
+            </span>
+          </p-tab>
+          <p-tab value="1" *ngIf="bidSummaryData.handler">
+            <span class="brd-tab-item">
+              Handler
+              <span class="brd-tab-count">{{ bidSummaryData.handler?.details?.length || 0 }} rows</span>
+              <i *ngIf="isHandlerConfirmed()" class="pi pi-lock brd-tab-lock" title="Some rows confirmed"></i>
+            </span>
+          </p-tab>
+          <p-tab value="2" *ngIf="bidSummaryData.equipment">
+            <span class="brd-tab-item">
+              Equipment
+              <span class="brd-tab-count">{{ bidSummaryData.equipment?.details?.length || 0 }} rows</span>
+              <i *ngIf="isEquipmentConfirmed()" class="pi pi-lock brd-tab-lock" title="Some rows confirmed"></i>
+            </span>
+          </p-tab>
+        </p-tablist>
+        <p-tabpanels class="brd-tabpanels">
+          <p-tabpanel value="0" *ngIf="bidSummaryData.vehicle">
+            <ng-container
+              *ngTemplateOutlet="vehiclePanel; context: { $implicit: bidSummaryData.vehicle }"></ng-container>
+          </p-tabpanel>
+          <p-tabpanel value="1" *ngIf="bidSummaryData.handler">
+            <ng-container
+              *ngTemplateOutlet="detailPanel; context: { data: bidSummaryData.handler, type: 'handler', selectionMap: selectedHandlerVendors }"></ng-container>
+          </p-tabpanel>
+          <p-tabpanel value="2" *ngIf="bidSummaryData.equipment">
+            <ng-container
+              *ngTemplateOutlet="detailPanel; context: { data: bidSummaryData.equipment, type: 'equipment', selectionMap: selectedEquipmentVendors }"></ng-container>
+          </p-tabpanel>
+        </p-tabpanels>
+      </p-tabs>
+    </ng-container>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="brd-footer">
+      <div class="brd-footer__summary">
+        <ng-container *ngIf="hasAnyBidSelection(); else noSelectionHint">
+          <span *ngIf="selectedVehicleVendor" class="brd-sel-chip">
+            <i class="pi pi-check-circle"></i> Vehicle selected
+            <i *ngIf="isVehicleConfirmed()" class="pi pi-lock ml-1 text-yellow-600" title="Already confirmed"></i>
+          </span>
+          <span *ngIf="getSelectedCount(selectedHandlerVendors) > 0" class="brd-sel-chip">
+            <i class="pi pi-check-circle"></i> {{ getSelectedCount(selectedHandlerVendors) }} handler row(s)
+          </span>
+          <span *ngIf="getSelectedCount(selectedEquipmentVendors) > 0" class="brd-sel-chip">
+            <i class="pi pi-check-circle"></i> {{ getSelectedCount(selectedEquipmentVendors) }} equipment row(s)
+          </span>
+        </ng-container>
+        <ng-template #noSelectionHint>
+          <span class="brd-footer__hint">Select a vendor using the radio buttons in each tab.</span>
+        </ng-template>
+      </div>
+      <div class="brd-footer__actions">
+        <button class="brd-btn brd-btn--ghost" (click)="closeBidResponseDialog()">Cancel</button>
+        <button class="brd-btn brd-btn--primary" [disabled]="!canConfirmBidSelection()"
+          [title]="!hasAnyBidSelection()
+            ? 'Select a vendor first'
+            : (!canConfirmBidSelection() ? 'Available only after the response deadline has passed' : 'Confirm selection')" (click)="confirmBidSelection()">
+          <i class="pi pi-check"></i> Confirm Selection
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  VEHICLE PANEL TEMPLATE                                                    -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #vehiclePanel let-data>
+
+  <!-- Meta row -->
+  <div class="brd-meta-row">
+    <div class="brd-meta-cell"><span class="brd-meta-label">Bid Number</span><span
+        class="brd-meta-value brd-meta-value--mono">{{ data.bidNumber }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Ownership Type</span><span class="brd-meta-value">{{
+        data.ownershipType || '—' }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Asking Price</span><span class="brd-meta-value">₹{{
+        data.askingPrice | number }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Deadline</span><span class="brd-meta-value">{{
+        data.lastResponseDate | date:'dd-MMM-yyyy, hh:mm a' }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Responded</span><span class="brd-meta-value">{{
+        getRespondedCount(data.suppliers || []) }} of {{ data.suppliers?.length || 0 }}</span></div>
+  </div>
+
+  <!-- Confirmed banner -->
+  <div *ngIf="isVehicleConfirmed()" class="brd-confirmed-banner">
+    <i class="pi pi-lock"></i>
+    <span>Vendor already confirmed for this vehicle bid — selection is locked.</span>
+    <span *ngIf="data.selectedVendorName" class="brd-confirmed-banner__name">Selected: <strong>{{
+        data.selectedVendorName }}</strong></span>
+  </div>
+
+  <div *ngIf="!isBidDeadlinePassed(data.lastResponseDate) && !isVehicleConfirmed()" class="brd-deadline-notice">
+    <i class="pi pi-clock"></i>
+    <span>
+      Vendor selection opens after the response deadline:
+      <strong>{{ data.lastResponseDate | date:'dd-MMM-yyyy, hh:mm a' }}</strong>
+    </span>
+  </div>
+
+  <div *ngIf="getRespondedCount(data.suppliers || []) === 0" class="brd-empty"><i class="pi pi-inbox"></i><span>No
+      vendor
+      responses received yet.</span></div>
+  <div *ngIf="getRespondedCount(data.suppliers || []) > 0" class="brd-table-wrap vtd-no-wrap-table">
+    <table class="brd-table">
+      <thead>
+        <tr>
+          <th class="brd-th--sticky" style="width:36px; left:0; z-index:5;"></th>
+          <th class="brd-th--sticky" style="min-width:160px; left:36px; z-index:5;">Vendor</th>
+          <th style="min-width:130px;">Vehicle Number</th>
+          <th style="min-width:130px;">Driver Name</th>
+          <th style="min-width:130px;">Driver Contact</th>
+          <th style="min-width:120px;">Quoted Price</th>
+          <th style="min-width:110px;">vs Asking</th>
+          <th style="min-width:70px;">Ranking</th>
+          <th style="min-width:60px;">Score</th>
+          <th style="min-width:170px;">Remarks</th>
+          <th style="min-width:150px;">Responded On</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let vendor of data.suppliers">
+          <tr *ngIf="vendor.response !== null && vendor.interested" class="brd-table__row"
+            [class.brd-table__row--selected]="selectedVehicleVendor === vendor.bidSupplierId"
+            [class.brd-table__row--confirmed]="isVehicleConfirmed() || !isBidDeadlinePassed(data.lastResponseDate)"
+            (click)="isVehicleBidSelectable() && (selectedVehicleVendor = vendor.bidSupplierId)">
+            <td class="brd-td--sticky" style="left:0; z-index:4;">
+              <input type="radio" name="vehicle_radio" [value]="vendor.bidSupplierId"
+                [(ngModel)]="selectedVehicleVendor" [disabled]="!isVehicleBidSelectable()" class="brd-radio" />
+            </td>
+            <td class="brd-td--sticky brd-td--vendor vtd-td--nowrap" style="left:36px; z-index:4;">
+              <span class="brd-vendor-name" [title]="vendor.vendorName">{{ vendor.vendorName }}</span>
+              <span *ngIf="data.selectedBidSupplierId === vendor.bidSupplierId" class="brd-confirmed-badge">
+                <i class="pi pi-check-circle"></i> Confirmed
+              </span>
+            </td>
+            <td class="vtd-td--nowrap">
+              <span *ngIf="vendor.vehicleInfo?.vehicleNumber" class="vtd-vehicle-badge">
+                <i class="pi pi-truck" style="font-size:0.55rem;"></i> {{ vendor.vehicleInfo.vehicleNumber }}
+              </span>
+              <span *ngIf="!vendor.vehicleInfo?.vehicleNumber" class="vtd-info-empty">—</span>
+            </td>
+            <td class="vtd-td--nowrap">
+              <span *ngIf="vendor.vehicleInfo?.driverName" class="vtd-info-name">
+                {{ vendor.vehicleInfo.driverName }}
+                <code *ngIf="vendor.vehicleInfo.driverCode" class="brd-code ml-1" style="font-size:0.75rem;">{{ vendor.vehicleInfo.driverCode }}</code>
+              </span>
+              <span *ngIf="!vendor.vehicleInfo?.driverName" class="vtd-info-empty">—</span>
+            </td>
+            <td class="vtd-td--nowrap">
+              <span *ngIf="vendor.vehicleInfo?.driverContact" class="vtd-info-phone">
+                <i class="pi pi-phone" style="font-size:0.55rem;"></i> {{ vendor.vehicleInfo.driverContact }}
+              </span>
+              <span *ngIf="!vendor.vehicleInfo?.driverContact" class="vtd-info-empty">—</span>
+            </td>
+            <td class="brd-price vtd-td--nowrap">₹{{ vendor.response?.price | number }}</td>
+            <td class="vtd-td--nowrap">
+              <span class="brd-diff" [class.brd-diff--over]="vendor.response?.price > data.askingPrice"
+                [class.brd-diff--under]="vendor.response?.price <= data.askingPrice">
+                <i class="pi"
+                  [ngClass]="vendor.response?.price > data.askingPrice ? 'pi-arrow-up' : 'pi-arrow-down'"></i>
+                {{ (((vendor.response?.price - data.askingPrice) / data.askingPrice) * 100) | number:'1.1-1' }}%
+              </span>
+            </td>
+            <td class="vtd-td--nowrap"><span class="brd-rank" [ngClass]="getRankClass(vendor.response?.ranking)">{{ vendor.response?.ranking ||
+                '—' }}</span></td>
+            <td class="brd-score vtd-td--nowrap">#{{ vendor.response?.scoreRanking }}</td>
+            <td class="brd-remarks vtd-td--nowrap" [title]="vendor.response?.remarks || ''">{{ vendor.response?.remarks || '—' }}</td>
+            <td class="brd-date vtd-td--nowrap">{{ vendor.response?.responseDate | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="getDeclinedCount(data.suppliers || []) > 0" class="brd-declined">
+    <span class="brd-declined__label">Not Responded:</span>
+    <ng-container *ngFor="let vendor of data.suppliers">
+      <span *ngIf="!vendor.interested || vendor.response === null" class="brd-declined__chip">{{ vendor.vendorName
+        }}</span>
+    </ng-container>
+  </div>
+</ng-template>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  DETAIL PANEL TEMPLATE  (Handler / Equipment)                             -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #detailPanel let-data="data" let-type="type" let-selectionMap="selectionMap">
+
+  <!-- Meta row -->
+  <div class="brd-meta-row">
+    <div class="brd-meta-cell"><span class="brd-meta-label">Bid Number</span><span
+        class="brd-meta-value brd-meta-value--mono">{{ data.bidNumber }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Ownership Type</span><span class="brd-meta-value">{{
+        data.ownershipType || '—' }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Deadline</span><span class="brd-meta-value">{{
+        data.lastResponseDate | date:'dd-MMM-yyyy, hh:mm a' }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Detail Rows</span><span class="brd-meta-value">{{
+        data.details?.length || 0 }}</span></div>
+  </div>
+
+  <!-- Partial-lock banner -->
+  <div *ngIf="(type === 'handler' && isHandlerConfirmed()) || (type === 'equipment' && isEquipmentConfirmed())"
+    class="brd-confirmed-banner">
+    <i class="pi pi-lock"></i>
+    <span>Some rows already have a confirmed vendor and are locked. Remaining unconfirmed rows can still be
+      updated.</span>
+  </div>
+
+  <div *ngIf="!isBidDeadlinePassed(data.lastResponseDate)" class="brd-deadline-notice">
+    <i class="pi pi-clock"></i>
+    <span>
+      Vendor selection opens after the response deadline:
+      <strong>{{ data.lastResponseDate | date:'dd-MMM-yyyy, hh:mm a' }}</strong>
+    </span>
+  </div>
+
+  <div *ngIf="!data.details?.length" class="brd-empty"><i class="pi pi-inbox"></i><span>No detail rows found.</span>
+  </div>
+  <div *ngIf="data.details?.length" class="brd-table-wrap vtd-no-wrap-table">
+    <table class="brd-table brd-table--matrix">
+      <thead>
+        <tr>
+          <ng-container *ngIf="type === 'handler'">
+            <th class="brd-th--sticky" style="min-width:130px; max-width:160px;">Location</th>
+            <th style="min-width:60px;  max-width:80px;">Count</th>
+            <th style="min-width:120px; max-width:160px;">Role</th>
+            <th style="min-width:110px; max-width:130px;">Asking Price</th>
+            <th style="min-width:140px; max-width:160px;">From</th>
+            <th style="min-width:140px; max-width:160px;">To</th>
+          </ng-container>
+          <ng-container *ngIf="type === 'equipment'">
+            <th class="brd-th--sticky brd-th--equipment" style="min-width:220px;">Equipment</th>
+            <th style="min-width:80px;  max-width:100px;">Code</th>
+            <th style="min-width:55px;  max-width:70px;">Qty</th>
+            <th style="min-width:110px; max-width:130px;">Asking Price</th>
+            <th style="min-width:120px; max-width:150px;">Location</th>
+            <th style="min-width:140px; max-width:160px;">From</th>
+            <th style="min-width:140px; max-width:160px;">To</th>
+          </ng-container>
+          <th *ngFor="let vendor of getRespondingVendors(data.details)" class="brd-th--vendor"
+            style="min-width:170px; max-width:220px;">
+            <div class="vtd-vendor-th-name" [title]="vendor.vendorName">{{ vendor.vendorName }}</div>
+            <div class="brd-vendor-th-code">{{ vendor.vendorCode }}</div>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let detail of data.details; let di = index" class="brd-table__row"
+          [class.brd-table__row--has-selection]="hasDetailSelection(selectionMap, detail.detailId)"
+          [class.brd-table__row--confirmed]="!!detail.selectedBidSupplierId || !isBidDeadlinePassed(data.lastResponseDate)">
+
+          <!-- Handler columns -->
+          <ng-container *ngIf="type === 'handler'">
+            <td class="brd-td--sticky">
+              <span class="brd-cell-text" [title]="detail.location">{{ detail.location }}</span>
+              <span *ngIf="detail.selectedBidSupplierId" class="brd-row-confirmed-chip">
+                <i class="pi pi-lock"></i> {{ detail.selectedVendorName }}
+              </span>
+            </td>
+            <td class="brd-td--center">{{ detail.handlerCount }}</td>
+            <td>{{ detail.roleName || '—' }}</td>
+            <td class="brd-price">{{ detail.askingPrice != null ? ('₹' + (detail.askingPrice | number)) : '—' }}</td>
+            <td class="brd-td--date">{{ detail.timeFrom | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+            <td class="brd-td--date">{{ detail.timeTo | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+          </ng-container>
+
+          <!-- Equipment columns -->
+          <ng-container *ngIf="type === 'equipment'">
+            <td class="brd-td--sticky brd-td--equipment">
+              <div class="brd-equip-name" [title]="detail.equipmentName">{{ detail.equipmentName }}</div>
+              <span *ngIf="detail.selectedBidSupplierId" class="brd-row-confirmed-chip">
+                <i class="pi pi-lock"></i> {{ detail.selectedVendorName }}
+              </span>
+            </td>
+            <td><code class="brd-code">{{ detail.equipmentCode }}</code></td>
+            <td class="brd-td--center">{{ detail.quantity }}</td>
+            <td class="brd-price">{{ detail.askingPrice != null ? ('₹' + (detail.askingPrice | number)) : '—' }}</td>
+            <td>{{ detail.location }}</td>
+            <td class="brd-td--date">{{ detail.timeFrom | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+            <td class="brd-td--date">{{ detail.timeTo | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+          </ng-container>
+
+          <!-- Vendor response cells -->
+          <td *ngFor="let vendor of getRespondingVendors(data.details)" class="brd-td--response"
+            [class.brd-td--selected]="isVendorSelectedForDetail(selectionMap, detail.detailId, getVendorForDetail(detail, vendor.vendorId)?.bidSupplierId)"
+            [class.brd-td--locked]="!!detail.selectedBidSupplierId || !isBidDeadlinePassed(data.lastResponseDate)">
+
+            <ng-container *ngIf="getVendorForDetail(detail, vendor.vendorId) as vd">
+              <div *ngIf="vd.response !== null; else declined" class="brd-resp-cell"
+                [class.brd-resp-cell--active]="isVendorSelectedForDetail(selectionMap, detail.detailId, vd.bidSupplierId)"
+                [class.brd-resp-cell--locked]="!!detail.selectedBidSupplierId || !(type === 'handler' ? isHandlerBidSelectable() : isEquipmentBidSelectable())"
+                (click)="!detail.selectedBidSupplierId
+                         && (type === 'handler' ? isHandlerBidSelectable() : isEquipmentBidSelectable())
+                         && selectVendorForDetail(type, detail.detailId, vd.bidSupplierId)">
+
+                <input type="radio" [name]="type + '_radio_' + di" [value]="vd.bidSupplierId"
+                  [checked]="isVendorSelectedForDetail(selectionMap, detail.detailId, vd.bidSupplierId)"
+                  [disabled]="!!detail.selectedBidSupplierId || !(type === 'handler' ? isHandlerBidSelectable() : isEquipmentBidSelectable())"
+                  (change)="!detail.selectedBidSupplierId
+                    && (type === 'handler' ? isHandlerBidSelectable() : isEquipmentBidSelectable())
+                    && selectVendorForDetail(type, detail.detailId, vd.bidSupplierId)" class="brd-radio" />
+                <span class="brd-rank brd-rank--sm" [ngClass]="getRankClass(vd.response?.ranking)">{{
+                  vd.response?.ranking }}</span>
+                <span class="brd-resp-price">₹{{ vd.response?.price | number }}</span>
+                <span class="brd-resp-remarks" *ngIf="vd.response?.remarks" [title]="vd.response.remarks">{{
+                  vd.response.remarks }}</span>
+                <button
+                  *ngIf="(type === 'handler' && (vd.handlerInfo?.length > 0 || vd.handlers?.length > 0)) || (type === 'equipment' && (vd.equipmentInfo?.length > 0 || vd.equipments?.length > 0))"
+                  (click)="$event.stopPropagation(); openInfoDetail(type, type === 'handler' ? (vd.handlerInfo || vd.handlers) : (vd.equipmentInfo || vd.equipments), vd.vendorName)"
+                  class="vtd-info-btn">
+                  <i class="pi pi-list"></i>
+                  View Details ({{ (type === 'handler' ? (vd.handlerInfo || vd.handlers || []) : (vd.equipmentInfo || vd.equipments || [])).length }})
+                </button>
+                <span *ngIf="detail.selectedBidSupplierId === vd.bidSupplierId" class="brd-resp-selected-badge">
+                  <i class="pi pi-check-circle"></i> Selected
+                </span>
+              </div>
+
+              <ng-template #declined>
+                <div class="brd-resp-nil">
+                  <span>{{ vd.interested === false ? 'Declined' : 'Pending' }}</span>
+                </div>
+              </ng-template>
+            </ng-container>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="getDeclinedVendorsForDetails(data.details).length > 0" class="brd-declined">
+    <span class="brd-declined__label">Not Responded:</span>
+    <ng-container *ngFor="let vendor of getDeclinedVendorsForDetails(data.details)">
+      <span class="brd-declined__chip">{{ vendor.vendorName }}</span>
+    </ng-container>
+  </div>
+</ng-template>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  VIEW TRIP DIALOG  (styleClass="vtd-dialog")                               -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+
+<p-dialog *ngIf="showViewTripDialog" [(visible)]="showViewTripDialog" [modal]="true"
+  [style]="{ width: '100vw', height: '100vh' }" [draggable]="false" [resizable]="false" [maximizable]="false"
+  [baseZIndex]="200" [closable]="false" styleClass="vtd-dialog" (onHide)="closeViewTripDialog()">
+
+  <!-- ── Custom Header ────────────────────────────────────────────────────── -->
+  <ng-template pTemplate="header">
+    <div class="vtd-header">
+      <div class="vtd-header__left">
+        <i class="pi pi-eye vtd-header-icon"></i>
+        <div class="vtd-header-titles">
+          <span class="vtd-header-title">{{ t('label.tripDetails', 'Trip Details') }} : {{ viewTripData?.tripNumber ||
+            'N/A' }}</span>
+        </div>
+      </div>
+      <button class="vtd-header-close-btn" (click)="closeViewTripDialog()" [title]="t('buttons.close', 'Close')">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+  </ng-template>
+
+  <!-- ── Body ─────────────────────────────────────────────────────────────── -->
+  <div class="vtd-body">
+
+    <!-- ─── Trip Info Card (always visible) ────────────────────────────── -->
+    <div class="vtd-trip-card">
+      <div class="vtd-trip-card__header">
+        <i class="pi pi-id-card" style="color:#3b82f6; font-size:0.75rem;"></i>
+        <span>{{ t('label.tripInformation', 'Trip Information') }}</span>
+      </div>
+      <div class="vtd-trip-card__grid">
+
+        <div class="vtd-trip-field">
+          <span class="vtd-trip-field__label">{{ t('label.tripNumber', 'Trip Number') }}</span>
+          <span class="vtd-trip-field__value vtd-mono" [title]="viewTripData?.tripNumber || ''">{{
+            viewTripData?.tripNumber || '—' }}</span>
+        </div>
+        <div class="vtd-trip-field">
+          <span class="vtd-trip-field__label">{{ t('label.source', 'Source') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.source || ''">{{ viewTripData?.source || '—' }}</span>
+        </div>
+        <div class="vtd-trip-field" *ngIf="viewTripData?.via">
+          <span class="vtd-trip-field__label">{{ t('label.via', 'Via') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.via">{{ viewTripData?.via }}</span>
+        </div>
+        <div class="vtd-trip-field">
+          <span class="vtd-trip-field__label">{{ t('label.destination', 'Destination') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.destination || ''">{{ viewTripData?.destination || '—' }}</span>
+        </div>
+        <div class="vtd-trip-field">
+          <span class="vtd-trip-field__label">{{ t('label.routeName', 'Route Name') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.routeName || '0'">
+            {{ viewTripData?.routeName || (viewTripData?.source ? (viewTripData?.via ? (viewTripData.source + ' → ' + viewTripData.via + ' → ' + viewTripData.destination) : (viewTripData.source + ' → ' + viewTripData.destination)) : '0') }}
+          </span>
+        </div>
+        <div class="vtd-trip-field">
+          <span class="vtd-trip-field__label">{{ t('label.routeKm', 'Route KM') }}</span>
+          <span class="vtd-trip-field__value" [title]="(viewTripData?.routeKm ?? '0') + ' Km'">{{ (viewTripData?.routeKm ?? '0') }} Km</span>
+        </div>
+        <div class="vtd-trip-field">
+          <span class="vtd-trip-field__label">{{ t('label.mode', 'Mode') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.mode || ''">{{ viewTripData?.mode || '—' }}</span>
+        </div>
+        <div class="vtd-trip-field">
+          <span class="vtd-trip-field__label">{{ t('label.ownershipType', 'Ownership Type') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.ownershipType || ''">{{ viewTripData?.ownershipType || '—' }}</span>
+        </div>
+        <div class="vtd-trip-field" *ngIf="viewTripData?.vehicleType?.vehicleType">
+          <span class="vtd-trip-field__label">{{ t('label.vehicleType', 'Vehicle Type') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.vehicleType?.vehicleType">{{ viewTripData?.vehicleType?.vehicleType }}</span>
+        </div>
+        <div class="vtd-trip-field" *ngIf="viewTripData?.vehicleType?.capacity">
+          <span class="vtd-trip-field__label">{{ t('label.capacity', 'Capacity') }}</span>
+          <span class="vtd-trip-field__value" [title]="convertWeightToTon(viewTripData?.vehicleType?.capacity, viewTripData?.vehicleType?.capacityUom)">{{ convertWeightToTon(viewTripData?.vehicleType?.capacity, viewTripData?.vehicleType?.capacityUom) }}</span>
+        </div>
+        <div class="vtd-trip-field" *ngIf="viewTripData?.totalCapacity">
+          <span class="vtd-trip-field__label">{{ t('label.totalCapacity', 'Total Capacity') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.totalCapacity">{{ viewTripData?.totalCapacity }}</span>
+        </div>
+        <div class="vtd-trip-field">
+          <span class="vtd-trip-field__label">{{ t('label.totalWeight', 'Total Weight') }}</span>
+          <span class="vtd-trip-field__value" [title]="(viewTripData?.totalWeight ?? '0') + ' Ton'">{{ (viewTripData?.totalWeight ?? '0') }} Ton</span>
+        </div>
+        <div class="vtd-trip-field">
+          <span class="vtd-trip-field__label">{{ t('label.totalVolume', 'Total Volume') }}</span>
+          <span class="vtd-trip-field__value" [title]="(viewTripData?.totalVolume ?? '0') + ' CFT'">{{ (viewTripData?.totalVolume ?? '0') }} CFT</span>
+        </div>
+        <div class="vtd-trip-field" *ngIf="viewTripData?.legBehavior">
+          <span class="vtd-trip-field__label">{{ t('label.legBehaviour', 'Leg Behaviour') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.legBehavior">{{ viewTripData?.legBehavior }}</span>
+        </div>
+        <div class="vtd-trip-field" *ngIf="viewTripData?.tripPlanStartDate">
+          <span class="vtd-trip-field__label">{{ t('label.tripPlannedStartDate', 'Trip Planned Start Date') }}</span>
+          <span class="vtd-trip-field__value" [title]="(viewTripData?.tripPlanStartDate | date:'dd MMM yyyy, hh:mm a') || ''">{{
+            (viewTripData?.tripPlanStartDate | date:'dd MMM yyyy, hh:mm a') || '—' }}</span>
+        </div>
+        <div class="vtd-trip-field">
+          <span class="vtd-trip-field__label">{{ t('label.startDate', 'Start Date') }}</span>
+          <span class="vtd-trip-field__value" [title]="(viewTripData?.startDate | date:'dd-MMM-yyyy, hh:mm a') || ''">{{
+            (viewTripData?.startDate | date:'dd-MMM-yyyy, hh:mm a') || '—' }}</span>
+        </div>
+        <div class="vtd-trip-field">
+          <span class="vtd-trip-field__label">{{ t('label.endDate', 'End Date') }}</span>
+          <span class="vtd-trip-field__value" [title]="(viewTripData?.endDate | date:'dd-MMM-yyyy, hh:mm a') || ''">{{
+            (viewTripData?.endDate | date:'dd-MMM-yyyy, hh:mm a') || '—' }}</span>
+        </div>
+        <div class="vtd-trip-field">
+          <span class="vtd-trip-field__label">{{ t('label.status', 'Status') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.status?.codeValue || ''">
+            <span class="vtd-status-chip">{{ viewTripData?.status?.codeValue || '—' }}</span>
+          </span>
+        </div>
+        <div class="vtd-trip-field" *ngIf="viewTripData?.createdBy">
+          <span class="vtd-trip-field__label">{{ t('label.createdBy', 'Created By') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.createdBy">{{ viewTripData?.createdBy }}</span>
+        </div>
+        <div class="vtd-trip-field" *ngIf="viewTripData?.createdAt">
+          <span class="vtd-trip-field__label">{{ t('label.createdAt', 'Created At') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.createdAt | date:'dd-MMM-yyyy, hh:mm a'">{{
+            viewTripData?.createdAt | date:'dd-MMM-yyyy, hh:mm a' }}</span>
+        </div>
+        <div class="vtd-trip-field" *ngIf="viewTripData?.allocatedBy">
+          <span class="vtd-trip-field__label">{{ t('label.allocatedBy', 'Allocated By') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.allocatedBy">{{ viewTripData?.allocatedBy }}</span>
+        </div>
+        <div class="vtd-trip-field" *ngIf="viewTripData?.allocatedAt">
+          <span class="vtd-trip-field__label">{{ t('label.allocatedAt', 'Allocated At') }}</span>
+          <span class="vtd-trip-field__value" [title]="viewTripData?.allocatedAt | date:'dd-MMM-yyyy, hh:mm a'">{{
+            viewTripData?.allocatedAt | date:'dd-MMM-yyyy, hh:mm a' }}</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ─── Section Divider ─────────────────────────────────────────────── -->
+    <div class="vtd-section-divider">
+      <span class="vtd-section-divider__label">
+        <i class="pi pi-chart-bar" style="font-size:0.7rem;"></i>
+        {{ t('label.allocationDetails', 'Allocation Details') }}
+      </span>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="viewTripBidLoading" class="vtd-state-center">
+      <i class="pi pi-spin pi-spinner" style="font-size:1.4rem; color:#94a3b8;"></i>
+      <span class="vtd-state-text">{{ t('common.loadingAllocationDetails', 'Loading allocation details…') }}</span>
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="!viewTripBidLoading && viewTripBidError" class="vtd-state-center vtd-state-center--error">
+      <i class="pi pi-exclamation-circle" style="font-size:1.3rem;"></i>
+      <span>{{ viewTripBidError }}</span>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════════
+         CASE A: Bid summary available → tabbed response view
+    ══════════════════════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="!viewTripBidLoading && !viewTripBidError && viewTripBidData">
+      <p-tabs [value]="defaultViewTripBidTab">
+        <p-tablist class="vtd-tablist">
+          <p-tab value="0" *ngIf="viewTripBidData.vehicle">
+            <span class="vtd-tab-item">
+              <i class="pi pi-truck" style="color:#2563eb; font-size:0.85rem;"></i>
+              {{ t('label.vehicle', 'Vehicle') }}
+              <span class="vtd-tab-count brd-count--blue">
+                {{ getViewRespondedCount(viewTripBidData.vehicle?.suppliers || []) }}/{{
+                viewTripBidData.vehicle?.suppliers?.length || 0 }}
+              </span>
+            </span>
+          </p-tab>
+          <p-tab value="1" *ngIf="viewTripBidData.handler">
+            <span class="vtd-tab-item">
+              <i class="pi pi-users" style="color:#7c3aed; font-size:0.85rem;"></i>
+              {{ t('tabs.handlers', 'Handlers') }}
+              <span class="vtd-tab-count brd-count--purple">
+                {{ viewTripBidData.handler?.details?.length || 0 }} rows
+              </span>
+            </span>
+          </p-tab>
+          <p-tab value="2" *ngIf="viewTripBidData.equipment">
+            <span class="vtd-tab-item">
+              <i class="pi pi-cog" style="color:#ea580c; font-size:0.85rem;"></i>
+              {{ t('tabs.equipment', 'Equipment') }}
+              <span class="vtd-tab-count brd-count--orange">
+                {{ viewTripBidData.equipment?.details?.length || 0 }} rows
+              </span>
+            </span>
+          </p-tab>
+        </p-tablist>
+        <p-tabpanels class="vtd-tabpanels">
+          <p-tabpanel value="0" *ngIf="viewTripBidData.vehicle">
+            <ng-container
+              *ngTemplateOutlet="vtdVehiclePanel; context: { $implicit: viewTripBidData.vehicle }"></ng-container>
+          </p-tabpanel>
+          <p-tabpanel value="1" *ngIf="viewTripBidData.handler">
+            <ng-container
+              *ngTemplateOutlet="vtdDetailPanel; context: { data: viewTripBidData.handler, type: 'handler' }"></ng-container>
+          </p-tabpanel>
+          <p-tabpanel value="2" *ngIf="viewTripBidData.equipment">
+            <ng-container
+              *ngTemplateOutlet="vtdDetailPanel; context: { data: viewTripBidData.equipment, type: 'equipment' }"></ng-container>
+          </p-tabpanel>
+        </p-tabpanels>
+      </p-tabs>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════════════════════════════
+         CASE B: No bid summary → read-only allocation fallback from row data
+    ══════════════════════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="!viewTripBidLoading && !viewTripBidError && !viewTripBidData">
+      <p-tabs value="0">
+        <p-tablist class="vtd-tablist">
+          <p-tab value="0">
+            <span class="vtd-tab-item">
+              <i class="pi pi-truck" style="color:#2563eb; font-size:0.85rem;"></i>
+              {{ t('tabs.vehicleDriver', 'Vehicle / Driver') }}
+            </span>
+          </p-tab>
+          <p-tab value="1" *ngIf="viewTripData?.tripHandlers?.length > 0">
+            <span class="vtd-tab-item">
+              <i class="pi pi-users" style="color:#7c3aed; font-size:0.85rem;"></i>
+              {{ t('tabs.handlers', 'Handlers') }}
+              <span class="vtd-tab-count brd-count--purple">{{ getTotalHandlerDetails(viewTripData) }}</span>
+            </span>
+          </p-tab>
+          <p-tab value="2" *ngIf="viewTripData?.tripEquipments?.length > 0">
+            <span class="vtd-tab-item">
+              <i class="pi pi-cog" style="color:#ea580c; font-size:0.85rem;"></i>
+              {{ t('tabs.equipment', 'Equipment') }}
+              <span class="vtd-tab-count brd-count--orange">{{ getTotalEquipmentDetails(viewTripData) }}</span>
+            </span>
+          </p-tab>
+        </p-tablist>
+        <p-tabpanels class="vtd-tabpanels">
+          <p-tabpanel value="0">
+            <ng-container
+              *ngTemplateOutlet="vtdFallbackVehiclePanel; context: { $implicit: viewTripData }"></ng-container>
+          </p-tabpanel>
+          <p-tabpanel value="1" *ngIf="viewTripData?.tripHandlers?.length > 0">
+            <ng-container
+              *ngTemplateOutlet="vtdFallbackHandlerPanel; context: { $implicit: viewTripData }"></ng-container>
+          </p-tabpanel>
+          <p-tabpanel value="2" *ngIf="viewTripData?.tripEquipments?.length > 0">
+            <ng-container
+              *ngTemplateOutlet="vtdFallbackEquipmentPanel; context: { $implicit: viewTripData }"></ng-container>
+          </p-tabpanel>
+        </p-tabpanels>
+      </p-tabs>
+    </ng-container>
+
+  </div><!-- /vtd-body -->
+
+  <!-- Footer -->
+  <ng-template pTemplate="footer">
+    <div class="vtd-footer">
+      <button class="brd-btn brd-btn--ghost" (click)="closeViewTripDialog()">
+        <i class="pi pi-times"></i> {{ t('buttons.close', 'Close') }}
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  INFO DETAIL POPUP  (nested handler / equipment info)                      -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<p-dialog *ngIf="showInfoDetailPopup" [(visible)]="showInfoDetailPopup" [modal]="true"
+  [style]="{ width: '540px', 'max-height': '75vh' }" [draggable]="false" [resizable]="false" [baseZIndex]="350"
+  styleClass="vtd-info-dialog" (onHide)="closeInfoDetail()">
+
+  <ng-template pTemplate="header">
+    <div class="vtd-info-header">
+      <span class="vtd-info-header__icon" [style.background]="infoDetailType === 'handler' ? '#f5f3ff' : '#fff7ed'"
+        [style.border-color]="infoDetailType === 'handler' ? '#ddd6fe' : '#fed7aa'">
+        <i class="pi" [ngClass]="infoDetailType === 'handler' ? 'pi-users' : 'pi-cog'"
+          [style.color]="infoDetailType === 'handler' ? '#7c3aed' : '#ea580c'">
+        </i>
+      </span>
+      <div class="vtd-info-header__text">
+        <span class="vtd-info-header__title">{{ infoDetailType === 'handler' ? t('label.handlerDetails', 'Handler
+          Details') : t('label.equipmentDetails', 'Equipment Details') }}</span>
+        <span class="vtd-info-header__vendor">{{ infoDetailVendorName }}</span>
+      </div>
+      <span class="vtd-info-header__count">{{ infoDetailItems.length }} {{ t('common.records', 'record(s)') }}</span>
+    </div>
+  </ng-template>
+
+  <div class="vtd-info-body">
+    <div *ngIf="infoDetailItems.length === 0" class="brd-empty" style="min-height:100px;">
+      <i class="pi pi-inbox"></i><span>{{ t('common.noDetailInfoAvailable', 'No detail information available.')
+        }}</span>
+    </div>
+    <!-- Handler Table -->
+    <div *ngIf="infoDetailType === 'handler' && infoDetailItems.length > 0" class="brd-table-wrap">
+      <table class="brd-table">
+        <thead>
+          <tr>
+            <th style="width:36px;">#</th>
+            <th>{{ t('label.name', 'Employee Name') }}</th>
+            <th>{{ t('label.employeeId', 'Emp Code') }}</th>
+            <th>{{ t('label.mobile', 'Mobile') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of infoDetailItems; let i = index" class="brd-table__row" style="cursor:default;">
+            <td style="font-weight:600;color:#64748b;text-align:center;">{{ i + 1 }}</td>
+            <td>
+              <span class="vtd-info-name" [title]="item.employeeName || item.name || ''">
+                {{ item.employeeName || item.name || '—' }}
+              </span>
+            </td>
+            <td><code class="brd-code">{{ item.empCode || '—' }}</code></td>
+            <td>
+              <span *ngIf="item.employeeContact || item.mobile" class="vtd-info-phone">
+                <i class="pi pi-phone" style="font-size:0.55rem;"></i> {{ item.employeeContact || item.mobile }}
+              </span>
+              <span *ngIf="!item.employeeContact && !item.mobile" class="vtd-info-empty">—</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Equipment Table -->
+    <div *ngIf="infoDetailType === 'equipment' && infoDetailItems.length > 0" class="brd-table-wrap">
+      <table class="brd-table">
+        <thead>
+          <tr>
+            <th style="width:36px;">#</th>
+            <th>{{ t('label.serialNumber', 'Equipment Sr No') }}</th>
+            <th>{{ t('label.operatorName', 'Operator Name') }}</th>
+            <th>{{ t('label.operatorContact', 'Operator Contact') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of infoDetailItems; let i = index" class="brd-table__row" style="cursor:default;">
+            <td style="font-weight:600;color:#64748b;text-align:center;">{{ i + 1 }}</td>
+            <td><code class="brd-code">{{ item.equipmentSrNo || item.equipmentId || '—' }}</code></td>
+            <td><span class="vtd-info-name">{{ item.operatorName || '—' }}</span></td>
+            <td>
+              <span *ngIf="item.operatorContact" class="vtd-info-phone">
+                <i class="pi pi-phone" style="font-size:0.55rem;"></i> {{ item.operatorContact }}
+              </span>
+              <span *ngIf="!item.operatorContact" class="vtd-info-empty">—</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div
+      style="display:flex;justify-content:flex-end;padding:0.45rem 0.75rem;background:#f8fafc;border-top:1px solid #e2e8f0;">
+      <button class="brd-btn brd-btn--ghost" (click)="closeInfoDetail()"><i class="pi pi-times"></i> {{
+        t('buttons.close', 'Close') }}</button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  Handler Detail Popup  (Own / Contracted)                                   -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<p-dialog *ngIf="showHandlerDetailPopup" [(visible)]="showHandlerDetailPopup" [modal]="true"
+  [style]="{ width: '700px', 'max-height': '80vh' }" [draggable]="false" [resizable]="false" [baseZIndex]="350"
+  styleClass="vtd-info-dialog" (onHide)="closeHandlerDetailPopup()">
+
+  <ng-template pTemplate="header">
+    <div class="vtd-info-header">
+      <span class="vtd-info-header__icon" style="background:#f5f3ff; border-color:#ddd6fe;">
+        <i class="pi pi-users" style="color:#7c3aed;"></i>
+      </span>
+      <div class="vtd-info-header__text">
+        <span class="vtd-info-header__title">{{ t('label.handlerDetails', 'Handler Details') }}</span>
+        <span class="vtd-info-header__vendor">Add up to {{ currentHandlerDetailMax }} handler(s) for this row</span>
+      </div>
+      <span class="vtd-info-header__count"
+        [class.text-green-700]="handlerDetailRowIndex >= 0 && getHandlerDetails(handlerDetailRowIndex).length >= currentHandlerDetailMax"
+        [class.text-orange-600]="handlerDetailRowIndex >= 0 && getHandlerDetails(handlerDetailRowIndex).length < currentHandlerDetailMax">
+        {{ handlerDetailRowIndex >= 0 ? getHandlerDetails(handlerDetailRowIndex).length : 0 }}/{{
+        currentHandlerDetailMax }}
+      </span>
+    </div>
+  </ng-template>
+
+  <div class="vtd-info-body" *ngIf="handlerDetailRowIndex >= 0">
+
+    <!-- Top bar -->
+    <div class="flex items-center mb-3">
+      <span class="text-sm text-gray-500">
+        <span *ngIf="getHandlerDetails(handlerDetailRowIndex).length === 0">
+          No handler slots available. Please check Handler Count.
+        </span>
+        <span class="text-green-600 font-semibold" *ngIf="getHandlerDetails(handlerDetailRowIndex).length > 0">
+          {{ getHandlerDetails(handlerDetailRowIndex).length }} slot(s) pre-filled — select handlers below.
+        </span>
+      </span>
+    </div>
+
+    <div *ngIf="getHandlerDetails(handlerDetailRowIndex).length === 0"
+      class="flex flex-col items-center justify-center py-8 text-gray-400">
+      <i class="pi pi-users text-4xl mb-3"></i>
+      <p class="text-sm">No handler slots. Please check Handler Count value.</p>
+    </div>
+
+    <!-- Details table -->
+    <div *ngIf="getHandlerDetails(handlerDetailRowIndex).length > 0" class="brd-table-wrap">
+      <table class="w-full brd-table">
+        <thead class="bg-purple-50 border-b-2 border-purple-200">
+          <tr>
+            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700" style="width:36px;">#</th>
+            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">{{ t('label.handlerName', 'Handler
+              Name') }}<span class="text-red-500">*</span></th>
+            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">{{ t('label.employeeId', 'Employee ID')
+              }}</th>
+            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">{{ t('label.contact', 'Contact') }}</th>
+            <th class="px-3 py-2 text-center text-sm font-semibold text-gray-700">{{ t('label.actions', 'Actions') }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let det of getHandlerDetails(handlerDetailRowIndex).controls; let di = index"
+            [formGroup]="getHandlerDetailGroupAt(handlerDetailRowIndex, di)"
+            class="border-b border-gray-100 hover:bg-purple-50 transition-colors">
+
+            <td class="px-3 py-2 text-center text-sm font-semibold text-gray-500">{{ di + 1 }}</td>
+
+            <!-- Handler Name -->
+            <td class="px-3 py-2">
+              <app-lazy-dropdown [endpoint]="handlerEndpoint" [payload]="getHandlerDetailPayload(handlerDetailRowIndex)"
+                [optionLabel]="'nameCode'" [optionValue]="'id'" [labelField]="'nameCode'"
+                [value]="det.get('handlerId')?.value" [appendToBody]="true"
+                [selectedOptionData]="getHandlerDetailSelectedOption(handlerDetailRowIndex, di)"
+                placeholder="{{ t('placeholder.selectHandler', 'Select Handler') }}"
+                (optionSelect)="onHandlerDetailOptionSelect($event, di)"
+                (valueChange)="det.get('handlerId')?.setValue($event); onHandlerDetailChange({ value: $event }, di)">
+              </app-lazy-dropdown>
+              <div class="text-red-500 text-xs mt-1 leading-tight"
+                *ngIf="!det.get('handlerId')?.value && det.get('handlerId')?.touched">{{ t('errorMessages.required',
+                'Required') }}</div>
+              <div class="text-orange-600 text-xs mt-1 leading-tight"
+                *ngIf="getHandlerDetailDuplicateError(handlerDetailRowIndex, di)">
+                {{ getHandlerDetailDuplicateError(handlerDetailRowIndex, di) }}
+              </div>
+            </td>
+
+            <!-- Employee ID (readonly) -->
+            <td class="px-3 py-2">
+              <input type="text" formControlName="employeeCode" [readOnly]="true"
+                class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-gray-50 outline-none min-w-[120px]">
+            </td>
+
+            <!-- Contact (readonly) -->
+            <td class="px-3 py-2">
+              <input type="tel" formControlName="contact" [readOnly]="true"
+                class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-gray-50 outline-none min-w-[130px]">
+            </td>
+
+            <!-- Actions -->
+            <td class="px-3 py-2 text-center">
+              <button *ngIf="!readOnly" (click)="removeHandlerDetail(di)" type="button"
+                class="text-red-600 hover:text-red-800 p-2 rounded hover:bg-red-50">
+                <i class="pi pi-trash text-sm"></i>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div
+      style="display:flex;justify-content:flex-end;padding:0.45rem 0.75rem;background:#f8fafc;border-top:1px solid #e2e8f0;">
+      <button class="brd-btn brd-btn--primary" (click)="closeHandlerDetailPopup()">
+        <i class="pi pi-check"></i> Done
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  Equipment Detail Popup  (Own / Contracted)                                 -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<p-dialog *ngIf="showEquipmentDetailPopup" [(visible)]="showEquipmentDetailPopup" [modal]="true"
+  [style]="{ width: '750px', 'max-height': '80vh' }" [draggable]="false" [resizable]="false" [baseZIndex]="350"
+  styleClass="vtd-info-dialog" (onHide)="closeEquipmentDetailPopup()">
+
+  <ng-template pTemplate="header">
+    <div class="vtd-info-header">
+      <span class="vtd-info-header__icon" style="background:#fff7ed; border-color:#fed7aa;">
+        <i class="pi pi-cog" style="color:#ea580c;"></i>
+      </span>
+      <div class="vtd-info-header__text">
+        <span class="vtd-info-header__title">{{ t('label.equipmentDetails', 'Equipment Details') }}</span>
+        <span class="vtd-info-header__vendor">Add up to {{ currentEquipmentDetailMax }} detail(s) for this row</span>
+      </div>
+      <span class="vtd-info-header__count"
+        [class.text-green-700]="equipmentDetailRowIndex >= 0 && getEquipmentDetails(equipmentDetailRowIndex).length >= currentEquipmentDetailMax"
+        [class.text-orange-600]="equipmentDetailRowIndex >= 0 && getEquipmentDetails(equipmentDetailRowIndex).length < currentEquipmentDetailMax">
+        {{ equipmentDetailRowIndex >= 0 ? getEquipmentDetails(equipmentDetailRowIndex).length : 0 }}/{{
+        currentEquipmentDetailMax }}
+      </span>
+    </div>
+  </ng-template>
+
+  <div class="vtd-info-body" *ngIf="equipmentDetailRowIndex >= 0">
+
+    <!-- Top bar -->
+    <div class="flex items-center mb-3">
+      <span class="text-sm text-gray-500">
+        <span *ngIf="getEquipmentDetails(equipmentDetailRowIndex).length === 0">
+          No equipment slots available. Please check Quantity.
+        </span>
+        <span class="text-green-600 font-semibold" *ngIf="getEquipmentDetails(equipmentDetailRowIndex).length > 0">
+          {{ getEquipmentDetails(equipmentDetailRowIndex).length }} slot(s) pre-filled — fill details below.
+        </span>
+      </span>
+    </div>
+
+    <div *ngIf="getEquipmentDetails(equipmentDetailRowIndex).length === 0"
+      class="flex flex-col items-center justify-center py-8 text-gray-400">
+      <i class="pi pi-cog text-4xl mb-3"></i>
+      <p class="text-sm">No equipment slots. Please check Quantity value.</p>
+    </div>
+
+    <!-- Details table -->
+    <div *ngIf="getEquipmentDetails(equipmentDetailRowIndex).length > 0" class="brd-table-wrap">
+      <table class="w-full brd-table">
+        <thead class="bg-orange-50 border-b-2 border-orange-200">
+          <tr>
+            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700" style="width:36px;">#</th>
+            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">
+              {{ t('label.serialNumber', 'Serial Number') }}<span class="text-red-500">*</span>
+            </th>
+            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">{{ t('label.operatorName', 'Operator
+              Name') }}</th>
+            <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">{{ t('label.operatorContact', 'Operator
+              Contact') }}</th>
+            <th class="px-3 py-2 text-center text-sm font-semibold text-gray-700">{{ t('label.actions', 'Actions') }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let det of getEquipmentDetails(equipmentDetailRowIndex).controls; let di = index"
+            [formGroup]="getEquipmentDetailGroupAt(equipmentDetailRowIndex, di)"
+            class="border-b border-gray-100 hover:bg-orange-50 transition-colors">
+
+            <td class="px-3 py-2 text-center text-sm font-semibold text-gray-500">{{ di + 1 }}</td>
+
+            <!-- Serial Number — dropdown for Own & Dedicated, manual input for Contracted / fallback -->
+            <td class="px-3 py-2">
+              <ng-container *ngIf="equipmentOwnershipType === 'Own' || equipmentOwnershipType === 'Dedicated'">
+                <p-select [options]="getEquipmentSerialOptionsForRow(equipmentDetailRowIndex)"
+                  optionLabel="label" optionValue="value" formControlName="serialId"
+                  placeholder="{{ t('placeholder.selectSerialNo', 'Select Serial No.') }}"
+                  [showClear]="true" [filter]="true" appendTo="body" class="w-full min-w-[180px]"
+                  (onChange)="onEquipmentDetailSerialChange($event, di)">
+                </p-select>
+              </ng-container>
+
+              <ng-container *ngIf="equipmentOwnershipType === 'Contracted'">
+                <app-lazy-dropdown [endpoint]="equipmentSerialEndpoint"
+                  [payload]="getEquipmentSerialPayload(equipmentDetailRowIndex)" [optionLabel]="'serialNumber'"
+                  [optionValue]="'serialNumber'" [labelField]="'serialNumber'" [value]="det.get('serialId')?.value"
+                  [appendToBody]="true" placeholder="{{ t('placeholder.selectSerialNo', 'Select Serial No.') }}"
+                  (valueChange)="det.get('serialId')?.setValue($event); onEquipmentDetailSerialChange({ value: $event }, di)">
+                </app-lazy-dropdown>
+                <!-- Fallback manual input shown below dropdown if no options available -->
+                <input *ngIf="getEquipmentSerialOptionsForRow(equipmentDetailRowIndex).length === 0" type="text"
+                  formControlName="equipmentSrNo"
+                  placeholder="{{ t('placeholder.enterSerialManually', 'Enter serial number manually') }}"
+                  class="w-full mt-1 px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500 outline-none min-w-[180px]"
+                  style="text-transform:uppercase"
+                  (input)="applyUpperCase($event, getEquipmentDetailGroupAt(equipmentDetailRowIndex, di), 'equipmentSrNo')">
+              </ng-container>
+              <div class="text-red-500 text-xs mt-1 leading-tight"
+                *ngIf="!det.get('equipmentSrNo')?.value && det.get('equipmentSrNo')?.touched">
+                Required
+              </div>
+              <div class="text-orange-600 text-xs mt-1 leading-tight"
+                *ngIf="getEquipmentSerialDuplicateError(equipmentDetailRowIndex, di)">
+                {{ getEquipmentSerialDuplicateError(equipmentDetailRowIndex, di) }}
+              </div>
+            </td>
+
+            <!-- Operator Name -->
+            <td class="px-3 py-2">
+              <input type="text" formControlName="operatorName" [readonly]="readOnly"
+                placeholder="{{ t('placeholder.operatorName', 'Operator name') }}"
+                class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500 outline-none min-w-[160px]"
+                (blur)="applyTitleCase($event, getEquipmentDetailGroupAt(equipmentDetailRowIndex, di), 'operatorName')">
+            </td>
+
+            <!-- Operator Contact -->
+            <td class="px-3 py-2">
+              <input type="text" formControlName="operatorContact" [readonly]="readOnly"
+                placeholder="{{ t('placeholder.contactNumber', 'Contact number') }}" maxlength="10"
+                (input)="onEquipmentContactInput($event, det)"
+                class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-orange-500 outline-none min-w-[140px]">
+              <div class="text-red-500 text-xs mt-1 leading-tight"
+                *ngIf="det.get('operatorContact')?.value && det.get('operatorContact')?.hasError('pattern')">
+                {{ t('errorMessages.mustBe10DigitNumber', 'Must be a 10-digit number') }}
+              </div>
+            </td>
+
+            <!-- Actions -->
+            <td class="px-3 py-2 text-center">
+              <button *ngIf="!readOnly" (click)="removeEquipmentDetail(di)" type="button"
+                class="text-red-600 hover:text-red-800 p-2 rounded hover:bg-red-50">
+                <i class="pi pi-trash text-sm"></i>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div
+      style="display:flex;justify-content:flex-end;padding:0.45rem 0.75rem;background:#f8fafc;border-top:1px solid #e2e8f0;">
+      <button class="brd-btn brd-btn--primary" (click)="closeEquipmentDetailPopup()">
+        <i class="pi pi-check"></i> Done
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  TEMPLATE: VTD Vehicle Panel (bid summary mode)                            -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #vtdVehiclePanel let-data>
+  <div class="brd-meta-row">
+    <div class="brd-meta-cell"><span class="brd-meta-label">Bid Number</span><span
+        class="brd-meta-value brd-meta-value--mono">{{ data.bidNumber }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Ownership Type</span><span class="brd-meta-value">{{
+        data.ownershipType || '—' }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Asking Price</span><span class="brd-meta-value">{{
+        data.askingPrice != null ? ('₹' + (data.askingPrice | number)) : '—' }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Deadline</span><span class="brd-meta-value">{{
+        data.lastResponseDate | date:'dd-MMM-yyyy, hh:mm a' }}</span></div>
+    <div class="brd-meta-cell">
+      <span class="brd-meta-label">Responded</span>
+      <span class="brd-meta-value"><span class="vtd-count-pill">{{ getViewRespondedCount(data.suppliers || []) }}</span>
+        of {{ data.suppliers?.length || 0 }}</span>
+    </div>
+    <div class="brd-meta-cell" *ngIf="data.selectedVendorName">
+      <span class="brd-meta-label">Confirmed Vendor</span>
+      <span class="brd-meta-value" style="color:#16a34a;font-weight:700;">{{ data.selectedVendorName }}</span>
+    </div>
+  </div>
+
+  <div *ngIf="data.selectedBidSupplierId" class="brd-confirmed-banner">
+    <i class="pi pi-lock"></i>
+    <span>Vendor confirmed for this vehicle bid.</span>
+    <span *ngIf="data.selectedVendorName" class="brd-confirmed-banner__name">Selected: <strong>{{
+        data.selectedVendorName }}</strong></span>
+  </div>
+
+  <div *ngIf="getViewRespondedCount(data.suppliers || []) === 0" class="brd-empty">
+    <i class="pi pi-inbox"></i><span>No vendor responses received yet.</span>
+  </div>
+
+  <div *ngIf="getViewRespondedCount(data.suppliers || []) > 0" class="brd-table-wrap vtd-no-wrap-table">
+    <table class="brd-table">
+      <thead>
+        <tr>
+          <th class="brd-th--sticky" style="min-width:180px; left:0; z-index:5;">Vendor</th>
+          <th style="min-width:130px;">Vehicle Number</th>
+          <th style="min-width:130px;">Driver Name</th>
+          <th style="min-width:130px;">Driver Contact</th>
+          <th style="min-width:120px;">Quoted Price</th>
+          <th style="min-width:110px;">vs Asking</th>
+          <th style="min-width:70px;">Ranking</th>
+          <th style="min-width:60px;">Score</th>
+          <th style="min-width:170px;">Remarks</th>
+          <th style="min-width:150px;">Responded On</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let vendor of data.suppliers">
+          <tr *ngIf="vendor.response !== null && vendor.interested" class="brd-table__row" style="cursor:default;"
+            [class.brd-table__row--selected]="data.selectedBidSupplierId === vendor.bidSupplierId">
+            <td class="brd-td--sticky brd-td--vendor vtd-td--nowrap" style="left:0; z-index:4;">
+              <span class="brd-vendor-name" [title]="vendor.vendorName">{{ vendor.vendorName }}</span>
+              <span *ngIf="data.selectedBidSupplierId === vendor.bidSupplierId" class="brd-confirmed-badge">
+                <i class="pi pi-check-circle"></i> Confirmed
+              </span>
+            </td>
+            <td class="vtd-td--nowrap">
+              <span *ngIf="vendor.vehicleInfo?.vehicleNumber" class="vtd-vehicle-badge">
+                <i class="pi pi-truck" style="font-size:0.55rem;"></i> {{ vendor.vehicleInfo.vehicleNumber }}
+              </span>
+              <span *ngIf="!vendor.vehicleInfo?.vehicleNumber" class="vtd-info-empty">—</span>
+            </td>
+            <td class="vtd-td--nowrap">
+              <span *ngIf="vendor.vehicleInfo?.driverName" class="vtd-info-name">
+                {{ vendor.vehicleInfo.driverName }}
+                <code *ngIf="vendor.vehicleInfo.driverCode" class="brd-code ml-1" style="font-size:0.75rem;">{{ vendor.vehicleInfo.driverCode }}</code>
+              </span>
+              <span *ngIf="!vendor.vehicleInfo?.driverName" class="vtd-info-empty">—</span>
+            </td>
+            <td class="vtd-td--nowrap">
+              <span *ngIf="vendor.vehicleInfo?.driverContact" class="vtd-info-phone">
+                <i class="pi pi-phone" style="font-size:0.55rem;"></i> {{ vendor.vehicleInfo.driverContact }}
+              </span>
+              <span *ngIf="!vendor.vehicleInfo?.driverContact" class="vtd-info-empty">—</span>
+            </td>
+            <td class="brd-price vtd-td--nowrap">{{ vendor.response?.price != null ? ('₹' + (vendor.response.price |
+              number)) : '—' }}</td>
+            <td class="vtd-td--nowrap">
+              <ng-container *ngIf="vendor.response?.price != null && data.askingPrice != null; else noDiff">
+                <span class="brd-diff" [class.brd-diff--over]="vendor.response?.price > data.askingPrice"
+                  [class.brd-diff--under]="vendor.response?.price <= data.askingPrice">
+                  <i class="pi"
+                    [ngClass]="vendor.response?.price > data.askingPrice ? 'pi-arrow-up' : 'pi-arrow-down'"></i>
+                  {{ (((vendor.response?.price - data.askingPrice) / data.askingPrice) * 100) | number:'1.1-1' }}%
+                </span>
+              </ng-container>
+              <ng-template #noDiff><span class="vtd-info-empty">—</span></ng-template>
+            </td>
+            <td class="vtd-td--nowrap"><span class="brd-rank" [ngClass]="getRankClass(vendor.response?.ranking)">{{
+                vendor.response?.ranking || '—' }}</span></td>
+            <td class="brd-score vtd-td--nowrap">{{ vendor.response?.scoreRanking != null ? ('#' +
+              vendor.response.scoreRanking) : '—' }}</td>
+            <td class="brd-remarks vtd-td--nowrap">{{ vendor.response?.remarks || '—' }}</td>
+            <td class="brd-date vtd-td--nowrap">{{ vendor.response?.responseDate | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="getViewDeclinedCount(data.suppliers || []) > 0" class="brd-declined" style="margin-top:0.6rem;">
+    <span class="brd-declined__label">Not Responded / Pending:</span>
+    <ng-container *ngFor="let vendor of data.suppliers">
+      <span *ngIf="!vendor.interested || vendor.response === null" class="brd-declined__chip">{{ vendor.vendorName
+        }}</span>
+    </ng-container>
+  </div>
+</ng-template>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  TEMPLATE: VTD Detail Panel — Handler / Equipment (bid summary mode)       -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #vtdDetailPanel let-data="data" let-type="type">
+  <div class="brd-meta-row">
+    <div class="brd-meta-cell"><span class="brd-meta-label">Bid Number</span><span
+        class="brd-meta-value brd-meta-value--mono">{{ data.bidNumber }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Ownership Type</span><span class="brd-meta-value">{{
+        data.ownershipType || '—' }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Deadline</span><span class="brd-meta-value">{{
+        data.lastResponseDate | date:'dd-MMM-yyyy, hh:mm a' }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Detail Rows</span><span class="brd-meta-value">{{
+        data.details?.length || 0 }}</span></div>
+    <div class="brd-meta-cell"><span class="brd-meta-label">Responding Vendors</span><span class="brd-meta-value">{{
+        getViewRespondingVendors(data.details).length }}</span></div>
+  </div>
+
+  <div *ngIf="!data.details?.length" class="brd-empty"><i class="pi pi-inbox"></i><span>No detail rows found.</span>
+  </div>
+
+  <div *ngIf="data.details?.length" class="brd-table-wrap vtd-no-wrap-table">
+    <table class="brd-table brd-table--matrix">
+      <thead>
+        <tr>
+          <ng-container *ngIf="type === 'handler'">
+            <th class="brd-th--sticky vtd-th--nowrap" style="min-width:130px;">Location</th>
+            <th class="vtd-th--nowrap" style="min-width:60px;">Count</th>
+            <th class="vtd-th--nowrap" style="min-width:130px;">Role</th>
+            <th class="vtd-th--nowrap" style="min-width:110px;">Asking Price</th>
+            <th class="vtd-th--nowrap" style="min-width:150px;">From</th>
+            <th class="vtd-th--nowrap" style="min-width:150px;">To</th>
+          </ng-container>
+          <ng-container *ngIf="type === 'equipment'">
+            <th class="brd-th--sticky vtd-th--nowrap" style="min-width:150px;">Equipment</th>
+            <th class="vtd-th--nowrap" style="min-width:80px;">Code</th>
+            <th class="vtd-th--nowrap" style="min-width:55px;">Qty</th>
+            <th class="vtd-th--nowrap" style="min-width:110px;">Asking Price</th>
+            <th class="vtd-th--nowrap" style="min-width:140px;">Location</th>
+            <th class="vtd-th--nowrap" style="min-width:150px;">From</th>
+            <th class="vtd-th--nowrap" style="min-width:150px;">To</th>
+          </ng-container>
+          <th *ngFor="let vendor of getViewRespondingVendors(data.details)" class="brd-th--vendor vtd-th--nowrap"
+            style="min-width:200px;">
+            <div class="vtd-vendor-th-name" [title]="vendor.vendorName">{{ vendor.vendorName }}</div>
+            <div class="brd-vendor-th-code">{{ vendor.vendorCode }}</div>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let detail of data.details; let di = index" class="brd-table__row" style="cursor:default;"
+          [class.brd-table__row--selected]="!!detail.selectedBidSupplierId">
+
+          <ng-container *ngIf="type === 'handler'">
+            <td class="brd-td--sticky vtd-td--nowrap">
+              <span class="brd-cell-text" [title]="detail.location">{{ detail.location }}</span>
+              <span *ngIf="detail.selectedBidSupplierId" class="brd-row-confirmed-chip"><i class="pi pi-lock"></i> {{
+                detail.selectedVendorName }}</span>
+            </td>
+            <td class="brd-td--center vtd-td--nowrap">{{ detail.handlerCount }}</td>
+            <td class="vtd-td--nowrap">{{ detail.roleName || '—' }}</td>
+            <td class="brd-price vtd-td--nowrap">{{ detail.askingPrice != null ? ('₹' + (detail.askingPrice | number)) :
+              '—' }}</td>
+            <td class="brd-td--date vtd-td--nowrap">{{ detail.timeFrom | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+            <td class="brd-td--date vtd-td--nowrap">{{ detail.timeTo | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+          </ng-container>
+
+          <ng-container *ngIf="type === 'equipment'">
+            <td class="brd-td--sticky vtd-td--nowrap">
+              <div class="brd-equip-name" [title]="detail.equipmentName">{{ detail.equipmentName }}</div>
+              <span *ngIf="detail.selectedBidSupplierId" class="brd-row-confirmed-chip"><i class="pi pi-lock"></i> {{
+                detail.selectedVendorName }}</span>
+            </td>
+            <td class="vtd-td--nowrap"><code class="brd-code">{{ detail.equipmentCode }}</code></td>
+            <td class="brd-td--center vtd-td--nowrap">{{ detail.quantity }}</td>
+            <td class="brd-price vtd-td--nowrap">{{ detail.askingPrice != null ? ('₹' + (detail.askingPrice | number)) :
+              '—' }}</td>
+            <td class="vtd-td--nowrap">{{ detail.location }}</td>
+            <td class="brd-td--date vtd-td--nowrap">{{ detail.timeFrom | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+            <td class="brd-td--date vtd-td--nowrap">{{ detail.timeTo | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+          </ng-container>
+
+          <!-- Vendor response cells — no wrap -->
+          <td *ngFor="let vendor of getViewRespondingVendors(data.details)"
+            class="brd-td--response vtd-td--view vtd-td--nowrap"
+            [class.brd-td--selected]="detail.selectedBidSupplierId === getViewVendorForDetail(detail, vendor.vendorId)?.bidSupplierId">
+
+            <ng-container *ngIf="getViewVendorForDetail(detail, vendor.vendorId) as vd">
+              <div *ngIf="vd.response !== null; else vtdNilResponse" class="vtd-resp-cell">
+                <div class="vtd-resp-cell__top">
+                  <span class="brd-rank brd-rank--sm" [ngClass]="getRankClass(vd.response?.ranking)">{{
+                    vd.response?.ranking || '—' }}</span>
+                  <span class="brd-resp-price">{{ vd.response?.price != null ? ('₹' + (vd.response.price | number)) :
+                    '—' }}</span>
+                </div>
+                <div *ngIf="vd.response?.remarks" class="vtd-resp-cell__remarks" [title]="vd.response.remarks">{{
+                  vd.response.remarks }}</div>
+                <button
+                  *ngIf="(type === 'handler' && (vd.handlerInfo?.length > 0 || vd.handlers?.length > 0)) || (type === 'equipment' && (vd.equipmentInfo?.length > 0 || vd.equipments?.length > 0))"
+                  (click)="$event.stopPropagation(); openInfoDetail(type, type === 'handler' ? (vd.handlerInfo || vd.handlers) : (vd.equipmentInfo || vd.equipments), vd.vendorName)"
+                  class="vtd-info-btn">
+                  <i class="pi pi-list"></i>
+                  View Details ({{ (type === 'handler' ? (vd.handlerInfo || vd.handlers || []) : (vd.equipmentInfo || vd.equipments || [])).length }})
+                </button>
+                <span *ngIf="detail.selectedBidSupplierId === vd.bidSupplierId" class="brd-resp-selected-badge">
+                  <i class="pi pi-check-circle"></i> Selected
+                </span>
+              </div>
+              <ng-template #vtdNilResponse>
+                <div class="brd-resp-nil"><span>{{ vd.interested === false ? 'Declined' : 'Pending' }}</span></div>
+              </ng-template>
+            </ng-container>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="getDeclinedVendorsForDetails(data.details).length > 0" class="brd-declined" style="margin-top:0.6rem;">
+    <span class="brd-declined__label">Not Responded:</span>
+    <ng-container *ngFor="let vendor of getDeclinedVendorsForDetails(data.details)">
+      <span class="brd-declined__chip">{{ vendor.vendorName }}</span>
+    </ng-container>
+  </div>
+</ng-template>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  TEMPLATE: Fallback Vehicle (no bid data)                                  -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #vtdFallbackVehiclePanel let-trip>
+
+  <!-- Own tripsheet -->
+  <ng-container *ngIf="trip?.tripSheet">
+    <div class="vtd-fallback-section-title"><i class="pi pi-truck"></i> Vehicle & Driver Assignment</div>
+    <div class="brd-table-wrap vtd-no-wrap-table">
+      <table class="brd-table">
+        <thead>
+          <tr>
+            <th style="min-width:120px;">Ownership</th>
+            <th style="min-width:150px;">Vehicle Number</th>
+            <th style="min-width:160px;">Driver</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="brd-table__row" style="cursor:default;">
+            <td class="vtd-td--nowrap">{{ trip?.ownershipType || '—' }}</td>
+            <td class="vtd-td--nowrap"><span class="vtd-vehicle-badge"><i class="pi pi-truck"
+                  style="font-size:0.55rem;"></i> {{ trip?.tripSheet?.vehicle?.vehicleNumber || '—' }}</span></td>
+            <td class="vtd-td--nowrap">{{ trip?.tripSheet?.driver?.nameCode || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+
+  <!-- Market / Contracted: bid suppliers -->
+  <ng-container *ngIf="!trip?.tripSheet && trip?.bids?.length > 0">
+    <ng-container *ngFor="let bid of trip.bids">
+      <ng-container *ngIf="!bid.tripHandlerId && !bid.tripEquipmentId">
+        <div class="brd-meta-row" style="margin-bottom:0.75rem;">
+          <div class="brd-meta-cell"><span class="brd-meta-label">Bid Number</span><span
+              class="brd-meta-value brd-meta-value--mono">{{ bid.bidNumber }}</span></div>
+          <div class="brd-meta-cell"><span class="brd-meta-label">Asking Price</span><span class="brd-meta-value">{{
+              bid.askingPrice != null ? ('₹' + (bid.askingPrice | number)) : '—' }}</span></div>
+          <div class="brd-meta-cell"><span class="brd-meta-label">Deadline</span><span class="brd-meta-value">{{
+              bid.lastResponseDate | date:'dd-MMM-yyyy, hh:mm a' }}</span></div>
+          <div class="brd-meta-cell" *ngIf="bid.remark"><span class="brd-meta-label">Remark</span><span
+              class="brd-meta-value">{{ bid.remark }}</span></div>
+        </div>
+        <div class="brd-table-wrap vtd-no-wrap-table" *ngIf="bid.bidSuppliers?.length > 0">
+          <table class="brd-table">
+            <thead>
+              <tr>
+                <th style="min-width:210px;">Vendor</th>
+                <th style="min-width:140px;">Contact Person</th>
+                <th style="min-width:130px;">Phone</th>
+                <th style="min-width:110px;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let s of bid.bidSuppliers" class="brd-table__row" style="cursor:default;">
+                <td class="brd-td--vendor vtd-td--nowrap">
+                  <span class="brd-vendor-name">{{ s.vendorName }}</span>
+                  <span class="brd-vendor-code">{{ s.vendorCode }}</span>
+                </td>
+                <td class="vtd-td--nowrap">{{ s.bidSupplierName || '—' }}</td>
+                <td class="vtd-td--nowrap">
+                  <span *ngIf="s.bidSupplierPhone" class="vtd-info-phone"><i class="pi pi-phone"
+                      style="font-size:0.55rem;"></i> {{ s.bidSupplierPhone }}</span>
+                  <span *ngIf="!s.bidSupplierPhone" class="vtd-info-empty">—</span>
+                </td>
+                <td class="vtd-td--nowrap">
+                  <span class="vtd-interest-chip" [class.vtd-interest-chip--yes]="s.interested"
+                    [class.vtd-interest-chip--no]="!s.interested">
+                    {{ s.interested ? 'Interested' : 'Not Responded' }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+    </ng-container>
+  </ng-container>
+
+  <div *ngIf="!trip?.tripSheet && !trip?.bids?.length" class="brd-empty">
+    <i class="pi pi-truck"></i><span>No vehicle allocation data available.</span>
+  </div>
+</ng-template>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  TEMPLATE: Fallback Handlers (no bid data)                                 -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #vtdFallbackHandlerPanel let-trip>
+  <ng-container *ngFor="let header of trip.tripHandlers; let hi = index">
+    <div class="vtd-fallback-section-title">
+      <i class="pi pi-users"></i>
+      Handler Group {{ hi + 1 }}
+      <span class="vtd-fallback-ownership-badge">{{ header.ownershipType }}</span>
+    </div>
+
+    <div class="brd-table-wrap vtd-no-wrap-table" *ngIf="header.tripHandlerDetails?.length > 0"
+      style="margin-bottom:0.85rem;">
+      <table class="brd-table">
+        <thead>
+          <tr>
+            <th style="min-width:36px;">#</th>
+            <th *ngIf="header.ownershipType === 'Own' || header.ownershipType === 'Contracted'" style="min-width:160px;">
+              Handler Name</th>
+            <th *ngIf="header.ownershipType === 'Own' || header.ownershipType === 'Contracted'" style="min-width:120px;">
+              Employee Code</th>
+            <th *ngIf="header.ownershipType === 'Own' || header.ownershipType === 'Contracted'" style="min-width:120px;">
+              Contact</th>
+            <th *ngIf="header.ownershipType === 'Market'" style="min-width:80px;">Count</th>
+            <th style="min-width:140px;">Role</th>
+            <th style="min-width:110px;">Asking Price</th>
+            <th style="min-width:150px;">From</th>
+            <th style="min-width:150px;">To</th>
+            <th style="min-width:160px;">Location</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let det of header.tripHandlerDetails; let di = index" class="brd-table__row"
+            style="cursor:default;">
+            <td style="font-weight:600;color:#64748b;text-align:center;">{{ di + 1 }}</td>
+            <td *ngIf="header.ownershipType === 'Own' || header.ownershipType === 'Contracted'" class="vtd-td--nowrap">{{
+              det.employee?.fullName || '—' }}</td>
+            <td *ngIf="header.ownershipType === 'Own' || header.ownershipType === 'Contracted'"
+              class="vtd-td--nowrap vtd-mono">{{ det.employee?.employeeCode || '—' }}</td>
+            <td *ngIf="header.ownershipType === 'Own' || header.ownershipType === 'Contracted'" class="vtd-td--nowrap">
+              <span *ngIf="det.contact" class="vtd-info-phone"><i class="pi pi-phone" style="font-size:0.55rem;"></i> {{
+                det.contact }}</span>
+              <span *ngIf="!det.contact" class="vtd-info-empty">—</span>
+            </td>
+            <td *ngIf="header.ownershipType === 'Market'" class="brd-td--center vtd-td--nowrap">{{ det.handlerCount }}
+            </td>
+            <td class="vtd-td--nowrap">{{ det.role?.roleName || '—' }}</td>
+            <td class="brd-price vtd-td--nowrap">{{ det.askingPrice != null ? ('₹' + (det.askingPrice | number)) : '—'
+              }}</td>
+            <td class="brd-td--date vtd-td--nowrap">{{ det.timeFrom | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+            <td class="brd-td--date vtd-td--nowrap">{{ det.timeTo | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+            <td class="vtd-td--nowrap">{{ det.location || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Market suppliers for this handler group -->
+    <ng-container *ngIf="header.ownershipType === 'Market' && header.bidHeader?.length > 0">
+      <ng-container *ngFor="let bid of header.bidHeader">
+        <div class="brd-meta-row" style="margin-bottom:0.6rem;">
+          <div class="brd-meta-cell"><span class="brd-meta-label">Bid Number</span><span
+              class="brd-meta-value brd-meta-value--mono">{{ bid.bidNumber }}</span></div>
+          <div class="brd-meta-cell"><span class="brd-meta-label">Deadline</span><span class="brd-meta-value">{{
+              bid.lastResponseDate | date:'dd-MMM-yyyy, hh:mm a' }}</span></div>
+          <div class="brd-meta-cell" *ngIf="bid.remark"><span class="brd-meta-label">Remark</span><span
+              class="brd-meta-value">{{ bid.remark }}</span></div>
+        </div>
+        <div class="brd-table-wrap vtd-no-wrap-table" *ngIf="bid.bidSuppliers?.length > 0"
+          style="margin-bottom:0.75rem;">
+          <table class="brd-table">
+            <thead>
+              <tr>
+                <th style="min-width:210px;">Vendor</th>
+                <th style="min-width:140px;">Contact Person</th>
+                <th style="min-width:130px;">Phone</th>
+                <th style="min-width:110px;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let s of bid.bidSuppliers" class="brd-table__row" style="cursor:default;">
+                <td class="brd-td--vendor vtd-td--nowrap">
+                  <span class="brd-vendor-name">{{ s.vendorName }}</span>
+                  <span class="brd-vendor-code">{{ s.vendorCode }}</span>
+                </td>
+                <td class="vtd-td--nowrap">{{ s.bidSupplierName || '—' }}</td>
+                <td class="vtd-td--nowrap">
+                  <span *ngIf="s.bidSupplierPhone" class="vtd-info-phone"><i class="pi pi-phone"
+                      style="font-size:0.55rem;"></i> {{ s.bidSupplierPhone }}</span>
+                </td>
+                <td class="vtd-td--nowrap">
+                  <span class="vtd-interest-chip" [class.vtd-interest-chip--yes]="s.interested"
+                    [class.vtd-interest-chip--no]="!s.interested">
+                    {{ s.interested ? 'Interested' : 'Not Responded' }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+    </ng-container>
+  </ng-container>
+</ng-template>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!--  TEMPLATE: Fallback Equipment (no bid data)                                -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #vtdFallbackEquipmentPanel let-trip>
+  <ng-container *ngFor="let header of trip.tripEquipments; let ei = index">
+    <div class="vtd-fallback-section-title">
+      <i class="pi pi-cog"></i>
+      Equipment Group {{ ei + 1 }}
+      <span class="vtd-fallback-ownership-badge">{{ header.ownershipType }}</span>
+    </div>
+
+    <div class="brd-table-wrap vtd-no-wrap-table" *ngIf="header.tripEquipmentDetails?.length > 0"
+      style="margin-bottom:0.85rem;">
+      <table class="brd-table">
+        <thead>
+          <tr>
+            <th style="min-width:36px;">#</th>
+            <th style="min-width:160px;">Equipment Name</th>
+            <th style="min-width:90px;">Code</th>
+            <th style="min-width:60px;">Qty</th>
+            <th style="min-width:110px;">Asking Price</th>
+            <th style="min-width:150px;">From</th>
+            <th style="min-width:150px;">To</th>
+            <th style="min-width:210px;">Location</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let det of header.tripEquipmentDetails; let di = index" class="brd-table__row"
+            style="cursor:default;">
+            <td style="font-weight:600;color:#64748b;text-align:center;">{{ di + 1 }}</td>
+            <td class="vtd-td--nowrap">{{ det.equipment?.name || '—' }}</td>
+            <td class="vtd-td--nowrap"><code class="brd-code">{{ det.equipment?.code || '—' }}</code></td>
+            <td class="brd-td--center vtd-td--nowrap">{{ det.quantity }}</td>
+            <td class="brd-price vtd-td--nowrap">{{ det.askingPrice != null ? ('₹' + (det.askingPrice | number)) : '—'
+              }}</td>
+            <td class="brd-td--date vtd-td--nowrap">{{ det.timeFrom | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+            <td class="brd-td--date vtd-td--nowrap">{{ det.timeTo | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+            <td class="vtd-td--nowrap">{{ det.location || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Market suppliers for this equipment group -->
+    <ng-container *ngIf="header.ownershipType === 'Market' && header.bidHeader?.length > 0">
+      <ng-container *ngFor="let bid of header.bidHeader">
+        <div class="brd-meta-row" style="margin-bottom:0.6rem;">
+          <div class="brd-meta-cell"><span class="brd-meta-label">Bid Number</span><span
+              class="brd-meta-value brd-meta-value--mono">{{ bid.bidNumber }}</span></div>
+          <div class="brd-meta-cell"><span class="brd-meta-label">Deadline</span><span class="brd-meta-value">{{
+              bid.lastResponseDate | date:'dd-MMM-yyyy, hh:mm a' }}</span></div>
+          <div class="brd-meta-cell" *ngIf="bid.remark"><span class="brd-meta-label">Remark</span><span
+              class="brd-meta-value">{{ bid.remark }}</span></div>
+        </div>
+        <div class="brd-table-wrap vtd-no-wrap-table" *ngIf="bid.bidSuppliers?.length > 0"
+          style="margin-bottom:0.75rem;">
+          <table class="brd-table">
+            <thead>
+              <tr>
+                <th style="min-width:210px;">Vendor</th>
+                <th style="min-width:140px;">Contact Person</th>
+                <th style="min-width:130px;">Phone</th>
+                <th style="min-width:110px;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let s of bid.bidSuppliers" class="brd-table__row" style="cursor:default;">
+                <td class="brd-td--vendor vtd-td--nowrap">
+                  <span class="brd-vendor-name">{{ s.vendorName }}</span>
+                  <span class="brd-vendor-code">{{ s.vendorCode }}</span>
+                </td>
+                <td class="vtd-td--nowrap">{{ s.bidSupplierName || '—' }}</td>
+                <td class="vtd-td--nowrap">
+                  <span *ngIf="s.bidSupplierPhone" class="vtd-info-phone"><i class="pi pi-phone"
+                      style="font-size:0.55rem;"></i> {{ s.bidSupplierPhone }}</span>
+                </td>
+                <td class="vtd-td--nowrap">
+                  <span class="vtd-interest-chip" [class.vtd-interest-chip--yes]="s.interested"
+                    [class.vtd-interest-chip--no]="!s.interested">
+                    {{ s.interested ? 'Interested' : 'Not Responded' }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+    </ng-container>
+  </ng-container>
+</ng-template>

@@ -1,0 +1,134 @@
+<div
+  class="vcard"
+  [class.vcard--selected]="selected"
+  [class.vcard--running]="vehicle.gpsStatus === 'Running'"
+  [class.vcard--idle]="vehicle.gpsStatus === 'No GPS'"
+  [class.vcard--stopped]="vehicle.gpsStatus === 'Stopped'"
+  [class.vcard--offline]="vehicle.gpsStatus === 'Offline'"
+  (click)="onCardClick()"
+>
+  <div class="vcard__strip" [style.background]="getGpsStatusColor()"></div>
+
+  <div class="vcard__content">
+    
+    <!-- ── HEADER: Consolidated Actions ──────────────────────────────── -->
+    <div class="vcard__header">
+      <div class="vcard__header-main">
+        <span class="vcard__vno">{{ vehicle.vehicleNo }}</span>
+        @if (vehicle.insidePoi) {
+          <span class="vcard__poi-badge" [pTooltip]="'Inside POI: ' + vehicle.poi">POI</span>
+        }
+        <p-tag [value]="vehicle.gpsStatus" [severity]="getGpsSeverity()" styleClass="vcard-tag" />
+      </div>
+
+      <div class="vcard__header-actions">
+
+         @if (vehicle.alertCount && vehicle.alertCount > 0) {
+          <button class="vcard__alert-btn" (click)="alertPanel.toggle($event); $event.stopPropagation()">
+            <i class="pi pi-bell"></i><span>{{ vehicle.alertCount }}</span>
+          </button>
+        }
+
+        <button pButton type="button" icon="pi pi-map-marker"
+          class="vcard__icon-btn" pTooltip="View on Map"
+          (click)="vehicleSelect.emit(vehicle); $event.stopPropagation()"></button>
+
+        <button pButton type="button" icon="pi pi-list"
+          class="vcard__icon-btn" pTooltip="Journey Details"
+          (click)="detailOpen.emit(vehicle); $event.stopPropagation()"></button>
+        
+        <button pButton type="button" icon="pi pi-play-circle"
+          class="vcard__icon-btn" pTooltip="Playback"
+          (click)="playbackOpen.emit(vehicle); $event.stopPropagation()"></button>  
+
+        <button pButton type="button" icon="pi pi-bolt"
+          class="vcard__icon-btn" pTooltip="Live Tracking"
+          (click)="liveOpen.emit(vehicle); $event.stopPropagation()"></button>
+
+        <p-menu #vcMenu [model]="menuItems" [popup]="true" appendTo="body" />
+        <button pButton type="button" icon="pi pi-ellipsis-v"
+          class="vcard__icon-btn"
+          (click)="vcMenu.toggle($event); $event.stopPropagation()"></button>
+      </div>
+    </div>
+
+    <!-- ── SECTION 1: Vehicle Info ──────────────────────────────────── -->
+    <div class="vcard__divider vcard__divider--vehicle"><span class="vcard__divider-lbl">Vehicle Info</span></div>
+    <div class="vcard__grid">
+      <div class="vcard__field"><span class="vcard__lbl">Type:</span><span class="vcard__val vcard__val--vehicleType">{{ vehicle.vehicleType }}</span></div>
+      <div class="vcard__field"><span class="vcard__lbl">Segment:</span><span class="vcard__val vcard__val--accent">{{ vehicle.segment }}</span></div>
+      <div class="vcard__field"><span class="vcard__lbl">Fleet:</span><span class="vcard__val vcard__val--fleet">{{ vehicle.fleet }}</span></div>
+      <div class="vcard__field"><span class="vcard__lbl">Owner:</span><span class="vcard__val vcard__val--owner" [pTooltip]="vehicle.owner">{{ vehicle.owner }}</span></div>
+      <div class="vcard__field"><span class="vcard__lbl">Date:</span><span class="vcard__val vcard__val--date">{{ vehicle.statusDate }}</span></div>
+      <div class="vcard__field"><span class="vcard__lbl">Status:</span><span class="vcard__val vcard__val--status">{{ vehicle.status }}</span></div>
+    </div>
+
+    <!-- ── SECTION 2: GPS Info ──────────────────────────────────────── -->
+    <div class="vcard__divider vcard__divider--gps"><span class="vcard__divider-lbl">GPS Info</span></div>
+    <div class="vcard__grid">
+      <div class="vcard__field"><span class="vcard__lbl">Provider:</span><span class="vcard__val vcard__val--provider vcard__val--bold">{{ vehicle.gpsProvider }}</span></div>
+      <div class="vcard__field">
+        <span class="vcard__lbl">GPS Status:</span>
+        <p-tag [value]="vehicle.gpsStatus" [severity]="getGpsSeverity()" styleClass="vcard-tag vcard-tag--xs" />
+      </div>
+      <div class="vcard__field vcard__field--full">
+        <span class="vcard__lbl">GPS Time:</span>
+        <span class="vcard__val vcard__val--gpstime" [pTooltip]="vehicle.gpsDateTime" tooltipPosition="top">
+          {{ vehicle.gpsDateTime }}
+        </span>
+      </div>
+      <div class="vcard__field"><span class="vcard__lbl">Received:</span><span class="vcard__val">{{ vehicle.receivedDateTime }}</span></div>
+      <div class="vcard__field"><span class="vcard__lbl">Loc Time:</span><span class="vcard__val vcard__val--loctime">{{ vehicle.lastLocationTime }}</span></div>
+      
+      <div class="vcard__field vcard__field--full">
+        <span class="vcard__lbl"> Address:</span>
+        <span class="vcard__val vcard__val--address" [pTooltip]="vehicle.address">{{ vehicle.address }}</span>
+      </div>
+    </div>
+
+    <!-- ── SECTION 3: Trip Info ─────────────────────────────────────── -->
+    <div class="vcard__divider vcard__divider--trip"><span class="vcard__divider-lbl">Trip Info</span></div>
+    <div class="vcard__grid">
+      <div class="vcard__field"><span class="vcard__lbl">Driver:</span><span class="vcard__val vcard__val--bold" [pTooltip]="vehicle.driver">{{ vehicle.driver }}</span></div>
+      <div class="vcard__field"><span class="vcard__lbl">Mobile:</span><span class="vcard__val vcard__val--mobile">{{ vehicle.driverMobile || '—' }}</span></div>
+      <div class="vcard__field"><span class="vcard__lbl">Trip:</span><span class="vcard__val vcard__val--trip">{{ vehicle.tripStatus }}</span></div>
+      <div class="vcard__field"><span class="vcard__lbl">Speed:</span><span class="vcard__val vcard__val--speed">{{ vehicle.speed }} km/h</span></div>
+      
+      <div class="vcard__field"><span class="vcard__lbl">Dist:</span><span class="vcard__val vcard__val--dist">{{ vehicle.totalDistance || 0 }} km</span></div>
+      <div class="vcard__field"><span class="vcard__lbl">Run:</span><span class="vcard__val vcard__val--run">{{ vehicle.runningTime || '0h' }}</span></div>
+
+      @if (vehicle.stoppedSince && vehicle.status !== 'Running') {
+        <div class="vcard__field vcard__field--full">
+          <span class="vcard__lbl">Stopped Since:</span>
+          <span class="vcard__val vcard__val--danger">{{ vehicle.stoppedSince }}</span>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- ── ALERT OVERLAY PANEL (THIN & SIMPLE) ────────────────────────── -->
+<p-overlayPanel #alertPanel [showCloseIcon]="true" appendTo="body" styleClass="vcard-alert-panel">
+  <div class="alert-shell">
+    <div class="alert-shell__header">
+      <span class="alert-shell__title">Alert Notifications — {{ vehicle.vehicleNo }}</span>
+    </div>
+
+    <div class="alert-shell__list">
+      @for (alert of alerts; track alert.id) {
+        <div class="alert-item" [attr.data-severity]="alert.severity">
+          <i class="pi pi-circle-fill alert-item__bullet"></i>
+          <div class="alert-item__content">
+            <div class="alert-item__row">
+              <span class="alert-item__type">{{ alert.type }}</span>
+              <span class="alert-item__time">{{ alert.timestamp }}</span>
+            </div>
+            <div class="alert-item__msg">{{ alert.message }}</div>
+          </div>
+        </div>
+      } @empty {
+        <div class="alert-shell__empty">No alerts in last 24h</div>
+      }
+    </div>
+  </div>
+</p-overlayPanel>

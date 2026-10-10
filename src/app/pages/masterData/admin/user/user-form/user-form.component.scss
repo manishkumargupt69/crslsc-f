@@ -1,0 +1,135 @@
+.user-form__header,
+.user-form__section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.3rem;
+}
+
+.user-form__title,
+.user-form__section-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.user-form__subtitle,
+.user-form__section-subtitle {
+  margin: 0.25rem 0 0;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.user-form__ghost-input {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.user-form__user-id-field {
+  position: relative;
+}
+
+.user-form__user-id-helper {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  padding: 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  background: #f9fafb;
+}
+
+.user-form__user-id-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+.user-form__user-id-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.user-form__suggestion-btn {
+  min-width: 10rem;
+  justify-content: center;
+}
+
+.user-form__table-wrap {
+  overflow-x: auto;
+}
+
+.user-form__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.user-form__table th,
+.user-form__table td {
+  padding: 0.85rem 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  vertical-align: top;
+}
+
+.user-form__table th {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.user-form__action-cell {
+  width: 4rem;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .user-form__header,
+  .user-form__section-header {
+    flex-direction: column;
+  }
+
+  .user-form__user-id-helper {
+    position: static;
+    margin-top: 0.75rem;
+    box-shadow: none;
+  }
+}
+.dynamic-form-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+  background: var(--topbar-bg);
+  padding: 0.3rem 0.7rem;
+
+  button,
+  p-button {
+    color: var(--topbar-menu-button-text-color);
+    background: var(--topbar-menu-button-bg);
+    border: 1px solid var(--topbar-menu-button-bg);
+    margin-left: 0.25rem;
+    margin-right: 0.25rem;
+  }
+}
+
+.form-error,
+.p-error,
+.error-text {
+  color: #dc2626 !important;
+  font-size: 0.785rem;
+  font-weight: 500;
+  margin-top: 0.25rem;
+  display: block;
+}

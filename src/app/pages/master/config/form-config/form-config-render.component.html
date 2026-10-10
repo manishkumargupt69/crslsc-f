@@ -1,0 +1,169 @@
+<div *ngIf="config" class="render-shell">
+  <div class="render-top-bar">
+    <div class="render-top-spacer">
+      <button
+        *ngIf="hasHindi"
+        pButton
+        type="button"
+        icon="pi pi-language"
+        [label]="langToggleLabel"
+        class="p-button-outlined p-button-sm font-bold"
+        [pTooltip]="langToggleTooltip"
+        tooltipPosition="bottom"
+        (click)="toggleLang()">
+      </button>
+    </div>
+
+    <div class="render-header-main render-header-middle">
+      <h2 [class.bilingual-text]="currentLang === 'both'">
+        <span>{{ activeHeading }}</span>
+        <span *ngIf="currentLang === 'both' && config.headingHi" class="bilingual-secondary">({{ config.headingHi }})</span>
+      </h2>
+      <p [class.bilingual-text]="currentLang === 'both'">
+        <span>{{ activeTitle }}</span>
+        <span *ngIf="currentLang === 'both' && config.titleHi" class="bilingual-secondary">({{ config.titleHi }})</span>
+      </p>
+    </div>
+
+    <div class="render-top-actions">
+      <button
+        *ngIf="previewMode"
+        pButton
+        type="button"
+        icon="pi pi-print"
+        class="p-button-rounded p-button-text"
+        [pTooltip]="t('tooltips.printForm', 'Print / Save as PDF')"
+        tooltipPosition="bottom"
+        (click)="downloadPdf()">
+      </button>
+      <button
+        *ngIf="embeddedMode"
+        pButton
+        type="button"
+        icon="pi pi-times"
+        class="p-button-rounded p-button-text"
+        [pTooltip]="t('buttons.close', 'Close')"
+        (click)="onBack()">
+      </button>
+    </div>
+  </div>
+
+  <form [formGroup]="responseForm" (ngSubmit)="onSubmit()" class="render-form">
+    <div *ngIf="hasBasicInfo" class="card render-section basic-info-section mb-4">
+      <div class="render-section-header">
+        <h3>{{ t('label.basicInfo', 'Basic Information') }}</h3>
+      </div>
+      <div class="flex flex-wrap justify-between mt-3 gap-x-4 gap-y-3">
+        <div *ngIf="basicInfo.name" class="flex-1 min-w-[150px]">
+          <label class="form-label font-bold mb-1 block">{{ t('label.name', 'Name') }}</label>
+          <input pInputText type="text" [value]="basicInfo.name" [readonly]="true" class="w-full" />
+        </div>
+        <div *ngIf="basicInfo.email" class="flex-1 min-w-[150px]">
+          <label class="form-label font-bold mb-1 block">{{ t('label.email', 'Email') }}</label>
+          <input pInputText type="text" [value]="basicInfo.email" [readonly]="true" class="w-full" />
+        </div>
+        <div *ngIf="basicInfo.mobile || basicInfo.contactNo" class="flex-1 min-w-[150px]">
+          <label class="form-label font-bold mb-1 block">{{ t('label.phoneNumber', 'Phone Number') }}</label>
+          <input pInputText type="text" [value]="basicInfo.mobile || basicInfo.contactNo" [readonly]="true" class="w-full" />
+        </div>
+        <div *ngIf="basicInfo.notifyVia || basicInfo.sendVia" class="flex-1 min-w-[150px]">
+          <label class="form-label font-bold mb-1 block">{{ t('label.sendVia', 'Send Via') }}</label>
+          <input pInputText type="text" [value]="basicInfo.notifyVia || basicInfo.sendVia" [readonly]="true" class="w-full" />
+        </div>
+        <div *ngIf="basicInfo.lastResponseDate" class="flex-1 min-w-[150px]">
+          <label class="form-label font-bold mb-1 block">{{ t('label.lastResponseDate', 'Last Response Date & Time') }}</label>
+          <input pInputText type="text" [value]="(basicInfo.lastResponseDate | date: 'dd-MMM-yyyy HH:mm') || '-'" [readonly]="true" class="w-full" />
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="config.inspectionDate" class="card render-section render-section-intro">
+      <label class="form-label">
+        {{ activeInspectionDateLabel }}
+        <span *ngIf="currentLang === 'both'" class="bilingual-secondary">(दिनांक)</span>
+        <span class="text-red-500">*</span>
+      </label>
+      <p-datePicker formControlName="inspectionDate" [showIcon]="true" [showOnFocus]="false" [showTime]="true" [readonlyInput]="readOnlyMode" [disabled]="readOnlyMode" [hourFormat]="'12'" dateFormat="dd-M-yy" [appendTo]="'body'" class="w-full"></p-datePicker>
+    </div>
+
+    <div *ngFor="let section of computedSections; let sectionIndex = index" class="card render-section">
+      <div class="render-section-header">
+        <div class="render-section-index">{{ sectionIndex + 1 }}</div>
+        <h3 [class.bilingual-text]="currentLang === 'both'">
+          <span>{{ section.title }}</span>
+          <span *ngIf="currentLang === 'both' && computedBilingualData[sectionIndex]?.titleHi" class="bilingual-secondary">({{ computedBilingualData[sectionIndex].titleHi }})</span>
+        </h3>
+      </div>
+
+      <div *ngFor="let question of section.questions; let questionIndex = index" class="render-question">
+        <label class="form-label" [class.bilingual-label]="currentLang === 'both'">
+          <span class="label-primary">
+            <ng-container *ngIf="config.showQuestionNumbers !== false">
+              {{ activeQuestionPrefix }} {{ questionIndex + 1 }}:
+            </ng-container>
+            {{ question.question }}
+            <span *ngIf="question.mandatory" class="text-red-500">*</span>
+          </span>
+          <span *ngIf="currentLang === 'both' && getBilingualQuestionHi(sectionIndex, questionIndex)"
+                class="label-secondary bilingual-secondary">
+            ({{ getBilingualQuestionHi(sectionIndex, questionIndex) }})
+          </span>
+        </label>
+
+        <input
+          *ngIf="question.fieldType === 'text'"
+          pInputText
+          [formControlName]="controlName(question)"
+          [readonly]="readOnlyMode"
+          class="w-full" />
+
+        <textarea
+          *ngIf="question.fieldType === 'textarea'"
+          pInputTextarea
+          [formControlName]="controlName(question)"
+          [readonly]="readOnlyMode"
+          rows="4"
+          class="w-full">
+        </textarea>
+
+        <div *ngIf="question.fieldType === 'radio'" class="choice-list">
+          <div *ngFor="let opt of getOptionsAt(sectionIndex, questionIndex); let optIdx = index" class="choice-row">
+            <p-radioButton [inputId]="controlName(question) + opt.value" [name]="controlName(question)"
+              [value]="opt.value" [disabled]="readOnlyMode" [formControlName]="controlName(question)"></p-radioButton>
+            <label [for]="controlName(question) + opt.value" [class.bilingual-option]="currentLang === 'both'">
+              <span>{{ opt.label }}</span>
+              <span *ngIf="currentLang === 'both' && getBilingualOptionLabelHi(sectionIndex, questionIndex, optIdx)" class="bilingual-secondary">
+                ({{ getBilingualOptionLabelHi(sectionIndex, questionIndex, optIdx) }})
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div *ngIf="question.fieldType === 'checkbox'" class="choice-list">
+          <div *ngFor="let opt of getOptionsAt(sectionIndex, questionIndex); let optIdx = index" class="choice-row">
+            <p-checkbox [inputId]="controlName(question) + opt.value" [value]="opt.value"
+              [disabled]="readOnlyMode" [formControlName]="controlName(question)"></p-checkbox>
+            <label [for]="controlName(question) + opt.value" [class.bilingual-option]="currentLang === 'both'">
+              <span>{{ opt.label }}</span>
+              <span *ngIf="currentLang === 'both' && getBilingualOptionLabelHi(sectionIndex, questionIndex, optIdx)" class="bilingual-secondary">
+                ({{ getBilingualOptionLabelHi(sectionIndex, questionIndex, optIdx) }})
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <small *ngIf="isInvalid(question)" class="text-red-500">
+          {{ t('errorMessages.questionRequired', 'This question is required.') }}
+        </small>
+      </div>
+    </div>
+  </form>
+
+  <div class="dynamic-form-sticky-actions mt-4 flex justify-between">
+    <button pButton type="button" icon="pi pi-arrow-left"
+      [label]="embeddedMode ? (t('buttons.close', 'Close')) : (t('buttons.back', 'Back'))"
+      (click)="onBack()"></button>
+    <button *ngIf="!previewMode && !readOnlyMode" pButton type="button" icon="pi pi-check" [label]="t('buttons.submit', 'Submit')" (click)="onSubmit()"></button>
+  </div>
+</div>
+

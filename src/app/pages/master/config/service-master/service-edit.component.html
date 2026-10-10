@@ -1,0 +1,71 @@
+<form *ngIf="editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
+  <div class="card w-full mt-1.5 p-8">
+    <div class="grid grid-cols-12 gap-4">
+      <!-- Service Dropdown -->
+      <div class="col-span-12 md:col-span-3">
+        <label for="serviceNameId" class="block text-gray-700 font-medium mb-2">
+          {{ t('label.service', 'Service') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="serviceNameId"
+          [endpoint]="serviceEndpoint" [payload]="servicePayload"
+          [optionLabel]="'nameCode'" [optionValue]="'id'" [labelField]="'nameCode'"
+          [placeholder]="t('placeholder.selectService', 'Select a service')"
+          [value]="editForm.get('serviceNameId')?.value"
+          [selectedOptionData]="selectedServiceOption"
+          (valueChange)="editForm.get('serviceNameId')?.setValue($event); editForm.get('serviceNameId')?.markAsTouched()"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem]">
+        </app-lazy-dropdown>
+        <div *ngIf="editForm.get('serviceNameId')?.invalid && editForm.get('serviceNameId')?.touched"
+          class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.serviceRequired', 'Service is required.') }}
+        </div>
+      </div>
+
+      <!-- CN Type Dropdown -->
+      <div class="col-span-12 md:col-span-3">
+        <label for="cnTypeId" class="block text-gray-700 font-medium mb-2">
+          {{ t('label.cnType', 'CN Type') }}
+        </label>
+        <app-lazy-dropdown id="cnTypeId"
+          [endpoint]="cnTypeEndpoint" [payload]="cnTypePayload"
+          [optionLabel]="'codeValue'" [optionValue]="'id'" [labelField]="'codeValue'"
+          [placeholder]="t('placeholder.selectCnType', 'Select CN Type')"
+          [value]="editForm.get('cnTypeId')?.value"
+          [selectedOptionData]="selectedCnTypeOption"
+          (valueChange)="editForm.get('cnTypeId')?.setValue($event)"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem]">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- Description Input -->
+      <div class="col-span-12 md:col-span-3">
+        <label for="description" class="block text-gray-700 font-medium mb-2">
+          {{ t('label.description', 'Description') }} <span class="text-red-500">*</span>
+        </label>
+        <input pInputText id="description" type="text" formControlName="description"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          style="min-height:2.5rem;" [placeholder]="t('placeholder.enterDescription', 'Enter description')" />
+        <div *ngIf="editForm.get('description')?.invalid && editForm.get('description')?.touched"
+          class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.descriptionRequired', 'Description is required.') }}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</form>
+
+<div *ngIf="!editForm.disabled"
+  class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+      class="p-button-primary"></button>
+    <button pButton type="button" (click)="editForm.reset({ serviceNameId: null, cnTypeId: null, description: '' })"
+      [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh" class="p-button-primary" [disabled]="loading"></button>
+  </div>
+  <div class="sticky-actions-right flex gap-2">
+    <button pButton type="button" (click)="onSubmit()"
+      [label]="addEditType === 'Save' ? (t('buttons.save', 'Save')) : (t('buttons.update', 'Update'))" icon="pi pi-save" class="p-button-primary"
+      [disabled]="!editForm.valid || loading"></button>
+  </div>
+</div>

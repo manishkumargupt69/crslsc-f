@@ -1,0 +1,27 @@
+:host {
+  display: block;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.form-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.p-error {
+  color: #ef4444;
+  font-size: 0.75rem;
+}
+
+:host ::ng-deep .p-datepicker,
+:host ::ng-deep .p-inputnumber,
+:host ::ng-deep .p-inputtext,
+:host ::ng-deep .p-dropdown {
+  width: 100%;
+}

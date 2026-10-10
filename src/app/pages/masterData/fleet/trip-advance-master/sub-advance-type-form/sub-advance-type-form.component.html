@@ -1,0 +1,142 @@
+<div class="card w-full mt-1.5 p-8">
+    <div class="details-fields grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 gap-4 w-full">
+        <div class="form-field w-full">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                <label for="advanceType" class="font-medium block" style="margin-bottom: 0;">
+                    {{ t('label.advanceType', 'Advance Type') }}
+                </label>
+            </div>
+
+            <div style="display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem;">
+                <p-dropdown [options]="advanceTypeOptions" [(ngModel)]="model.advanceTypeId"
+                optionLabel="advanceTypeName" optionValue="id" [placeholder]="t('placeholder.advanceType', 'Select an advance type')"
+                    (onChange)="onAdvanceTypeChange()" inputId="advanceType" [appendTo]="'body'" [filter]="true"
+                    (onFilter)="onAdvanceTypeDropdownTypeahead($event)" [disabled]="isEditMode"
+                    class="w-full">
+                </p-dropdown>
+            </div>
+        </div>
+    </div>
+
+    <div *ngIf="model.advanceTypeId" class="subprocess-card"
+        style="border-radius:8px; padding:1.5rem; overflow:visible;">
+        <div class="ali flex justify-end mb-4">
+            <button *ngIf="!viewOnly" pButton type="button"
+                [label]="t('buttons.addSubAdvanceType', 'Add Sub Advance Type')" icon="pi pi-plus" class="p-button-sm"
+                style="margin-top:1rem;" (click)="addNewSubAdvanceTypeRow()"></button>
+        </div>
+
+        <p-table #dataTable [value]="selectedSubAdvanceTypes" [paginator]="true" [rows]="10"
+            [showCurrentPageReport]="true" paginatorPosition="bottom" [paginatorDropdownAppendTo]="'body'"
+            responsiveLayout="scroll" [scrollable]="true"
+            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
+            [rowsPerPageOptions]="[5,10,25,50]" styleClass="p-datatable-sm"
+            [style]="{'borderRadius':'8px','overflow':'visible','border':'1px solid #ffffff'}">
+            <ng-template pTemplate="header">
+                <tr>
+                    <th style="background-color: #3b82f6; color: #fff;">#</th>
+                    <th style="background-color: #3b82f6; color: #fff;">{{ t('label.subAdvanceType', 'Sub Advance Type')
+                        }} <span class="text-red-500">*</span></th>
+                    <th style="background-color: #3b82f6; color: #fff;">{{ t('label.withoutTrip', 'Without Trip') }}
+                    </th>
+                    <th style="background-color: #3b82f6; color: #fff;">{{ t('label.advanceGoOn', 'Advance Go On') }}
+                    </th>
+                    <th style="background-color: #3b82f6; color: #fff;">{{ t('label.budgeted', 'Budgeted') }}</th>
+                    <th style="background-color: #3b82f6; color: #fff;">{{ t('label.perDayApproveLimit', 'Per Day
+                        Approve Limit') }}</th>
+                    <th *ngIf="!viewOnly" style="width:140px; background-color: #3b82f6; color: #fff;">{{
+                        t('label.actions', 'Actions') }}</th>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-sub let-i="rowIndex">
+                <tr style="background-color: #f8fafc; transition: background 0.2s;"
+                    onmouseover="this.style.backgroundColor='#e0e7ef'"
+                    onmouseout="this.style.backgroundColor='#f8fafc'">
+                    <td>{{ i + 1 }}</td>
+                    <td>
+                        <ng-container *ngIf="sub.editing; else viewSubAdvanceType">
+                            <input pInputText [(ngModel)]="sub.subAdvType"
+                                [placeholder]="t('placeholder.subAdvanceType', 'Sub Advance Type')" />
+                        </ng-container>
+                        <ng-template #viewSubAdvanceType>{{ sub.subAdvType }}</ng-template>
+                    </td>
+                    <td>
+                        <p-checkbox [(ngModel)]="sub.withoutTripAllow" [binary]="true" [disabled]="!sub.editing"
+                            (onChange)="onWithoutTripChange(sub)"></p-checkbox>
+                    </td>
+                    <td>
+                        <div class="flex gap-4">
+                            <div *ngFor="let option of advanceGoOnOptions" class="flex items-center gap-2">
+                                <p-radioButton [inputId]="option.value + i" [name]="'advanceGoOn' + i"
+                                    [value]="option.value" [(ngModel)]="sub.advanceGoOn"
+                                    [disabled]="!sub.editing || !sub.withoutTripAllow"></p-radioButton>
+                                <label [for]="option.value + i">{{ t(option.labelKey, option.fallback) }}</label>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <p-checkbox [(ngModel)]="sub.budgeted" [binary]="true"
+                            [disabled]="!sub.editing || (sub.perDayApproveLimit !== null && sub.perDayApproveLimit !== undefined)"></p-checkbox>
+                    </td>
+                    <td>
+                        <ng-container *ngIf="sub.editing; else viewPerDayLimit">
+                            <p-inputNumber [(ngModel)]="sub.perDayApproveLimit"
+                                [placeholder]="t('placeholder.amount', 'Amount')" mode="decimal" [minFractionDigits]="2"
+                                [maxFractionDigits]="2" class="w-full" styleClass="w-full"
+                                [disabled]="sub.budgeted"></p-inputNumber>
+                        </ng-container>
+                        <ng-template #viewPerDayLimit>{{ sub.perDayApproveLimit !== null ? sub.perDayApproveLimit : '-'
+                            }}</ng-template>
+                    </td>
+                    <td *ngIf="!viewOnly">
+                        <div class="flex gap-2">
+                            <ng-container *ngIf="sub.editing; else subActionBtns">
+                                <button pButton type="button" icon="pi pi-check"
+                                    class="p-button-sm p-button-success p-button-outlined p-button-rounded p-button-icon-only"
+                                    (click)="saveSubAdvanceTypeEdit(sub)" [pTooltip]="t('tooltips.save', 'Save')"
+                                    tooltipPosition="top"
+                                    style="width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;"></button>
+                                <button pButton type="button" icon="pi pi-times"
+                                    class="p-button-sm p-button-secondary p-button-outlined p-button-rounded p-button-icon-only"
+                                    (click)="cancelSubAdvanceTypeEdit(sub)" [pTooltip]="t('tooltips.cancel', 'Cancel')"
+                                    tooltipPosition="top"
+                                    style="width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;"></button>
+                            </ng-container>
+                            <ng-template #subActionBtns>
+                                <button pButton type="button" icon="pi pi-pencil"
+                                    class="p-button-sm p-button-info p-button-outlined p-button-rounded"
+                                    (click)="editSubAdvanceTypeRow(sub)" [pTooltip]="t('tooltips.edit', 'Edit')"
+                                    tooltipPosition="top"
+                                    style="width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;"></button>
+                                <button pButton type="button" icon="pi pi-trash"
+                                    class="p-button-sm p-button-danger p-button-outlined p-button-rounded"
+                                    (click)="confirmDeleteSubAdvanceTypeRow(sub)"
+                                    [pTooltip]="t('tooltips.delete', 'Delete')" tooltipPosition="top"
+                                    style="background: #fff !important; color:#e53935; border: 1px solid #e53935 !important; width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;"></button>
+                            </ng-template>
+                        </div>
+
+                        <p-dialog [header]="t('dialogs.confirmDelete', 'Confirm Delete')" [(visible)]="showDeleteDialog"
+                            [modal]="true" [closable]="false" [style]="{width: '350px'}">
+                            <div style="text-align:center; padding:1rem;">
+                                <span class="pi pi-exclamation-triangle" style="font-size:2rem; color:#F25C05;"></span>
+                                <div style="margin-top:1rem; font-weight:600;">
+                                    {{ t('dialogs.deleteSubAdvanceTypeConfirmMessage', 'Are you sure you want to delete
+                                    this sub advance type?') }}
+                                </div>
+                                <div style="margin-top:2rem; display:flex; justify-content:center; gap:1rem;">
+                                    <button pButton type="button" [label]="t('buttons.yesDelete', 'Yes, Delete')"
+                                        icon="pi pi-check" class="p-button-primary"
+                                        (click)="handleDeleteConfirmed()"></button>
+                                    <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')"
+                                        icon="pi pi-times" class="p-button-secondary"
+                                        (click)="handleDeleteCancelled()"></button>
+                                </div>
+                            </div>
+                        </p-dialog>
+                    </td>
+                </tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>

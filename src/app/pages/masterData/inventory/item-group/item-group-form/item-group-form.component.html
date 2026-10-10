@@ -1,0 +1,84 @@
+<form *ngIf="editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
+	<div class="card w-full mt-1.5 p-8">
+		<div class="grid grid-cols-12 gap-4">
+			<div class="form-field col-span-3">
+				<label for="itemGroupName" class="block text-gray-700 font-medium mb-2">
+					{{ t('label.name', 'Name') }} <span class="text-red-500">*</span>
+				</label>
+				<input
+					pInputText
+					id="itemGroupName"
+					type="text"
+					formControlName="itemGroupName"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+					[placeholder]="t('placeholder.enterItemGroupName', 'Item Group Name')"
+					[readonly]="isReadOnly"
+				/>
+				<div *ngIf="editForm.get('itemGroupName')?.invalid && editForm.get('itemGroupName')?.touched" class="text-red-500 text-sm mt-1">
+					<span *ngIf="editForm.get('itemGroupName')?.errors?.['required']">{{ t('errorMessages.itemGroupNameRequired', 'Item Group name is required') }}</span>
+					<span *ngIf="editForm.get('itemGroupName')?.errors?.['pattern']">{{ t('errorMessages.itemGroupNamePattern', 'Item Group name must be between 2 and 100 characters') }}</span>
+				</div>
+			</div>
+
+			<div class="form-field col-span-3">
+				<label for="departmentId" class="block text-gray-700 font-medium mb-2">
+					{{ t('label.department', 'Department') }} <span class="text-red-500">*</span>
+				</label>
+				<app-lazy-dropdown
+					[endpoint]="departmentEndpoint"
+					[payload]="departmentPayload"
+					[optionLabel]="'nameCode'"
+					[optionValue]="'id'"
+					[labelField]="'nameCode'"
+					[disabled]="isReadOnly"
+					[value]="editForm.get('departmentId')?.value"
+					[selectedOptionData]="selectedDepartmentOption"
+					[placeholder]="t('placeholder.department', 'Select Department')"
+					(valueChange)="onDepartmentValueChange($event)"
+					(optionSelect)="onDepartmentSelect($event)">
+				</app-lazy-dropdown>
+				<div *ngIf="editForm.get('departmentId')?.invalid && editForm.get('departmentId')?.touched" class="text-red-500 text-sm mt-1">
+					{{ t('errorMessages.departmentRequired', 'Department is required') }}
+				</div>
+			</div>
+
+			<div class="form-field col-span-6">
+				<label for="description" class="block text-gray-700 font-medium mb-2">
+					{{ t('label.description', 'Description') }}
+				</label>
+				<textarea
+					pInputTextarea
+					id="description"
+					rows="3"
+					formControlName="description"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none px-3 py-2"
+					[placeholder]="t('placeholder.enterItemGroupDescription', 'Description of the Item Group')"
+					[readonly]="isReadOnly">
+				</textarea>
+				<div *ngIf="editForm.get('description')?.invalid && editForm.get('description')?.touched" class="text-red-500 text-sm mt-1">
+					{{ t('errorMessages.descriptionMaxLength', 'Description cannot exceed 500 characters') }}
+				</div>
+			</div>
+		</div>
+	</div>
+</form>
+
+<div *ngIf="!isReadOnly" class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+	<div class="sticky-actions-left flex gap-2">
+		<button pButton type="button" (click)="onCancel()" icon="pi pi-times" class="p-button-primary"
+			[label]="t('buttons.cancel', 'Cancel')"></button>
+		<button pButton type="button" (click)="onReset()" icon="pi pi-refresh" class="p-button-primary"
+			[label]="t('buttons.reset', 'Reset')"></button>
+	</div>
+	<div class="sticky-actions-right flex gap-2">
+		<button
+			pButton
+			type="button"
+			(click)="onSubmit()"
+			[label]="addEditType === 'Save' ? t('buttons.save', 'Save') : t('buttons.update', 'Update')"
+			icon="pi pi-save"
+			class="p-button-primary"
+			[disabled]="!editForm.valid">
+		</button>
+	</div>
+</div>

@@ -1,0 +1,102 @@
+<p-confirmDialog></p-confirmDialog>
+
+<!-- Trip Details Dialog -->
+<p-dialog
+  [(visible)]="showTripDialog"
+  [modal]="true"
+  [style]="{ width: '92vw', maxWidth: '1400px' }"
+  [draggable]="true"
+  [resizable]="true"
+  [maximizable]="true"
+  styleClass="trip-details-dialog"
+  (onHide)="onTripDialogHide()">
+
+  <ng-template pTemplate="header">
+    <div class="flex align-items-center gap-3">
+      <span class="font-semibold text-lg">{{ t('dialogs.tripsOnTripsheet', 'Tripsheet\'s Trips') }}</span>
+      <span *ngIf="selectedTripSheetNumber"
+        class="px-3 py-1 border-round-lg font-bold text-sm"
+        style="background: var(--primary-100, #e3f2fd); color: var(--primary-700, #1565c0); border: 1px solid var(--primary-300, #90caf9);">
+        <i class="pi pi-file mr-1"></i>{{ selectedTripSheetNumber }}
+      </span>
+      <span *ngIf="tripData.length > 0"
+        class="px-2 py-1 border-round text-xs font-semibold"
+        style="background: var(--surface-100, #f1f5f9); color: var(--text-color-secondary, #64748b);">
+        {{ tripData.length }} {{ tripData.length === 1 ? t('label.record', 'Record') : t('label.records', 'Records') }}
+      </span>
+    </div>
+  </ng-template>
+
+  <!-- Loading skeleton -->
+  <div *ngIf="tripLoading" class="flex flex-column gap-2 p-2">
+    <p-skeleton height="2.5rem" styleClass="mb-2" *ngFor="let i of [1,2,3,4,5]"></p-skeleton>
+  </div>
+
+  <!-- Data table -->
+  <app-sortable-filter-table
+    *ngIf="!tripLoading"
+    [data]="tripData"
+    [columns]="tripColumns"
+    [emptyMessage]="t('info.noTripsFound', 'No trips found for the selected filter.')"
+    [paginator]="true"
+    [rows]="10"
+    [rowsPerPageOptions]="[5, 10, 25, 50]">
+  </app-sortable-filter-table>
+
+  <ng-template pTemplate="footer">
+    <p-button
+      [label]="t('buttons.close', 'Close')"
+      icon="pi pi-times"
+      (onClick)="showTripDialog = false"
+      styleClass="p-button-secondary p-button-outlined">
+    </p-button>
+  </ng-template>
+</p-dialog>
+
+<app-master-list
+  [tableKey]="'TRIPSHEET'"
+
+[rowData]="rowData"
+[columnDefs]="columnDefs"
+[defaultColDef]="defaultColDef"
+[gridOptions]="gridOptions"
+[totalItems]="totalItems"
+[page]="lastPayload.page"
+[limit]="lastPayload.limit"
+(add)="addData()"
+(edit)="editData($event)"
+(delete)="confirmDelete($event)"
+(view)="viewData($event)"
+[button1Show]="true"
+[button1Label]="t('buttons.tripsheetSettlement', 'Tripsheet Settlement')"
+[button1Icon]="'pi pi-file-edit'"
+[button1Tooltip]="t('tooltips.tripsheetSettlement', 'Tripsheet Settlement')"
+(button1Function)="tripsheetSettlement($event)"
+[button2Show]="true"
+[button2Label]="t('buttons.operationalClose', 'Operational Close')"
+[button2Icon]="'pi pi-lock'"
+[button2Tooltip]="t('tooltips.operationalClose', 'Operational Close')"
+(button2Function)="operationalClose($event)"
+[button3Show]="true"
+[button3Label]="t('buttons.financialClose', 'Financial Close')"
+[button3Icon]="'pi pi-dollar'"
+[button3Tooltip]="t('tooltips.financialClose', 'Financial Close')"
+(button3Function)="financialClose($event)"
+[button4Show]="true"
+[button4Label]="t('buttons.trip', 'Trip')"
+[button4Icon]="'pi pi-map'"
+[button4Tooltip]="t('tooltips.trip', 'Trip')"
+(button4Function)="openTripDialog($event)"
+[showActionToolbar]="true"
+[showGlobalSearch]="true"
+[showExportButtons]="true"
+[showPagination]="true"
+[exportFn]="exportFn"
+(payloadChange)="onTablePayload($event)"
+[showAdd]="showAdd"
+[showEdit]="showEdit"
+[showDelete]="showDelete"
+[showView]="showView"
+[moduleName]="moduleName"
+[componentName]="componentName">
+</app-master-list>

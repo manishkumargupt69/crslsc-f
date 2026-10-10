@@ -1,0 +1,148 @@
+<div class="min-h-screen bg-slate-50 flex flex-col justify-between font-sans">
+
+  <!-- Main Container -->
+  <main class="flex-grow w-full md:w-[50%] mx-auto px-4 pt-2 pb-20 flex flex-col justify-center">
+
+    <!-- Skeleton Loader while loading schema -->
+    <div *ngIf="isLoading()" class="flex flex-col gap-6">
+      <div class="card p-6 bg-white rounded-xl shadow-md border border-slate-100 flex flex-col gap-4">
+        <p-skeleton width="30%" height="2rem" styleClass="mb-2"></p-skeleton>
+        <div class="flex flex-wrap gap-4">
+          <div class="flex-1 min-w-[200px]"><p-skeleton width="100%" height="3rem"></p-skeleton></div>
+          <div class="flex-1 min-w-[200px]"><p-skeleton width="100%" height="3rem"></p-skeleton></div>
+          <div class="flex-1 min-w-[200px]"><p-skeleton width="100%" height="3rem"></p-skeleton></div>
+        </div>
+      </div>
+      <div class="card p-6 bg-white rounded-xl shadow-md border border-slate-100 flex flex-col gap-4">
+        <div class="flex items-center gap-3 mb-4 pb-2 border-b border-dashed border-slate-200">
+          <p-skeleton shape="circle" size="2rem"></p-skeleton>
+          <p-skeleton width="40%" height="1.5rem"></p-skeleton>
+        </div>
+        <div class="flex flex-col gap-4">
+          <div class="p-4 border border-slate-100 rounded-lg bg-slate-50 flex flex-col gap-2">
+            <p-skeleton width="60%" height="1.2rem"></p-skeleton>
+            <p-skeleton width="100%" height="2.5rem"></p-skeleton>
+          </div>
+          <div class="p-4 border border-slate-100 rounded-lg bg-slate-50 flex flex-col gap-2">
+            <p-skeleton width="40%" height="1.2rem"></p-skeleton>
+            <p-skeleton width="100%" height="2.5rem"></p-skeleton>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Screen -->
+    <div *ngIf="!isLoading() && errorMsg()"
+      class="card p-8 bg-white rounded-xl shadow-md border border-red-100 text-center max-w-lg mx-auto my-12 w-full">
+      <div class="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-6">
+        <i class="pi pi-exclamation-triangle text-3xl"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-slate-800 mb-3">{{ t('label.errorOccurred', 'An Error Occurred') }}</h2>
+      <p class="text-slate-600 mb-0">{{ errorMsg() }}</p>
+    </div>
+
+    <!-- Success Screen -->
+    <app-success-card *ngIf="!isLoading() && isSubmitted()"></app-success-card>
+
+    <!-- Questionnaire Form Content -->
+    <div *ngIf="!isLoading() && !errorMsg() && !isSubmitted() && questionnaire()" 
+      class="w-full bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden flex flex-col">
+      
+      <!-- Card Header Banner -->
+      <div 
+        (mousemove)="onHeaderMouseMove($event)" 
+        (mouseleave)="onHeaderMouseLeave()"
+        class="relative bg-gradient-to-r from-blue-600 to-indigo-800 py-4 px-6 text-center z-10 shadow-sm flex flex-col items-center overflow-hidden">
+        
+        <!-- Canvas for Flower Shower -->
+        <canvas #headerFlowerCanvas class="absolute inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+        <h1 class="relative z-10 text-2xl md:text-3xl font-bold tracking-tight mb-1 !text-white flex flex-wrap justify-center items-baseline gap-x-2">
+          <span>{{ activeHeading() }}</span>
+          <span *ngIf="currentLang() === 'both' && questionnaire()?.headingHi" class="opacity-80 italic font-normal text-lg md:text-xl">({{ questionnaire()?.headingHi }})</span>
+        </h1>
+        <p class="relative z-10 !text-white opacity-90 text-sm md:text-base mb-0 flex flex-wrap justify-center items-baseline gap-x-2">
+          <span>{{ activeTitle() }}</span>
+          <span *ngIf="currentLang() === 'both' && questionnaire()?.titleHi" class="opacity-70 italic">({{ questionnaire()?.titleHi }})</span>
+        </p>
+
+        <!-- Language Toggle -->
+        <button
+          *ngIf="hasHindi()"
+          type="button"
+          (click)="toggleLang()"
+          [title]="langToggleTooltip()"
+          class="absolute top-2 right-2 z-10 flex items-center gap-1.5 border border-white/60 text-white text-xs font-bold px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 transition-colors cursor-pointer">
+          <i class="pi pi-language text-xs"></i>
+          <span>{{ langToggleLabel() }}</span>
+        </button>
+
+        <!-- Inline Basic Information centered and compact -->
+        <div *ngIf="hasBasicInfo" class="relative z-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-white text-xs md:text-sm w-full mt-2">
+          <div *ngIf="basicInfo()?.name" class="flex items-center gap-2" [title]="t('label.name', 'Name')">
+            <i class="pi pi-user opacity-90 text-sm md:text-base"></i>
+            <span class="font-medium !text-white">{{ basicInfo()?.name }}</span>
+          </div>
+
+          <div *ngIf="basicInfo()?.email" class="flex items-center gap-2" [title]="t('label.email', 'Email')">
+            <i class="pi pi-envelope opacity-90 text-sm md:text-base"></i>
+            <span class="font-medium !text-white">{{ basicInfo()?.email }}</span>
+          </div>
+
+          <div *ngIf="basicInfo()?.mobile" class="flex items-center gap-2" [title]="t('label.phoneNumber', 'Phone Number')">
+            <i class="pi pi-phone opacity-90 text-sm md:text-base"></i>
+            <span class="font-medium !text-white">{{ basicInfo()?.mobile }}</span>
+          </div>
+
+          <div *ngIf="basicInfo()?.notifyVia" class="flex items-center gap-2" [title]="t('label.sendVia', 'Send Via')">
+            <i class="pi pi-send opacity-90 text-sm md:text-base"></i>
+            <span class="font-medium !text-white">{{ basicInfo()?.notifyVia }}</span>
+          </div>
+
+          <div *ngIf="basicInfo()?.lastResponseDate" class="flex items-center gap-2" [title]="t('label.lastResponseDate', 'Last Response Date')">
+            <i class="pi pi-calendar opacity-90 text-sm md:text-base"></i>
+            <span class="font-medium !text-white">{{ (basicInfo()?.lastResponseDate | date: 'dd-MMM-yyyy, hh:mm a') || '-' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Body Content -->
+      <div class="p-3 sm:p-5 md:p-6 md:pb-5 flex flex-col gap-5 bg-white relative">
+
+        <!-- Renderer Component -->
+        <app-dynamic-form-renderer class="w-full block px-2 sm:px-4 md:px-10"
+          [config]="questionnaire()!"
+          [initialAnswers]="initialAnswers()"
+          [readOnly]="isReadOnly()"
+          [submitting]="isSubmitting()"
+          [lang]="currentLang()"
+          [sectionsHi]="questionnaire()?.sectionsHi"
+          (formSubmitted)="onSubmitResponse($event)"
+          (cancelled)="onCancel()"></app-dynamic-form-renderer>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer Banner -->
+  <footer class="fixed bottom-0 left-0 right-0 bg-white py-3 px-4 text-center border-t border-slate-200 text-[11px] text-slate-400 z-30 w-full">
+    <div class="max-w-4xl mx-auto">
+      <p>&copy; {{ today | date: 'yyyy' }} All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- Submission Spinner Overlay -->
+  <div *ngIf="isSubmitting()"
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9999] flex flex-col items-center justify-center gap-4 animate-fadein">
+    <div
+      class="bg-white p-6 rounded-2xl shadow-2xl border border-slate-100 flex flex-col items-center gap-4 text-center max-w-xs">
+      <i class="pi pi-spin pi-spinner text-blue-600 text-4xl"></i>
+      <div>
+        <h3 class="margin-0 font-bold text-slate-800 text-lg">{{ t('label.submitting', 'Submitting') }}</h3>
+        <p class="text-xs text-slate-500 mt-1">{{ t('label.pleaseWait', 'Saving your response, please wait...') }}</p>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,134 @@
+// Fix paginator dropdown overlay being clipped by card
+.subservice-card {
+	overflow: visible !important;
+	position: relative !important;
+	padding-bottom: 150px !important;
+	
+	// Ensure table wrapper doesn't clip dropdown
+	::ng-deep .p-datatable-wrapper {
+		overflow: visible !important;
+	}
+	
+	// Ensure paginator container allows overflow
+	::ng-deep .p-paginator {
+		overflow: visible !important;
+		position: relative !important;
+	}
+	
+	// Fix for paginator dropdown
+	::ng-deep .p-paginator-rpp-options {
+		overflow: visible !important;
+		position: relative !important;
+	}
+	
+	// Ensure table container allows overflow
+	::ng-deep .p-datatable {
+		overflow: visible !important;
+	}
+}
+
+// Ensure parent form container allows overflow
+.job-master-form {
+	width: 99%;
+	margin: 0.25rem;
+	background: #fff;
+	border-radius: 8px;
+	box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+	padding: 1rem;
+	min-height: 98%;
+	overflow: visible !important;
+	position: relative !important;
+}
+
+.job-master-form h2 {
+	margin-bottom: 1.5rem;
+	font-size: 2rem;
+	font-weight: 600;
+	color: #333;
+}
+
+.form-group {
+	display: grid;
+	grid-template-columns: 120px 1fr 80px;
+	gap: 0.25rem;
+	margin-bottom: 1.5rem;
+	width: 100%;
+}
+
+@media (max-width: 900px) {
+	.form-group {
+		grid-template-columns: 1fr;
+		gap: 0.5rem;
+	}
+	.form-group label {
+		margin-bottom: 0.5rem;
+	}
+}
+
+.form-group label {
+	font-weight: 500;
+	min-width: 120px;
+	align-self: center;
+}
+
+.form-group .col-6:last-child {
+	grid-column: 3 / 4;
+	justify-self: end;
+	align-items: flex-end;
+	display: flex;
+}
+
+.p-dropdown {
+	min-width: 250px;
+	width: 100%;
+	max-width: 100%;
+	grid-column: 2 / 3;
+}
+
+.p-table {
+	margin-bottom: 1.5rem;
+	width: 100%;
+}
+
+.p-table th, .p-table td {
+	padding: 0.75rem 1rem;
+	font-size: 1rem;
+}
+
+.p-table th {
+	background: #f4f4f4;
+	font-weight: 600;
+}
+
+.p-button {
+	min-width: 120px;
+}
+
+.p-button-sm {
+	font-size: 0.85rem;
+	padding: 0.25rem 0.5rem;
+	width: 10rem;
+	min-width: unset;
+	height: 2.5rem;
+	justify-self: end;
+	grid-column: 4 / 5;
+}
+
+.p-button-danger {
+	background: #e53935 !important;
+	border: none !important;
+}
+
+.p-inputtext {
+	width: 100%;
+	padding: 0.5rem;
+	font-size: 1rem;
+	border-radius: 4px;
+	border: 1px solid #ccc;
+}
+
+.dialog-actions {
+	display: flex;
+	gap: 1rem;
+	justify-content: flex-end;
+}

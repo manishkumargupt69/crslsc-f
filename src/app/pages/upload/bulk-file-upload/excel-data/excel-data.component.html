@@ -1,0 +1,257 @@
+<div class="card w-full h-full flex flex-col mt-0 p-6 overflow-hidden">
+  <div class="flex justify-between items-center mb-4 border-b pb-3 flex-shrink-0">
+    <h3 class="text-xl font-semibold m-0 text-gray-800">Upload Data</h3>
+    <div class="flex items-center gap-3">
+      <!-- Total Card -->
+      <div
+        class="flex items-center gap-2 px-3.5 py-2 rounded-lg cursor-pointer transition-all duration-200 select-none border"
+        [ngClass]="selectedFilter === 'ALL'
+          ? 'bg-blue-600 border-blue-700 text-white shadow-md ring-2 ring-blue-300'
+          : 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100/80'" (click)="setFilter('ALL')"
+        pTooltip="Click to show all records" tooltipPosition="bottom">
+        <i class="pi pi-list text-base" [ngClass]="selectedFilter === 'ALL' ? 'text-white' : 'text-blue-600'"></i>
+        <span class="text-xs font-semibold uppercase tracking-wide"
+          [ngClass]="selectedFilter === 'ALL' ? 'text-blue-100' : 'text-blue-700'">Total:</span>
+        <span class="text-sm font-bold" [ngClass]="selectedFilter === 'ALL' ? 'text-white' : 'text-blue-900'">{{
+          totalRecords }}</span>
+      </div>
+
+      <!-- Valid Card -->
+      <div
+        class="flex items-center gap-2 px-3.5 py-2 rounded-lg cursor-pointer transition-all duration-200 select-none border"
+        [ngClass]="selectedFilter === 'SUCCESS'
+          ? 'bg-green-600 border-green-700 text-white shadow-md ring-2 ring-green-300'
+          : 'bg-green-50 border-green-200 text-green-700 hover:bg-green-100/80'" (click)="setFilter('SUCCESS')"
+        pTooltip="Click to filter valid records" tooltipPosition="bottom">
+        <i class="pi pi-check-circle text-base"
+          [ngClass]="selectedFilter === 'SUCCESS' ? 'text-white' : 'text-green-600'"></i>
+        <span class="text-xs font-semibold uppercase tracking-wide"
+          [ngClass]="selectedFilter === 'SUCCESS' ? 'text-green-100' : 'text-green-700'">Valid:</span>
+        <span class="text-sm font-bold" [ngClass]="selectedFilter === 'SUCCESS' ? 'text-white' : 'text-green-900'">{{
+          successCount }}</span>
+      </div>
+
+      <!-- Errors Card -->
+      <div
+        class="flex items-center gap-2 px-3.5 py-2 rounded-lg cursor-pointer transition-all duration-200 select-none border"
+        [ngClass]="selectedFilter === 'ERROR'
+          ? 'bg-red-600 border-red-700 text-white shadow-md ring-2 ring-red-300'
+          : 'bg-red-50 border-red-200 text-red-700 hover:bg-red-100/80'" (click)="setFilter('ERROR')"
+        pTooltip="Click to filter error records" tooltipPosition="bottom">
+        <i class="pi pi-times-circle text-base"
+          [ngClass]="selectedFilter === 'ERROR' ? 'text-white' : 'text-red-600'"></i>
+        <span class="text-xs font-semibold uppercase tracking-wide"
+          [ngClass]="selectedFilter === 'ERROR' ? 'text-red-100' : 'text-red-700'">Errors:</span>
+        <span class="text-sm font-bold" [ngClass]="selectedFilter === 'ERROR' ? 'text-white' : 'text-red-900'">{{
+          errorCount }}</span>
+      </div>
+
+      <!-- Upload Corrected Excel -->
+      <button type="button" pButton icon="pi pi-upload" label="Upload Fixed Excel"
+        class="p-button-sm p-button-warning shadow-sm ml-2" [disabled]="isSavingStaged || selectedFilter !== 'ERROR'"
+        (click)="triggerExcelUpload(excelFileInput)"
+        [pTooltip]="selectedFilter !== 'ERROR' ? 'Switch to Errors tab to upload fixed Excel' : 'Upload corrected Excel file (matches rows by Row Index)'"
+        tooltipPosition="bottom">
+      </button>
+      <input #excelFileInput type="file" accept=".xlsx, .xls, .csv" class="hidden"
+        (change)="onExcelFileSelected($event)">
+
+      <!-- Proceed Fix Errors Button -->
+      <button type="button" pButton icon="pi pi-check"
+        [label]="stagedBatchRows.length ? ('Proceed Fix Errors (' + stagedBatchRows.length + ')') : 'Proceed Fix Errors'"
+        class="p-button-sm p-button-success shadow-sm ml-2" [disabled]="!stagedBatchRows.length || isSavingStaged"
+        [loading]="isSavingStaged" (click)="proceedFixErrors()"
+        pTooltip="Submit inline double-click edits or Excel fixes to backend" tooltipPosition="bottom">
+      </button>
+
+      <!-- Discard Diff Button -->
+      <button *ngIf="stagedBatchRows.length" type="button" pButton icon="pi pi-times" label="Discard Diff"
+        class="p-button-sm p-button-secondary p-button-outlined shadow-sm ml-2" [disabled]="isSavingStaged"
+        (click)="discardStagedChanges()" pTooltip="Discard unsubmitted diff changes" tooltipPosition="bottom">
+      </button>
+    </div>
+  </div>
+
+  <!-- Dynamic Sheet Tabs (Only visible when multi-sheet data exists) -->
+  <div *ngIf="isMultiSheet && sheetNames.length > 1"
+    class="flex items-center gap-2 mb-3.5 pb-2.5 border-b flex-shrink-0 overflow-x-auto">
+    <span
+      class="text-xs font-semibold text-slate-500 uppercase tracking-wide mr-1 flex items-center gap-1.5 select-none">
+      <i class="pi pi-clone text-slate-400"></i>
+      Sheets:
+    </span>
+
+    <button *ngFor="let sheet of sheetNames" type="button"
+      class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center gap-2 border select-none focus:outline-none"
+      [ngClass]="activeSheet === sheet 
+        ? 'bg-purple-600 text-white border-purple-700 shadow-sm ring-2 ring-purple-200' 
+        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'"
+      (click)="loadSheetData(sheet)">
+      <i class="pi pi-file-excel" [ngClass]="activeSheet === sheet ? 'text-white' : 'text-purple-600'"></i>
+      <span>{{ capitalizeFirst(sheet) }}</span>
+
+      <!-- Total records in this sheet -->
+      <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
+        [ngClass]="activeSheet === sheet ? 'bg-purple-700 text-white' : 'bg-slate-100 text-slate-600'">
+        {{ sheetCountsMap[sheet].total || 0 }}
+      </span>
+
+      <!-- Error badge if this sheet has errors -->
+      <span *ngIf="(sheetCountsMap[sheet]?.error || 0) > 0"
+        class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-500 text-white"
+        pTooltip="Error records in this sheet" tooltipPosition="top">
+        {{ sheetCountsMap[sheet].error }} err
+      </span>
+    </button>
+  </div>
+
+  <div class="flex-grow flex-shrink min-h-0 w-full overflow-hidden flex flex-col">
+    <app-sortable-filter-table class="h-full w-full flex flex-col min-h-0" [data]="filteredTableData"
+      [columns]="tableColumns" [cellTemplates]="cellTemplates" [actionTemplate]="actionTpl" actionHeader="Actions"
+      [frozenActionColumn]="true" [download]="true" [isPagination]="true" [exportFileName]="exportFileName"
+      emptyMessage="No data found">
+    </app-sortable-filter-table>
+
+    <ng-template #dataCellTpl let-row let-displayValue="displayValue" let-key="key">
+      <div class="w-full h-full min-h-[26px] flex items-center cursor-pointer select-none"
+        (dblclick)="startInlineEdit(row, key, $event)">
+        <ng-container *ngIf="isEditingCell(row?.rowIndex, key); else viewCell">
+          <input appAutofocus type="text" pInputText
+            class="p-inputtext-sm w-full py-0.5 px-1.5 text-xs border-blue-500 ring-2 ring-blue-200 focus:outline-none"
+            [ngModel]="editingValue" (ngModelChange)="editingValue = $event" (keydown.enter)="saveInlineEdit(row, key)"
+            (keydown.escape)="cancelInlineEdit()" (blur)="onInputBlur(row, key)" (click)="$event.stopPropagation()"
+            (dblclick)="$event.stopPropagation()" />
+        </ng-container>
+        <ng-template #viewCell>
+          <span class="inline-block truncate max-w-full"
+            [ngClass]="row?._modifiedFields?.includes(key) ? 'bg-amber-100 text-amber-900 font-semibold px-1.5 py-0.5 rounded border border-amber-300 shadow-2xs' : ''"
+            pTooltip="Double-click to edit cell" tooltipPosition="top" [showDelay]="400">
+            {{ displayValue !== undefined && displayValue !== null && displayValue !== '' ? displayValue : '-' }}
+          </span>
+        </ng-template>
+      </div>
+    </ng-template>
+
+    <ng-template #statusTpl let-row>
+      <span *ngIf="row.errorMessage; else successStatus" class="status-badge text-red-600 bg-red-100">Failed</span>
+      <ng-template #successStatus>
+        <span class="status-badge text-green-600 bg-green-100">Success</span>
+      </ng-template>
+    </ng-template>
+
+    <ng-template #errorMsgTpl let-row>
+      <ng-container *ngIf="row.errorMessage; else noError">
+        <button pButton type="button" label="View" icon="pi pi-eye" tooltipStyleClass="error-tooltip"
+          class="p-button p-button-text" [pTooltip]="row.errorMessage" tooltipPosition="left"
+          (click)="openErrorDialog(row, false)">
+        </button>
+      </ng-container>
+      <ng-template #noError><span class="text-gray-400 text-xs">-</span></ng-template>
+    </ng-template>
+
+    <ng-template #actionTpl let-row>
+      <div class="flex items-center justify-center gap-2" *ngIf="row.errorMessage">
+        <button pButton type="button" icon="pi pi-pencil" class="p-button p-button-info p-button-text"
+          (click)="openErrorDialog(row, true)">
+        </button>
+        <button pButton type="button" icon="pi pi-trash" class="p-button p-button-danger p-button-text"
+          (click)="onDelete(row)">
+        </button>
+      </div>
+    </ng-template>
+  </div>
+</div>
+
+<!-- Error Detail Dialog -->
+<p-dialog [(visible)]="showErrorDialog" [modal]="true" [closable]="true" [resizable]="false"
+  [style]="{ width: '900px', maxHeight: '90vh' }" [contentStyle]="{ padding: '0', overflow: 'hidden' }"
+  (onHide)="onDialogHide()">
+
+  <!-- Custom header -->
+  <ng-template pTemplate="header">
+    <div class="flex items-center justify-between w-full pr-2">
+      <div class="flex items-center gap-2">
+        <i class="pi pi-exclamation-triangle text-red-500"></i>
+        <span class="font-semibold text-base">Error Details</span>
+      </div>
+      <span class="text-xs text-gray-400">
+        {{ currentErrorIndex + 1 }} of {{ errorRows.length }} errors
+      </span>
+    </div>
+  </ng-template>
+
+  <div class="flex flex-col" style="max-height: calc(90vh - 130px); overflow: hidden;">
+
+    <!-- ① Error message banner -->
+    <div class="bg-red-50 border-b border-red-200 px-5 py-3 flex-shrink-0">
+      <div class="flex items-start gap-2">
+        <i class="pi pi-times-circle text-red-500 mt-0.5 flex-shrink-0"></i>
+        <p class="text-red-700 text-sm leading-relaxed m-0">
+          {{ errorRows[currentErrorIndex]?.errorMessage }}
+        </p>
+      </div>
+    </div>
+
+    <!-- ② Action buttons (Edit / Save / Cancel / Delete) -->
+    <div class="flex items-center justify-between px-5 py-2 border-b bg-gray-50 flex-shrink-0">
+      <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Row Data</span>
+      <div class="flex gap-2">
+        <ng-container *ngIf="!isDialogEditing">
+          <button pButton type="button" icon="pi pi-pencil" label="Edit"
+            class="p-button-sm p-button-info p-button-outlined" (click)="startDialogEdit()">
+          </button>
+          <button pButton type="button" icon="pi pi-trash" label="Delete"
+            class="p-button-sm p-button-danger p-button-outlined" [disabled]="isDialogSaving"
+            (click)="onDialogDelete()">
+          </button>
+        </ng-container>
+        <ng-container *ngIf="isDialogEditing">
+          <button pButton type="button" icon="pi pi-check" label="Save & Proceed"
+            class="p-button-sm p-button-success p-button-outlined" [disabled]="isDialogSaving" (click)="onDialogSave()">
+          </button>
+          <button pButton type="button" icon="pi pi-times" label="Cancel"
+            class="p-button-sm p-button-secondary p-button-outlined" [disabled]="isDialogSaving"
+            (click)="cancelDialogEdit()">
+          </button>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- ③ Horizontal grid field list (scrollable) -->
+    <div class="grid grid-cols-12 overflow-y-auto px-5 py-4 gap-4" style="flex: 1 1 auto;">
+      <div *ngFor="let col of dataColumns" class="col-span-3 flex flex-col gap-1">
+        <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          {{ col.header }}
+        </label>
+        <!-- View mode -->
+        <ng-container *ngIf="!isDialogEditing; else editField">
+          <span class="text-sm text-gray-800 bg-gray-50 border border-gray-200 rounded px-3 py-2">
+            {{ errorRows[currentErrorIndex]?.[col.field] ?? '-' }}
+          </span>
+        </ng-container>
+        <!-- Edit mode -->
+        <ng-template #editField>
+          <input pInputText class="p-inputtext-sm w-full" [(ngModel)]="dialogEditBuffer[col.field]" />
+        </ng-template>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer: Prev / Next -->
+  <ng-template pTemplate="footer">
+    <div class="flex justify-between items-center w-full">
+      <button pButton type="button" icon="pi pi-chevron-left" label="Prev" class="p-button-outlined p-button-sm"
+        [disabled]="currentErrorIndex === 0 || isDialogSaving" (click)="prevError()">
+      </button>
+      <span class="text-xs text-gray-400">
+        Row index: {{ errorRows[currentErrorIndex]?.rowIndex }}
+      </span>
+      <button pButton type="button" icon="pi pi-chevron-right" iconPos="right" label="Next"
+        class="p-button-outlined p-button-sm" [disabled]="currentErrorIndex === errorRows.length - 1 || isDialogSaving"
+        (click)="nextError()">
+      </button>
+    </div>
+  </ng-template>
+
+</p-dialog>

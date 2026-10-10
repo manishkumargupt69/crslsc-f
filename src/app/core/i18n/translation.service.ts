@@ -1,16 +1,17 @@
-
-import { isPlatformBrowser } from '@angular/common';
-import { computed, effect, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
-import { SessionStore } from '@/core/session';
-import { deepMergeLanguage, sanitizeLanguagePayload } from './deep-merge-language.util';
-import { DEFAULT_LANGUAGE, DEFAULT_LANGUAGE_CODE, LanguageDictionary } from './default-language';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import {
+  DEFAULT_LANGUAGE,
+  DEFAULT_LANGUAGE_CODE,
+  LanguageDictionary,
+  LANGUAGE_ROOT_KEYS
+} from './default-language';
+import { AppStateStore } from './app-state.store';
 import { IndexedDbStoreService } from './indexeddb-store.service';
+import { deepMergeLanguage } from './deep-merge-language.util';
+import { Subject } from 'rxjs';
 
-export type TranslationParams = Record<string, string | number | boolean | null | undefined>;
+type TranslationParams = Record<string, string | number | boolean | null | undefined>;
 
-/**
- * Traverses a nested object by dot-separated path (e.g. 'common.save').
- */
 function getValueByPath(obj: Record<string, unknown>, key: unknown): unknown {
   if (typeof key !== 'string') {
     return undefined;
@@ -34,9 +35,6 @@ function getValueByPath(obj: Record<string, unknown>, key: unknown): unknown {
   return current;
 }
 
-/**
- * Replaces `{paramName}` placeholders with values from params object.
- */
 function interpolate(template: string, params?: TranslationParams): string {
   if (!params) {
     return template;
@@ -48,214 +46,363 @@ function interpolate(template: string, params?: TranslationParams): string {
   });
 }
 
-const SYNC_CHANNEL_NAME = 'clsrc_language_sync';
-
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
 export class TranslationService {
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly isBrowser = isPlatformBrowser(this.platformId);
-  private readonly sessionStore = inject(SessionStore);
-  private readonly indexedDbStore = inject(IndexedDbStoreService);
+  private readonly appStateStore = inject(AppStateStore);
+  private readonly indexedDbStoreService = inject(IndexedDbStoreService);
+  private readonly languageAppliedVersionSignal = signal(0);
 
-  private readonly _dictionary = signal<LanguageDictionary>(DEFAULT_LANGUAGE);
-  private readonly _isLoaded = signal<boolean>(false);
-  private readonly _languageAppliedVersion = signal<number>(0);
-  private readonly tabId = `tab-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+  /** Emits the new language code whenever a cross-tab language change is received. */
+  readonly crossTabLanguageChanged$ = new Subject<string>();
 
-  /** Read-only active dictionary signal. */
-  readonly dictionary = this._dictionary.asReadonly();
+  private readonly tabId = `tab-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  private readonly langSyncChannel: BroadcastChannel | null =
+    typeof globalThis !== 'undefined' && 'BroadcastChannel' in globalThis
+      ? (() => {
+        try { return new BroadcastChannel('tms.language.sync.v1'); } catch { return null; }
+      })()
+      : null;
 
-  /** Read-only hydration status. */
-  readonly isLoaded = this._isLoaded.asReadonly();
-
-  /** Version counter incremented whenever remote or local translations are applied. */
-  readonly languageAppliedVersion = this._languageAppliedVersion.asReadonly();
-
-  /** Synchronized language code reading directly from SessionStore signal. */
-  readonly languageCode = computed(() => this.sessionStore.language() || DEFAULT_LANGUAGE_CODE);
-
-  private broadcastChannel: BroadcastChannel | null = null;
+  readonly languageCode = computed(() => this.appStateStore.languageCodeSignal());
+  readonly language = computed(() => this.appStateStore.languageSignal());
+  readonly languageAppliedVersion = computed(() => this.languageAppliedVersionSignal());
 
   constructor() {
-    this.initBroadcastChannel();
-    this.initLanguage();
-
-    // Reactively watch sessionStore.language changes
     effect(() => {
-      const code = this.languageCode();
-      void this.loadLanguageFromDbOrFallback(code);
+      // Track changes to keep directives and computed subscribers reactive.
+      this.languageCode();
+      this.language();
+    });
+    this.setupLanguageSyncChannel();
+  }
+
+  /**
+   * Listens for cross-tab language change broadcasts and re-hydrates this tab's
+   * AppStateStore from IndexedDB so all tabs stay in sync without a page reload.
+   */
+  private setupLanguageSyncChannel(): void {
+    if (!this.langSyncChannel) return;
+    this.langSyncChannel.addEventListener('message', (ev: MessageEvent) => {
+      const msg = ev.data as { type?: string; languageCode?: string; tabId?: string };
+      if (!msg || msg.tabId === this.tabId) return; // skip own messages
+      if (msg.type === 'language/changed' && typeof msg.languageCode === 'string') {
+        void this.rehydrateFromIndexedDb(msg.languageCode);
+      }
     });
   }
 
-  /**
-   * Translates a dot-notation key (e.g., 'common.save', 'errorMessages.required')
-   * with optional fallback text and parameter interpolation.
-   * Runs synchronously with 0 network overhead.
-   */
-  translate(key: string, fallback?: string, params?: TranslationParams): string {
-    if (!key) return fallback ?? '';
-
-    // 1. Check active in-memory dictionary
-    const activeDict = this._dictionary();
-    let val = getValueByPath(activeDict as unknown as Record<string, unknown>, key);
-
-    // 2. Only if English baseline is active and key is missing, check DEFAULT_LANGUAGE
-    if ((val === undefined || val === null) && this.languageCode() === DEFAULT_LANGUAGE_CODE) {
-      val = getValueByPath(DEFAULT_LANGUAGE as unknown as Record<string, unknown>, key);
-    }
-
-    // 3. Return resolved translation or provided fallback or key itself (no fallback substitution for non-English)
-    const resolved = typeof val === 'string' ? val : (fallback ?? key);
-
-    // 4. Interpolate tokens like {field}, {count}, etc.
-    return interpolate(resolved, params);
+  /** Re-reads the language dictionary from IndexedDB and updates AppStateStore. */
+  private async rehydrateFromIndexedDb(languageCode: string): Promise<void> {
+    const normalizedCode = this.normalizeLanguageCode(languageCode);
+    const fromDb = await this.indexedDbStoreService.getLanguage(normalizedCode);
+    if (!fromDb) return;
+    const merged = deepMergeLanguage(DEFAULT_LANGUAGE, fromDb);
+    this.appStateStore.setLanguage(normalizedCode, merged);
+    this.languageAppliedVersionSignal.update((v) => v + 1);
+    this.crossTabLanguageChanged$.next(normalizedCode);
   }
 
-  /**
-   * Concise alias for translate().
-   */
-  t(key: string, fallback?: string, params?: TranslationParams): string {
-    return this.translate(key, fallback, params);
-  }
-
-  /**
-   * Changes the active language, updates SessionStore, persists to IndexedDB,
-   * and notifies other browser tabs.
-   */
-  async setLanguage(lang: string, broadcast = true): Promise<void> {
-    const normalized = (lang || DEFAULT_LANGUAGE_CODE).toLowerCase();
-    this.sessionStore.setLanguage(normalized);
-
-    await this.loadLanguageFromDbOrFallback(normalized);
-    await this.indexedDbStore.setActiveLanguage(normalized);
-    this._languageAppliedVersion.update((v) => v + 1);
-
-    if (broadcast && this.broadcastChannel) {
-      this.broadcastChannel.postMessage({
-        type: 'language/changed',
-        languageCode: normalized,
-        tabId: this.tabId,
-      });
+  /** Broadcasts a language-changed event to all other tabs. */
+  private broadcastLanguageChange(languageCode: string): void {
+    try {
+      this.langSyncChannel?.postMessage({ type: 'language/changed', languageCode, tabId: this.tabId });
+    } catch {
+      // ignore — non-critical
     }
   }
 
-  /**
-   * Ingests remote translation payloads (e.g. from backend API).
-   * Stores ONLY the backend-provided dictionary without merging English fallbacks.
-   */
-  async applyRemoteTranslations(lang: string, payload: unknown): Promise<void> {
-    const normalized = (lang || DEFAULT_LANGUAGE_CODE).toLowerCase();
-    const sanitized = sanitizeLanguagePayload(payload) as LanguageDictionary;
+  private normalizeLanguageCode(languageCode: string): string {
+    return (languageCode || DEFAULT_LANGUAGE_CODE).trim().toLowerCase();
+  }
 
-    await this.indexedDbStore.saveLanguage(normalized, sanitized);
+  private buildMenuCacheKey(languageCode: string, roleId?: string): string {
+    const normalizedCode = this.normalizeLanguageCode(languageCode);
+    const normalizedRoleId = (roleId || '').trim();
+    return normalizedRoleId ? `${normalizedCode}::${normalizedRoleId}` : normalizedCode;
+  }
 
-    if (this.languageCode() === normalized) {
-      this._dictionary.set(sanitized);
+  async initializeLanguage(): Promise<void> {
+    const activeLangRaw =
+      (await this.indexedDbStoreService.getActiveLanguage()) ??
+      DEFAULT_LANGUAGE_CODE;
+    const activeLang = this.normalizeLanguageCode(activeLangRaw);
+
+    const fromDb =
+      (await this.indexedDbStoreService.getLanguage(activeLang)) ??
+      (activeLang !== activeLangRaw ? await this.indexedDbStoreService.getLanguage(activeLangRaw) : null);
+    const merged = deepMergeLanguage(DEFAULT_LANGUAGE, fromDb ?? {});
+
+    this.appStateStore.setLanguage(activeLang, merged);
+
+    // Keep English dictionary cached for guaranteed offline fallback.
+    if (activeLang === DEFAULT_LANGUAGE_CODE && !fromDb) {
+      await this.indexedDbStoreService.saveLanguage(DEFAULT_LANGUAGE_CODE, DEFAULT_LANGUAGE);
     }
-    this._languageAppliedVersion.update((v) => v + 1);
+    await this.indexedDbStoreService.setActiveLanguage(activeLang);
   }
 
-  /**
-   * Gets cached role-scoped translated menu from IndexedDB.
-   */
-  async getMenuRoleScoped(lang: string, roleId: string | number): Promise<unknown[] | null> {
-    const key = `menu_${roleId}_${(lang || DEFAULT_LANGUAGE_CODE).toLowerCase()}`;
-    return this.indexedDbStore.getMenu(key);
+  async applyBackendLanguage(languageCode: string, payload: unknown): Promise<LanguageDictionary> {
+    const normalizedCode = this.normalizeLanguageCode(languageCode);
+    const merged = deepMergeLanguage(DEFAULT_LANGUAGE, payload);
+
+    await this.indexedDbStoreService.saveLanguage(normalizedCode, merged);
+    await this.indexedDbStoreService.setActiveLanguage(normalizedCode);
+
+    this.appStateStore.setLanguage(normalizedCode, merged);
+    this.languageAppliedVersionSignal.update((version) => version + 1);
+    this.broadcastLanguageChange(normalizedCode);
+    return merged;
   }
 
-  /**
-   * Saves role-scoped translated menu into IndexedDB.
-   */
-  async saveMenuRoleScoped(lang: string, roleId: string | number, menu: unknown[]): Promise<void> {
-    const key = `menu_${roleId}_${(lang || DEFAULT_LANGUAGE_CODE).toLowerCase()}`;
-    await this.indexedDbStore.saveMenu(key, menu);
-  }
+  async switchLanguage(
+    languageCode: string,
+    fetchLanguage?: () => Promise<unknown>
+  ): Promise<LanguageDictionary> {
+    const targetCodeRaw = languageCode || DEFAULT_LANGUAGE_CODE;
+    const targetCode = this.normalizeLanguageCode(targetCodeRaw);
+    const currentCode = this.normalizeLanguageCode(this.appStateStore.currentLanguageCode());
 
-  /**
-   * Clears cached role menus from IndexedDB to avoid showing another role's or user's menu.
-   */
-  async clearRoleMenus(): Promise<void> {
-    await this.indexedDbStore.clearMenuStore();
-  }
-
-  private async initLanguage(): Promise<void> {
-    const initialCode = (this.sessionStore.language() || DEFAULT_LANGUAGE_CODE).toLowerCase();
-    if (initialCode === DEFAULT_LANGUAGE_CODE) {
-      this._dictionary.set(DEFAULT_LANGUAGE);
-    } else {
-      this._dictionary.set({} as LanguageDictionary);
+    if (currentCode === targetCode) {
+      return this.appStateStore.currentLanguage();
     }
 
-    if (!this.isBrowser) {
-      this._isLoaded.set(true);
+    const cached =
+      (await this.indexedDbStoreService.getLanguage(targetCode)) ??
+      (targetCode !== targetCodeRaw ? await this.indexedDbStoreService.getLanguage(targetCodeRaw) : null);
+
+    if (cached) {
+      const mergedCached = deepMergeLanguage(DEFAULT_LANGUAGE, cached);
+      this.appStateStore.setLanguage(targetCode, mergedCached);
+      await this.indexedDbStoreService.setActiveLanguage(targetCode);
+      return mergedCached;
+    }
+
+    const payload = fetchLanguage ? await fetchLanguage() : {};
+    return this.applyBackendLanguage(targetCode, payload);
+  }
+
+  async clearAllLanguages(): Promise<void> {
+    await this.indexedDbStoreService.clearAll();
+    this.appStateStore.setLanguage(DEFAULT_LANGUAGE_CODE, DEFAULT_LANGUAGE);
+  }
+
+  async clearAllLanguagesOnLogout(): Promise<void> {
+    await this.indexedDbStoreService.deleteCurrentDatabase();
+    this.appStateStore.setLanguage(DEFAULT_LANGUAGE_CODE, DEFAULT_LANGUAGE);
+  }
+
+  async clearLanguageCache(languageCode: string, roleId?: string): Promise<void> {
+    const normalizedCode = this.normalizeLanguageCode(languageCode);
+    const roleScopedKey = this.buildMenuCacheKey(normalizedCode, roleId);
+
+    await this.indexedDbStoreService.deleteLanguage(normalizedCode);
+    await this.indexedDbStoreService.deleteMenu(normalizedCode);
+
+    if (roleScopedKey !== normalizedCode) {
+      await this.indexedDbStoreService.deleteMenu(roleScopedKey);
+    }
+  }
+
+  async clearTableSettingsCache(): Promise<void> {
+    await this.indexedDbStoreService.clearAllTableSettings();
+  }
+
+  async clearLanguageRelatedCache(): Promise<void> {
+    await this.indexedDbStoreService.clearLanguageRelatedData();
+  }
+
+  /**
+   * Clears only the language menu cache (MENU_STORE).
+   * Call on role switch so stale translated menus for all roles/languages are removed.
+   * Language dictionaries (uiLabels) are NOT cleared — only menu entries.
+   */
+  async clearMenuCache(): Promise<void> {
+    await this.indexedDbStoreService.clearMenuStore();
+  }
+
+  async saveLanguageMenu(languageCode: string, menu: unknown[], roleId?: string): Promise<void> {
+    if (!Array.isArray(menu)) {
       return;
     }
 
-    try {
-      // Check if there is an active language saved in IndexedDB
-      const activeLang = await this.indexedDbStore.getActiveLanguage();
-      const targetLang = activeLang || initialCode;
+    const normalizedCode = this.normalizeLanguageCode(languageCode);
+    const roleScopedKey = this.buildMenuCacheKey(normalizedCode, roleId);
 
-      if (activeLang && activeLang !== this.sessionStore.language()) {
-        this.sessionStore.setLanguage(activeLang);
+    // Keep plain language key for backward compatibility with existing records.
+    await this.indexedDbStoreService.saveMenu(normalizedCode, menu);
+
+    if (roleScopedKey !== normalizedCode) {
+      await this.indexedDbStoreService.saveMenu(roleScopedKey, menu);
+    }
+  }
+
+  /**
+   * Saves the language menu ONLY to the role-scoped key (e.g. "en::roleId").
+   * Does NOT write to the plain language key, preventing cross-role cache contamination.
+   * Use this during role-switch to seed fresh menu data without corrupting the shared plain key.
+   */
+  async saveMenuRoleScoped(languageCode: string, roleId: string, menu: unknown[]): Promise<void> {
+    if (!Array.isArray(menu) || !roleId) return;
+    const normalizedCode = this.normalizeLanguageCode(languageCode);
+    const roleScopedKey = this.buildMenuCacheKey(normalizedCode, roleId);
+    if (roleScopedKey !== normalizedCode) {
+      await this.indexedDbStoreService.saveMenu(roleScopedKey, menu);
+    }
+  }
+
+  /**
+   * Returns the cached language menu for a specific role using ONLY the role-scoped key.
+   * Does NOT fall back to the plain language key.
+   * Use this wherever a plain-key fallback would return a different role's menu.
+   */
+  async getMenuRoleScoped(languageCode: string, roleId: string): Promise<unknown[] | null> {
+    if (!roleId) return null;
+    const normalizedCode = this.normalizeLanguageCode(languageCode);
+    const roleScopedKey = this.buildMenuCacheKey(normalizedCode, roleId);
+    if (roleScopedKey === normalizedCode) return null;
+    return this.indexedDbStoreService.getMenu(roleScopedKey);
+  }
+
+  async getLanguageMenu(languageCode: string, roleId?: string): Promise<unknown[] | null> {
+    const normalizedCode = this.normalizeLanguageCode(languageCode);
+
+    const roleScopedKey = this.buildMenuCacheKey(normalizedCode, roleId);
+    if (roleScopedKey !== normalizedCode) {
+      const roleScoped = await this.indexedDbStoreService.getMenu(roleScopedKey);
+      if (roleScoped) {
+        return roleScoped;
+      }
+    }
+
+    const normalizedCached = await this.indexedDbStoreService.getMenu(normalizedCode);
+    if (normalizedCached) {
+      return normalizedCached;
+    }
+
+    if (normalizedCode !== languageCode) {
+      const legacyRaw = await this.indexedDbStoreService.getMenu(languageCode);
+      if (legacyRaw) {
+        return legacyRaw;
       }
 
-      await this.loadLanguageFromDbOrFallback(targetLang);
-    } finally {
-      this._isLoaded.set(true);
-    }
-  }
-
-  private async loadLanguageFromDbOrFallback(code: string): Promise<void> {
-    const normalized = (code || DEFAULT_LANGUAGE_CODE).toLowerCase();
-
-    if (normalized === DEFAULT_LANGUAGE_CODE) {
-      this._dictionary.set(DEFAULT_LANGUAGE);
-      return;
-    }
-
-    if (!this.isBrowser) {
-      this._dictionary.set({} as LanguageDictionary);
-      return;
-    }
-
-    try {
-      const cached = await this.indexedDbStore.getLanguage(normalized);
-      if (cached) {
-        this._dictionary.set(cached as LanguageDictionary);
-        return;
+      if (roleId) {
+        const legacyRawRoleScoped = await this.indexedDbStoreService.getMenu(
+          this.buildMenuCacheKey(languageCode, roleId)
+        );
+        if (legacyRawRoleScoped) {
+          return legacyRawRoleScoped;
+        }
       }
-    } catch {
-      // Ignore IndexedDB read errors
     }
 
-    // Strictly NO fallback dictionary for non-English languages
-    this._dictionary.set({} as LanguageDictionary);
+    return null;
   }
 
-  private initBroadcastChannel(): void {
-    if (!this.isBrowser || typeof BroadcastChannel === 'undefined') return;
-
-    try {
-      this.broadcastChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
-      this.broadcastChannel.addEventListener(
-        'message',
-        (
-          event: MessageEvent<{ type?: string; languageCode?: string; tabId?: string }>,
-        ) => {
-          const msg = event.data;
-          if (!msg || msg.tabId === this.tabId) return;
-
-          if (msg.type === 'language/changed' && typeof msg.languageCode === 'string') {
-            this.sessionStore.setLanguage(msg.languageCode);
-            void this.loadLanguageFromDbOrFallback(msg.languageCode);
-          }
-        },
-      );
-    } catch {
-      // BroadcastChannel not available or sandboxed
+  translate(key: string): string;
+  translate(key: string, fallback?: string): string;
+  translate(key: string, fallback?: string, params?: TranslationParams): string;
+  translate(key: unknown, fallback?: string, params?: TranslationParams): string {
+    if (typeof key !== 'string' || !key.trim()) {
+      return fallback ? interpolate(fallback, params) : '';
     }
+
+    const normalizedKey = key.trim();
+    const fromStore = this.resolveFromStore(normalizedKey);
+    if (fromStore) {
+      return interpolate(fromStore, params);
+    }
+
+    if (fallback) {
+      return interpolate(fallback, params);
+    }
+
+    const fromDefault = this.resolveFromDefault(normalizedKey);
+    if (fromDefault) {
+      return interpolate(fromDefault, params);
+    }
+
+    return normalizedKey;
+  }
+
+  button(key: string): string {
+    return this.translate(`buttons.${key}`);
+  }
+
+  label(key: string): string {
+    return this.translate(`label.${key}`);
+  }
+
+  placeholder(key: string): string {
+    return this.translate(`placeholder.${key}`);
+  }
+
+  tooltip(key: string): string {
+    return this.translate(`tooltips.${key}`);
+  }
+
+  dialog(key: string): string {
+    return this.translate(`dialogs.${key}`);
+  }
+
+  error(key: string): string {
+    return this.translate(`errorMessages.${key}`);
+  }
+
+  common(key: string): string {
+    return this.translate(`common.${key}`);
+  }
+
+  group(key: string): string {
+    return this.translate(`group.${key}`);
+  }
+
+  tab(key: string): string {
+    return this.translate(`tabs.${key}`);
+  }
+
+  auth(key: string): string {
+    return this.translate(`auth.${key}`);
+  }
+
+  navbar(key: string): string {
+    return this.translate(`navbar.${key}`);
+  }
+
+  verification(key: string): string {
+    return this.translate(`verification.${key}`);
+  }
+
+  forgotPassword(key: string): string {
+    return this.translate(`forgotPassword.${key}`);
+  }
+
+  newPassword(key: string): string {
+    return this.translate(`newPassword.${key}`);
+  }
+
+  private resolveFromStore(key: string): string | null {
+    const current = this.appStateStore.currentLanguage() as unknown as Record<string, unknown>;
+    const value = getValueByPath(current, key);
+    return typeof value === 'string' ? value : null;
+  }
+
+  private resolveFromDefault(key: string): string | null {
+    const fallback = DEFAULT_LANGUAGE as unknown as Record<string, unknown>;
+    const value = getValueByPath(fallback, key);
+    return typeof value === 'string' ? value : null;
+  }
+
+  isValidStructure(payload: unknown): boolean {
+    if (!payload || typeof payload !== 'object') {
+      return false;
+    }
+
+    const value = payload as Record<string, unknown>;
+    return LANGUAGE_ROOT_KEYS.every((rootKey) => {
+      const section = value[rootKey];
+      return section == null || (typeof section === 'object' && !Array.isArray(section));
+    });
   }
 }

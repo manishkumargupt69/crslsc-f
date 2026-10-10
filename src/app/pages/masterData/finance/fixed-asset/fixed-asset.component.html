@@ -1,0 +1,104 @@
+<p-confirmDialog></p-confirmDialog>
+
+<app-master-list
+  [tableKey]="'FIXED-ASSET'"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  [showActionToolbar]="true"
+  [showGlobalSearch]="true"
+  [showExportButtons]="true"
+  [exportFn]="exportFn"
+  [showPagination]="true"
+  (payloadChange)="onTablePayload($event)"
+  [showAdd]="false"
+  [showEdit]="false"
+  [showDelete]="false"
+  [showView]="false"
+  [moduleName]="moduleName"
+  [componentName]="componentName"
+  [button1Show]="showAssign"
+  [button1Label]="t('buttons.assign', 'Assign')"
+  [button1Icon]="'pi pi-user-plus'"
+  [button1Tooltip]="t('tooltips.assignAsset', 'Assign Asset')"
+  (button1Function)="openAssignDialog($event)">
+</app-master-list>
+
+<!-- Assignment Dialog -->
+<p-dialog
+  [(visible)]="showAssignDialog"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{width: '480px'}"
+  [header]="t('dialogs.assignAsset', 'Assign Fixed Asset')">
+
+  <form [formGroup]="assignForm">
+    <div class="grid grid-cols-1 gap-4 p-4">
+
+      <!-- Assignment Date (read-only, shows today's date) -->
+      <div class="form-field">
+        <label class="form-label">
+          {{ t('label.assignmentDate', 'Assignment Date') }}
+        </label>
+        <input
+          type="text"
+          class="p-inputtext w-full"
+          [value]="today | date: 'dd MMM yyyy'"
+          readonly
+          disabled />
+        <small class="text-gray-400">
+          {{ t('info.assignmentDateAuto', 'Assignment date will be set to today automatically.') }}
+        </small>
+      </div>
+
+      <!-- Assigned To Employee -->
+      <div class="form-field">
+        <label for="assignedToEmployeeId" class="form-label">
+          {{ t('label.assignedToEmployee', 'Assign To Employee') }}
+          <span style="color: red">*</span>
+        </label>
+        <p-dropdown
+          formControlName="assignedToEmployeeId"
+          [options]="employeeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="t('placeholder.selectEmployee', 'Select Employee')"
+          class="w-full"
+          [filter]="true"
+          (onFilter)="onEmployeeTypeahead($event)"
+          [appendTo]="'body'">
+        </p-dropdown>
+        <small
+          class="text-red-500"
+          *ngIf="assignForm.get('assignedToEmployeeId')?.invalid && assignForm.get('assignedToEmployeeId')?.touched">
+          {{ t('errorMessages.employeeRequired', 'Employee is required') }}
+        </small>
+      </div>
+
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <p-button
+        [label]="t('buttons.cancel', 'Cancel')"
+        icon="pi pi-times"
+        (onClick)="closeAssignDialog()"
+        styleClass="p-button-text">
+      </p-button>
+      <p-button
+        [label]="t('buttons.assign', 'Assign')"
+        icon="pi pi-user-plus"
+        (onClick)="submitAssign()"
+        [disabled]="assignForm.invalid">
+      </p-button>
+    </div>
+  </ng-template>
+
+</p-dialog>

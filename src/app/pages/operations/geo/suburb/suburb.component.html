@@ -1,0 +1,160 @@
+<app-master-list
+  [tableKey]="'SUBURB'"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  (add)="addData()"
+  (edit)="editData($event)"
+  (delete)="confirmDelete($event)"
+  (view)="viewData($event)"
+  [showActionToolbar]="true"
+  [showGlobalSearch]="true"
+  [showExportButtons]="true"
+  [showPagination]="true"
+  [exportFn]="exportFn"
+  (payloadChange)="onTablePayload($event)"
+  [showAdd]="showAdd"
+  [showEdit]="showEdit"
+  [showDelete]="showDelete"
+  [showView]="showView"
+  [moduleName]="moduleName"
+  [componentName]="componentName"
+  [button1Show]="facilityType"
+  [button1Label]="t('buttons.facilityType', 'Facility Type')"
+  [button1Icon]="'pi pi-building'"
+  [button1Tooltip]="t('tooltips.updateFacilityType', 'Update Facility Type')"
+  (button1Function)="openDialog($event)">
+</app-master-list>
+
+<p-confirmDialog></p-confirmDialog>
+
+<!-- Facility Type Dialog with 5 Dropdowns -->
+<p-dialog
+  [(visible)]="showFacilityDialog"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{width: '600px'}"
+  [header]="t('dialogs.updateFacilityType', 'Update Facility Type')">
+
+  <form [formGroup]="facilityForm">
+    <div class="grid grid-cols-6 gap-4 p-4">
+
+      <!-- 1. Sales Office -->
+      <div class="form-field col-span-3">
+        <label for="salesOfficeId" class="form-label">
+          {{ t('label.salesOffice', 'Sales Office') }} <span style="color: red">*</span>
+        </label>
+        <p-dropdown
+          formControlName="salesOfficeId"
+          [options]="salesOfficeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="t('placeholder.selectSalesOffice', 'Select Sales Office')"
+          class="w-full"
+          [filter]="true"
+          (onFilter)="onSalesOfficeTypeahead($event)"
+          [appendTo]="'body'">
+        </p-dropdown>
+        <small
+          class="text-red-500"
+          *ngIf="facilityForm.get('salesOfficeId')?.invalid && facilityForm.get('salesOfficeId')?.touched">
+          {{ t('errorMessages.salesOfficeRequired', 'Sales Office is required') }}
+        </small>
+      </div>
+
+      <!-- 3. Pickup Branch -->
+      <div class="form-field col-span-3">
+        <label for="pickupBranchId" class="form-label">
+          {{ t('label.pickupBranch', 'Pickup Branch') }} <span style="color: red">*</span>
+        </label>
+        <p-dropdown
+          formControlName="pickupBranchId"
+          [options]="pickupBranchOptions"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="t('placeholder.selectPickupBranch', 'Select Pickup Branch')"
+          class="w-full"
+          [filter]="true"
+          (onFilter)="onPickupBranchTypeahead($event)"
+          [appendTo]="'body'">
+        </p-dropdown>
+        <small
+          class="text-red-500"
+          *ngIf="facilityForm.get('pickupBranchId')?.invalid && facilityForm.get('pickupBranchId')?.touched">
+          {{ t('errorMessages.pickupBranchRequired', 'Pickup Branch is required') }}
+        </small>
+      </div>
+
+      <!-- 4. Delivery Branch -->
+      <div class="form-field col-span-3">
+        <label for="deliveryBranchId" class="form-label">
+          {{ t('label.deliveryBranch', 'Delivery Branch') }} <span style="color: red">*</span>
+        </label>
+        <p-dropdown
+          formControlName="deliveryBranchId"
+          [options]="deliveryBranchOptions"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="t('placeholder.selectDeliveryBranch', 'Select Delivery Branch')"
+          class="w-full"
+          [filter]="true"
+          (onFilter)="onDeliveryBranchTypeahead($event)"
+          [appendTo]="'body'">
+        </p-dropdown>
+        <small
+          class="text-red-500"
+          *ngIf="facilityForm.get('deliveryBranchId')?.invalid && facilityForm.get('deliveryBranchId')?.touched">
+          {{ t('errorMessages.deliveryBranchRequired', 'Delivery Branch is required') }}
+        </small>
+      </div>
+
+      <!-- 5. HUB -->
+      <div class="form-field col-span-3">
+        <label for="hubId" class="form-label">
+          {{ t('label.hub', 'HUB') }} <span style="color: red">*</span>
+        </label>
+        <p-dropdown
+          formControlName="hubId"
+          [options]="hubOptions"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="t('placeholder.selectHub', 'Select HUB')"
+          class="w-full"
+          [filter]="true"
+          (onFilter)="onHubTypeahead($event)"
+          [appendTo]="'body'">
+        </p-dropdown>
+        <small
+          class="text-red-500"
+          *ngIf="facilityForm.get('hubId')?.invalid && facilityForm.get('hubId')?.touched">
+          {{ t('errorMessages.hubRequired', 'HUB is required') }}
+        </small>
+      </div>
+
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <p-button
+        [label]="t('buttons.cancel', 'Cancel')"
+        icon="pi pi-times"
+        (onClick)="closeFacilityDialog()"
+        styleClass="p-button-text">
+      </p-button>
+      <p-button
+        [label]="t('buttons.update', 'Update')"
+        icon="pi pi-check"
+        (onClick)="submitFacilityUpdate()"
+        [disabled]="facilityForm.invalid">
+      </p-button>
+    </div>
+  </ng-template>
+
+</p-dialog>

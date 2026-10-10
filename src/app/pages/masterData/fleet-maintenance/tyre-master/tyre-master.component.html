@@ -1,0 +1,57 @@
+<p-confirmDialog></p-confirmDialog>
+
+<app-master-list [tableKey]="'TYRE'" [rowData]="rowData" [columnDefs]="columnDefs" [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit"
+  (edit)="editData($event)" (view)="viewData($event)" [showActionToolbar]="true" [showGlobalSearch]="true"
+  [showExportButtons]="true" [exportFn]="exportFn" [showPagination]="true" (payloadChange)="onTablePayload($event)"
+  [showAdd]="false" [showEdit]="showEdit" [showDelete]="false" [showView]="showView" [moduleName]="moduleName"
+  [componentName]="componentName" [button1Show]="true"
+  [button1Label]="t('buttons.updateInventoryStatus', 'Update Inventory Status')" [button1Icon]="'pi pi-info-circle'"
+  [button1Tooltip]="t('tooltips.updateInventoryStatus', 'Update Inventory Status')" [button1Enable]="selectedRowData !== null"
+  (button1Function)="openStatusDialog()" [button2Show]="true"
+  [button2Label]="t('buttons.traceTyre', 'Trace Tyre')" [button2Icon]="'pi pi-search'"
+  [button2Tooltip]="t('tooltips.traceTyre', 'Trace Tyre')" [button2Enable]="selectedRowData !== null"
+  (button2Function)="navigateToTraceTyre()" (selectionChange)="onRowSelect($event)">
+</app-master-list>
+
+<!-- Update Inventory Status Dialog : in this dialog stock status is used as inventory status --> 
+<p-dialog [(visible)]="showStatusDialog" [header]="t('dialogs.updateInventoryStatus', 'Update Inventory Status')" [modal]="true"
+  [style]="{width: '450px'}">
+  <form [formGroup]="statusForm" (ngSubmit)="submitStockStatus()">
+    <div class="flex flex-col gap-4 py-2">
+      <!-- Info box for selected tyre details -->
+      <div class="grid grid-cols-12 gap-y-2 text-sm bg-gray-50 p-4 rounded-md border border-gray-200 text-gray-800"
+        *ngIf="selectedRowData">
+        <div class="col-span-5 font-medium text-gray-600">{{ t('label.tyreNumber', 'Tyre Number') }}</div>
+        <div class="col-span-1 text-center">:</div>
+        <div class="col-span-6 font-semibold">{{ selectedRowData.tyreNumber || '' }}</div>
+      </div>
+
+      <!-- Dropdown -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-gray-700">{{ t('label.inventoryStatus', 'Inventory Status') }} <span
+            class="text-red-500">*</span></label>
+        <app-lazy-dropdown [endpoint]="inventoryStatusEndpoint" [payload]="inventoryStatusPayload"
+          [optionLabel]="'nameCode'" [optionValue]="'id'" [labelField]="'nameCode'"
+          [value]="statusForm.get('inventoryStatusId')?.value" [selectedOptionData]="selectedInventoryStatusOption"
+          [placeholder]="t('placeholder.selectInventoryStatus', 'Select Inventory Status')"
+          (valueChange)="onInventoryStatusChange($event)" (optionSelect)="onInventoryStatusSelect($event)">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- Remarks -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-gray-700">{{ t('label.remarks', 'Remarks') }}</label>
+        <textarea pTextarea formControlName="remarks" [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')"
+          rows="3" class="w-full"></textarea>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2 mt-4">
+      <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+        class="p-button-secondary" (click)="closeStatusDialog()"></button>
+      <button pButton type="submit" [label]="t('buttons.submit', 'Submit')" icon="pi pi-check" class="p-button-primary"
+        [disabled]="!statusForm.valid" [loading]="isSubmitting"></button>
+    </div>
+  </form>
+</p-dialog>

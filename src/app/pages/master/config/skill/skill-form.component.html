@@ -1,0 +1,144 @@
+<form *ngIf="editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
+  <div class="card w-full mt-1.5 p-8">
+    <h3 class="text-xl font-semibold mb-6 border-b pb-3 flex items-center gap-2 text-gray-800">
+      <i class="pi pi-briefcase text-blue-600"></i>
+      <span>{{ getFormTitle() }}</span>
+    </h3>
+
+    <div class="grid grid-cols-12 gap-6">
+      <!-- Work Group Dropdown -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-4">
+        <label class="form-label font-medium mb-2 block text-gray-700">
+          {{ t('label.workGroup', 'Work Group') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown [endpoint]="'itemWorkGroup/search-itemWorkGroup'" [payload]="workGroupPayload"
+          [optionLabel]="'displayLabel'" [optionValue]="'id'" [labelField]="'itemWorkGroup.codeValue'"
+          [disabled]="isReadOnly" [value]="editForm.get('workGroupId')?.value"
+          [selectedOptionData]="selectedWorkGroupOption" [responseTransform]="workGroupResponseTransform"
+          [placeholder]="t('placeholder.selectWorkGroup', 'Select Work Group')"
+          (valueChange)="onWorkGroupChange($event)" (optionSelect)="onWorkGroupSelect($event)">
+        </app-lazy-dropdown>
+        <div *ngIf="editForm.get('workGroupId')?.invalid && editForm.get('workGroupId')?.touched"
+          class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.thisFieldRequired', 'This field is required.') }}
+        </div>
+      </div>
+
+      <!-- Skill Details Table Section -->
+      <div class="col-span-12 mt-4">
+        <div
+          class="flex justify-between items-center mb-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-gray-200 px-6 py-4 rounded-t-lg">
+          <h3 class="text-lg font-semibold text-gray-800 tracking-tight flex items-center gap-2">
+            <i class="pi pi-list text-indigo-600"></i>
+            <span>{{ t('label.skillDetails', 'Skill Details') }}</span>
+          </h3>
+          <button pButton type="button" [label]="t('buttons.addRow', 'Add Row')" icon="pi pi-plus"
+            class="p-button-primary p-button-sm shadow-sm" (click)="addDetailRow()" [disabled]="isReadOnly">
+          </button>
+        </div>
+
+        <div class="overflow-auto border border-t-0 border-gray-200 rounded-b-lg shadow-sm">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-blue-600">
+              <tr>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider min-w-[200px]">
+                  {{ t('label.workSubGroup', 'Work Sub Group') }} <span class="text-red-300">*</span>
+                </th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider min-w-[250px]">
+                  {{ t('label.skillDescription', 'Skill Description') }} <span class="text-red-300">*</span>
+                </th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider min-w-[250px]">
+                  {{ t('label.skillSets', 'Skill Sets') }} <span class="text-red-300">*</span>
+                </th>
+                <th class="px-4 py-3 text-center text-xs font-semibold text-white uppercase tracking-wider w-[100px]"
+                  *ngIf="!isReadOnly">
+                  {{ t('label.action', 'Action') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody formArrayName="details" class="bg-white divide-y divide-gray-200">
+              <tr *ngFor="let row of detailsArray.controls; let i = index" [formGroupName]="i"
+                class="hover:bg-gray-50 transition-colors duration-150">
+                <!-- Work Sub Group Dropdown -->
+                <td class="px-4 py-3 align-top">
+                  <app-lazy-dropdown [endpoint]="'itemWorkSubGroup/search-itemWorkSubGroup'"
+                    [payload]="workSubGroupPayload" [optionLabel]="'codeValue'" [optionValue]="'id'"
+                    [labelField]="'itemWorkSubGroup.codeValue'"
+                    [disabled]="isReadOnly || !editForm.get('workGroupId')?.value"
+                    [value]="row.get('workSubGroupId')?.value"
+                    [selectedOptionData]="row.get('selectedWorkSubGroupData')?.value"
+                    [responseTransform]="workSubGroupResponseTransform"
+                    [placeholder]="t('placeholder.selectWorkSubGroup', 'Select Work Sub Group')"
+                    (valueChange)="row.get('workSubGroupId')?.setValue($event)"
+                    (optionSelect)="onWorkSubGroupSelect(row, $event)">
+                  </app-lazy-dropdown>
+                  <div *ngIf="row.get('workSubGroupId')?.invalid && row.get('workSubGroupId')?.touched"
+                    class="text-red-500 text-sm mt-1">
+                    {{ t('errorMessages.thisFieldRequired', 'This field is required.') }}
+                  </div>
+                </td>
+
+                <!-- Skill Description -->
+                <td class="px-4 py-3 align-top">
+                  <input pInputText type="text" formControlName="skillDescription"
+                    class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none px-3 py-2"
+                    [placeholder]="t('placeholder.enterSkillDescription', 'Enter Skill Description')"
+                    [readonly]="isReadOnly" />
+                  <div *ngIf="row.get('skillDescription')?.invalid && row.get('skillDescription')?.touched"
+                    class="text-red-500 text-sm mt-1">
+                    {{ t('errorMessages.thisFieldRequired', 'This field is required.') }}
+                  </div>
+                </td>
+
+                <!-- Skill Sets MultiSelect -->
+                <td class="px-4 py-3 align-top">
+                  <p-multiSelect [options]="skillSetOptions" formControlName="skillSets" optionLabel="codeValue"
+                    optionValue="id" [filter]="true" [disabled]="isReadOnly" class="w-full" styleClass="w-full"
+                    [appendTo]="'body'" (onFilter)="onSkillSetFilter($event)"
+                    [placeholder]="t('placeholder.selectSkillSets', 'Select Skill Sets')">
+                  </p-multiSelect>
+                  <div *ngIf="row.get('skillSets')?.invalid && row.get('skillSets')?.touched"
+                    class="text-red-500 text-sm mt-1">
+                    {{ t('errorMessages.thisFieldRequired', 'This field is required.') }}
+                  </div>
+                </td>
+
+                <!-- Action Button -->
+                <td class="px-4 py-3 text-center align-top" *ngIf="!isReadOnly">
+                  <button pButton type="button" icon="pi pi-trash" class="p-button-danger p-button-outlined p-button-sm"
+                    pTooltip="t('tooltips.delete', 'Delete')" (click)="confirmDeleteDetailRow(i)">
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="detailsArray.length === 0">
+                <td [attr.colspan]="isReadOnly ? 3 : 4" class="px-4 py-8 text-center text-gray-500">
+                  {{ t('info.noRecordFound', 'No records found') }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- Sticky Footer Action Buttons -->
+<div class="dynamic-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+      class="p-button-secondary">
+    </button>
+    <button pButton type="button" (click)="resetForm()" [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh"
+      class="p-button-secondary" *ngIf="!isReadOnly">
+    </button>
+  </div>
+  <div class="sticky-actions-right flex gap-2" *ngIf="!isReadOnly">
+    <button pButton type="button" (click)="onSubmit()"
+      [label]="addEditType === 'Save' ? t('buttons.save', 'Save') : t('buttons.update', 'Update')" icon="pi pi-save"
+      class="p-button-primary" [disabled]="editForm.invalid">
+    </button>
+  </div>
+</div>
+
+<p-confirmDialog [style]="{ width: '450px' }"></p-confirmDialog>

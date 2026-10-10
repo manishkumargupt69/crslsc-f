@@ -1,0 +1,22 @@
+:host {
+  display: block;
+}
+
+.job-sheet-summary-bar {
+  line-height: 1.25;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-300, #cbd5e1) transparent;
+
+  &::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--surface-300, #cbd5e1);
+    border-radius: 4px;
+  }
+}

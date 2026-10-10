@@ -1,0 +1,123 @@
+<form *ngIf="suburbForm" [formGroup]="suburbForm" (ngSubmit)="onSubmit()" class="suburb-form" autocomplete="off">
+  <div class="card w-full mt-1.5 p-8 suburb-form__card">
+    <div class="grid grid-cols-12 gap-4">
+      <!-- 1. Country -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="countryId" class="form-label">
+          {{ t('label.countryCode', 'Country') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="countryId" formControlName="countryId" [endpoint]="geoService.countryEndpoint"
+          [payload]="countryPayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+          [placeholder]="t('placeholder.selectCountry', 'Select a Country')"
+          [selectedOptionData]="selectedCountryOption" [readonly]="isReadOnly" (optionSelect)="onCountrySelect($event)"
+          class="w-full">
+        </app-lazy-dropdown>
+        <div *ngIf="hasError('countryId', 'required')" class="form-error">
+          {{ t('errorMessages.countryRequired', 'Please select a country.') }}
+        </div>
+      </div>
+
+      <!-- 2. State -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="stateId" class="form-label">
+          {{ t('label.stateName', 'State') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="stateId" formControlName="stateId" [endpoint]="geoService.stateEndpoint"
+          [payload]="statePayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+          [placeholder]="!suburbForm.get('countryId')?.value ? t('placeholder.selectCountryFirst', 'Select country first') : t('placeholder.selectState', 'Select state')"
+          [selectedOptionData]="selectedStateOption" [readonly]="isReadOnly || !suburbForm.get('countryId')?.value"
+          (optionSelect)="onStateSelect($event)" class="w-full">
+        </app-lazy-dropdown>
+        <div *ngIf="hasError('stateId', 'required')" class="form-error">
+          {{ t('errorMessages.stateRequired', 'Please select a state.') }}
+        </div>
+      </div>
+
+      <!-- 3. City -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="cityId" class="form-label">
+          {{ t('label.cityName', 'City') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="cityId" formControlName="cityId" [endpoint]="geoService.cityEndpoint"
+          [payload]="cityPayload" optionLabel="name" optionValue="id" labelField="name"
+          [placeholder]="!suburbForm.get('stateId')?.value ? t('placeholder.selectStateFirst', 'Select state first') : t('placeholder.selectCity', 'Select city')"
+          [selectedOptionData]="selectedCityOption" [readonly]="isReadOnly || !suburbForm.get('stateId')?.value"
+          (optionSelect)="onCitySelect($event)" class="w-full">
+        </app-lazy-dropdown>
+        <div *ngIf="hasError('cityId', 'required')" class="form-error">
+          {{ t('errorMessages.cityRequired', 'Please select a city.') }}
+        </div>
+      </div>
+
+      <!-- 4. Postal Code (Multi-select) -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="postalCode" class="form-label">
+          {{ t('label.postalCode', 'Postal Code') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-multiselect-dropdown id="postalCode" formControlName="postalCode"
+          [endpoint]="geoService.postalCodeEndpoint" [payload]="postalCodePayload" optionLabel="code" optionValue="id"
+          labelField="code" [responseTransform]="postalCodeResponseTransform"
+          [customSearchFilter]="postalCodeCustomSearchFilter" [clientFilterFn]="postalCodeClientFilter"
+          [placeholder]="!suburbForm.get('cityId')?.value ? t('placeholder.selectCityFirst', 'Select city first') : t('placeholder.selectPostalCode', 'Select postal code')"
+          [selectedOptionsData]="selectedPostalCodes" [readonly]="isReadOnly"
+          [disabled]="isReadOnly || !suburbForm.get('cityId')?.value" (optionSelect)="onPostalCodeSelect($event)"
+          class="w-full">
+        </app-lazy-multiselect-dropdown>
+        <div *ngIf="hasError('postalCode', 'required')" class="form-error">
+          {{ t('errorMessages.postalCodeRequired', 'Please select a postal code.') }}
+        </div>
+      </div>
+
+      <!-- 5. Suburb Code -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="suburbCode" class="form-label">
+          {{ t('label.code', 'Suburb Code') }} <span class="text-red-500">*</span>
+        </label>
+        <input id="suburbCode" pInputText formControlName="code" (input)="onCodeInput($event)" class="w-full uppercase"
+          maxlength="2" [readonly]="isReadOnly"
+          [placeholder]="t('placeholder.suburbCodeExample', 'e.g., DL for Delhi')" />
+        <div *ngIf="hasError('code', 'required')" class="form-error">
+          {{ t('errorMessages.suburbCodeRequired', 'Suburb code is required.') }}
+        </div>
+        <div *ngIf="hasError('code', 'pattern')" class="form-error">
+          {{ t('errorMessages.suburbCodePattern', 'Suburb code must be exactly 2 uppercase letters (e.g., DL).') }}
+        </div>
+      </div>
+
+      <!-- 6. Suburb Name -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="suburbName" class="form-label">
+          {{ t('label.name', 'Suburb Name') }} <span class="text-red-500">*</span>
+        </label>
+        <input id="suburbName" pInputText formControlName="name" class="w-full" [readonly]="isReadOnly"
+          [placeholder]="t('placeholder.enterSuburbName', 'Enter Suburb Name')" />
+        <div *ngIf="hasError('name', 'required')" class="form-error">
+          {{ t('errorMessages.suburbNameRequired', 'Suburb name is required.') }}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div *ngIf="!isReadOnly"
+  class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+      class="p-button-primary"></button>
+    <button pButton type="button" (click)="onReset()" [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh"
+      class="p-button-primary"></button>
+  </div>
+  <div class="sticky-actions-right flex gap-2">
+    <button pButton type="button" (click)="onSubmit()"
+      [label]="addEditType === 'Save' ? (t('buttons.save', 'Save')) : (t('buttons.update', 'Update'))" icon="pi pi-save"
+      class="p-button-primary" [disabled]="loading"></button>
+  </div>
+</div>
+
+<div *ngIf="isReadOnly"
+  class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" [label]="t('buttons.back', 'Back')" icon="pi pi-arrow-left"
+      class="p-button-primary"></button>
+  </div>
+</div>

@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "firebaseConfig": {
+    "apiKey": "AIzaSyAeMFBDaMl7_Ws0VMFq00oISNv1zdSyJFU",
+    "authDomain": "jivonex-df829.firebaseapp.com",
+    "projectId": "jivonex-df829",
+    "storageBucket": "jivonex-df829.firebasestorage.app",
+    "messagingSenderId": "211824237165",
+    "appId": "1:211824237165:web:4242ac74fb450db06cfd64"
+  },
+  "vapidKey": "BGqQ-KxRzKq5tDOsbb0-iqUDyDJ-_NUezu85JvGg0hTts3bul3TEtQ43ujxPXYny0sEaftwOIxEaEaoiX707sgI",
+  "requestPermissionOnLogin": true
+}

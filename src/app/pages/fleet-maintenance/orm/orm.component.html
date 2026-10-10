@@ -1,0 +1,14 @@
+<app-master-list [tableKey]="tableKey" [rowData]="rowData" [columnDefs]="columnDefs" [totalItems]="totalItems"
+  [page]="lastPayload.page" [limit]="lastPayload.limit" (payloadChange)="onTablePayload($event)" (add)="onAddAction()"
+  (edit)="onEditAction($event)" (view)="onViewAction($event)" (delete)="onDeleteAction($event)"
+  [printConfig]="printConfig" [approvalHistoryConfig]="approvalHistoryConfig"
+  (selectionChange)="onSelectionChange($event)"
+  [button1Show]="true"
+  [button1Label]="t('buttons.complete', 'Complete')"
+  [button1Icon]="'pi pi-check-circle'"
+  [button1Tooltip]="t('tooltips.complete', 'Complete')"
+  [button1Enable]="isCompleteButtonEnabled"
+  (button1Function)="onCompleteAction($event)">
+</app-master-list>
+
+<p-confirmDialog></p-confirmDialog>

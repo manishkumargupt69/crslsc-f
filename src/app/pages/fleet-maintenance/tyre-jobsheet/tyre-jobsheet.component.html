@@ -1,0 +1,19 @@
+<app-master-list
+  [tableKey]="tableKey"
+  [printConfig]="printConfig"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  [editConfig]="editConfig"
+  [exportFn]="exportFn"
+  (payloadChange)="onTablePayload($event)"
+  (add)="onAddAction()"
+  (edit)="onEditAction($event)"
+  (view)="onViewAction($event)"
+  (delete)="onDeleteAction($event)"
+  (selectionChange)="selectedRow = $event">
+</app-master-list>
+
+<p-confirmDialog></p-confirmDialog>

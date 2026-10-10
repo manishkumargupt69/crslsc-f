@@ -1,0 +1,88 @@
+<form *ngIf="editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
+  <div class="card w-full mt-1.5 p-8">
+    <div class="grid grid-cols-12 gap-4">
+
+      <!-- Type Dropdown -->
+      <div class="form-field col-span-3">
+        <label for="typeId" class="block text-gray-700 font-medium mb-2">
+          {{ t('label.type', 'Type') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="typeId" [endpoint]="typeEndpoint" [payload]="typePayload" [appendToBody]="true"
+          [optionLabel]="'codeValue'" [optionValue]="'id'" [labelField]="'codeValue'" [disabled]="isReadOnly"
+          [value]="editForm.get('typeId')?.value" [selectedOptionData]="selectedTypeOption"
+          [placeholder]="t('placeholder.selectType', 'Select type')" (valueChange)="onTypeValueChange($event)"
+          (optionSelect)="onTypeSelect($event)" class="w-full">
+        </app-lazy-dropdown>
+        <div *ngIf="editForm.get('typeId')?.invalid && editForm.get('typeId')?.touched"
+          class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.typeRequired', 'Type is required.') }}
+        </div>
+      </div>
+
+      <!-- Options Multi-Input -->
+      <!-- <div class="form-field col-span-6">
+        <label for="options" class="block text-gray-700 font-medium mb-2">
+          {{ t('label.options', 'Options') }} <span class="text-red-500">*</span>
+        </label>
+        <p-chips 
+          id="options"
+          formControlName="options" 
+          [placeholder]="t('placeholder.enterOptionAndPressEnter', 'Enter option and press Enter')"
+          [disabled]="isReadOnly"
+          [allowDuplicate]="false"
+          separator=","
+          styleClass="w-full">
+        </p-chips>
+        <div *ngIf="editForm.get('options')?.invalid && editForm.get('options')?.touched"
+          class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.optionRequired', 'At least one option is required.') }}
+        </div>
+      </div> -->
+
+      <div class="form-field col-span-6">
+        <label class="block text-gray-700 font-medium mb-2">
+          {{ t('label.options', 'Options') }} <span class="text-red-500">*</span>
+        </label>
+
+        <app-mixed-chips formControlName="options" [control]="editForm.get('options')" [initialChips]="chipOptions"
+          [disabled]="isReadOnly" [placeholder]="t('placeholder.enterOptionAndPressEnter', 'Enter option and press Enter')"
+          [errorMessage]="t('errorMessages.optionRequired', 'At least one option is required.')" [allowDuplicate]="false">
+        </app-mixed-chips>
+      </div>
+
+      <!-- Description Input -->
+      <div class="form-field col-span-3">
+        <label for="description" class="block text-gray-700 font-medium mb-2">
+          {{ t('label.description', 'Description') }} <span class="text-red-500">*</span>
+        </label>
+        <input pInputText id="description" type="text" formControlName="description"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          style="min-height:2.5rem;" [placeholder]="t('placeholder.enterDescription', 'Enter description')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="editForm.get('description')?.invalid && editForm.get('description')?.touched"
+          class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.descriptionRequired', 'Description is required.') }}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</form>
+
+<div *ngIf="!isReadOnly"
+  class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+      class="p-button-primary">
+    </button>
+    <button pButton type="reset" (click)="editForm.reset({ typeId: null, description: '', options: [] })"
+      [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh" class="p-button-primary">
+    </button>
+  </div>
+  <div class="sticky-actions-right flex gap-2">
+    <button pButton type="button" (click)="onSubmit()"
+      [label]="addEditType === 'Save' ? (t('buttons.save', 'Save')) : (t('buttons.update', 'Update'))" icon="pi pi-save"
+      class="p-button-primary" [disabled]="!editForm.valid">
+    </button>
+  </div>
+</div>

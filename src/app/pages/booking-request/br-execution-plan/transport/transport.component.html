@@ -1,0 +1,37 @@
+<p-confirmDialog></p-confirmDialog>
+  <app-master-list
+    [tableKey]="'BR-EXECUTION-PLAN'"
+    [rowData]="rowData"
+    [columnDefs]="columnDefs"
+    [defaultColDef]="defaultColDef"
+    [gridOptions]="gridOptions"
+    [totalItems]="totalItems"
+    [page]="lastPayload.page"
+    [limit]="lastPayload.limit"
+    [showActionToolbar]="true"
+    [showGlobalSearch]="true"
+    [showExportButtons]="true"
+    [showPagination]="true"
+    [exportFn]="exportFn"
+    (payloadChange)="onTablePayload($event)"
+    [showAdd]="false"
+    [showEdit]="false"
+    [showDelete]="false"
+    [showView]="showView"
+
+    [button1Show]="false"
+    [button1Label]="''"
+    [button1Icon]="'pi pi-hourglass'"
+    [button1Tooltip]="'In Progress Job'"
+    (button1Function)="inpProgressJob($event)"
+
+    [button2Show]="false"
+    [button2Label]="''"
+    [button2Icon]="'pi pi-check'"
+    [button2Tooltip]="'Complete Job'"
+    (button2Function)="completeJob($event)"
+ 
+    [moduleName]="moduleName"
+    [componentName]="componentName"
+  >
+  </app-master-list>
