@@ -1,0 +1,126 @@
+<app-master-list
+  [tableKey]="'SYSTEM-LEVEL'"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  (add)="addData()"
+  (edit)="editData($event)"
+  (delete)="confirmDelete($event)"
+  (view)="viewData($event)"
+  [showActionToolbar]="true"
+  [showGlobalSearch]="true"
+  [showExportButtons]="true"
+  [showPagination]="true"
+  [exportFn]="exportFn"
+  (payloadChange)="onTablePayload($event)"
+  [showAdd]="showAdd"
+  [showEdit]="showEdit"
+  [showDelete]="showDelete"
+  [showView]="showView"
+  [moduleName]="moduleName"
+  [componentName]="componentName">
+</app-master-list>
+
+<p-confirmDialog></p-confirmDialog>
+
+<p-dialog
+  [header]="t('dialogs.updateParameterValue', 'Update Parameter Value')"
+  [(visible)]="showParameterDialog"
+  [modal]="true"
+  [style]="{ width: '550px' }"
+  [draggable]="false"
+  [resizable]="false"
+  (onHide)="onParameterDialogClose()">
+
+  <div class="p-2">
+    <label class="block font-medium mb-3" style="color: var(--text-color)">
+      {{ t('label.parameterValue', 'Parameter Value') }} <span class="text-red-500">*</span>
+    </label>
+
+    <!-- ✅ JSON Object mode → editable key-value table -->
+    <ng-container *ngIf="isJsonMode; else normalInput">
+      <table class="w-full border-collapse rounded-lg overflow-hidden text-sm"
+             style="border: 1px solid var(--surface-border)">
+        <thead>
+          <tr style="background: var(--primary-color)">
+            <th class="px-4 py-3 text-left font-semibold text-white"
+                style="width: 40%; border-right: 1px solid rgba(255,255,255,0.2)">
+              {{ t('label.key', 'Key') }}
+            </th>
+            <th class="px-4 py-3 text-left font-semibold text-white">
+              {{ t('label.value', 'Value') }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let entry of jsonEntries; let i = index"
+              style="border-bottom: 1px solid var(--surface-border)"
+              class="hover:surface-hover">
+            <!-- Key — read only -->
+            <td class="px-4 py-2 font-medium"
+                style="background: var(--surface-ground);
+                       border-right: 1px solid var(--surface-border);
+                       color: var(--text-color-secondary)">
+              {{ entry.key }}
+            </td>
+            <!-- Value — editable -->
+            <td class="px-3 py-2" style="background: var(--surface-card)">
+              <input
+                pInputText
+                type="text"
+                [(ngModel)]="jsonEntries[i].value"
+                [ngModelOptions]="{ standalone: true }"
+                class="w-full"
+                style="font-size: 0.875rem"
+                [placeholder]="t('placeholder.enterValue', 'Enter value')" />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <small *ngIf="jsonEntries.length === 0" class="text-red-500">
+        {{ t('errorMessages.noEntriesFoundInJsonValue', 'No entries found in JSON value.') }}
+      </small>
+    </ng-container>
+
+    <!-- ✅ Plain string mode → normal input -->
+    <ng-template #normalInput>
+      <form [formGroup]="parameterValueForm">
+        <input
+          pInputText
+          type="text"
+          formControlName="parameterValue"
+          class="w-full"
+          style="min-height: 2.5rem;"
+          [placeholder]="t('placeholder.parameterValue', 'Enter parameter value')" />
+        <small
+          class="text-red-500"
+          *ngIf="parameterValueForm.get('parameterValue')?.invalid && parameterValueForm.get('parameterValue')?.touched">
+          {{ t('errorMessages.parameterValueRequired', 'Parameter Value is required.') }}
+        </small>
+      </form>
+    </ng-template>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <p-button
+        [label]="t('buttons.cancel', 'Cancel')"
+        icon="pi pi-times"
+        styleClass="p-button-text"
+        (onClick)="onParameterDialogClose()">
+      </p-button>
+      <p-button
+        [label]="t('buttons.update', 'Update')"
+        icon="pi pi-save"
+        (onClick)="onParameterValueSave()"
+        [disabled]="!isJsonMode && parameterValueForm.invalid">
+      </p-button>
+    </div>
+  </ng-template>
+
+</p-dialog>

@@ -1,0 +1,99 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [style]="{ width: '90vw', minWidth: '800px', maxWidth: '1400px' }"
+  [contentStyle]="{ minHeight: '70vh' }"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!submitting()"
+  (onHide)="close()">
+
+  <ng-template pTemplate="header">
+    <div class="flex items-center gap-2">
+      <i class="pi pi-file-arrow-up text-primary text-xl"></i>
+      <div>
+        <h2 class="text-base font-semibold text-gray-800 m-0">
+          {{ t('dialogs.uploadPod', 'Upload POD Document') }}
+        </h2>
+        <span class="text-xs text-gray-500 font-medium">
+          {{ t('label.cnNumber', 'CN Number') }}: <span class="text-blue-600 font-semibold">{{ cnNumber }}</span>
+        </span>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="flex flex-col gap-4 py-2" *ngIf="visible">
+    <!-- Same line: POD Status Toggle + Remarks -->
+    <div class="flex flex-col md:flex-row items-stretch md:items-center gap-4 p-3 bg-gray-50/80 rounded-lg border border-gray-200">
+      <!-- POD Status Toggle with simple plain label -->
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="text-sm font-medium text-gray-700">
+          {{ t('label.podStatus', 'POD Status') }}:
+        </label>
+        <p-toggleswitch [(ngModel)]="isPodOk"></p-toggleswitch>
+        <span class="text-sm font-semibold" [ngClass]="isPodOk ? 'text-green-600' : 'text-red-600'">
+          {{ isPodOk ? t('label.podOk', 'POD OK') : t('label.podNotOk', 'POD NOT OK') }}
+        </span>
+      </div>
+
+      <!-- Remarks on the same line -->
+      <div class="flex items-center gap-2 grow">
+        <label for="podRemarks" class="text-sm font-medium text-gray-700 shrink-0">
+          {{ t('label.remarks', 'Remarks') }}:
+        </label>
+        <input
+          id="podRemarks"
+          type="text"
+          pInputText
+          [(ngModel)]="remarks"
+          class="w-full text-sm p-inputtext-sm"
+          [placeholder]="t('placeholder.remarks', 'Enter remarks (optional)...')" />
+      </div>
+    </div>
+
+    <!-- Mandatory Document Upload -->
+    <div class="flex flex-col gap-1">
+      <div class="flex items-center justify-between">
+        <label class="text-sm font-semibold text-gray-700">
+          {{ t('label.podDocuments', 'POD Documents') }} <span class="text-red-500">*</span>
+        </label>
+        <span class="text-xs text-gray-500" *ngIf="uploadedFiles.length">
+          {{ uploadedFiles.length }} {{ t('label.filesSelected', 'file(s) attached') }}
+        </span>
+      </div>
+
+      <app-file-upload
+        *ngIf="visible"
+        [config]="podFileUploadConfig"
+        [docType]="podDocType"
+        [existingFiles]="uploadedFiles"
+        (filesChange)="onFilesChange($event)">
+      </app-file-upload>
+      
+      <small class="text-gray-500 block">
+        {{ t('info.podDocumentMandatory', 'Document upload is mandatory in both OK and NOT OK conditions.') }}
+      </small>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <p-button
+        type="button"
+        [label]="t('buttons.cancel', 'Cancel')"
+        styleClass="p-button-outlined p-button-secondary p-button-sm"
+        [disabled]="submitting()"
+        (onClick)="close()">
+      </p-button>
+      <p-button
+        type="button"
+        icon="pi pi-check"
+        [label]="t('buttons.submit', 'Submit POD')"
+        styleClass="p-button-sm p-button-primary"
+        [loading]="submitting()"
+        [disabled]="submitting() || !uploadedFiles.length"
+        (onClick)="submit()">
+      </p-button>
+    </div>
+  </ng-template>
+</p-dialog>

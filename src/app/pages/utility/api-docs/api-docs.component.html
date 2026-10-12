@@ -1,0 +1,51 @@
+<div class="api-docs-page app-page-shell">
+  <p-card class="api-docs-card">
+    <ng-template pTemplate="header">
+      <div class="api-docs-header">
+        <div class="api-docs-header-text">
+          <h2>API Docs</h2>
+        </div>
+
+        <div class="api-docs-actions">
+          <p-button
+            icon="pi pi-copy"
+            [rounded]="true"
+            [text]="true"
+            severity="secondary"
+            [disabled]="isLoading || !apiDocs"
+            pTooltip="Copy all"
+            tooltipPosition="bottom"
+            (onClick)="copyDocs()"
+          ></p-button>
+
+          <p-button
+            icon="pi pi-download"
+            label="Download"
+            size="small"
+            [loading]="isDownloading"
+            [disabled]="isLoading || !apiDocs"
+            (onClick)="downloadDocs()"
+          ></p-button>
+        </div>
+      </div>
+    </ng-template>
+
+    <div class="api-docs-content">
+      <div *ngIf="isLoading" class="state-block">
+        <p-progressSpinner strokeWidth="4"></p-progressSpinner>
+        <p>Loading API documentation...</p>
+      </div>
+
+      <div *ngIf="!isLoading && apiDocs" class="api-docs-body">
+        <div class="api-docs-viewer">
+          <div class="markdown-body" [innerHTML]="renderedContent" (click)="onViewerClick($event)"></div>
+        </div>
+      </div>
+
+      <div *ngIf="!isLoading && !apiDocs" class="state-block empty-state">
+        <i class="pi pi-file"></i>
+        <p>No API documentation is available right now.</p>
+      </div>
+    </div>
+  </p-card>
+</div>

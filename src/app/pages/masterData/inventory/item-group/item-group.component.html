@@ -1,0 +1,37 @@
+
+<p-confirmDialog></p-confirmDialog>
+
+<app-master-list
+  [tableKey]="'ITEM_GROUP'"
+
+[rowData]="rowData"
+[columnDefs]="columnDefs"
+[defaultColDef]="defaultColDef"
+[gridOptions]="gridOptions"
+[totalItems]="totalItems"
+[page]="lastPayload.page"
+[limit]="lastPayload.limit"
+(add)="addData()"
+(edit)="editData($event)"
+(delete)="confirmDelete($event)"
+(view)="viewData($event)"
+[showActionToolbar]="true"
+[showGlobalSearch]="true"
+[showExportButtons]="true"
+[showPagination]="true"
+[exportFn]="exportFn"
+(payloadChange)="onTablePayload($event)"
+(selectionChange)="onSelectionChange($event)"
+[showAdd]="showAdd"
+[showEdit]="showEdit"
+[showDelete]="showDelete"
+[showView]="showView"
+[moduleName]="moduleName"
+[componentName]="componentName"
+
+[button1Show]="showItemSubGroupForm"
+[button1Label]="t('buttons.subGroup', 'Sub Group')"
+[button1Icon]="'pi pi-sitemap'"
+[button1Tooltip]="t('tooltips.subGroupForm', 'Sub Group Form')"
+(button1Function)="onSubGroup($event)">
+</app-master-list>

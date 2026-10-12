@@ -1,0 +1,201 @@
+<div class="card w-full mt-1.5 p-8" [formGroup]="mechanicForm">
+  <div class="flex justify-between items-center mb-6 border-b pb-4">
+    <h2 class="text-xl font-bold">{{ isEditMode ? (viewOnly ? t('label.viewMechanic', 'View Mechanic') :
+      t('label.editMechanic', 'Edit Mechanic')) : t('label.addMechanic', 'Add Mechanic') }}</h2>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <!-- Mechanic Type -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="mechanicTypeId" class="font-semibold text-sm">
+        {{ t('label.mechanicType', 'Mechanic Type') }} <span class="required text-red-500">*</span>
+      </label>
+      <app-lazy-dropdown id="mechanicTypeId" [disabled]="viewOnly" [endpoint]="'quick/search-generalCode'"
+        [payload]="mechanicTypePayload" [optionLabel]="'codeValue'" [optionValue]="'id'" [labelField]="'codeValue'"
+        formControlName="mechanicTypeId" [selectedOptionData]="selectedMechanicTypeOption"
+        [placeholder]="t('placeholder.selectMechanicType', 'Select Mechanic Type')"
+        (optionSelect)="onMechanicTypeChange($event)">
+      </app-lazy-dropdown>
+      <div class="error-message text-red-500 text-xs mt-1"
+        *ngIf="mechanicForm.get('mechanicTypeId')?.invalid && mechanicForm.get('mechanicTypeId')?.touched">
+        {{ t('errorMessages.mechanicTypeRequired', 'Mechanic Type is required') }}
+      </div>
+    </div>
+
+    <!-- Employee -->
+    <div class="form-field flex flex-col gap-1" *ngIf="mechanicTypeCode === 'own'">
+      <label for="employeeId" class="font-semibold text-sm">
+        {{ t('label.employee', 'Employee') }} <span class="required text-red-500">*</span>
+      </label>
+      <app-lazy-dropdown id="employeeId" [disabled]="viewOnly || !employeeRoleName"
+        [endpoint]="'employee/search-employee'" [payload]="employeePayload" [optionLabel]="'nameCode'"
+        [optionValue]="'id'" [labelField]="'nameCode'" formControlName="employeeId"
+        [selectedOptionData]="selectedEmployeeOption" [placeholder]="t('placeholder.selectEmployee', 'Select Employee')"
+        (optionSelect)="onEmployeeSelect($event)">
+      </app-lazy-dropdown>
+      <div class="error-message text-red-500 text-xs mt-1"
+        *ngIf="mechanicForm.get('employeeId')?.invalid && mechanicForm.get('employeeId')?.touched">
+        {{ t('errorMessages.employeeRequired', 'Employee is required') }}
+      </div>
+    </div>
+
+    <!-- Vendor -->
+    <div class="form-field flex flex-col gap-1" *ngIf="mechanicTypeCode === 'market'">
+      <label for="vendorId" class="font-semibold text-sm">
+        {{ t('label.vendor', 'Vendor') }} <span class="required text-red-500">*</span>
+      </label>
+      <app-lazy-dropdown id="vendorId" [disabled]="viewOnly" [endpoint]="'vendor/search-vendor'"
+        [payload]="{ sortBy: 'nameCode', sortOrder: 'asc' }" [optionLabel]="'nameCode'" [optionValue]="'id'"
+        [labelField]="'nameCode'" formControlName="vendorId" [selectedOptionData]="selectedVendorOption"
+        [placeholder]="t('placeholder.selectVendor', 'Select Vendor')" (valueChange)="onVendorChange()">
+      </app-lazy-dropdown>
+      <div class="error-message text-red-500 text-xs mt-1"
+        *ngIf="mechanicForm.get('vendorId')?.invalid && mechanicForm.get('vendorId')?.touched">
+        {{ t('errorMessages.vendorRequired', 'Vendor is required') }}
+      </div>
+    </div>
+
+    <!-- Vendor Team Member -->
+    <div class="form-field flex flex-col gap-1" *ngIf="mechanicTypeCode === 'market'">
+      <label for="vendorTeamId" class="font-semibold text-sm">
+        {{ t('label.vendorTeamMember', 'Vendor Team Member') }} <span class="required text-red-500">*</span>
+      </label>
+      <app-lazy-dropdown id="vendorTeamId" [disabled]="viewOnly || !mechanicForm.get('vendorId')?.value"
+        [endpoint]="'vendorTeam/search-vendorTeam'" [payload]="vendorTeamPayload" [optionLabel]="'fullName'"
+        [optionValue]="'id'" [labelField]="'nameCode'" formControlName="vendorTeamId"
+        [selectedOptionData]="selectedVendorTeamOption" [responseTransform]="vendorTeamTransform"
+        [placeholder]="t('placeholder.selectVendorTeamMember', 'Select Team Member')"
+        (optionSelect)="onVendorTeamSelect($event)">
+      </app-lazy-dropdown>
+      <div class="error-message text-red-500 text-xs mt-1"
+        *ngIf="mechanicForm.get('vendorTeamId')?.invalid && mechanicForm.get('vendorTeamId')?.touched">
+        {{ t('errorMessages.vendorTeamMemberRequired', 'Vendor Team Member is required') }}
+      </div>
+    </div>
+
+    <!-- Name -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="name" class="font-semibold text-sm">
+        {{ t('label.name', 'Name') }} <span class="required text-red-500">*</span>
+      </label>
+      <input pInputText id="name" formControlName="name" [placeholder]="t('placeholder.enterName', 'Enter Name')"
+        class="w-full bg-gray-100" />
+    </div>
+
+    <!-- Email -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="email" class="font-semibold text-sm">
+        {{ t('label.email', 'Email') }}
+      </label>
+      <input pInputText id="email" formControlName="email" [placeholder]="t('placeholder.enterEmail', 'Enter Email')"
+        class="w-full bg-gray-100" />
+    </div>
+
+    <!-- Phone -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="phone" class="font-semibold text-sm">
+        {{ t('label.phone', 'Phone') }} <span class="required text-red-500">*</span>
+      </label>
+      <input pInputText id="phone" formControlName="phone" [placeholder]="t('placeholder.enterPhone', 'Enter Phone')"
+        class="w-full bg-gray-100" />
+    </div>
+
+    <!-- Work Group -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="workGroupId" class="font-semibold text-sm">
+        {{ t('label.workGroup', 'Work Group') }} <span class="required text-red-500">*</span>
+      </label>
+      <app-lazy-dropdown id="workGroupId" [disabled]="viewOnly" [endpoint]="'itemWorkGroup/search-itemWorkGroup'"
+        [payload]="workGroupPayload" [optionLabel]="'displayLabel'" [optionValue]="'id'"
+        [labelField]="'itemWorkGroup.codeValue'" formControlName="workGroupId"
+        [selectedOptionData]="selectedWorkGroupOption" [responseTransform]="workGroupTransform"
+        [placeholder]="t('placeholder.selectWorkGroup', 'Select Work Group')"
+        (optionSelect)="onWorkGroupSelect($event)">
+      </app-lazy-dropdown>
+      <div class="error-message text-red-500 text-xs mt-1"
+        *ngIf="mechanicForm.get('workGroupId')?.invalid && mechanicForm.get('workGroupId')?.touched">
+        {{ t('errorMessages.workGroupRequired', 'Work Group is required') }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Skill Matrix Table -->
+  <div class="border rounded-md p-4">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-lg font-semibold">{{ t('label.skillMatrix', 'Skill Matrix') }}</h3>
+      <button *ngIf="!viewOnly" pButton type="button" icon="pi pi-plus" [label]="t('buttons.add', 'Add')"
+        class="p-button-sm p-button-outlined" (click)="addSkillMatrixRow()"></button>
+    </div>
+
+    <p-table [value]="skillMatrix.controls" [scrollable]="true" styleClass="p-datatable-sm" responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width: 50px;">#</th>
+          <th>{{ t('label.workSubGroup', 'Work Sub Group') }} <span class="text-red-500">*</span></th>
+          <th>{{ t('label.skillLevel', 'Skill Level') }} <span class="text-red-500">*</span></th>
+          <th>{{ t('label.fromDate', 'From Date') }} <span class="text-red-500">*</span></th>
+          <th>{{ t('label.toDate', 'To Date') }}</th>
+          <th style="width: 80px;" *ngIf="!viewOnly">{{ t('label.actions', 'Actions') }}</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row let-i="rowIndex">
+        <tr [formGroup]="row">
+          <td>{{ i + 1 }}</td>
+          <td>
+            <app-lazy-dropdown [disabled]="viewOnly" [endpoint]="'itemWorkSubGroup/search-itemWorkSubGroup'"
+              [payload]="getWorkSubGroupPayload()" [optionLabel]="'codeValue'" [optionValue]="'id'"
+              [labelField]="'itemWorkSubGroup.codeValue'" formControlName="workSubGroupId"
+              [selectedOptionData]="row.get('_selectedWorkSubGroupOption')?.value"
+              [responseTransform]="workSubGroupTransform"
+              [placeholder]="t('placeholder.selectWorkSubGroup', 'Select Work Sub Group')">
+            </app-lazy-dropdown>
+          </td>
+          <td>
+            <app-lazy-dropdown [disabled]="viewOnly" [endpoint]="'quick/search-generalCode'"
+              [payload]="skillLevelPayload" [optionLabel]="'codeValue'" [optionValue]="'id'" [labelField]="'codeValue'"
+              formControlName="skillLevelId" [selectedOptionData]="row.get('_selectedSkillLevelOption')?.value"
+              [placeholder]="t('placeholder.selectSkillLevel', 'Select Skill Level')">
+            </app-lazy-dropdown>
+          </td>
+          <td>
+            <p-calendar formControlName="fromDate" dateFormat="dd-M-yy" appendTo="body" [showIcon]="true"
+              [showOnFocus]="false" [placeholder]="t('placeholder.selectFromDate', 'Select From Date')"
+              class="w-full"></p-calendar>
+          </td>
+          <td>
+            <p-calendar formControlName="toDate" dateFormat="dd-M-yy" appendTo="body" [showIcon]="true"
+              [showOnFocus]="false" [placeholder]="t('placeholder.selectToDate', 'Select To Date')"
+              class="w-full"></p-calendar>
+          </td>
+          <td *ngIf="!viewOnly">
+            <button pButton type="button" icon="pi pi-trash"
+              class="p-button-sm p-button-danger p-button-outlined p-button-rounded" (click)="removeSkillMatrixRow(i)"
+              [pTooltip]="t('tooltips.delete', 'Delete')" tooltipPosition="top"></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="6" class="text-center py-4 text-gray-500">
+            {{ t('info.noSkillMatrixFound', 'No skill matrix found. Click Add to create one.') }}
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<div *ngIf="!viewOnly"
+  class="dynamic-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4 px-8 pb-8">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="cancel()" icon="pi pi-times" class="p-button-primary p-button-outlined"
+      [label]="t('buttons.cancel', 'Cancel')"></button>
+    <button pButton type="button" (click)="mechanicForm.reset()" icon="pi pi-refresh"
+      class="p-button-primary p-button-outlined" [label]="t('buttons.reset', 'Reset')"></button>
+  </div>
+  <div class="sticky-actions-right flex gap-2">
+    <button pButton type="button" (click)="save()"
+      [label]="isEditMode ? t('buttons.update', 'Update') : t('buttons.save', 'Save')" icon="pi pi-save"
+      class="p-button-primary" [disabled]="!mechanicForm.valid"></button>
+  </div>
+</div>

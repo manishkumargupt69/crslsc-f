@@ -1,0 +1,121 @@
+<div class="job-sheet-summary-bar my-2 p-1.5 bg-surface-50 dark:bg-surface-800/90 border border-surface-200 dark:border-surface-700/80 rounded-xl shadow-2xs overflow-x-auto whitespace-nowrap flex items-stretch gap-2.5">
+
+  <!-- Group 1: Job Sheet Information -->
+  <div class="summary-group shrink-0 p-2 bg-white dark:bg-surface-900 rounded-lg border border-surface-200/80 dark:border-surface-700/60 shadow-2xs flex flex-col justify-between">
+    <div class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-1 flex items-center gap-1 border-b border-surface-100 dark:border-surface-800 pb-0.5">
+      <i class="pi pi-file-edit text-[11px]"></i>
+      <span>{{ t('group.jobSheetInformation', 'Job Sheet Information') }}</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="flex flex-col">
+        <span class="text-[10px] font-medium text-surface-500 dark:text-surface-400">{{ t('label.jobSheetNumber', 'Job Sheet No.') }}</span>
+        <span class="text-xs font-bold text-surface-900 dark:text-surface-0 mt-0.5" [title]="jobSheetNumber || '-'">{{ jobSheetNumber || '-' }}</span>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-[10px] font-medium text-surface-500 dark:text-surface-400">{{ t('label.status', 'Status') }}</span>
+        <div class="mt-0.5">
+          <ng-container *ngIf="jobSheetStatus && jobSheetStatus !== '-'; else noJobSheetStatus">
+            <span class="inline-block px-1.5 py-0.2 text-[10px] font-semibold rounded bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+              {{ jobSheetStatus }}
+            </span>
+          </ng-container>
+          <ng-template #noJobSheetStatus>
+            <span class="text-xs font-bold text-surface-400 dark:text-surface-500">-</span>
+          </ng-template>
+        </div>
+      </div>
+      <!-- Print Button inside Card -->
+      <div *ngIf="canPrint" class="flex flex-col justify-end ml-1">
+        <button 
+          type="button" 
+          pButton 
+          icon="pi pi-print" 
+          class="p-button-xs p-button-text p-button-rounded p-button-indigo !w-7 !h-7 flex items-center justify-center text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/50 transition-all cursor-pointer" 
+          [pTooltip]="t('buttons.printJobSheet', 'Print Job Sheet')" 
+          tooltipPosition="top"
+          (click)="onPrintJobSheet()">
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Group 2: Location & Store Details -->
+  <div class="summary-group shrink-0 p-2 bg-white dark:bg-surface-900 rounded-lg border border-surface-200/80 dark:border-surface-700/60 shadow-2xs flex flex-col justify-between">
+    <div class="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider mb-1 flex items-center gap-1 border-b border-surface-100 dark:border-surface-800 pb-0.5">
+      <i class="pi pi-building text-[11px]"></i>
+      <span>{{ t('group.locationStoreInfo', 'Location & Store') }}</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="flex flex-col">
+        <span class="text-[10px] font-medium text-surface-500 dark:text-surface-400">{{ t('label.location', 'Location') }}</span>
+        <span class="text-xs font-bold text-surface-900 dark:text-surface-0 mt-0.5" [title]="location || '-'">{{ location || '-' }}</span>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-[10px] font-medium text-surface-500 dark:text-surface-400">{{ t('label.store', 'Store') }}</span>
+        <span class="text-xs font-bold text-surface-900 dark:text-surface-0 mt-0.5" [title]="store || '-'">{{ store || '-' }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Group 3: Vehicle & Trip Information (Combined) -->
+  <div class="summary-group shrink-0 p-2 bg-white dark:bg-surface-900 rounded-lg border border-surface-200/80 dark:border-surface-700/60 shadow-2xs flex flex-col justify-between">
+    <div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1 flex items-center gap-1 border-b border-surface-100 dark:border-surface-800 pb-0.5">
+      <i class="pi pi-truck text-[11px]"></i>
+      <span>{{ t('group.vehicleTripInformation', 'Vehicle & Trip Information') }}</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="flex flex-col">
+        <span class="text-[10px] font-medium text-surface-500 dark:text-surface-400">{{ t('label.vehicleNumber', 'Vehicle Number') }}</span>
+        <span class="text-xs font-bold text-surface-900 dark:text-surface-0 mt-0.5" [title]="vehicleNumber || '-'">{{ vehicleNumber || '-' }}</span>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-[10px] font-medium text-surface-500 dark:text-surface-400">{{ t('label.currentKm', 'Current KM') }}</span>
+        <span class="text-xs font-bold text-surface-900 dark:text-surface-0 mt-0.5">{{ formattedCurrentKm }}</span>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-[10px] font-medium text-surface-500 dark:text-surface-400" [title]="t('label.kmRan', 'KM Ran')">{{ t('label.kmRan', 'KM Ran') }}</span>
+        <span class="text-xs font-bold text-surface-900 dark:text-surface-0 mt-0.5">{{ formattedKmRun }}</span>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-[10px] font-medium text-surface-500 dark:text-surface-400">{{ t('label.driverName', 'Driver Name') }}</span>
+        <span class="text-xs font-bold text-surface-900 dark:text-surface-0 mt-0.5" [title]="driverName || '-'">{{ driverName || '-' }}</span>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-[10px] font-medium text-surface-500 dark:text-surface-400">{{ t('label.tripSheetNumber', 'Trip Sheet No.') }}</span>
+        <span class="text-xs font-bold text-surface-900 dark:text-surface-0 mt-0.5" [title]="tripSheetNumber || '-'">{{ tripSheetNumber || '-' }}</span>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-[10px] font-medium text-surface-500 dark:text-surface-400">{{ t('label.tripStatus', 'Trip Status') }}</span>
+        <div class="mt-0.5">
+          <ng-container *ngIf="tripSheetStatus && tripSheetStatus !== '-'; else noTripStatus">
+            <span class="inline-block px-1.5 py-0.2 text-[10px] font-semibold rounded bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300">
+              {{ tripSheetStatus }}
+            </span>
+          </ng-container>
+          <ng-template #noTripStatus>
+            <span class="text-xs font-bold text-surface-400 dark:text-surface-500">-</span>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Group 4: Supervisor Information -->
+  <div class="summary-group shrink-0 p-2 bg-white dark:bg-surface-900 rounded-lg border border-surface-200/80 dark:border-surface-700/60 shadow-2xs flex flex-col justify-between">
+    <div class="text-[10px] font-bold text-cyan-600 dark:text-cyan-400 uppercase tracking-wider mb-1 flex items-center gap-1 border-b border-surface-100 dark:border-surface-800 pb-0.5">
+      <i class="pi pi-users text-[11px]"></i>
+      <span>{{ t('group.supervisorInformation', 'Supervisor Information') }}</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="flex flex-col">
+        <span class="text-[10px] font-medium text-surface-500 dark:text-surface-400">{{ t('label.supervisor', 'Supervisor') }}</span>
+        <span class="text-xs font-bold text-surface-900 dark:text-surface-0 mt-0.5" [title]="supervisor || '-'">{{ supervisor || '-' }}</span>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-[10px] font-medium text-surface-500 dark:text-surface-400">{{ t('label.tyreSupervisor', 'Tyre Supervisor') }}</span>
+        <span class="text-xs font-bold text-surface-900 dark:text-surface-0 mt-0.5" [title]="tyreSupervisor || '-'">{{ tyreSupervisor || '-' }}</span>
+      </div>
+    </div>
+  </div>
+
+</div>

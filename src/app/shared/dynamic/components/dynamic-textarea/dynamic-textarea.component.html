@@ -1,0 +1,12 @@
+<ng-container *ngIf="control">
+  <textarea
+    pInputTextarea
+    [id]="field.name"
+    [formControl]="control"
+    [placeholder]="placeholder"
+    [readonly]="isReadonly"
+    rows="3"
+    class="w-full dynamic-textarea"
+    [ngClass]="{ 'p-invalid': isInvalid, 'bg-gray-100': isReadonly || isDisabled }"
+  ></textarea>
+</ng-container>

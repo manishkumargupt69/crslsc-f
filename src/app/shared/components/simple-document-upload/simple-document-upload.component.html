@@ -1,0 +1,146 @@
+<div class="file-upload-container">
+  <!-- View Mode Toggle (if both modes allowed) -->
+  <div *ngIf="selectedFiles.length > 0 && config.viewMode === 'both'" class="view-mode-toggle mb-2 flex items-center justify-between">
+    <span class="text-xs font-semibold text-gray-700">Uploaded Files ({{ selectedFiles.length }})</span>
+    <div class="view-toggle-buttons">
+      <button pButton type="button" icon="pi pi-th-large"
+        [class]="currentViewMode === 'grid' ? 'p-button-primary p-button-xs' : 'p-button-outlined p-button-xs'" (click)="setViewMode('grid')"
+        pTooltip="Grid View">
+      </button>
+      <button pButton type="button" icon="pi pi-list"
+        [class]="currentViewMode === 'list' ? 'p-button-primary p-button-xs' : 'p-button-outlined p-button-xs'" (click)="setViewMode('list')"
+        pTooltip="List View">
+      </button>
+    </div>
+  </div>
+
+  <!-- Single Line Upload Row (Upload Button + Thumbnails in SAME line) -->
+  <div class="simple-upload-row">
+    <!-- Simple File Upload Area -->
+    <div *ngIf="!isReadOnly" class="file-input-area-simple" (click)="fileInput.click()" (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)" (drop)="onDrop($event)" [class.disabled]="disabled" pTooltip="Click to upload files">
+      <input #fileInput type="file" [multiple]="config.multipleFiles" [accept]="config.allowedFileTypes?.join(',')"
+        (change)="onFileSelect($event)" style="display: none;" [disabled]="disabled">
+
+      <div class="file-input-content-simple">
+        <div class="file-input-icon-simple">
+          <i class="pi pi-cloud-upload"></i>
+        </div>
+        <div class="file-input-text-simple">
+          <h6>Upload</h6>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grid View Thumbnails (In Same Line) -->
+    <ng-container *ngIf="selectedFiles.length > 0 && currentViewMode === 'grid'">
+      <div class="files-grid-inline">
+        <div *ngFor="let group of getGroupedFiles() | keyvalue; trackBy: trackByKey" class="files-group-inline">
+          <div *ngFor="let file of group.value; let i = index; trackBy: trackByFileId" class="file-preview-card" (click)="previewFile(file)">
+            <!-- File Preview -->
+            <div class="file-preview">
+              <ng-container *ngIf="file.signedUrl || file.objectURL; else noPreviewUrlList">
+                <img *ngIf="isImageFile(file)" [src]="file.signedUrl || file.objectURL" [alt]="file.name"
+                  class="preview-image">
+                <div *ngIf="isPdfFile(file)" class="pdf-preview">
+                  <i class="pi pi-file-pdf text-3xl text-red-500"></i>
+                  <span class="pdf-text">PDF</span>
+                  <div class="pdf-preview-overlay">
+                    <i class="pi pi-eye text-white"></i>
+                  </div>
+                </div>
+                <div *ngIf="!isImageFile(file) && !isPdfFile(file)" class="other-file-preview">
+                  <i [class]="getFileIcon(file.type)" class="text-3xl text-primary"></i>
+                  <div class="file-preview-overlay">
+                    <i class="pi pi-eye text-white"></i>
+                  </div>
+                </div>
+              </ng-container>
+              <ng-template #noPreviewUrlList>
+                <div class="text-red-600 text-xs mt-2">No preview</div>
+              </ng-template>
+
+              <!-- Download Button (on hover) -->
+              <button type="button" *ngIf="config?.showDownload !== false" class="download-file-btn"
+                (click)="downloadFile(file); $event.preventDefault(); $event.stopPropagation()" pTooltip="Download file">
+                <i class="pi pi-download"></i>
+              </button>
+
+              <!-- Delete Button -->
+              <button type="button" *ngIf="config.showDelete && !isReadOnly" class="delete-file-btn"
+                (click)="removeFile(file.id, $event); $event.preventDefault(); $event.stopPropagation()" pTooltip="Remove file">
+                <i class="pi pi-times"></i>
+              </button>
+            </div>
+            <!-- File Info -->
+            <div class="file-info">
+              <div class="file-details">
+                <span class="file-name" [title]="file.name">{{ file.name }}</span>
+                <span class="file-size">• {{ formatFileSize(file.size) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- File Preview Modal -->
+  <p-dialog [(visible)]="filePreviewVisible" [modal]="true" [style]="{width: '80vw', height: '80vh'}"
+    [maximizable]="true" header="File Preview">
+    <div class="file-preview-container" *ngIf="currentPreviewFile"
+      style="padding: 24px 16px; display: flex; flex-direction: column; gap: 0;">
+      <div
+        style="background: #f8fafc; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); padding: 16px 20px; margin-bottom: 22px; display: flex; flex-wrap: wrap; gap: 24px 32px; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 1.05rem; color: #222;">
+          <span style="font-weight: 600; color: #222;">File Name:</span>
+          <span style="font-weight: 400; color: #333;">{{ currentPreviewFile.name }}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 1.01rem; color: #666;">
+          <span style="font-weight: 600; color: #666;">Size:</span>
+          <span style="font-weight: 400; color: #333;">{{ formatFileSize(currentPreviewFile.size) }}</span>
+        </div>
+      </div>
+      <div
+        style="padding: 16px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 300px;">
+        <ng-container *ngIf="currentPreviewFile.signedUrl || currentPreviewFile.objectURL || currentPreviewFile.attachmentUrl; else noPreviewUrl">
+          <!-- Image Preview -->
+          <div *ngIf="isImageFile(currentPreviewFile)"
+            style="margin-bottom: 16px; display: flex; justify-content: center; align-items: center; width: 100%;">
+            <img [src]="currentPreviewFile.signedUrl || currentPreviewFile.objectURL || currentPreviewFile.attachmentUrl" [alt]="currentPreviewFile.name"
+              style="max-width: 100%; max-height: 60vh; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+          </div>
+          <!-- PDF Preview -->
+          <div *ngIf="isPdfFile(currentPreviewFile)" style="width: 100%; margin-bottom: 16px;">
+            <iframe [src]="currentPreviewSafeUrl" width="100%" height="500px"
+              style="border: none; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+            </iframe>
+          </div>
+          <!-- Other Files Preview (DOC, Excel, PPT, etc.) -->
+          <div *ngIf="!isImageFile(currentPreviewFile) && !isPdfFile(currentPreviewFile)"
+            style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 500px; margin: 20px auto; background: #f8fafc; border: 2px dashed #cbd5e1; padding: 40px 24px; border-radius: 12px; text-align: center;">
+            <div style="margin-bottom: 16px;">
+              <i [class]="getFileIcon(currentPreviewFile.type)" style="font-size: 4rem; color: #2563eb;"></i>
+            </div>
+            <h5 style="margin: 0 0 6px 0; font-size: 1.2rem; font-weight: 600; color: #1e293b;">{{ currentPreviewFile.name }}</h5>
+            <p style="margin: 0 0 20px 0; color: #64748b; font-size: 0.95rem;">File Size: {{ formatFileSize(currentPreviewFile.size) }}</p>
+            <button pButton type="button" label="Download Document" icon="pi pi-download" class="p-button-primary p-button-lg"
+              (click)="downloadFile(currentPreviewFile)">
+            </button>
+          </div>
+        </ng-container>
+        <ng-template #noPreviewUrl>
+          <div style="color: #c00; font-size: 0.95rem; margin-top: 24px;">Preview not available: missing file URL.</div>
+        </ng-template>
+      </div>
+      <div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px;">
+        <button *ngIf="currentPreviewFile" pButton type="button" label="Download"
+          icon="pi pi-download" class="p-button-outlined p-button-success" (click)="downloadFile(currentPreviewFile)">
+        </button>
+        <button pButton type="button" label="Close" icon="pi pi-times" class="p-button-secondary"
+          (click)="closeFilePreview()">
+        </button>
+      </div>
+    </div>
+  </p-dialog>
+</div>

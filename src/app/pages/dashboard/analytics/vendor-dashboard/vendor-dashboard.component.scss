@@ -1,0 +1,14 @@
+    :host {
+        display: block;
+        overflow: hidden;
+    }
+
+    html,
+    body {
+        overflow: hidden !important;
+    }
+
+    .min-h-screen {
+        min-height: 100vh;
+        overflow: hidden;
+    }

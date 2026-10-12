@@ -1,0 +1,77 @@
+<div class="card w-full mt-1.5 p-6">
+  <div class="grid grid-cols-12 gap-4 mb-6">
+
+    <!-- Module -->
+    <div class="form-field col-span-3">
+      <label class="form-label">
+        Module <span style="color: red">*</span>
+      </label>
+      <app-lazy-dropdown [endpoint]="componentEndpoint" [payload]="modulePayload" [optionLabel]="'moduleName'"
+        [optionValue]="'componentName'" [labelField]="'moduleName'" [value]="selectedModuleName"
+        placeholder="Select Module" (valueChange)="onModuleValueChange($event)">
+      </app-lazy-dropdown>
+    </div>
+
+    <!-- Sub Module -->
+    <div class="form-field col-span-3">
+      <label class="form-label">
+        Sub Module <span style="color: red">*</span>
+      </label>
+      <app-lazy-dropdown [endpoint]="componentEndpoint" [payload]="subModulePayload" [optionLabel]="'componentName'"
+        [optionValue]="'componentName'" [labelField]="'componentName'" [value]="selectedSubModuleName"
+        [disabled]="!selectedModuleName" placeholder="Select Sub Module" (valueChange)="onSubModuleValueChange($event)">
+      </app-lazy-dropdown>
+    </div>
+
+    <!-- Component (Optional) -->
+    <div class="form-field col-span-3">
+      <label class="form-label">Component</label>
+      <app-lazy-dropdown [endpoint]="componentEndpoint" [payload]="componentPayload" [optionLabel]="'componentName'"
+        [optionValue]="'componentName'" [labelField]="'componentName'" [value]="selectedComponentName"
+        [disabled]="!selectedSubModuleName" placeholder="Select Component"
+        (valueChange)="onComponentValueChange($event)">
+      </app-lazy-dropdown>
+    </div>
+
+    <!-- Sub Component (Optional) -->
+    <div class="form-field col-span-3">
+      <label class="form-label">Sub Component</label>
+      <app-lazy-dropdown [endpoint]="componentEndpoint" [payload]="subComponentPayload" [optionLabel]="'componentName'"
+        [optionValue]="'componentName'" [labelField]="'componentName'" [value]="selectedSubComponentName"
+        [disabled]="!selectedComponentName" placeholder="Select Sub Component"
+        (valueChange)="onSubComponentValueChange($event)">
+      </app-lazy-dropdown>
+    </div>
+
+  </div>
+
+  <!-- File Upload Row -->
+  <div class="flex items-center gap-3 mb-4">
+    <app-simple-document-upload [config]="fileUploadConfig" [existingFiles]="uploadedFiles"
+      [disabled]="!isMandatorySelected()" [isShowClearButton]="false" (filesChange)="onFilesChange($event)" (filePreview)="onFilePreview($event)"
+      (fileDownload)="onFileDownload($event)" (fileDelete)="onFileDelete($event)">
+    </app-simple-document-upload>
+  </div>
+
+  <!-- Action Buttons Row -->
+  <div class="flex justify-end gap-3 border-t pt-4">
+
+    <!-- Cancel Button -->
+    <button pButton type="button" label="Cancel" icon="pi pi-times" class="p-button-outlined p-button-secondary"
+      [disabled]="isUploading || isDownloading" (click)="onCancel()">
+    </button>
+
+    <!-- Sample Download Button -->
+    <button pButton type="button" label="Sample Download" icon="pi pi-download"
+      class="p-button-outlined p-button-secondary" [disabled]="!isMandatorySelected() || isDownloading || isUploading"
+      (click)="onSampleDownload()">
+    </button>
+
+    <!-- Upload Excel Button -->
+    <button pButton type="button" label="Upload Excel" icon="pi pi-upload" class="p-button-outlined p-button-secondary"
+      [disabled]="!isMandatorySelected() || !selectedFile || isUploading || isDownloading" (click)="onUploadExcel()">
+    </button>
+
+  </div>
+
+</div>

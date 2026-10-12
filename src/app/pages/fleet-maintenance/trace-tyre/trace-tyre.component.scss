@@ -1,0 +1,885 @@
+/* =========================================================
+   TYRE HEADER
+   ========================================================= */
+
+.tyre-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 16px;
+
+    padding: 10px 14px;
+
+    background: #ffffff;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+
+/* =========================================================
+   TYRE IDENTITY
+   ========================================================= */
+
+.tyre-identity {
+    display: flex;
+    align-items: center;
+
+    gap: 14px;
+
+    min-width: 0;
+}
+
+
+/* Tyre visual */
+
+.tyre-visual {
+    width: 66px;
+    height: 68px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #f8fafc;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.tyre-visual svg {
+    width: 56px;
+    height: 56px;
+}
+
+
+/* =========================================================
+   TYRE TEXT
+   ========================================================= */
+
+.tyre-identity-content {
+    min-width: 0;
+}
+
+.tyre-number-row {
+    display: flex;
+    align-items: center;
+
+    gap: 6px;
+}
+
+.tyre-number {
+    color: #172033;
+
+    font-size: 17px;
+    font-weight: 700;
+
+    line-height: 1.2;
+}
+
+.tyre-copy-btn {
+    width: 24px;
+    height: 24px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 0;
+    border-radius: 5px;
+
+    background: transparent;
+
+    color: #64748b;
+
+    cursor: pointer;
+}
+
+.tyre-copy-btn:hover {
+    background: #f1f5f9;
+    color: #2563eb;
+}
+
+.tyre-copy-btn i {
+    font-size: 11px;
+}
+
+
+/* Stepney */
+
+.stepney-badge {
+    padding: 2px 7px;
+
+    border-radius: 999px;
+
+    background: #fef3c7;
+
+    color: #b45309;
+
+    font-size: 10px;
+    font-weight: 600;
+}
+
+
+/* Model */
+
+.tyre-model {
+    margin-top: 2px;
+
+    color: #64748b;
+
+    font-size: 12px;
+}
+
+.tyre-model span {
+    margin: 0 4px;
+
+    color: #cbd5e1;
+}
+
+
+/* Meta */
+
+.tyre-meta {
+    display: flex;
+    align-items: center;
+
+    gap: 6px;
+
+    margin-top: 4px;
+
+    color: #94a3b8;
+
+    font-size: 11px;
+}
+
+.tyre-meta i {
+    font-size: 10px;
+}
+
+.meta-separator {
+    color: #cbd5e1;
+}
+
+
+/* =========================================================
+   STATUS
+   ========================================================= */
+
+.tyre-status {
+    display: flex;
+    align-items: center;
+
+    gap: 14px;
+
+    flex-shrink: 0;
+}
+
+.status-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+
+    gap: 3px;
+}
+
+.status-label {
+    color: #94a3b8;
+
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+
+    gap: 5px;
+
+    padding: 4px 9px;
+
+    border-radius: 999px;
+
+    font-size: 11px;
+    font-weight: 600;
+
+    white-space: nowrap;
+}
+
+.status-available {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-inventory {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.status-dot {
+    width: 6px;
+    height: 6px;
+
+    border-radius: 50%;
+
+    background: #22c55e;
+}
+
+.status-badge i {
+    font-size: 10px;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 800px) {
+
+    .tyre-header {
+        align-items: flex-start;
+
+        flex-direction: column;
+    }
+
+    .tyre-status {
+        width: 100%;
+
+        justify-content: flex-start;
+    }
+
+    .status-item {
+        align-items: flex-start;
+    }
+}
+
+/* =========================================================
+   TYRE KPI STRIP
+   ========================================================= */
+
+.tyre-kpi-strip {
+    display: grid;
+
+    grid-template-columns: repeat(6, 1fr);
+
+    margin: 10px 0;
+
+    background: #f8fbff;
+
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+
+    overflow: hidden;
+}
+
+
+/* =========================================================
+   INDIVIDUAL KPI
+   ========================================================= */
+
+.tyre-kpi {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    min-width: 0;
+
+    padding: 8px 12px;
+
+    border-right: 1px solid #dbeafe;
+
+    transition:
+        background-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.tyre-kpi:last-child {
+    border-right: none;
+}
+
+.tyre-kpi:hover {
+    background: #ffffff;
+
+    box-shadow: inset 0 0 0 1px #bfdbfe;
+}
+
+
+/* =========================================================
+   KPI ICON
+   ========================================================= */
+
+.kpi-icon {
+    width: 30px;
+    height: 30px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 7px;
+
+    background: #e0edff;
+
+    color: #2563eb;
+}
+
+.kpi-icon i {
+    font-size: 13px;
+}
+
+
+/* Depth */
+
+.kpi-icon.depth-icon {
+    background: #ede9fe;
+    color: #7c3aed;
+}
+
+
+/* Life */
+
+.kpi-icon.life-icon {
+    background: #e0f2fe;
+    color: #0284c7;
+}
+
+
+/* =========================================================
+   KPI CONTENT
+   ========================================================= */
+
+.kpi-content {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.kpi-label {
+    display: block;
+
+    margin-bottom: 2px;
+
+    color: #64748b;
+
+    font-size: 10px;
+    font-weight: 500;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kpi-value {
+    color: #172033;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    line-height: 1.2;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kpi-value small {
+    margin-left: 2px;
+
+    color: #64748b;
+
+    font-size: 10px;
+    font-weight: 500;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 1100px) {
+
+    .tyre-kpi-strip {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .tyre-kpi:nth-child(3n) {
+        border-right: none;
+    }
+
+    .tyre-kpi:nth-child(-n + 3) {
+        border-bottom: 1px solid #dbeafe;
+    }
+}
+
+
+@media (max-width: 700px) {
+
+    .tyre-kpi-strip {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .tyre-kpi {
+        border-right: 1px solid #dbeafe;
+        border-bottom: 1px solid #dbeafe;
+    }
+
+    .tyre-kpi:nth-child(even) {
+        border-right: none;
+    }
+
+    .tyre-kpi:nth-last-child(-n + 2) {
+        border-bottom: none;
+    }
+}
+
+
+@media (max-width: 480px) {
+
+    .tyre-kpi-strip {
+        grid-template-columns: 1fr;
+    }
+
+    .tyre-kpi {
+        border-right: none;
+        border-bottom: 1px solid #dbeafe;
+    }
+
+    .tyre-kpi:last-child {
+        border-bottom: none;
+    }
+}
+
+/* =========================================================
+   CARDS ROW (SIDE BY SIDE GRID)
+   ========================================================= */
+
+.tyre-cards-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+@media (max-width: 900px) {
+    .tyre-cards-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================================================
+   CURRENT ASSIGNMENT & PURCHASE INFORMATION CARDS
+   ========================================================= */
+
+.tyre-detail-card {
+    background: #ffffff;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+
+    overflow: hidden;
+}
+
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+
+.detail-card-header {
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+
+    padding: 8px 12px;
+
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.detail-header-icon {
+    width: 26px;
+    height: 26px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 6px;
+
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.detail-header-icon i {
+    font-size: 12px;
+}
+
+.detail-header-text h3 {
+    margin: 0;
+
+    color: #1e293b;
+
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.detail-header-text span {
+    display: block;
+
+    margin-top: 1px;
+
+    color: #94a3b8;
+
+    font-size: 9px;
+}
+
+
+/* =========================================================
+   ASSIGNMENT GRID
+   ========================================================= */
+
+.assignment-grid {
+    display: grid;
+
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.assignment-field {
+    min-width: 0;
+
+    padding: 8px 12px;
+
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.assignment-field:nth-child(odd) {
+    border-right: 1px solid #f1f5f9;
+}
+
+.assignment-field:nth-last-child(-n + 2) {
+    border-bottom: none;
+}
+
+
+/* =========================================================
+   LABEL
+   ========================================================= */
+
+.assignment-label {
+    display: block;
+
+    margin-bottom: 3px;
+
+    color: #94a3b8;
+
+    font-size: 10px;
+    font-weight: 500;
+}
+
+
+/* =========================================================
+   VALUE
+   ========================================================= */
+
+.assignment-value {
+    display: flex;
+    align-items: center;
+
+    gap: 6px;
+
+    min-width: 0;
+}
+
+.assignment-value>span {
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    color: #334155;
+
+    font-size: 11px;
+    font-weight: 600;
+}
+
+
+/* =========================================================
+   FIELD ICONS
+   ========================================================= */
+
+.field-icon {
+    width: 22px;
+    height: 22px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 5px;
+
+    background: #f8fafc;
+
+    color: #64748b;
+}
+
+.field-icon i {
+    font-size: 10px;
+}
+
+.location-icon {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.store-icon {
+    background: #f0fdf4;
+    color: #16a34a;
+}
+
+.vehicle-icon {
+    background: #fff7ed;
+    color: #ea580c;
+}
+
+.wheel-icon {
+    background: #f5f3ff;
+    color: #7c3aed;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 700px) {
+
+    .assignment-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .assignment-field:nth-child(odd) {
+        border-right: none;
+    }
+
+    .assignment-field:nth-last-child(-n + 2) {
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .assignment-field:last-child {
+        border-bottom: none;
+    }
+}
+
+/* =========================================================
+   PURCHASE INFORMATION
+   ========================================================= */
+
+.purchase-card {
+    background: #ffffff;
+}
+
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+
+.purchase-header-icon {
+    background: #f5f3ff;
+    color: #7c3aed;
+}
+
+
+/* =========================================================
+   PURCHASE GRID
+   ========================================================= */
+
+.purchase-grid {
+    display: grid;
+
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.purchase-field {
+    min-width: 0;
+
+    padding: 8px 12px;
+
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.purchase-field:nth-child(odd) {
+    border-right: 1px solid #f1f5f9;
+}
+
+
+/* Remove bottom border from final row */
+
+.purchase-field:nth-last-child(-n + 2) {
+    border-bottom: none;
+}
+
+
+/* =========================================================
+   LABEL
+   ========================================================= */
+
+.purchase-label {
+    display: block;
+
+    margin-bottom: 3px;
+
+    color: #94a3b8;
+
+    font-size: 10px;
+    font-weight: 500;
+}
+
+
+/* =========================================================
+   VALUE
+   ========================================================= */
+
+.purchase-field strong {
+    display: block;
+
+    min-width: 0;
+
+    color: #334155;
+
+    font-size: 11px;
+    font-weight: 600;
+
+    line-height: 1.3;
+}
+
+
+/* Long values */
+
+.truncate-value {
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+
+    white-space: nowrap;
+}
+
+
+/* =========================================================
+   COST
+   ========================================================= */
+
+.cost-value {
+    color: #334155 !important;
+
+    font-size: 12px !important;
+}
+
+.current-cost {
+    color: #2563eb !important;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 700px) {
+
+    .purchase-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .purchase-field:nth-child(odd) {
+        border-right: none;
+    }
+
+    .purchase-field:nth-last-child(-n + 2) {
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .purchase-field:last-child {
+        border-bottom: none;
+    }
+}
+
+/* =========================================================
+   REMARKS
+   ========================================================= */
+
+.tyre-remarks {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 8px;
+
+    margin-bottom: 8px;
+
+    padding: 8px 12px;
+
+    background: #f8fafc;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+
+/* =========================================================
+   ICON
+   ========================================================= */
+
+.remarks-icon {
+    width: 24px;
+    height: 24px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 6px;
+
+    background: #f1f5f9;
+
+    color: #64748b;
+}
+
+.remarks-icon i {
+    font-size: 11px;
+}
+
+
+/* =========================================================
+   CONTENT
+   ========================================================= */
+
+.remarks-content {
+    min-width: 0;
+}
+
+.remarks-label {
+    display: block;
+
+    margin-bottom: 2px;
+
+    color: #94a3b8;
+
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.remarks-content p {
+    margin: 0;
+
+    color: #475569;
+
+    font-size: 11px;
+    font-weight: 500;
+
+    line-height: 1.4;
+}

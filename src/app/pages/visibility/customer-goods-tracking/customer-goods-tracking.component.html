@@ -1,0 +1,188 @@
+<div class="cn-tracking-container">
+    <!-- Header -->
+    <div class="cn-tracking-header">
+        <i class="pi pi-box"></i>
+        <span>{{ t('group.customerGoodsTracking', 'Customer Goods Tracking') }}</span>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="search-bar-row">
+        <div class="search-group">
+            <i class="pi pi-search"></i>
+            <input
+                pInputText
+                id="gcNumberInput"
+                [(ngModel)]="gcNumber"
+                (input)="onGcInput()"
+                (keyup.enter)="onGcSearch()"
+                [placeholder]="t('placeholder.enterCnNumber', 'Enter CN Number')"
+                [ngModelOptions]="{ standalone: true }"
+                class="search-input"
+            />
+            <button pButton type="button" icon="pi pi-arrow-right" class="search-btn" (click)="onGcSearch()" [disabled]="!gcNumber || loading">
+                <span *ngIf="!loading">{{ t('buttons.search', 'Search') }}</span>
+                <span *ngIf="loading" class="spinner"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Info Cards -->
+    <div class="info-cards" *ngIf="showInfo">
+        <div class="info-card">
+            <div class="card-icon">
+                <i class="pi pi-tag"></i>
+            </div>
+            <div class="card-content">
+                <span class="card-label">{{ t('label.cnNumber', 'CN Number') }}</span>
+                <span class="card-value">{{ trackingTimeline[0]?.cnNumber }}</span>
+            </div>
+        </div>
+
+        <div class="info-card">
+            <div class="card-icon">
+                <i class="pi pi-send"></i>
+            </div>
+            <div class="card-content">
+                <span class="card-label">{{ t('label.consignor', 'Consignor') }}</span>
+                <span class="card-value">{{ trackingTimeline[0]?.gc?.consignorName }}</span>
+            </div>
+        </div>
+
+        <div class="info-card">
+            <div class="card-icon">
+                <i class="pi pi-inbox"></i>
+            </div>
+            <div class="card-content">
+                <span class="card-label">{{ t('label.consignee', 'Consignee') }}</span>
+                <span class="card-value">{{ trackingTimeline[0]?.gc?.consigneeName }}</span>
+            </div>
+        </div>
+
+        <div class="info-card">
+            <div class="card-icon">
+                <i class="pi pi-user"></i>
+            </div>
+            <div class="card-content">
+                <span class="card-label">{{ t('label.customer', 'Customer') }}</span>
+                <span class="card-value">{{ trackingTimeline[0]?.gc?.customerName }} ({{ trackingTimeline[0]?.gc?.customerCode }})</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress Timeline -->
+    <div class="timeline-wrapper" *ngIf="allStatuses?.length && showInfo">
+        <div class="timeline-container">
+            <!-- Origin -->
+            <div class="timeline-point origin">
+                <div class="point-icon">
+                    <i class="pi pi-map-marker"></i>
+                </div>
+                <span class="point-label">{{ trackingTimeline[0]?.gc?.bookingBranch?.nameCode }}</span>
+            </div>
+
+            <!-- Status Steps -->
+            <ng-container *ngFor="let status of allStatuses; let i = index">
+                <!-- Line -->
+                <div class="timeline-line" [ngClass]="{ completed: i <= getLastCompletedStatusIndex() }"></div>
+
+                <!-- Step -->
+                <div
+                    class="timeline-point"
+                    [ngClass]="{
+                        active: selectedStep === i,
+                        completed: i <= getLastCompletedStatusIndex()
+                    }"
+                    (mouseenter)="onStepHover(i)"
+                    (mouseleave)="onStepLeave()"
+                >
+                    <div class="point-circle">
+                        <i class="pi pi-check"></i>
+                    </div>
+                    <span class="point-label">{{ status.codeValue }}</span>
+
+                    <!-- Tooltip -->
+                    <div *ngIf="selectedStep === i && !showAllDetails && getTrackingForStatus(status.codeValue)" class="tooltip">
+                        <div class="tooltip-title">{{ status.codeValue }}</div>
+                        <div class="tooltip-item">
+                            <i class="pi pi-arrow-right"></i>
+                            <strong>{{ t('label.from', 'From') }}:</strong> {{ getTrackingForStatus(status.codeValue)?.fromBranch?.branchName }}
+                        </div>
+                        <div class="tooltip-item">
+                            <i class="pi pi-arrow-left"></i>
+                            <strong>{{ t('label.to', 'To') }}:</strong> {{ getTrackingForStatus(status.codeValue)?.toLocation?.branchName }}
+                        </div>
+                        <div class="tooltip-item">
+                            <i class="pi pi-clock"></i>
+                            <strong>{{ t('label.date', 'Date') }}:</strong> {{ getTrackingForStatus(status.codeValue)?.timeStamp | date: 'short' }}
+                        </div>
+                    </div>
+                </div>
+            </ng-container>
+
+            <!-- Final Line -->
+            <div class="timeline-line completed"></div>
+
+            <!-- Destination -->
+            <div class="timeline-point destination">
+                <div class="point-icon">
+                    <i class="pi pi-check-circle"></i>
+                </div>
+                <span class="point-label">{{ trackingTimeline[0]?.gc?.servingBranch?.nameCode }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Details Button -->
+    <div class="button-row" *ngIf="trackingTimeline?.length">
+        <button pButton class="view-btn" (click)="onViewDetail()">
+            <i [ngClass]="showAllDetails ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"></i>
+            {{ showAllDetails ? t('buttons.hideDetails', 'Hide Details') : t('buttons.viewFullTimeline', 'View Full Timeline') }}
+        </button>
+    </div>
+
+    <!-- Full Timeline Horizontal -->
+    <div *ngIf="showAllDetails" class="full-timeline">
+        <div class="timeline-horizontal-container">
+            <ng-container *ngFor="let track of trackingTimeline; let i = index">
+                <div class="timeline-card">
+                    <div class="card-status">
+                        <div class="status-badge">{{ track.status }}</div>
+                        <span class="card-date">{{ track.timeStamp | date: 'short' }}</span>
+                    </div>
+                    <div class="card-details">
+                        <div class="detail-row">
+                            <i class="pi pi-arrow-right"></i>
+                            <div>
+                                <span class="detail-label">{{ t('label.from', 'From:') }}</span>
+                                <span class="detail-value">{{ track.fromBranch?.branchName }}</span>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <i class="pi pi-arrow-left"></i>
+                            <div>
+                                <span class="detail-label">{{ t('label.to', 'To:') }}</span>
+                                <span class="detail-value">{{ track.toLocation?.branchName }}</span>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <i class="pi pi-tag"></i>
+                            <div>
+                                <span class="detail-label">{{ t('label.cnNumber', 'CN:') }}</span>
+                                <span class="detail-value">{{ track.cnNumber }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div *ngIf="i < trackingTimeline.length - 1" class="card-arrow">
+                    <i class="pi pi-arrow-right"></i>
+                </div>
+            </ng-container>
+        </div>
+    </div>
+
+    <!-- No Data -->
+    <div *ngIf="searched && !trackingTimeline?.length" class="no-data">
+        <i class="pi pi-inbox"></i>
+        <p>{{ t('errorMessages.noTrackingInfo', 'No tracking information found') }}</p>
+    </div>
+</div>

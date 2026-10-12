@@ -1,0 +1,270 @@
+<form *ngIf="preventiveForm" [formGroup]="preventiveForm" (ngSubmit)="save()" class="pb-16">
+  <div class="card w-full mt-1.5 p-6">
+
+    <!-- Basic Information Group -->
+    <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-4 mb-4">
+      <div class="flex items-center mb-3">
+        <h3 class="underline font-semibold text-gray-800">{{ t('group.basicInformation', 'Basic Information') }}</h3>
+      </div>
+      <div class="grid grid-cols-12 gap-4">
+        
+        <!-- Vehicle Make Field -->
+        <div class="col-span-12 md:col-span-6">
+          <label class="block text-gray-700 font-medium mb-2">
+            {{ t('label.vehicleMake', 'Vehicle Make') }} <span class="text-red-500">*</span>
+          </label>
+          <app-lazy-dropdown
+            [endpoint]="makeEndpoint"
+            [payload]="makePayload"
+            optionLabel="nameCode"
+            optionValue="id"
+            labelField="nameCode"
+            [placeholder]="t('placeholder.selectMake', 'Select Make')"
+            [selectedOptionData]="selectedMakeOption"
+            [disabled]="viewOnly"
+            [formControl]="$any(preventiveForm.get('makeId'))"
+            (optionSelect)="onMakeChange($event)">
+          </app-lazy-dropdown>
+          <small class="text-red-500 text-sm mt-1 block" *ngIf="preventiveForm.get('makeId')?.touched && preventiveForm.get('makeId')?.invalid">
+            {{ t('errorMessages.thisFieldRequired', 'This field is required') }}
+          </small>
+        </div>
+
+        <!-- Vehicle Model Field -->
+        <div class="col-span-12 md:col-span-6">
+          <label class="block text-gray-700 font-medium mb-2">
+            {{ t('label.vehicleModel', 'Vehicle Model') }} <span class="text-red-500">*</span>
+          </label>
+          <app-lazy-dropdown
+            [endpoint]="modelEndpoint"
+            [payload]="getModelPayload()"
+            optionLabel="modelName"
+            optionValue="id"
+            labelField="modelName"
+            [placeholder]="t('placeholder.selectModel', 'Select Model')"
+            [selectedOptionData]="selectedModelOption"
+            [disabled]="viewOnly || !preventiveForm.get('makeId')?.value"
+            [formControl]="$any(preventiveForm.get('modelId'))"
+            (optionSelect)="onModelChange($event)">
+          </app-lazy-dropdown>
+          <small class="text-red-500 text-sm mt-1 block" *ngIf="preventiveForm.get('modelId')?.touched && preventiveForm.get('modelId')?.invalid">
+            {{ t('errorMessages.thisFieldRequired', 'This field is required') }}
+          </small>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Schedule Details Section -->
+    <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-4 mb-4">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="underline font-semibold text-gray-800">{{ t('label.scheduleDetails', 'Schedule Details') }}</h3>
+        <button
+          *ngIf="!viewOnly"
+          type="button"
+          pButton
+          icon="pi pi-plus"
+          [label]="t('buttons.add', 'Add Row')"
+          class="p-button-sm p-button-primary"
+          (click)="addDetailRow()">
+        </button>
+      </div>
+
+      <!-- Sortable Filter Table with Frozen Action Column -->
+      <app-sortable-filter-table
+        [data]="detailsTableData()"
+        [columns]="tableColumns"
+        [cellTemplates]="cellTemplatesMap"
+        [actionTemplate]="!viewOnly ? actionCol : null"
+        [actionHeader]="t('label.actions', 'Actions')"
+        [frozenActionColumn]="true"
+        [emptyMessage]="t('label.noDetailsFound', 'No schedule details added yet. Click Add Row to insert items.')">
+      </app-sortable-filter-table>
+
+    </div>
+
+  </div>
+
+  <!-- Cell Templates for SortableFilterTable -->
+
+  <!-- # Line Number Template -->
+  <ng-template #lineNoCol let-row let-origIdx="origIdx">
+    <span class="font-medium text-gray-600">{{ origIdx + 1 }}</span>
+  </ng-template>
+
+  <!-- Work Group Column Template -->
+  <ng-template #workGroupCol let-row let-origIdx="origIdx">
+    <div *ngIf="row.get('isEditing')?.value; else viewWorkGroup" class="py-1">
+      <app-lazy-dropdown
+        [endpoint]="workGroupEndpoint"
+        [payload]="workGroupPayload"
+        optionLabel="codeValue"
+        optionValue="id"
+        labelField="itemWorkSubGroup.codeValue"
+        [placeholder]="t('placeholder.selectWorkGroup', 'Select Work Group')"
+        [responseTransform]="workGroupResponseTransform"
+        [selectedOptionData]="row.value._selectedWorkGroupOption"
+        [disabled]="viewOnly"
+        [formControl]="$any(row.get('workGroupId'))"
+        (optionSelect)="onRowWorkGroupSelect($event, row)">
+      </app-lazy-dropdown>
+      <small class="text-red-500 text-xs block mt-1" *ngIf="row.get('workGroupId')?.touched && row.get('workGroupId')?.invalid">
+        {{ t('errorMessages.thisFieldRequired', 'Work Group required') }}
+      </small>
+    </div>
+    <ng-template #viewWorkGroup>
+      <span class="text-gray-800 font-medium">{{ row.value.workGroupName || row.value._selectedWorkGroupOption?.codeValue || '-' }}</span>
+    </ng-template>
+  </ng-template>
+
+  <!-- Work Item Column Template -->
+  <ng-template #workItemCol let-row let-origIdx="origIdx">
+    <div *ngIf="row.get('isEditing')?.value; else viewWorkItem" class="py-1">
+      <app-lazy-dropdown
+        [endpoint]="workItemEndpoint"
+        [payload]="getRowWorkItemPayload(row.get('workGroupId')?.value)"
+        optionLabel="nameCode"
+        optionValue="id"
+        labelField="nameCode"
+        [placeholder]="t('placeholder.selectWorkItem', 'Select Work Item')"
+        [selectedOptionData]="row.value._selectedWorkItemOption"
+        [disabled]="viewOnly || !row.get('workGroupId')?.value"
+        [formControl]="$any(row.get('workItemId'))"
+        (optionSelect)="onRowWorkItemSelect($event, row, origIdx)">
+      </app-lazy-dropdown>
+      <small class="text-red-500 text-xs block mt-1" *ngIf="row.get('workItemId')?.touched && row.get('workItemId')?.invalid">
+        {{ t('errorMessages.thisFieldRequired', 'Work Item required') }}
+      </small>
+    </div>
+    <ng-template #viewWorkItem>
+      <span class="text-gray-800 font-medium">{{ row.value.workItemName || row.value._selectedWorkItemOption?.nameCode || '-' }}</span>
+    </ng-template>
+  </ng-template>
+
+  <!-- Every Run KM Template -->
+  <ng-template #everyRunKmCol let-row let-origIdx="origIdx">
+    <div *ngIf="row.get('isEditing')?.value; else viewEveryRunKm" class="py-1">
+      <input
+        type="number"
+        pInputText
+        min="0"
+        class="w-full text-center p-inputtext-sm"
+        [formControl]="$any(row.get('everyRunKm'))"
+        [readonly]="viewOnly"
+        (input)="onKmOrDaysChange(row, 'everyRunKm')"
+        [placeholder]="t('placeholder.everyRunKmPlaceholder', 'KM')" />
+      <small class="text-red-500 text-xs block mt-1" *ngIf="row.touched && row.errors?.['onlyOneRequired']">
+        {{ t('errorMessages.eitherKmOrDaysRequired', 'Either KM or Days (> 0) is required') }}
+      </small>
+      <small class="text-red-500 text-xs block mt-1" *ngIf="row.touched && row.errors?.['onlyOneAllowed']">
+        {{ t('errorMessages.onlyOneKmOrDaysAllowed', 'Only one of KM or Days can be specified') }}
+      </small>
+    </div>
+    <ng-template #viewEveryRunKm>
+      <span class="text-gray-800">{{ row.value.everyRunKm }}</span>
+    </ng-template>
+  </ng-template>
+
+  <!-- Period Days Template -->
+  <ng-template #periodDaysCol let-row let-origIdx="origIdx">
+    <div *ngIf="row.get('isEditing')?.value; else viewPeriodDays" class="py-1">
+      <input
+        type="number"
+        pInputText
+        min="0"
+        class="w-full text-center p-inputtext-sm"
+        [formControl]="$any(row.get('periodDays'))"
+        [readonly]="viewOnly"
+        (input)="onKmOrDaysChange(row, 'periodDays')"
+        [placeholder]="t('placeholder.periodDaysPlaceholder', 'Days')" />
+      <small class="text-red-500 text-xs block mt-1" *ngIf="row.touched && row.errors?.['onlyOneRequired']">
+        {{ t('errorMessages.eitherKmOrDaysRequired', 'Either KM or Days (> 0) is required') }}
+      </small>
+      <small class="text-red-500 text-xs block mt-1" *ngIf="row.touched && row.errors?.['onlyOneAllowed']">
+        {{ t('errorMessages.onlyOneKmOrDaysAllowed', 'Only one of KM or Days can be specified') }}
+      </small>
+    </div>
+    <ng-template #viewPeriodDays>
+      <span class="text-gray-800">{{ row.value.periodDays }}</span>
+    </ng-template>
+  </ng-template>
+
+  <!-- Mandatory Checkbox Template -->
+  <ng-template #mandatoryCol let-row let-origIdx="origIdx">
+    <div *ngIf="row.get('isEditing')?.value; else viewMandatory" class="flex justify-center py-1">
+      <p-checkbox
+        [formControl]="$any(row.get('mandatory'))"
+        [binary]="true"
+        [disabled]="viewOnly">
+      </p-checkbox>
+    </div>
+    <ng-template #viewMandatory>
+      <span [class]="row.value.mandatory ? 'text-green-600 font-semibold' : 'text-gray-500'">
+        {{ row.value.mandatory ? t('label.yes', 'Yes') : t('label.no', 'No') }}
+      </span>
+    </ng-template>
+  </ng-template>
+
+  <!-- Row Action Template (Edit, Done, Delete Buttons) -->
+  <ng-template #actionCol let-row let-origIdx="origIdx">
+    <div class="flex justify-center items-center gap-1">
+      <!-- Edit / Save Toggle Button -->
+      <button
+        *ngIf="!viewOnly && !row.get('isEditing')?.value"
+        type="button"
+        pButton
+        icon="pi pi-pencil"
+        class="p-button-text p-button-primary p-button-sm"
+        [pTooltip]="t('buttons.edit', 'Edit')"
+        (click)="toggleRowEdit(row, origIdx)">
+      </button>
+
+      <button
+        *ngIf="!viewOnly && row.get('isEditing')?.value"
+        type="button"
+        pButton
+        icon="pi pi-check"
+        class="p-button-text p-button-success p-button-sm"
+        [pTooltip]="t('buttons.save', 'Done')"
+        (click)="toggleRowEdit(row, origIdx)">
+      </button>
+
+      <!-- Delete Button -->
+      <button
+        *ngIf="!viewOnly"
+        type="button"
+        pButton
+        icon="pi pi-trash"
+        class="p-button-text p-button-danger p-button-sm"
+        [pTooltip]="t('buttons.delete', 'Delete')"
+        (click)="removeDetailRow(origIdx)">
+      </button>
+    </div>
+  </ng-template>
+
+</form>
+
+<!-- Sticky Actions Bar -->
+<div *ngIf="!viewOnly" class="dynamic-form-sticky-actions flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button
+      pButton
+      type="button"
+      (click)="cancel()"
+      [label]="t('buttons.cancel', 'Cancel')"
+      icon="pi pi-times"
+      class="p-button-outlined p-button-secondary">
+    </button>
+  </div>
+
+  <div class="sticky-actions-right flex gap-2 justify-end">
+    <button
+      pButton
+      type="button"
+      (click)="save()"
+      [label]="isEditMode ? t('buttons.update', 'Update') : t('buttons.save', 'Save')"
+      icon="pi pi-check"
+      class="p-button-primary">
+    </button>
+  </div>
+</div>

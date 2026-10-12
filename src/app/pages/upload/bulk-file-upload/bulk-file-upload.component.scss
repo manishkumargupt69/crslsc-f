@@ -1,0 +1,9 @@
+:host ::ng-deep .p-button:focus {
+    box-shadow: none !important;
+}
+
+:host ::ng-deep .p-button:disabled,
+:host ::ng-deep .p-button.p-disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

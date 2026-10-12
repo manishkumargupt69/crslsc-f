@@ -1,0 +1,28 @@
+<app-master-list
+    [tableKey]="'MECHANIC-MASTER'"
+    [rowData]="rowData"
+    [columnDefs]="columnDefs"
+    [defaultColDef]="defaultColDef"
+    [gridOptions]="gridOptions"
+    [showActionToolbar]="true"
+    [showAdd]="showAdd"
+    [showEdit]="showEdit"
+    [showDelete]="showDelete"
+    [showView]="showView"
+    [showPagination]="true"
+    [totalItems]="totalItems"
+    [page]="lastPayload.page"
+    [limit]="lastPayload.limit"
+    [showGlobalSearch]="true"
+    [showExportButtons]="true"
+    [exportFn]="exportFn"
+    (add)="addData()"
+    (edit)="editData($event)"
+    (delete)="confirmDelete($event)"
+    (view)="viewData($event)"
+    (payloadChange)="onTablePayload($event)"
+    [moduleName]="moduleName"
+    [componentName]="componentName"
+>
+</app-master-list>
+<p-confirmDialog></p-confirmDialog>

@@ -1,0 +1,82 @@
+<form *ngIf="form" [formGroup]="form" (ngSubmit)="onSubmit()" class="dynamic-form-v2 w-full mb-4">
+  <div class="card w-full mt-1.5 p-8 mb-4">
+
+    <!-- Field Groups -->
+    <ng-container *ngFor="let group of fieldGroups; let last = last">
+      <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-1 mb-0.1rem">
+        <!-- Group Header -->
+        <div *ngIf="getGroupTitle(group)" class="flex items-center mb-0.5">
+          <h3 class="underline font-semibold text-grey-800">
+            {{ getGroupTitle(group) }}
+          </h3>
+        </div>
+
+        <!-- Group Fields Grid -->
+        <div class="grid grid-cols-12 gap-4 mb-0 pb-0">
+          <ng-container *ngFor="let field of group.fields">
+            <ng-container *ngIf="isFieldVisible(field)">
+              <app-dynamic-field-wrapper [field]="field" [control]="form.get(field.name)"
+                [isRequired]="isRequired(field)">
+                <!-- Textarea -->
+                <ng-container *ngIf="field.config?.type === 'textarea'">
+                  <app-dynamic-textarea [field]="field" [form]="form" [readonly]="viewOnly || isViewMode"
+                    [disabled]="viewOnly || isViewMode"></app-dynamic-textarea>
+                </ng-container>
+
+                <!-- Default Text / Number / Email / Password Input -->
+                <ng-container *ngIf="field.config?.type !== 'textarea'">
+                  <app-dynamic-text [field]="field" [form]="form" [readonly]="viewOnly || isViewMode"
+                    [disabled]="viewOnly || isViewMode"></app-dynamic-text>
+                </ng-container>
+              </app-dynamic-field-wrapper>
+            </ng-container>
+          </ng-container>
+        </div>
+      </div>
+      <div *ngIf="!last" class="my-4 border-gray-300"></div>
+    </ng-container>
+
+  </div>
+
+  <!-- Dynamic Submit Confirmation Dialog -->
+  <p-dialog [header]="translateText('dialogs.confirmation', 'Confirmation')" [(visible)]="isSubmitDialogVisible"
+    [modal]="true" [closable]="false" [style]="{width: '400px'}">
+    <div class="pi pi-exclamation-triangle">
+      {{ translateText('dialogs.submitWorkflowConfirmation', 'Are you sure you want to create data? After submit this workflow will be created.') }}
+    </div>
+    <div class="flex justify-end gap-4 mt-6">
+      <button pButton type="button" [label]="translateText('buttons.no', 'No')" class="p-button-primary"
+        (click)="onSubmitDialogNo()"></button>
+      <button pButton type="button" [label]="translateText('buttons.yes', 'Yes')" class="p-button-primary"
+        (click)="onSubmitDialogYes()"></button>
+    </div>
+  </p-dialog>
+</form>
+
+<!-- Sticky Actions Toolbar -->
+<div *ngIf="!viewOnly && !isViewMode"
+  class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2 flex-grow justify-start">
+    <button pButton *ngIf="showCancel" type="button" (click)="onCancel()"
+      [label]="translateText('buttons.cancel', 'Cancel')" icon="pi pi-times" class="p-button"></button>
+
+    <button pButton *ngIf="showReset" type="button" (click)="onReset()"
+      [label]="translateText('buttons.reset', 'Reset')" icon="pi pi-refresh" class="p-button"></button>
+  </div>
+
+  <div class="sticky-actions-right flex gap-2 justify-end">
+    <!-- Save in Add Mode -->
+    <button pButton *ngIf="isAddMode" type="button" (click)="onSaveAndStay()"
+      [label]="translateText('buttons.save', 'Save')" icon="pi pi-check" class="p-button"></button>
+
+    <!-- Save & Exit in Add Mode / Update in Edit Mode -->
+    <button pButton type="button" (click)="onSubmit()"
+      [label]="isAddMode ? translateText('buttons.saveAndExit', 'Save And Exit') : translateText('buttons.update', 'Update')"
+      icon="pi pi-save" class="p-button"></button>
+
+    <!-- Dynamic Submit Button -->
+    <button pButton *ngIf="showSubmitButton" type="button" (click)="onSubmitDialogOpen()"
+      [label]="translateText('buttons.submit', 'Submit')" icon="pi pi-send" class="p-button-warning"
+      [disabled]="!isFormValid()"></button>
+  </div>
+</div>

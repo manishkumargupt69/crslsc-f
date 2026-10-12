@@ -1,0 +1,57 @@
+<div class="user-guidance-page app-page-shell">
+  <p-card class="user-guidance-card">
+    <ng-template pTemplate="header">
+      <div class="user-guidance-header">
+        <div class="user-guidance-header-text">
+          <h2>{{ t('utility.userGuidance.title', 'User Guidance') }}</h2>
+        </div>
+
+        <div class="user-guidance-actions">
+          <p-button
+            icon="pi pi-refresh"
+            [rounded]="true"
+            [text]="true"
+            severity="secondary"
+            [disabled]="isLoading"
+            [pTooltip]="t('common.refresh', 'Refresh')"
+            tooltipPosition="bottom"
+            (onClick)="loadUserGuide()"
+          ></p-button>
+
+          <p-button
+            icon="pi pi-download"
+            [label]="t('common.download', 'Download')"
+            size="small"
+            [loading]="isDownloading"
+            [disabled]="isLoading || !userGuide"
+            (onClick)="downloadGuide()"
+          ></p-button>
+        </div>
+      </div>
+    </ng-template>
+
+    <div class="user-guidance-content">
+      <div *ngIf="isLoading" class="state-block">
+        <p-progressSpinner strokeWidth="4"></p-progressSpinner>
+        <p>{{ t('utility.userGuidance.loading', 'Loading user guide...') }}</p>
+      </div>
+
+      <div *ngIf="!isLoading && userGuide" class="user-guidance-body">
+        <div class="user-guidance-meta">
+          <i class="pi pi-file-word"></i>
+          <span>{{ userGuide.fileName }}</span>
+        </div>
+
+        <div class="user-guidance-viewer">
+          <div class="docx-body" [innerHTML]="renderedContent"></div>
+        </div>
+      </div>
+
+      <div *ngIf="!isLoading && !userGuide" class="state-block empty-state">
+        <i class="pi pi-file-word"></i>
+        <p>{{ t('utility.userGuidance.empty', 'No user guide is available right now.') }}</p>
+      </div>
+    </div>
+  </p-card>
+</div>
+

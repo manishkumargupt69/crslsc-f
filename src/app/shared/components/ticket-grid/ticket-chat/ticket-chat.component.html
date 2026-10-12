@@ -1,0 +1,118 @@
+<section id="jira-chat-panel" class="flex flex-col bg-white overflow-hidden min-h-0 h-full flex-1 w-full select-none">
+    @if (ticketManager.selectedTicket(); as ticket) {
+    <div class="flex-1 flex flex-col overflow-hidden h-full">
+
+        <!-- ═══════════════════════════════════════════════════
+             UPPER CARD: TICKET INFORMATION
+        ════════════════════════════════════════════════════════ -->
+        <div class="p-3 bg-white border-b border-slate-200 shrink-0">
+            <div class="flex items-center justify-between gap-1.5 pb-2 border-b border-slate-100">
+                <span class="text-[10.5px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="pi pi-id-card text-xs text-primary"></i>
+                    Ticket Information
+                </span>
+                <button type="button" (click)="toggleCollapse.emit()"
+                    class="desktop-only w-5 h-5 flex items-center justify-center rounded border border-slate-200 bg-white text-slate-400 hover:text-slate-700 hover:bg-slate-50 cursor-pointer text-xs"
+                    pTooltip="Collapse Right Panel" tooltipPosition="bottom">
+                    <i class="pi pi-angle-double-right text-[9px]"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-y-2 gap-x-3 pt-2 text-xs">
+                <div class="flex flex-col min-w-0">
+                    <span class="text-[9.5px] text-slate-400 font-medium">Ticket ID</span>
+                    <span class="text-[11px] font-bold text-slate-800 font-mono select-all truncate">{{ ticket.ticketNumber }}</span>
+                </div>
+                <div class="flex flex-col min-w-0">
+                    <span class="text-[9.5px] text-slate-400 font-medium">Created On</span>
+                    <span class="text-[10.5px] font-semibold text-slate-700 truncate">{{ ticket.createdAt | date:'dd MMM yyyy, hh:mm a' }}</span>
+                </div>
+                <div class="flex flex-col min-w-0">
+                    <span class="text-[9.5px] text-slate-400 font-medium">Last Updated</span>
+                    <span class="text-[10.5px] font-semibold text-slate-700 truncate">{{ (ticket.updatedAt || ticket.updateAt || ticket.createdAt) | date:'dd MMM yyyy, hh:mm a' }}</span>
+                </div>
+                <div class="flex flex-col min-w-0">
+                    <span class="text-[9.5px] text-slate-400 font-medium">Created By</span>
+                    <span class="text-[10.5px] font-semibold text-slate-700 truncate" [pTooltip]="ticket.reportedBy?.nameCode || ticket.createdBy">{{ ticket.reportedBy?.nameCode || ticket.createdBy }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════
+             COMMENTS & CHAT SECTION
+        ════════════════════════════════════════════════════════ -->
+        <div class="flex-1 flex flex-col overflow-hidden min-h-0">
+            <!-- Header -->
+            <div class="px-3 py-2 bg-white border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-1.5">
+                    <i class="pi pi-comments text-xs text-primary"></i>
+                    <span class="text-xs font-bold text-slate-800">Comments &amp; Chat</span>
+                </div>
+                <span class="text-[9.5px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
+                    {{ (ticketManager.chatMessagesMap()[ticket.id] || []).length }} Messages
+                </span>
+            </div>
+
+            <!-- Messages stream -->
+            <div class="flex-1 p-3 space-y-3 overflow-y-auto no-scrollbar bg-slate-50/50 min-h-0">
+                @for (msg of (ticketManager.chatMessagesMap()[ticket.id] || []); track $index) {
+
+                <div class="flex gap-2 items-start" [class.flex-row-reverse]="isMyMessage(msg)">
+                    <!-- Avatar circle -->
+                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-[8.5px] font-bold shrink-0 shadow-2xs text-white"
+                        [class.theme-solid-box]="isMyMessage(msg)"
+                        [class.bg-slate-500]="!isMyMessage(msg)">
+                        {{ getInitials(msg.sender) }}
+                    </div>
+
+                    <!-- Bubble content -->
+                    <div class="flex flex-col max-w-[82%]" [class.items-end]="isMyMessage(msg)">
+                        <div class="flex items-center gap-1 mb-0.5 px-0.5" [class.flex-row-reverse]="isMyMessage(msg)">
+                            <span class="text-[9.5px] font-bold text-slate-700 truncate max-w-[110px]">
+                                {{ msg.sender }}
+                            </span>
+                            <span class="text-slate-300 text-[8px]">•</span>
+                            <span class="text-[8.5px] text-slate-400 font-mono">
+                                {{ msg.changedAt.split(' ')[1] || msg.changedAt }}
+                            </span>
+                        </div>
+                        <div class="text-xs leading-relaxed p-2.5 shadow-2xs font-normal whitespace-pre-wrap break-words rounded-xl"
+                            [ngClass]="isMyMessage(msg)
+                                ? 'theme-solid-box text-white rounded-tr-none'
+                                : 'bg-white border border-slate-200/90 text-slate-800 rounded-tl-none'">
+                            {{ msg.message }}
+                        </div>
+                    </div>
+                </div>
+
+                } @empty {
+                <div class="text-center py-12 text-slate-400 italic text-xs">
+                    <i class="pi pi-comments text-2xl text-slate-300 block mb-2"></i>
+                    No comments yet. Start the conversation below.
+                </div>
+                }
+            </div>
+
+            <!-- Comment Composer -->
+            <div class="p-2.5 bg-white border-t border-slate-200 shrink-0">
+                <div class="flex gap-1.5 items-center">
+                    <input type="text" [formControl]="chatMessageControl"
+                        (keydown.enter)="sendChatMessage()"
+                        placeholder="Type a comment..."
+                        class="flex-1 bg-slate-100/80 focus:bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-primary transition-all placeholder-slate-400" />
+                    <button type="button" (click)="sendChatMessage()"
+                        class="w-7 h-7 flex items-center justify-center theme-solid-box hover:opacity-90 rounded-lg text-xs shadow-2xs transition cursor-pointer shrink-0">
+                        <span class="pi pi-send text-xs text-white"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    } @else {
+    <div class="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400 bg-slate-50 font-semibold text-[11px]">
+        <span class="pi pi-comments text-2xl text-slate-300 mb-2"></span>
+        <p class="text-xs text-slate-400 m-0">Select a ticket to view panel</p>
+    </div>
+    }
+</section>

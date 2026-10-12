@@ -1,0 +1,9 @@
+<p-confirmDialog></p-confirmDialog>
+
+<app-master-list [tableKey]="'COMPONENT'" [rowData]="rowData" [columnDefs]="columnDefs" [defaultColDef]="defaultColDef"
+    [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit"
+    (add)="addData()" (edit)="editData($event)" (delete)="confirmDelete($event)" (view)="viewData($event)"
+    [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true" [exportFn]="exportFn"
+    [showPagination]="true" (payloadChange)="onTablePayload($event)" (selectionChange)="onSelectionChange($event)"
+    [showAdd]="showAdd" [showEdit]="showEdit" [showDelete]="showDelete" [exportFn]="exportFn" [showView]="showView"
+    [moduleName]="moduleName" [componentName]="componentName"></app-master-list>

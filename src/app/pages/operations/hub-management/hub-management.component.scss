@@ -1,0 +1,24 @@
+// Navigation bar styles
+.hub-nav {
+	display: flex;
+	gap: 1.5rem;
+	background: #f4f8fb;
+	padding: 1rem 2rem;
+	border-radius: 8px;
+	margin: 2rem auto 2rem auto;
+	max-width: 1200px;
+	box-shadow: 0 2px 8px 0 rgba(44, 62, 80, 0.04);
+}
+.hub-nav a {
+	color: #2980b9;
+	text-decoration: none;
+	font-weight: 500;
+	font-size: 1.1rem;
+	padding: 0.25rem 0.75rem;
+	border-radius: 4px;
+	transition: background 0.2s, color 0.2s;
+}
+.hub-nav a.active, .hub-nav a:hover {
+	background: #2980b9;
+	color: #fff;
+}

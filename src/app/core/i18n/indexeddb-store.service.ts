@@ -1,5 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
-import { inject, Injectable, PLATFORM_ID } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { LanguageDictionary } from './default-language';
 
 interface LanguageRecord {
@@ -25,45 +24,46 @@ interface TableSettingRecord {
   updatedAt: number;
 }
 
-const DB_NAME = 'clsrc_db';
-const DB_VERSION = 3;
+const DB_NAME = 'tms_db';
+const DB_VERSION = 4;
 const LANGUAGE_STORE = 'languages';
 const MENU_STORE = 'language_menus';
 const META_STORE = 'meta';
 const TABLE_SETTINGS_STORE = 'table_settings';
+export const CHAT_CONVERSATIONS_STORE = 'chat_conversations';
 const ACTIVE_LANG_KEY = 'activeLanguage';
 
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
 export class IndexedDbStoreService {
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly isBrowser = isPlatformBrowser(this.platformId);
-  private readonly isSupported = this.isBrowser && typeof indexedDB !== 'undefined';
   private dbPromise: Promise<IDBDatabase> | null = null;
 
-  /**
-   * Saves a full language dictionary into IndexedDB.
-   */
-  saveLanguage(lang: string, data: LanguageDictionary): Promise<void> {
-    if (!this.isSupported) return Promise.resolve();
+  async deleteCurrentDatabase(): Promise<void> {
+    // Best-effort in-store wipe first in case full delete gets blocked by other open tabs.
+    try {
+      await this.clearAll();
+    } catch {
+      // Ignore and continue with hard delete.
+    }
 
+    await this.closeCurrentDbConnection();
+    await this.deleteDatabaseByName(DB_NAME);
+    this.dbPromise = null;
+  }
+
+  saveLanguage(lang: string, data: LanguageDictionary): Promise<void> {
     return this.withStore(LANGUAGE_STORE, 'readwrite', (store) => {
       const record: LanguageRecord = {
         code: lang,
         data,
-        updatedAt: Date.now(),
+        updatedAt: Date.now()
       };
       store.put(record);
     });
   }
 
-  /**
-   * Retrieves a cached language dictionary from IndexedDB.
-   */
   getLanguage(lang: string): Promise<LanguageDictionary | null> {
-    if (!this.isSupported) return Promise.resolve(null);
-
     return this.withStore(LANGUAGE_STORE, 'readonly', (store, resolve) => {
       const request = store.get(lang);
       request.onsuccess = () => {
@@ -74,41 +74,20 @@ export class IndexedDbStoreService {
     });
   }
 
-  /**
-   * Deletes a language dictionary from IndexedDB.
-   */
-  deleteLanguage(lang: string): Promise<void> {
-    if (!this.isSupported) return Promise.resolve();
-
-    return this.withStore(LANGUAGE_STORE, 'readwrite', (store) => {
-      store.delete(lang);
-    });
-  }
-
-  /**
-   * Saves role-scoped or language-scoped translated menu into IndexedDB.
-   */
-  saveMenu(key: string, menu: unknown[]): Promise<void> {
-    if (!this.isSupported) return Promise.resolve();
-
+  saveMenu(lang: string, menu: unknown[]): Promise<void> {
     return this.withStore(MENU_STORE, 'readwrite', (store) => {
       const record: LanguageMenuRecord = {
-        code: key,
+        code: lang,
         menu,
-        updatedAt: Date.now(),
+        updatedAt: Date.now()
       };
       store.put(record);
     });
   }
 
-  /**
-   * Retrieves role-scoped or language-scoped translated menu from IndexedDB.
-   */
-  getMenu(key: string): Promise<unknown[] | null> {
-    if (!this.isSupported) return Promise.resolve(null);
-
+  getMenu(lang: string): Promise<unknown[] | null> {
     return this.withStore(MENU_STORE, 'readonly', (store, resolve) => {
-      const request = store.get(key);
+      const request = store.get(lang);
       request.onsuccess = () => {
         const result = request.result as LanguageMenuRecord | undefined;
         resolve(Array.isArray(result?.menu) ? result.menu : null);
@@ -117,56 +96,30 @@ export class IndexedDbStoreService {
     });
   }
 
-  /**
-   * Deletes a cached menu entry from IndexedDB.
-   */
-  deleteMenu(key: string): Promise<void> {
-    if (!this.isSupported) return Promise.resolve();
-
+  deleteMenu(lang: string): Promise<void> {
     return this.withStore(MENU_STORE, 'readwrite', (store) => {
-      store.delete(key);
+      store.delete(lang);
     });
   }
 
-  /**
-   * Clears only the menu cache store (used on role switch to prevent stale menu leaks).
-   */
-  async clearMenuStore(): Promise<void> {
-    if (!this.isSupported) return;
-
-    const db = await this.getDb();
-    return new Promise<void>((resolve, reject) => {
-      const tx = db.transaction([MENU_STORE], 'readwrite');
-      tx.objectStore(MENU_STORE).clear();
-
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error ?? new Error('Failed to clear menu store'));
-      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB menu store clear was aborted'));
+  deleteLanguage(lang: string): Promise<void> {
+    return this.withStore(LANGUAGE_STORE, 'readwrite', (store) => {
+      store.delete(lang);
     });
   }
 
-  /**
-   * Saves dynamic table column settings (cached per tableKey per Rule 4 & 7).
-   */
   saveTableSetting(tableKey: string, data: unknown): Promise<void> {
-    if (!this.isSupported) return Promise.resolve();
-
     return this.withStore(TABLE_SETTINGS_STORE, 'readwrite', (store) => {
       const record: TableSettingRecord = {
         key: tableKey,
         data,
-        updatedAt: Date.now(),
+        updatedAt: Date.now()
       };
       store.put(record);
     });
   }
 
-  /**
-   * Retrieves cached table column settings.
-   */
   getTableSetting(tableKey: string): Promise<unknown | null> {
-    if (!this.isSupported) return Promise.resolve(null);
-
     return this.withStore(TABLE_SETTINGS_STORE, 'readonly', (store, resolve) => {
       const request = store.get(tableKey);
       request.onsuccess = () => {
@@ -177,88 +130,51 @@ export class IndexedDbStoreService {
     });
   }
 
-  /**
-   * Deletes table settings for a specific tableKey.
-   */
   deleteTableSetting(tableKey: string): Promise<void> {
-    if (!this.isSupported) return Promise.resolve();
-
     return this.withStore(TABLE_SETTINGS_STORE, 'readwrite', (store) => {
       store.delete(tableKey);
     });
   }
 
-  /**
-   * Clears all cached table settings.
-   */
   clearAllTableSettings(): Promise<void> {
-    if (!this.isSupported) return Promise.resolve();
-
     return this.withStore(TABLE_SETTINGS_STORE, 'readwrite', (store) => {
       store.clear();
     });
   }
 
-  /**
-   * Stores metadata (e.g. activeLanguage, permissionContext).
-   */
-  setMeta(key: string, value: string): Promise<void> {
-    if (!this.isSupported) return Promise.resolve();
-
-    return this.withStore(META_STORE, 'readwrite', (store) => {
-      const record: MetaRecord = { key, value };
-      store.put(record);
-    });
-  }
-
-  /**
-   * Retrieves metadata by key.
-   */
-  getMeta(key: string): Promise<string | null> {
-    if (!this.isSupported) return Promise.resolve(null);
-
-    return this.withStore(META_STORE, 'readonly', (store, resolve) => {
-      const request = store.get(key);
-      request.onsuccess = () => {
-        const result = request.result as MetaRecord | undefined;
-        resolve(result?.value ?? null);
-      };
-      request.onerror = () => resolve(null);
-    });
-  }
-
-  /**
-   * Deletes metadata by key.
-   */
-  deleteMeta(key: string): Promise<void> {
-    if (!this.isSupported) return Promise.resolve();
-
-    return this.withStore(META_STORE, 'readwrite', (store) => {
-      store.delete(key);
-    });
-  }
-
-  /**
-   * Stores the active language code in metadata.
-   */
-  setActiveLanguage(lang: string): Promise<void> {
-    return this.setMeta(ACTIVE_LANG_KEY, lang);
-  }
-
-  /**
-   * Retrieves the active language code from metadata.
-   */
-  getActiveLanguage(): Promise<string | null> {
-    return this.getMeta(ACTIVE_LANG_KEY);
-  }
-
-  /**
-   * Purges all object stores in the database.
-   */
-  async clearAll(): Promise<void> {
-    if (!this.isSupported) return;
-
+  async clearLanguageRelatedData(): Promise<void> {
     const db = await this.getDb();
+
+    return new Promise<void>((resolve, reject) => {
+      const tx = db.transaction([LANGUAGE_STORE, MENU_STORE, TABLE_SETTINGS_STORE, META_STORE], 'readwrite');
+      tx.objectStore(LANGUAGE_STORE).clear();
+      tx.objectStore(MENU_STORE).clear();
+      tx.objectStore(TABLE_SETTINGS_STORE).clear();
+      tx.objectStore(META_STORE).delete(ACTIVE_LANG_KEY);
+
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to clear language-related IndexedDB data'));
+      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB language-related clear operation was aborted'));
+    });
+  }
+
+  /** Clears only the menu cache store. Use on role switch to remove stale translated menus. */
+  async clearMenuStore(): Promise<void> {
+    const db = await this.getDb();
+
+    return new Promise<void>((resolve, reject) => {
+      const tx = db.transaction([MENU_STORE], 'readwrite');
+      tx.objectStore(MENU_STORE).clear();
+
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to clear menu store'));
+      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB menu store clear was aborted'));
+    });
+  }
+
+  async clearAll(): Promise<void> {
+    const db = await this.getDb();
+
     return new Promise<void>((resolve, reject) => {
       const tx = db.transaction([LANGUAGE_STORE, MENU_STORE, META_STORE, TABLE_SETTINGS_STORE], 'readwrite');
       tx.objectStore(LANGUAGE_STORE).clear();
@@ -272,8 +188,79 @@ export class IndexedDbStoreService {
     });
   }
 
+  setActiveLanguage(lang: string): Promise<void> {
+    return this.withStore(META_STORE, 'readwrite', (store) => {
+      const record: MetaRecord = { key: ACTIVE_LANG_KEY, value: lang };
+      store.put(record);
+    });
+  }
+
+  getActiveLanguage(): Promise<string | null> {
+    return this.withStore(META_STORE, 'readonly', (store, resolve) => {
+      const request = store.get(ACTIVE_LANG_KEY);
+      request.onsuccess = () => {
+        const result = request.result as MetaRecord | undefined;
+        resolve(result?.value ?? null);
+      };
+      request.onerror = () => resolve(null);
+    });
+  }
+
+  setMeta(key: string, value: string): Promise<void> {
+    return this.withStore(META_STORE, 'readwrite', (store) => {
+      const record: MetaRecord = { key, value };
+      store.put(record);
+    });
+  }
+
+  getMeta(key: string): Promise<string | null> {
+    return this.withStore(META_STORE, 'readonly', (store, resolve) => {
+      const request = store.get(key);
+      request.onsuccess = () => {
+        const result = request.result as MetaRecord | undefined;
+        resolve(result?.value ?? null);
+      };
+      request.onerror = () => resolve(null);
+    });
+  }
+
+  // Generic helpers for future non-i18n usage.
+  saveRecord<T extends Record<string, unknown>>(storeName: string, record: T): Promise<void> {
+    return this.withStore(storeName, 'readwrite', (store) => {
+      store.put(record);
+    });
+  }
+
+  getRecord<T>(storeName: string, key: IDBValidKey): Promise<T | null> {
+    return this.withStore(storeName, 'readonly', (store, resolve) => {
+      const request = store.get(key);
+      request.onsuccess = () => resolve((request.result as T | undefined) ?? null);
+      request.onerror = () => resolve(null);
+    });
+  }
+
+  getAllRecords<T>(storeName: string): Promise<T[]> {
+    return this.withStore(storeName, 'readonly', (store, resolve) => {
+      const request = store.getAll();
+      request.onsuccess = () => resolve((request.result as T[] | undefined) ?? []);
+      request.onerror = () => resolve([]);
+    });
+  }
+
+  deleteRecord(storeName: string, key: IDBValidKey): Promise<void> {
+    return this.withStore(storeName, 'readwrite', (store) => {
+      store.delete(key);
+    });
+  }
+
+  clearStore(storeName: string): Promise<void> {
+    return this.withStore(storeName, 'readwrite', (store) => {
+      store.clear();
+    });
+  }
+
   private async getDb(): Promise<IDBDatabase> {
-    if (!this.isBrowser || typeof indexedDB === 'undefined') {
+    if (!('indexedDB' in globalThis)) {
       throw new Error('IndexedDB is not supported in this environment');
     }
 
@@ -281,16 +268,11 @@ export class IndexedDbStoreService {
       this.dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
         const openRequest = indexedDB.open(DB_NAME, DB_VERSION);
 
-        openRequest.onupgradeneeded = (event: IDBVersionChangeEvent) => {
+        openRequest.onupgradeneeded = () => {
           const db = openRequest.result;
 
           if (!db.objectStoreNames.contains(LANGUAGE_STORE)) {
             db.createObjectStore(LANGUAGE_STORE, { keyPath: 'code' });
-          } else if (event.oldVersion < 2) {
-            const tx = openRequest.transaction;
-            if (tx) {
-              tx.objectStore(LANGUAGE_STORE).clear();
-            }
           }
 
           if (!db.objectStoreNames.contains(MENU_STORE)) {
@@ -304,15 +286,51 @@ export class IndexedDbStoreService {
           if (!db.objectStoreNames.contains(TABLE_SETTINGS_STORE)) {
             db.createObjectStore(TABLE_SETTINGS_STORE, { keyPath: 'key' });
           }
+
+          if (!db.objectStoreNames.contains(CHAT_CONVERSATIONS_STORE)) {
+            db.createObjectStore(CHAT_CONVERSATIONS_STORE, { keyPath: 'id' });
+          }
         };
 
         openRequest.onsuccess = () => resolve(openRequest.result);
-        openRequest.onerror = () =>
-          reject(openRequest.error ?? new Error('Failed to open IndexedDB database'));
+        openRequest.onerror = () => reject(openRequest.error ?? new Error('Failed to open IndexedDB database'));
       });
     }
 
     return this.dbPromise;
+  }
+
+  private async closeCurrentDbConnection(): Promise<void> {
+    if (!this.dbPromise) {
+      return;
+    }
+
+    try {
+      const db = await this.dbPromise;
+      db.close();
+    } catch {
+      // Ignore close failures and proceed with cleanup.
+    } finally {
+      this.dbPromise = null;
+    }
+  }
+
+  private deleteDatabaseByName(name: string): Promise<void> {
+    return new Promise<void>((resolve) => {
+      if (!name) {
+        resolve();
+        return;
+      }
+
+      try {
+        const request = indexedDB.deleteDatabase(name);
+        request.onsuccess = () => resolve();
+        request.onerror = () => resolve();
+        request.onblocked = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
   }
 
   private async withStore<T>(
@@ -323,13 +341,14 @@ export class IndexedDbStoreService {
       resolve: (value: T | PromiseLike<T>) => void,
       reject: (reason?: unknown) => void,
       tx: IDBTransaction,
-      db: IDBDatabase,
-    ) => void,
+      db: IDBDatabase
+    ) => void
   ): Promise<T> {
     const db = await this.getDb();
+    const storeNames = storeName === META_STORE ? [META_STORE] : [storeName, META_STORE];
 
     return new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(storeName, mode);
+      const tx = db.transaction(storeNames, mode);
       const store = tx.objectStore(storeName);
 
       let settled = false;
@@ -347,10 +366,8 @@ export class IndexedDbStoreService {
           safeResolve(undefined as T);
         }
       };
-      tx.onerror = () =>
-        safeReject(tx.error ?? new Error(`IndexedDB transaction failed for ${storeName}`));
-      tx.onabort = () =>
-        safeReject(tx.error ?? new Error(`IndexedDB transaction aborted for ${storeName}`));
+      tx.onerror = () => safeReject(tx.error ?? new Error(`IndexedDB transaction failed for ${storeName}`));
+      tx.onabort = () => safeReject(tx.error ?? new Error(`IndexedDB transaction aborted for ${storeName}`));
 
       callback(store, safeResolve, safeReject, tx, db);
     });

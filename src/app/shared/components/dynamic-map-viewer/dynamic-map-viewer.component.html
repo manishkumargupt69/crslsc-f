@@ -1,0 +1,66 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [header]="title"
+  [style]="{ width: '99vw', height: '99vh' }"
+  [maximizable]="true"
+  [resizable]="true"
+  (onShow)="onShow()"
+  (onHide)="onHide()"
+  styleClass="dynamic-map-viewer-dialog">
+
+  <div class="dynamic-map-viewer-summary" *ngIf="mode === 'route' && showRouteSummary">
+    <div><span class="dynamic-map-viewer-summary__label">Route Name:</span> {{ routeName || '-' }}</div>
+    <div><span class="dynamic-map-viewer-summary__label">Total Route:</span> {{ formattedRouteKm }} Km</div>
+    <div><span class="dynamic-map-viewer-summary__label">ETA:</span> {{ routeEta || '-' }}</div>
+  </div>
+
+  <div class="dynamic-map-viewer-layout" [ngClass]="{'dynamic-map-viewer-layout--full': mode !== 'route' || !displayPoints.length || !showRouteList}">
+    <div class="dynamic-map-viewer-list" *ngIf="mode === 'route' && displayPoints.length && showRouteList">
+      <h4>Locations</h4>
+      <div class="dynamic-map-list-scroll">
+        <p-table
+          [value]="displayPoints"
+          dataKey="id"
+          styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped"
+          (onRowReorder)="onRouteRowsReorder($event)">
+          <ng-template pTemplate="header">
+            <tr>
+              <th class="dynamic-map-reorder-col text-center">#</th>
+              <th class="dynamic-map-location-col">Location</th>
+              <th class="dynamic-map-eta-col text-right">ETA (Km)</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row let-index="rowIndex">
+            <tr [pReorderableRow]="index">
+              <td class="dynamic-map-reorder-col text-center">
+                <div class="dynamic-map-flow-wrap">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold shadow-sm"
+                    [ngClass]="{
+                      'bg-emerald-100 text-emerald-700 border border-emerald-300': getPointSequenceCode(index, displayPoints.length, row) === 'S',
+                      'bg-rose-100 text-rose-700 border border-rose-300': getPointSequenceCode(index, displayPoints.length, row) === 'D',
+                      'bg-sky-100 text-sky-700 border border-sky-300': getPointSequenceCode(index, displayPoints.length, row) !== 'S' && getPointSequenceCode(index, displayPoints.length, row) !== 'D'
+                    }">
+                    {{ getPointSequenceCode(index, displayPoints.length, row) }}
+                  </span>
+                  <span *ngIf="index === 0 || index === displayPoints.length - 1" class="pi pi-lock text-gray-400"></span>
+                  <span *ngIf="index !== 0 && index !== displayPoints.length - 1" class="pi pi-bars dynamic-map-drag-handle" pReorderableRowHandle></span>
+                </div>
+              </td>
+              <td class="dynamic-map-location-col"><div class="dynamic-map-location-text">{{ row.label }}</div></td>
+              <td class="dynamic-map-eta-col text-right"><div class="dynamic-map-location-text dynamic-map-location-text--right">{{ formatPointEtaKm(row, index === displayPoints.length - 1) }}</div></td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+
+    <div class="dynamic-map-viewer-map">
+      <div #mapContainer class="dynamic-map-canvas"></div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Close" icon="pi pi-times" (click)="onClose()"></button>
+  </ng-template>
+</p-dialog>

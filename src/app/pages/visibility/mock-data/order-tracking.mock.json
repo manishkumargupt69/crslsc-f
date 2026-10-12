@@ -1,0 +1,440 @@
+{
+    "bookingNumber": "BK-100455",
+    "bookingCreatedAt": "2026-06-07T04:30:00.000Z",
+    "confirmedAt": "2026-06-07T04:30:00.000Z",
+    "bookingStatus": "In Transit",
+    "orderDetails": {
+        "bookingNumber": "BK-100455",
+        "bookedOn": "2026-06-07T04:30:00.000Z",
+        "eta": "2026-06-09T12:30:00.000Z",
+        "isOnTime": true,
+        "amount": 104000,
+        "payment": "Paid",
+        "status": "In Transit",
+        "priority": "High",
+        "orderType": "Household Relocation (2BHK)",
+        "customerName": "Deshmukh Movers",
+        "customerCode": "CUST-0091",
+        "customerAddress": "Hinjewadi Phase 1, Pune",
+        "customerPhone": "+91 95522 33445",
+        "consignorName": "Deshmukh Movers",
+        "consigneeName": "Lakshmi R",
+        "fromName": "Pune",
+        "toName": "Delhi",
+        "route": "Pune → Bengaluru → Hubli → Hyderabad → Lucknow → Delhi",
+        "coordinator": { "name": "Anita Rao", "phone": "+91 96322 11003" }
+    },
+    "bookingBasicInfo": {
+        "bookingNumber": "BK-100455",
+        "customerName": "Deshmukh Movers",
+        "consignorName": "Deshmukh Movers",
+        "consigneeName": "Lakshmi R",
+        "totalWeight": "4,250 Kg",
+        "totalVolume": "38.6 CFT",
+        "totalPackages": "55",
+        "totalCns": "3"
+    },
+    "estimatedDelivery": {
+        "datetime": "2026-06-09T12:30:00.000Z",
+        "isOnTime": true
+    },
+    "timelineEvents": [
+        {
+            "eventId": "EVT-001",
+            "label": "Booking Created",
+            "status": "completed",
+            "isCurrent": false,
+            "timestamp": "2026-06-07T04:30:00.000Z",
+            "actor": "Anita Rao",
+            "lat": 18.5204,
+            "lng": 73.8567,
+            "locationName": "Pune"
+        },
+        {
+            "eventId": "EVT-002",
+            "label": "Booking Confirmed",
+            "status": "completed",
+            "isCurrent": false,
+            "timestamp": "2026-06-07T04:45:00.000Z",
+            "actor": "Anita Rao",
+            "lat": 18.5204,
+            "lng": 73.8567,
+            "locationName": "Pune"
+        },
+        {
+            "eventId": "EVT-003",
+            "label": "Packing Completed",
+            "status": "completed",
+            "isCurrent": false,
+            "timestamp": "2026-06-07T07:00:00.000Z",
+            "actor": "Packing Team",
+            "lat": 18.5204,
+            "lng": 73.8567,
+            "locationName": "Pune",
+            "actions": [
+                {
+                    "name": "Packing Crew Assigned",
+                    "status": "completed",
+                    "timestamp": "2026-06-07T05:00:00.000Z",
+                    "completedBy": "Warehouse Manager"
+                },
+                {
+                    "name": "Packing Material Issued",
+                    "status": "completed",
+                    "timestamp": "2026-06-07T05:30:00.000Z",
+                    "completedBy": "Storekeeper"
+                },
+                {
+                    "name": "Packing Commenced",
+                    "status": "completed",
+                    "timestamp": "2026-06-07T05:45:00.000Z",
+                    "completedBy": "Lead Packer"
+                },
+                {
+                    "name": "Packing Completed",
+                    "status": "completed",
+                    "timestamp": "2026-06-07T07:00:00.000Z",
+                    "completedBy": "Lead Packer"
+                }
+            ]
+        },
+        {
+            "eventId": "EVT-004",
+            "label": "Pickup Completed",
+            "status": "completed",
+            "isCurrent": false,
+            "timestamp": "2026-06-07T09:00:00.000Z",
+            "actor": "Ramesh Patil",
+            "lat": 18.5204,
+            "lng": 73.8567,
+            "locationName": "Pune",
+            "tripDetails": {
+                "tripNumber": "TRP-1001",
+                "from": "Pune",
+                "to": "Bengaluru Hub",
+                "vehicleNumber": "MH12 AB 1234",
+                "driverName": "Ramesh Patil",
+                "driverPhone": "+91 98765 43210",
+                "consignments": ["CN-00123", "CN-00124"]
+            }
+        },
+        {
+            "eventId": "EVT-005",
+            "label": "Linehaul In Progress",
+            "status": "in-progress",
+            "isCurrent": true,
+            "timestamp": "2026-06-07T10:30:00.000Z",
+            "actor": "Suresh Naik",
+            "lat": 13.0283,
+            "lng": 77.5498,
+            "locationName": "Bengaluru Hub",
+            "tripDetails": {
+                "tripNumber": "TRP-1002",
+                "from": "Bengaluru Hub",
+                "to": "Hyderabad Hub",
+                "vehicleNumber": "KA51 CD 5678",
+                "driverName": "Suresh Naik",
+                "driverPhone": "+91 87654 32109",
+                "consignments": ["CN-00123", "CN-00124", "CN-00125"]
+            }
+        },
+        {
+            "eventId": "EVT-006",
+            "label": "Arrived at Hyderabad Hub",
+            "status": "pending",
+            "isCurrent": false,
+            "timestamp": null,
+            "plannedTimestamp": "2026-06-08T00:00:00.000Z",
+            "actor": "Pending",
+            "lat": 17.4065,
+            "lng": 78.4772,
+            "locationName": "Hyderabad Hub",
+            "tripDetails": {
+                "tripNumber": "TRP-1002",
+                "from": "Bengaluru Hub",
+                "to": "Hyderabad Hub",
+                "vehicleNumber": "KA51 CD 5678",
+                "driverName": "Suresh Naik",
+                "driverPhone": "+91 87654 32109",
+                "consignments": ["CN-00123", "CN-00124", "CN-00125"]
+            }
+        },
+        {
+            "eventId": "EVT-007",
+            "label": "Linehaul to Lucknow Hub",
+            "status": "pending",
+            "isCurrent": false,
+            "timestamp": null,
+            "plannedTimestamp": "2026-06-08T15:30:00.000Z",
+            "actor": "Pending",
+            "lat": 26.8467,
+            "lng": 80.9462,
+            "locationName": "Lucknow Hub",
+            "tripDetails": {
+                "tripNumber": "TRP-1003",
+                "from": "Hyderabad Hub",
+                "to": "Lucknow Hub",
+                "vehicleNumber": "TS09 EF 9101",
+                "driverName": "Imran Khan",
+                "driverPhone": "+91 76543 21098",
+                "consignments": ["CN-00123"]
+            }
+        },
+        {
+            "eventId": "EVT-008",
+            "label": "Linehaul to Delhi",
+            "status": "pending",
+            "isCurrent": false,
+            "timestamp": null,
+            "plannedTimestamp": "2026-06-08T23:30:00.000Z",
+            "actor": "Pending",
+            "lat": 28.7041,
+            "lng": 77.1025,
+            "locationName": "Delhi Hub",
+            "tripDetails": {
+                "tripNumber": "TRP-1004",
+                "from": "Lucknow Hub",
+                "to": "Delhi Hub",
+                "vehicleNumber": "UP32 GH 1122",
+                "driverName": "Raj Kumar",
+                "driverPhone": "+91 65432 10987",
+                "consignments": ["CN-00123"]
+            }
+        },
+        {
+            "eventId": "EVT-009",
+            "label": "Out for Delivery",
+            "status": "pending",
+            "isCurrent": false,
+            "timestamp": null,
+            "plannedTimestamp": "2026-06-09T04:30:00.000Z",
+            "actor": "Pending",
+            "lat": 28.6139,
+            "lng": 77.2090,
+            "locationName": "Delhi (Customer)",
+            "tripDetails": {
+                "tripNumber": "TRP-1005",
+                "from": "Delhi Hub",
+                "to": "Delhi (Customer)",
+                "vehicleNumber": "DL01 YZ 9988",
+                "driverName": "Satish Kumar",
+                "driverPhone": "+91 99988 77766",
+                "consignments": ["CN-00123"]
+            }
+        },
+        {
+            "eventId": "EVT-010",
+            "label": "Delivery",
+            "status": "pending",
+            "isCurrent": false,
+            "timestamp": null,
+            "plannedTimestamp": "2026-06-09T12:30:00.000Z",
+            "actor": "Pending",
+            "lat": 28.6139,
+            "lng": 77.2090,
+            "locationName": "Delhi (Customer)",
+            "tripDetails": {
+                "tripNumber": "TRP-1005",
+                "from": "Delhi Hub",
+                "to": "Delhi (Customer)",
+                "vehicleNumber": "DL01 YZ 9988",
+                "driverName": "Satish Kumar",
+                "driverPhone": "+91 99988 77766",
+                "consignments": ["CN-00123"]
+            }
+        },
+        {
+            "eventId": "EVT-011",
+            "label": "POD Collected",
+            "status": "pending",
+            "isCurrent": false,
+            "timestamp": null,
+            "plannedTimestamp": "2026-06-09T13:30:00.000Z",
+            "actor": "Pending",
+            "lat": 28.6139,
+            "lng": 77.2090,
+            "locationName": "Delhi (Customer)",
+            "actions": [
+                {
+                    "name": "POD Document Prepared",
+                    "status": "completed",
+                    "timestamp": "2026-06-09T12:45:00.000Z",
+                    "completedBy": "Delivery Agent"
+                },
+                {
+                    "name": "POD Signature & Stamp Collection",
+                    "status": "pending",
+                    "timestamp": null,
+                    "completedBy": "Pending"
+                },
+                {
+                    "name": "POD Digital Copy Uploaded",
+                    "status": "pending",
+                    "timestamp": null,
+                    "completedBy": "Pending"
+                }
+            ]
+        }
+    ],
+    "mapNodes": [
+        { "nodeId": "NODE-01", "nodeType": "customer-origin",   "label": "Pune",           "address": "Hinjewadi Phase 1, Pune",  "lat": 18.5204, "lng": 73.8567 },
+        { "nodeId": "NODE-02", "nodeType": "origin-hub",        "label": "Bengaluru Hub",   "address": "Peenya, Bengaluru",        "lat": 13.0283, "lng": 77.5498 },
+        { "nodeId": "NODE-03", "nodeType": "transit-hub",       "label": "Hyderabad Hub",   "address": "Uppal, Hyderabad",         "lat": 17.4065, "lng": 78.4772 },
+        { "nodeId": "NODE-04", "nodeType": "transit-hub",       "label": "Lucknow Hub",     "address": "Amausi, Lucknow",          "lat": 26.8467, "lng": 80.9462 },
+        { "nodeId": "NODE-05", "nodeType": "destination-hub",   "label": "Delhi Hub",       "address": "Mundka, New Delhi",        "lat": 28.7041, "lng": 77.1025 }
+    ],
+    "mapLegs": [
+        { "legId": "LEG-01", "fromNodeId": "NODE-01", "toNodeId": "NODE-02", "tripNumber": "TRP-1001", "tripType": "Pickup",   "distance": "984 km",  "duration": "18h 30m", "status": "Completed",   "vehicle": "MH12 AB 1234", "driver": "Ramesh Patil" },
+        { "legId": "LEG-02", "fromNodeId": "NODE-02", "toNodeId": "NODE-03", "tripNumber": "TRP-1002", "tripType": "Linehaul", "distance": "570 km",  "duration": "13h 30m", "status": "In Progress", "vehicle": "KA51 CD 5678", "driver": "Suresh Naik" },
+        { "legId": "LEG-03", "fromNodeId": "NODE-03", "toNodeId": "NODE-04", "tripNumber": "TRP-1003", "tripType": "Linehaul", "distance": "1260 km", "duration": "18h",     "status": "Upcoming",    "vehicle": "TS09 EF 9101", "driver": "Imran Khan" },
+        { "legId": "LEG-04", "fromNodeId": "NODE-04", "toNodeId": "NODE-05", "tripNumber": "TRP-1004", "tripType": "Linehaul", "distance": "497 km",  "duration": "9h",      "status": "Upcoming",    "vehicle": "UP32 GH 1122", "driver": "Raj Kumar" }
+    ],
+    "vehicleGps": {
+        "tripNumber": "TRP-1002",
+        "vehicleNumber": "KA51 CD 5678",
+        "driverName": "Suresh Naik",
+        "driverMobile": "+91 87654 32109",
+        "lat": 15.3394,
+        "lng": 75.1350,
+        "speed": 72,
+        "currentAddress": "NH-67, Near Hubli",
+        "eta": "2026-06-08T00:00:00.000Z",
+        "remainingDistance": "340 km",
+        "lastUpdated": "2026-06-07T13:22:00.000Z"
+    },
+    "consignments": [
+        {
+            "cnNumber": "CN-00123",
+            "weight": "1,250 Kg",
+            "volume": "12.6 CFT",
+            "packageCount": "18",
+            "currentStatus": "In Transit",
+            "currentLocation": "Hyderabad Hub",
+            "currentTrip": "TRP-1002",
+            "eta": "2026-06-09T12:30:00.000Z",
+            "progressPercent": 60
+        },
+        {
+            "cnNumber": "CN-00124",
+            "weight": "1,100 Kg",
+            "volume": "10.4 CFT",
+            "packageCount": "15",
+            "currentStatus": "In Transit",
+            "currentLocation": "Hyderabad Hub",
+            "currentTrip": "TRP-1002",
+            "eta": "2026-06-09T12:30:00.000Z",
+            "progressPercent": 60
+        },
+        {
+            "cnNumber": "CN-00125",
+            "weight": "1,100 Kg",
+            "volume": "15.6 CFT",
+            "packageCount": "22",
+            "currentStatus": "Picked Up",
+            "currentLocation": "Bengaluru Hub",
+            "currentTrip": "TRP-1001",
+            "eta": "2026-06-08T02:30:00.000Z",
+            "progressPercent": 35
+        }
+    ],
+    "trips": [
+        {
+            "tripNumber": "TRP-1001",
+            "tripType": "Pickup",
+            "source": "Pune",
+            "destination": "Bengaluru Hub",
+            "vehicleNumber": "MH12 AB 1234",
+            "driverName": "Ramesh Patil",
+            "driverMobile": "+91 98765 43210",
+            "startTime": "2026-06-07T02:30:00.000Z",
+            "endTime": "2026-06-07T09:00:00.000Z",
+            "eta": null,
+            "distance": "984 km",
+            "delayMinutes": 0,
+            "status": "Completed",
+            "cns": ["CN-00123", "CN-00124"]
+        },
+        {
+            "tripNumber": "TRP-1002",
+            "tripType": "Linehaul",
+            "source": "Bengaluru Hub",
+            "destination": "Hyderabad Hub",
+            "vehicleNumber": "KA51 CD 5678",
+            "driverName": "Suresh Naik",
+            "driverMobile": "+91 87654 32109",
+            "startTime": "2026-06-07T10:30:00.000Z",
+            "endTime": null,
+            "eta": "2026-06-08T00:00:00.000Z",
+            "distance": "570 km",
+            "delayMinutes": 0,
+            "status": "In Progress",
+            "cns": ["CN-00123", "CN-00124", "CN-00125"]
+        },
+        {
+            "tripNumber": "TRP-1003",
+            "tripType": "Linehaul",
+            "source": "Hyderabad Hub",
+            "destination": "Lucknow Hub",
+            "vehicleNumber": "TS09 EF 9101",
+            "driverName": "Imran Khan",
+            "driverMobile": "+91 76543 21098",
+            "startTime": null,
+            "endTime": null,
+            "eta": "2026-06-08T15:30:00.000Z",
+            "distance": "1260 km",
+            "delayMinutes": 0,
+            "status": "Upcoming",
+            "cns": ["CN-00123"]
+        },
+        {
+            "tripNumber": "TRP-1004",
+            "tripType": "Linehaul",
+            "source": "Lucknow Hub",
+            "destination": "Delhi Hub",
+            "vehicleNumber": "UP32 GH 1122",
+            "driverName": "Raj Kumar",
+            "driverMobile": "+91 65432 10987",
+            "startTime": null,
+            "endTime": null,
+            "eta": "2026-06-09T12:30:00.000Z",
+            "distance": "497 km",
+            "delayMinutes": 0,
+            "status": "Upcoming",
+            "cns": ["CN-00123"]
+        },
+        {
+            "tripNumber": "TRP-1005",
+            "tripType": "Delivery",
+            "source": "Delhi Hub",
+            "destination": "Delhi (Customer)",
+            "vehicleNumber": "DL01 YZ 9988",
+            "driverName": "Satish Kumar",
+            "driverMobile": "+91 99988 77766",
+            "startTime": null,
+            "endTime": null,
+            "eta": "2026-06-09T12:30:00.000Z",
+            "distance": "25 km",
+            "delayMinutes": 0,
+            "status": "Upcoming",
+            "cns": ["CN-00123"]
+        }
+    ],
+    "bookingMilestoneEvents": [
+        { "status": "Order Received",      "timeStamp": "2026-06-07T04:30:00.000Z" },
+        { "status": "Order Confirmed",     "timeStamp": "2026-06-07T04:30:00.000Z" },
+        { "status": "Loading and Packing", "timeStamp": "2026-06-07T07:00:00.000Z" },
+        { "status": "In Transit",          "timeStamp": "2026-06-07T10:30:00.000Z" }
+    ],
+    "mapPoints": [
+        { "label": "Pune (Origin)",       "lat": 18.5204, "lng": 73.8567 },
+        { "label": "Bengaluru Hub",       "lat": 13.0283, "lng": 77.5498 },
+        { "label": "Hyderabad Hub",       "lat": 17.4065, "lng": 78.4772 },
+        { "label": "Lucknow Hub",         "lat": 26.8467, "lng": 80.9462 },
+        { "label": "Delhi (Destination)", "lat": 28.7041, "lng": 77.1025 }
+    ],
+    "cnAssignments": [
+        { "cnNumber": "CN-00123", "assignedAt": "2026-06-07T05:00:00.000Z", "status": "In Transit" },
+        { "cnNumber": "CN-00124", "assignedAt": "2026-06-07T05:05:00.000Z", "status": "In Transit" },
+        { "cnNumber": "CN-00125", "assignedAt": "2026-06-07T05:10:00.000Z", "status": "Picked Up" }
+    ]
+}

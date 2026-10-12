@@ -1,0 +1,66 @@
+ .document-status-form {
+  padding: 1rem 0;
+
+  .field {
+    margin-bottom: 1rem;
+
+    label {
+      font-weight: 500;
+      color: var(--text-color);
+      
+      .text-red-500 {
+        color: #ef4444;
+      }
+    }
+
+    // Dropdown styling
+    ::ng-deep {
+      .p-dropdown {
+        width: 100%;
+        
+        .p-dropdown-label {
+          padding: 0.75rem;
+        }
+        
+        .p-dropdown-trigger {
+          width: 3rem;
+        }
+      }
+    }
+  }
+}
+
+// Dialog footer styling
+::ng-deep {
+  .p-dialog-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--surface-border);
+  }
+  
+  // Dropdown panel styling
+  .p-dropdown-panel {
+    .p-dropdown-filter-container {
+      padding: 0.75rem;
+      
+      .p-dropdown-filter {
+        width: 100%;
+        padding: 0.5rem;
+      }
+    }
+    
+    .p-dropdown-items {
+      .p-dropdown-item {
+        padding: 0.75rem 1rem;
+        
+        &:hover {
+        background-color: var(--surface-hover);
+        }
+        
+        &.p-highlight {
+          background-color: var(--primary-color);
+          color: var(--primary-color-text);
+        }
+      }
+    }
+  }
+}

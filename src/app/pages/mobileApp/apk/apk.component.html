@@ -1,0 +1,40 @@
+<div class="apk-page">
+
+  <div class="app-icon">
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zm-2.5-1C2.67 17 2 17.67 2 18.5v5c0 .83.67 1.5 1.5 1.5S5 24.33 5 23.5v-5C5 17.67 4.33 17 3.5 17zm17 0c-.83 0-1.5.67-1.5 1.5v5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-5c0-.83-.67-1.5-1.5-1.5zm-4.97-12.17l1.42-1.42c.19-.19.19-.51 0-.7-.19-.19-.51-.19-.7 0l-1.6 1.6C13.96 4.11 13 3.84 12 3.84c-1 0-1.96.27-2.75.47l-1.6-1.6c-.19-.19-.51-.19-.7 0-.19.19-.19.51 0 .7l1.42 1.42C7.21 5.73 6 7.62 6 9.84h12c0-2.22-1.21-4.11-2.47-5.01zM10 8H9V7h1v1zm5 0h-1V7h1v1z"/>
+    </svg>
+  </div>
+
+  <h1 class="app-title">App Release</h1>
+  <p class="app-sub">Android Application &nbsp;·&nbsp; v1.0.0 &nbsp;·&nbsp; APK</p>
+
+  <div class="badges">
+    <span class="badge">APK</span>
+    <span class="badge">Android 5.0+</span>
+    <span class="badge">Free</span>
+  </div>
+
+  <div class="download-options">
+    <button
+      *ngFor="let option of apkOptions"
+      class="download-btn"
+      [disabled]="isDownloading(option.key)"
+      (click)="downloadApp(option)">
+      <svg *ngIf="!isDownloading(option.key)" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 16L7 11H10V4H14V11H17L12 16Z"/>
+        <path d="M5 20H19V18H5V20Z"/>
+      </svg>
+      <span *ngIf="isDownloading(option.key)" class="spinner"></span>
+      {{ isDownloading(option.key) ? 'Starting...' : 'Download ' + option.label }}
+    </button>
+  </div>
+
+  <p class="hint">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+    </svg>
+    Enable "Install from Unknown Sources" before installing
+  </p>
+
+</div>

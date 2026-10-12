@@ -1,0 +1,18 @@
+<app-master-list [tableKey]="'QUESTIONARY-RESPONSE'" [rowData]="rowData" [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
+  [limit]="lastPayload.limit" [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true"
+  [exportFn]="exportFn" [showPagination]="true" [showAdd]="false" [showEdit]="false" [showDelete]="showDelete"
+  [showView]="showView" [moduleName]="moduleName" [componentName]="componentName" (view)="viewData($event)"
+  (delete)="confirmDelete($event)" (payloadChange)="onTablePayload($event)"
+  (selectionChange)="onSelectionChange($event)">
+</app-master-list>
+
+<p-confirmDialog></p-confirmDialog>
+
+<p-dialog [(visible)]="showViewDialog" [modal]="true" [draggable]="false" [resizable]="false" [maximizable]="true"
+  [showHeader]="false" [style]="{ width: 'min(980px, 96vw)' }" (onHide)="closeViewDialog()">
+  <app-form-config-render *ngIf="selectedFormConfig" [renderConfig]="selectedFormConfig"
+    [initialAnswers]="selectedInitialAnswers" [previewMode]="true" [readOnlyMode]="true" [embeddedMode]="true"
+    [basicInfo]="selectedInspection" (closeRequested)="closeViewDialog()">
+  </app-form-config-render>
+</p-dialog>

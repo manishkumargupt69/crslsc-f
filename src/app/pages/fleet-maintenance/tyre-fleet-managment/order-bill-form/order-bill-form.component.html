@@ -1,0 +1,481 @@
+<div class="card w-full p-4" [formGroup]="orderBillForm">
+
+  <!-- ── Basic Info Subtitle ── -->
+  <div class="mb-3">
+    <span class="text-sm font-semibold text-gray-700 uppercase tracking-wider">
+      {{ t('label.basicInfo', 'Basic Info') }}
+    </span>
+  </div>
+
+  <!-- ── Section 1: Main Fields ── -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-4">
+
+    <!-- Order Type -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="orderType" class="font-semibold text-sm">
+        {{ t('label.orderType', 'Order Type') }} <span class="text-red-500">*</span>
+      </label>
+      <p-select
+        id="orderType"
+        formControlName="orderType"
+        [options]="orderTypeOptions"
+        optionLabel="label"
+        optionValue="value"
+        [disabled]="viewOnly"
+        [placeholder]="t('placeholder.selectOrderType', 'Select Order Type')"
+        styleClass="w-full"
+        appendTo="body"
+      ></p-select>
+      <div
+        class="text-red-500 text-xs mt-1"
+        *ngIf="orderBillForm.get('orderType')?.invalid && (orderBillForm.get('orderType')?.touched || formSubmitted)"
+      >
+        {{ t('errorMessages.orderTypeRequired', 'Order Type is required') }}
+      </div>
+    </div>
+
+    <!-- Location -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="locationId" class="font-semibold text-sm">
+        {{ t('label.location', 'Location') }} <span class="text-red-500">*</span>
+      </label>
+      <app-lazy-dropdown
+        id="locationId"
+        [disabled]="viewOnly"
+        [endpoint]="locationEndpoint"
+        [payload]="locationPayload"
+        [optionLabel]="'nameCode'"
+        [optionValue]="'id'"
+        [labelField]="'nameCode'"
+        formControlName="locationId"
+        [selectedOptionData]="selectedLocationOption"
+        [placeholder]="t('placeholder.selectLocation', 'Select Location')"
+        (valueChange)="onLocationChange()"
+      ></app-lazy-dropdown>
+      <div
+        class="text-red-500 text-xs mt-1"
+        *ngIf="orderBillForm.get('locationId')?.invalid && (orderBillForm.get('locationId')?.touched || formSubmitted)"
+      >
+        {{ t('errorMessages.locationRequired', 'Location is required') }}
+      </div>
+    </div>
+
+    <!-- Store (dependent on Location) -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="storeId" class="font-semibold text-sm">
+        {{ t('label.store', 'Store') }} <span class="text-red-500">*</span>
+      </label>
+      <app-lazy-dropdown
+        id="storeId"
+        [disabled]="viewOnly || !orderBillForm.get('locationId')?.value"
+        [endpoint]="storeEndpoint"
+        [payload]="storePayload"
+        [optionLabel]="'storeName'"
+        [optionValue]="'id'"
+        [labelField]="'storeName'"
+        formControlName="storeId"
+        [selectedOptionData]="selectedStoreOption"
+        [placeholder]="t('placeholder.selectStore', 'Select Store')"
+        (valueChange)="onStoreChange()"
+      ></app-lazy-dropdown>
+      <div
+        class="text-red-500 text-xs mt-1"
+        *ngIf="orderBillForm.get('storeId')?.invalid && (orderBillForm.get('storeId')?.touched || formSubmitted)"
+      >
+        {{ t('errorMessages.storeRequired', 'Store is required') }}
+      </div>
+    </div>
+
+    <!-- Vendor -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="vendorId" class="font-semibold text-sm">
+        {{ t('label.vendor', 'Vendor') }} <span class="text-red-500">*</span>
+      </label>
+      <app-lazy-dropdown
+        id="vendorId"
+        [disabled]="viewOnly"
+        [endpoint]="vendorEndpoint"
+        [payload]="vendorPayload"
+        [optionLabel]="'nameCode'"
+        [optionValue]="'id'"
+        [labelField]="'nameCode'"
+        formControlName="vendorId"
+        [selectedOptionData]="selectedVendorOption"
+        [placeholder]="t('placeholder.selectVendor', 'Select Vendor')"
+      ></app-lazy-dropdown>
+      <div
+        class="text-red-500 text-xs mt-1"
+        *ngIf="orderBillForm.get('vendorId')?.invalid && (orderBillForm.get('vendorId')?.touched || formSubmitted)"
+      >
+        {{ t('errorMessages.vendorRequired', 'Vendor is required') }}
+      </div>
+    </div>
+
+    <!-- No Of Tyres -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="noOfTyres" class="font-semibold text-sm">
+        {{ t('label.noOfTyres', 'Total Tyres') }} <span class="text-red-500">*</span>
+      </label>
+      <p-inputNumber
+        id="noOfTyres"
+        formControlName="noOfTyres"
+        [min]="1"
+        [disabled]="viewOnly"
+        [placeholder]="t('placeholder.enterNoOfTyres', 'Enter total tyres')"
+        styleClass="w-full"
+      ></p-inputNumber>
+      <div
+        class="text-red-500 text-xs mt-1"
+        *ngIf="orderBillForm.get('noOfTyres')?.invalid && (orderBillForm.get('noOfTyres')?.touched || formSubmitted)"
+      >
+        {{ t('errorMessages.noOfTyresRequired', 'Total tyres is required and must be at least 1') }}
+      </div>
+    </div>
+
+    <!-- Balance Qty (read-only, computed) -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="balanceQty" class="font-semibold text-sm">
+        {{ t('label.balanceQty', 'Balance Qty') }}
+      </label>
+      <input
+        pInputText
+        id="balanceQty"
+        [value]="balanceQty"
+        [disabled]="true"
+        readonly
+        class="w-full bg-gray-100"
+      />
+    </div>
+
+    <!-- Order Date -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="scrapDate" class="font-semibold text-sm">
+        {{ t('label.orderDate', 'Order Date') }} <span class="text-red-500">*</span>
+      </label>
+      <p-datepicker
+        id="scrapDate"
+        formControlName="scrapDate"
+        dateFormat="dd-M-yy"
+        appendTo="body"
+        [showIcon]="true"
+        [showOnFocus]="false"
+        [disabled]="viewOnly"
+        [placeholder]="t('placeholder.selectOrderDate', 'Select Order Date')"
+        styleClass="w-full"
+      ></p-datepicker>
+      <div
+        class="text-red-500 text-xs mt-1"
+        *ngIf="orderBillForm.get('scrapDate')?.invalid && (orderBillForm.get('scrapDate')?.touched || formSubmitted)"
+      >
+        {{ t('errorMessages.orderDateRequired', 'Order Date is required') }}
+      </div>
+    </div>
+
+    <!-- Remarks -->
+    <div class="form-field flex flex-col gap-1">
+      <label for="saleRemarks" class="font-semibold text-sm">
+        {{ t('label.remarks', 'Remarks') }}
+      </label>
+      <textarea
+        pTextarea
+        id="saleRemarks"
+        formControlName="saleRemarks"
+        rows="2"
+        class="w-full"
+        [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')"
+      ></textarea>
+    </div>
+
+  </div>
+
+  <!-- ── Section 2: Tyre Lines ── -->
+  <div class="border rounded-md p-4">
+    <div class="flex justify-between items-center mb-4">
+      <div class="flex items-center gap-3">
+        <h3 class="text-lg font-semibold">{{ t('label.tyres', 'Tyres') }}</h3>
+        <span class="text-sm text-gray-500">
+          ({{ tyresCount }} / {{ noOfTyres || 0 }})
+          <ng-container *ngIf="noOfTyres > 0 && balanceQty > 0">
+            — {{ balanceQty }} {{ t('label.remaining', 'remaining') }}
+          </ng-container>
+        </span>
+      </div>
+      <button
+        *ngIf="!viewOnly"
+        pButton
+        type="button"
+        icon="pi pi-plus"
+        [label]="t('buttons.addTyre', 'Add Tyre')"
+        class="p-button-sm p-button-outlined"
+        (click)="toggleAddTyreForm()"
+      ></button>
+    </div>
+
+    <!-- Inline Add Tyre Form Card -->
+    <div
+      *ngIf="showAddTyreForm"
+      class="p-3 mb-4 border border-gray-200 bg-white flex flex-col gap-3 rounded-md"
+      [formGroup]="addTyreForm"
+    >
+      <div class="flex justify-between items-center border-b pb-2">
+        <span class="text-sm font-semibold text-gray-700 uppercase tracking-wider">
+          {{ t('label.addTyreDetails', 'Add Tyre Details') }}
+        </span>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-times"
+          class="p-button-text p-button-sm p-button-secondary"
+          (click)="showAddTyreForm = false"
+        ></button>
+      </div>
+
+      <div class="grid gap-3" [ngClass]="isScrapOrderType ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-1 md:grid-cols-2'">
+        <!-- Tyre Select -->
+        <div class="form-field flex flex-col gap-1">
+          <label for="addTyreId" class="font-semibold text-sm">
+            {{ t('label.tyre', 'Tyre') }} <span class="text-red-500">*</span>
+          </label>
+          <app-lazy-dropdown
+            id="addTyreId"
+            [disabled]="!orderBillForm.get('storeId')?.value || !orderBillForm.get('orderType')?.value"
+            [endpoint]="tyreEndpoint"
+            [payload]="tyreSearchPayload"
+            [optionLabel]="'displayLabel'"
+            [optionValue]="'id'"
+            [labelField]="'tyreNumber'"
+            formControlName="tyreId"
+            [responseTransform]="tyreResponseTransform"
+            [placeholder]="t('placeholder.searchTyre', 'Search tyre by number...')"
+            (optionSelect)="onTyreSelect($event)"
+          ></app-lazy-dropdown>
+          <div
+            class="text-red-500 text-xs mt-1"
+            *ngIf="addTyreForm.get('tyreId')?.invalid && addTyreForm.get('tyreId')?.touched"
+          >
+            {{ t('errorMessages.tyreRequired', 'Tyre is required') }}
+          </div>
+        </div>
+
+        <!-- Sale Amount (only when OrderType is Scrap) -->
+        <div class="form-field flex flex-col gap-1" *ngIf="isScrapOrderType">
+          <label for="addSaleAmount" class="font-semibold text-sm">
+            {{ t('label.saleAmount', 'Sale Amount') }}
+          </label>
+          <p-inputNumber
+            id="addSaleAmount"
+            formControlName="saleAmount"
+            [min]="0"
+            [placeholder]="t('placeholder.enterSaleAmount', 'Enter sale amount')"
+            styleClass="w-full"
+          ></p-inputNumber>
+          <div
+            class="text-red-500 text-xs mt-1"
+            *ngIf="addTyreForm.get('saleAmount')?.invalid && addTyreForm.get('saleAmount')?.touched"
+          >
+            {{ t('errorMessages.saleAmountMin', 'Sale amount must be greater than or equal to 0.') }}
+          </div>
+        </div>
+
+        <!-- Remarks -->
+        <div class="form-field flex flex-col gap-1">
+          <label for="addRemarks" class="font-semibold text-sm">
+            {{ t('label.remarks', 'Remarks') }}
+          </label>
+          <textarea
+            pTextarea
+            id="addRemarks"
+            formControlName="remarks"
+            rows="1"
+            class="w-full"
+            [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Read-only tyre info preview (shown after selecting a tyre) -->
+      <div
+        *ngIf="selectedTyreOption"
+        class="tyre-info-preview grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2 p-3 rounded-md border border-blue-100 bg-blue-50"
+      >
+        <div class="flex flex-col gap-0.5">
+          <span class="text-xs text-gray-500 font-medium">{{ t('label.make', 'Make') }}</span>
+          <span class="text-sm font-semibold text-gray-800">{{ selectedTyreOption?.make ?? '—' }}</span>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <span class="text-xs text-gray-500 font-medium">{{ t('label.model', 'Model') }}</span>
+          <span class="text-sm font-semibold text-gray-800">{{ selectedTyreOption?.model ?? '—' }}</span>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <span class="text-xs text-gray-500 font-medium">{{ t('label.size', 'Size') }}</span>
+          <span class="text-sm font-semibold text-gray-800">{{ selectedTyreOption?.size ?? '—' }}</span>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <span class="text-xs text-gray-500 font-medium">{{ t('label.stockStatus', 'Stock Status') }}</span>
+          <span class="text-sm font-semibold text-gray-800">{{ selectedTyreStockStatusText }}</span>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <span class="text-xs text-gray-500 font-medium">{{ t('label.inventoryStatus', 'Inventory Status') }}</span>
+          <span class="text-sm font-semibold text-gray-800">{{ selectedTyreInventoryStatusText }}</span>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <span class="text-xs text-gray-500 font-medium">{{ t('label.currentCost', 'Current Cost') }}</span>
+          <span class="text-sm font-semibold text-gray-800">{{ selectedTyreOption?.currentCost ?? '—' }}</span>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <span class="text-xs text-gray-500 font-medium">{{ t('label.purchaseCost', 'Purchase Cost') }}</span>
+          <span class="text-sm font-semibold text-gray-800">{{ selectedTyreOption?.purchaseCost ?? '—' }}</span>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <span class="text-xs text-gray-500 font-medium">{{ t('label.totalKms', 'Total Kms') }}</span>
+          <span class="text-sm font-semibold text-gray-800">{{ selectedTyreOption?.totalKms ?? '—' }}</span>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <span class="text-xs text-gray-500 font-medium">{{ t('label.purchaseDate', 'Purchase Date') }}</span>
+          <span class="text-sm font-semibold text-gray-800">{{ selectedTyreOption?.purchaseDate ? (selectedTyreOption.purchaseDate | date:'dd-MMM-yyyy') : '—' }}</span>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-1">
+        <button
+          pButton
+          type="button"
+          icon="pi pi-check"
+          [label]="t('buttons.add', 'Add')"
+          class="p-button-primary"
+          (click)="confirmAddTyre()"
+        ></button>
+      </div>
+    </div>
+
+    <app-sortable-filter-table
+      [data]="tyresTableData"
+      [columns]="tyreTableColumns"
+      [cellTemplates]="{
+      tyreId: tyreTemplate,
+      _make: tyreMakeTemplate,
+      _model: tyreModelTemplate,
+      _size: tyreSizeTemplate,
+      _stockStatus: tyreStockStatusTemplate,
+      _inventoryStatus: tyreInventoryStatusTemplate,
+      _initialDepth: tyreInitialDepthTemplate,
+      _currentDepth: tyreCurrentDepthTemplate,
+      _initialKm: tyreInitialKmTemplate,
+      _currentKm: tyreCurrentKmTemplate,
+      _currentCost: tyreCurrentCostTemplate,
+      _purchaseCost: tyrePurchaseCostTemplate,
+      _totalKms: tyreTotalKmsTemplate,
+      saleAmount: saleAmountTemplate,
+      remarks: remarksTemplate
+      }"
+      [actionTemplate]="actionTemplate"
+      [emptyMessage]="t('messages.noTyresAdded', 'No tyres added yet. Click \'Add Tyre\' to get started.')"
+    >
+    </app-sortable-filter-table>
+
+    <!-- Templates for table cells -->
+    <ng-template #tyreTemplate let-row>
+      {{ getTyreLabel(row) }}
+    </ng-template>
+
+    <!-- Read-only tyre detail column templates -->
+    <ng-template #tyreMakeTemplate let-row>{{ getTyreInfo(row, '_make') }}</ng-template>
+    <ng-template #tyreModelTemplate let-row>{{ getTyreInfo(row, '_model') }}</ng-template>
+    <ng-template #tyreSizeTemplate let-row>{{ getTyreInfo(row, '_size') }}</ng-template>
+    <ng-template #tyreStockStatusTemplate let-row>
+      <span class="tyre-status-badge status-other">{{ getTyreInfo(row, '_stockStatus') }}</span>
+    </ng-template>
+    <ng-template #tyreInventoryStatusTemplate let-row>
+      <span class="tyre-status-badge status-other">{{ getTyreInfo(row, '_inventoryStatus') }}</span>
+    </ng-template>
+    <ng-template #tyreInitialDepthTemplate let-row>{{ getTyreInfo(row, '_initialDepth') }}</ng-template>
+    <ng-template #tyreCurrentDepthTemplate let-row>{{ getTyreInfo(row, '_currentDepth') }}</ng-template>
+    <ng-template #tyreInitialKmTemplate let-row>{{ getTyreInfo(row, '_initialKm') }}</ng-template>
+    <ng-template #tyreCurrentKmTemplate let-row>{{ getTyreInfo(row, '_currentKm') }}</ng-template>
+    <ng-template #tyreCurrentCostTemplate let-row>{{ getTyreInfo(row, '_currentCost') }}</ng-template>
+    <ng-template #tyrePurchaseCostTemplate let-row>{{ getTyreInfo(row, '_purchaseCost') }}</ng-template>
+    <ng-template #tyreTotalKmsTemplate let-row>{{ getTyreInfo(row, '_totalKms') }}</ng-template>
+
+    <ng-template #saleAmountTemplate let-row>
+      <div [formGroup]="row">
+        <p-inputNumber
+          formControlName="saleAmount"
+          [min]="0"
+          [disabled]="viewOnly"
+          [placeholder]="t('placeholder.enterSaleAmount', 'Sale amount')"
+          styleClass="w-full"
+        ></p-inputNumber>
+        <div
+          class="text-red-500 text-xs mt-1"
+          *ngIf="row.get('saleAmount')?.invalid && (row.get('saleAmount')?.touched || formSubmitted)"
+        >
+          {{ t('errorMessages.saleAmountMin', 'Sale amount must be greater than or equal to 0.') }}
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template #remarksTemplate let-row>
+      <div [formGroup]="row">
+        <input
+          pInputText
+          formControlName="remarks"
+          [disabled]="viewOnly"
+          [placeholder]="t('placeholder.enterRemarks', 'Remarks')"
+          class="w-full"
+        />
+      </div>
+    </ng-template>
+
+    <ng-template #actionTemplate let-origIdx="origIdx">
+      <button
+        *ngIf="!viewOnly"
+        pButton
+        type="button"
+        icon="pi pi-trash"
+        class="p-button-sm p-button-danger p-button-outlined p-button-rounded"
+        (click)="removeTyreLine(origIdx)"
+        [pTooltip]="t('tooltips.delete', 'Delete')"
+        tooltipPosition="top"
+      ></button>
+    </ng-template>
+  </div>
+
+</div>
+
+<!-- ── Sticky Action Bar ── -->
+<div
+  *ngIf="!viewOnly && showActions"
+  class="dynamic-form-sticky-actions split-actions mt-6 flex justify-between items-center gap-4 px-4 pb-4"
+>
+  <div class="sticky-actions-left flex gap-2">
+    <button
+      pButton
+      type="button"
+      (click)="cancel()"
+      icon="pi pi-times"
+      class="p-button-primary p-button-outlined"
+      [label]="t('buttons.cancel', 'Cancel')"
+    ></button>
+  </div>
+  <div class="sticky-actions-right flex gap-2">
+    <!-- Save / Update (always allowed if form is valid) -->
+    <button
+      pButton
+      type="button"
+      (click)="save()"
+      icon="pi pi-save"
+      class="p-button-secondary p-button-outlined"
+      [label]="isEditMode ? t('buttons.update', 'Update') : t('buttons.save', 'Save Draft')"
+    ></button>
+    <!-- Submit -->
+    <button
+      pButton
+      type="button"
+      (click)="submitOrder()"
+      icon="pi pi-send"
+      class="p-button-primary"
+      [label]="t('buttons.submit', 'Submit')"
+    ></button>
+  </div>
+
+  <p-confirmDialog></p-confirmDialog>

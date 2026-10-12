@@ -1,0 +1,21 @@
+<app-master-list
+  [tableKey]="'AUDITCHANGELOG'"
+
+[rowData]="rowData"
+[columnDefs]="columnDefs"
+[defaultColDef]="defaultColDef"
+[gridOptions]="gridOptions"
+[totalItems]="totalItems"
+[page]="lastPayload.page"
+[limit]="lastPayload.limit"
+[showActionToolbar]="true"
+[showGlobalSearch]="true"
+[showExportButtons]="true"
+[showAdd]="false"
+[showEdit]="false"
+[showDelete]="false"
+[showView]="false"
+[exportFn]="exportFn"
+[showPagination]="true"
+(payloadChange)="onTablePayload($event)">
+</app-master-list>

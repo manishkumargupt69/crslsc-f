@@ -1,0 +1,269 @@
+{
+    "cnNumber": "CN-771210",
+    "pod": {
+        "receivedBy": "Karan Shah",
+        "deliveredAt": "2026-06-13T07:30:00.000Z",
+        "proofType": "signature"
+    },
+    "consignment": {
+        "cnNo": "CN-771210",
+        "cnNumber": "CN-771210",
+        "bookingNo": "BK-100488",
+        "bookingNumber": "BK-100488",
+        "customer": "Mehta Traders",
+        "customerName": "Mehta Traders",
+        "customerCode": "CUST-0134",
+        "consignorName": "Mehta Traders",
+        "consigneeName": "Karan Shah",
+        "fromName": "Delhi",
+        "toName": "Surat",
+        "customerAddress": "Industrial Belt, Pimpri, Pune",
+        "customerPhone": "+91 98989 44110",
+        "customerContact": "+91 98989 44110",
+        "packageCount": "8",
+        "totalPackages": "8",
+        "totalWeight": "540 KG",
+        "weight": "540 KG",
+        "freight": 14200,
+        "payment": "Paid",
+        "ewayBill": "EWB-3318-4480-7711",
+        "bookedOn": "2026-06-10T10:10:00.000Z",
+        "eta": "2026-06-13"
+    },
+    "basicInfo": {
+        "cnNumber": "CN-771210",
+        "bookingNumber": "BK-100488",
+        "customerName": "Mehta Traders",
+        "customerCode": "CUST-0134",
+        "consignorName": "Mehta Traders",
+        "consigneeName": "Karan Shah",
+        "customerAddress": "Industrial Belt, Pimpri, Pune",
+        "customerContact": "+91 98989 44110",
+        "packageCount": "8",
+        "totalWeight": "540 KG"
+    },
+    "consignorInfo": {
+        "name": "Mehta Traders",
+        "address": "Plot 9, Naraina Industrial Area, Delhi",
+        "phone": "+91 90011 55667"
+    },
+    "consigneeInfo": {
+        "name": "Karan Shah",
+        "address": "401, Satellite Rd, Surat",
+        "phone": "+91 77550 99881"
+    },
+    "goodsDetails": {
+        "description": "Office furniture - knockdown",
+        "items": [{ "description": "Office furniture - knockdown", "qty": 8, "declaredValue": 96000 }],
+        "totalItems": 8,
+        "totalDeclaredValue": 96000
+    },
+    "mapPoints": [
+        { "label": "Delhi", "lat": 28.7041, "lng": 77.1025 },
+        { "label": "Jaipur", "lat": 26.9124, "lng": 75.7873 },
+        { "label": "Ahmedabad", "lat": 23.0225, "lng": 72.5714 },
+        { "label": "Surat", "lat": 21.1702, "lng": 72.8311 }
+    ],
+    "activityTimeline": [
+        {
+            "status": "Delivered",
+            "title": "Delivered",
+            "timeStamp": "2026-06-13T07:30:00.000Z",
+            "actor": "Delivery Agent",
+            "location": "Surat",
+            "description": "Shipment delivered to Karan Shah."
+        },
+        {
+            "status": "Out For Delivery",
+            "title": "Out For Delivery",
+            "timeStamp": "2026-06-13T04:00:00.000Z",
+            "actor": "Delivery Agent",
+            "location": "Surat Hub"
+        },
+        {
+            "status": "In Transit",
+            "title": "In Transit",
+            "timeStamp": "2026-06-11T23:48:00.000Z",
+            "actor": "Linehaul Driver",
+            "location": "In Transit to Surat"
+        },
+        {
+            "status": "Trip Started",
+            "title": "Trip Started",
+            "timeStamp": "2026-06-11T13:00:00.000Z",
+            "actor": "Trip Driver",
+            "location": "Delhi Origin Hub"
+        },
+        {
+            "status": "Packing and Loading",
+            "title": "Loaded on trip TRP-24817",
+            "timeStamp": "2026-06-11T12:50:00.000Z",
+            "actor": "Loading Supervisor",
+            "location": "Delhi Origin Hub"
+        },
+        {
+            "status": "Order Confirmed",
+            "title": "CN Confirmed",
+            "timeStamp": "2026-06-10T14:30:00.000Z",
+            "actor": "Operation Desk",
+            "location": "Delhi"
+        },
+        {
+            "status": "Order Received",
+            "title": "CN created",
+            "timeStamp": "2026-06-10T10:10:00.000Z",
+            "actor": "Booking Desk - Delhi",
+            "location": "Delhi"
+        }
+    ],
+    "trackingTimeline": [
+        {
+            "status": "Order Received",
+            "timeStamp": "2026-06-10T10:10:00.000Z",
+            "cnNumber": "CN-771210"
+        },
+        {
+            "status": "Order Confirmed",
+            "timeStamp": "2026-06-10T14:30:00.000Z",
+            "cnNumber": "CN-771210"
+        },
+        {
+            "status": "Packing and Loading",
+            "timeStamp": "2026-06-11T12:50:00.000Z",
+            "cnNumber": "CN-771210"
+        },
+        {
+            "status": "Trip Started",
+            "timeStamp": "2026-06-11T13:00:00.000Z",
+            "cnNumber": "CN-771210"
+        },
+        {
+            "status": "In Transit",
+            "timeStamp": "2026-06-11T23:48:00.000Z",
+            "cnNumber": "CN-771210"
+        },
+        {
+            "status": "Out For Delivery",
+            "timeStamp": "2026-06-13T04:00:00.000Z",
+            "cnNumber": "CN-771210"
+        },
+        {
+            "status": "Delivered",
+            "timeStamp": "2026-06-13T07:30:00.000Z",
+            "cnNumber": "CN-771210"
+        }
+    ],
+    "milestoneEvents": [
+        { "status": "Order Received", "timeStamp": "2026-06-10T10:10:00.000Z" },
+        { "status": "Order Confirmed", "timeStamp": "2026-06-10T14:30:00.000Z" },
+        { "status": "Packing and Loading", "timeStamp": "2026-06-11T12:50:00.000Z" },
+        { "status": "Trip Started", "timeStamp": "2026-06-11T13:00:00.000Z" },
+        { "status": "In Transit", "timeStamp": "2026-06-11T23:48:00.000Z" },
+        { "status": "Out For Delivery", "timeStamp": "2026-06-13T04:00:00.000Z" },
+        { "status": "Delivered", "timeStamp": "2026-06-13T07:30:00.000Z" }
+    ],
+    "loadedTrip": {
+        "tripNumber": "TRP-24817",
+        "driverName": "Ramesh Yadav",
+        "vehicleNumber": "RJ14 GH 7782",
+        "vehicleType": "32ft Multi-Axle Container",
+        "startTime": "2026-06-11T01:00:00.000Z",
+        "endTime": null,
+        "startHub": "Delhi Origin Hub",
+        "endHub": "Mumbai Destination Hub",
+        "status": "In Transit",
+        "currentLocation": "Ahmedabad Hub",
+        "segments": [
+            {
+                "sequence": 1,
+                "fromHub": "Delhi",
+                "toHub": "Jaipur",
+                "fromLat": 28.7041,
+                "fromLng": 77.1025,
+                "toLat": 26.9124,
+                "toLng": 75.7873,
+                "departureTime": "2026-06-11T01:15:00.000Z",
+                "arrivalTime": "2026-06-11T11:48:00.000Z",
+                "status": "In Transit"
+            },
+            {
+                "sequence": 2,
+                "fromHub": "Jaipur",
+                "toHub": "Ahmedabad",
+                "fromLat": 26.9124,
+                "fromLng": 75.7873,
+                "toLat": 23.0225,
+                "toLng": 72.5714,
+                "departureTime": "2026-06-12T06:00:00.000Z",
+                "arrivalTime": "2026-06-13T03:38:00.000Z",
+                "status": "In Transit"
+            }
+        ]
+    },
+    "routeTrips": [
+        {
+            "tripNumber": "TRP-24790",
+            "driverName": "Amit Kumar",
+            "vehicleNumber": "HR55 AB 1234",
+            "vehicleType": "24ft Open Truck",
+            "startTime": "2026-06-10T14:00:00.000Z",
+            "endTime": "2026-06-11T10:00:00.000Z",
+            "startHub": "Delhi",
+            "endHub": "Jaipur",
+            "status": "Completed",
+            "currentLocation": "Jaipur Transit Hub",
+            "segments": [
+                {
+                    "sequence": 1,
+                    "fromHub": "Delhi",
+                    "toHub": "Jaipur",
+                    "fromLat": 28.7041,
+                    "fromLng": 77.1025,
+                    "toLat": 26.9124,
+                    "toLng": 75.7873,
+                    "departureTime": "2026-06-10T14:15:00.000Z",
+                    "arrivalTime": "2026-06-11T10:00:00.000Z",
+                    "status": "Completed"
+                }
+            ]
+        },
+        {
+            "tripNumber": "TRP-24817",
+            "driverName": "Ramesh Yadav",
+            "vehicleNumber": "RJ14 GH 7782",
+            "vehicleType": "32ft Multi-Axle Container",
+            "startTime": "2026-06-11T12:00:00.000Z",
+            "endTime": null,
+            "startHub": "Jaipur",
+            "endHub": "Mumbai",
+            "status": "In Transit",
+            "currentLocation": "Ahmedabad Hub",
+            "segments": [
+                {
+                    "sequence": 1,
+                    "fromHub": "Jaipur",
+                    "toHub": "Ahmedabad",
+                    "fromLat": 26.9124,
+                    "fromLng": 75.7873,
+                    "toLat": 23.0225,
+                    "toLng": 72.5714,
+                    "departureTime": "2026-06-11T12:50:00.000Z",
+                    "arrivalTime": "2026-06-12T03:38:00.000Z",
+                    "status": "Completed"
+                },
+                {
+                    "sequence": 2,
+                    "fromHub": "Ahmedabad",
+                    "toHub": "Surat",
+                    "fromLat": 23.0225,
+                    "fromLng": 72.5714,
+                    "toLat": 21.1702,
+                    "toLng": 72.8311,
+                    "departureTime": "2026-06-12T06:00:00.000Z",
+                    "arrivalTime": null,
+                    "status": "In Transit"
+                }
+            ]
+        }
+    ]
+}

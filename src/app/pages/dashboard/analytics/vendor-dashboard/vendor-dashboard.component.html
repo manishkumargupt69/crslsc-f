@@ -1,0 +1,277 @@
+<div class="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-2" style="overflow: hidden;">
+    <!-- Header -->
+    <div class="flex items-center justify-between bg-white rounded-xl shadow-sm px-5 py-1 mb-2 border">
+
+        <!-- Left Section -->
+        <div>
+            <h1 class="text-lg font-semibold text-slate-800 tracking-wide flex items-center gap-2">
+                <div
+                    class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center">
+                    <i class="pi pi-chart-bar text-white text-xl"></i>
+                </div>
+                <span class="uppercase">{{ t('label.bidSummary', 'Bid Summary') }}</span>
+            </h1>
+        </div>
+
+        <!-- Right Section -->
+        <div class="hidden md:flex items-center gap-3">
+            <div class="text-right">
+                <p class="text-xs text-slate-400">{{ t('label.today', 'Today') }}</p>
+                <p class="text-sm font-medium text-slate-700">{{ todayDate }}</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="flex items-center justify-center py-6">
+        <div class="text-center">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+            <p class="text-slate-600">{{ t('info.loadingBidData', 'Loading bid data...') }}</p>
+        </div>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="error && !isLoading" class="bg-red-50 border-l-4 border-red-500 p-2 mb-4 rounded">
+        <p class="text-red-700 font-semibold">{{ t('errorMessages.errorLoadingData', 'Error Loading Data') }}</p>
+        <p class="text-red-600 text-sm">{{ error }}</p>
+        <button (click)="loadBidStatus()" class="text-red-600 hover:text-red-800 mt-2 font-medium">
+            {{ t('buttons.tryAgain', 'Try Again') }}
+        </button>
+    </div>
+
+    <!-- Main Content -->
+    <div *ngIf="!isLoading && bidData" class="space-y-3">
+
+        <!-- Summary Cards Row 1 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+            <!-- Total Bids -->
+            <div class="bg-white rounded-lg shadow p-3 border-l-4 border-blue-500 hover:shadow-lg transition">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-600 text-sm font-medium font-semibold">{{ t('label.totalBids', 'Total Bids') }}</p>
+                        <p class="text-3xl font-bold text-blue-600 mt-2">{{ bidData.total }}</p>
+                    </div>
+                    <div
+                        class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-300 to-blue-500 flex items-center justify-center">
+                        <i class="pi pi-list text-white text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pending Bids - CLICKABLE -->
+            <div (click)="goToBidPending()"
+                class="bg-white rounded-lg shadow p-3 border-l-4 border-yellow-500 hover:shadow-lg transition cursor-pointer">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-600 text-sm font-medium font-semibold">{{ t('label.pending', 'Pending') }}</p>
+                        <p class="text-3xl font-bold text-yellow-600 mt-2">{{ bidData.pending }}</p>
+                    </div>
+                    <div
+                        class="w-12 h-12 rounded-full bg-gradient-to-br from-yellow-300 to-yellow-500 flex items-center justify-center">
+                        <i class="pi pi-hourglass text-white text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Completed Bids - CLICKABLE -->
+            <div (click)="goToBidCompleted()"
+                class="bg-white rounded-lg shadow p-3 border-l-4 border-green-500 hover:shadow-lg transition cursor-pointer">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-600 text-sm font-medium font-semibold">{{ t('label.completed', 'Completed') }}</p>
+                        <p class="text-3xl font-bold text-green-600 mt-2">{{ bidData.completed }}</p>
+                    </div>
+                    <div
+                        class="w-12 h-12 rounded-full bg-gradient-to-br from-green-300 to-green-500 flex items-center justify-center">
+                        <i class="pi pi-check-circle text-white text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Summary Cards Row 2 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+            <!-- Interested -->
+            <div class="bg-white rounded-lg shadow p-3 border-l-4 border-indigo-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-600 text-sm font-medium font-semibold">{{ t('label.interested', 'Interested') }}</p>
+                        <p class="text-2xl font-bold text-indigo-600 mt-2">{{ bidData.interested }}</p>
+                    </div>
+                    <div
+                        class="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-300 to-indigo-500 flex items-center justify-center">
+                        <i class="pi pi-eye text-white text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Responded -->
+            <div class="bg-white rounded-lg shadow p-3 border-l-4 border-cyan-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-600 text-sm font-medium font-semibold">{{ t('label.responded', 'Responded') }}</p>
+                        <p class="text-2xl font-bold text-cyan-600 mt-2">{{ bidData.responded }}</p>
+                    </div>
+                    <div
+                        class="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-300 to-cyan-500 flex items-center justify-center">
+                        <i class="pi pi-comments text-white text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Not Interested -->
+            <div class="bg-white rounded-lg shadow p-3 border-l-4 border-red-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-600 text-sm font-medium font-semibold">{{ t('label.notInterested', 'Not Interested') }}</p>
+                        <p class="text-2xl font-bold text-red-600 mt-2">{{ bidData.notInterested }}</p>
+                    </div>
+                    <div
+                        class="w-14 h-14 rounded-full bg-gradient-to-br from-red-300 to-red-500 flex items-center justify-center">
+                        <i class="pi pi-times-circle text-white text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bid Type Breakdown with Chart -->
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="px-3 py-1 bg-gradient-to-r from-slate-900 to-slate-700">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2 m-0">
+                        <i class="pi pi-th text-white"></i>
+                        {{ t('label.bidByType', 'Bid by Type') }}
+                    </h2>
+                    <button pButton pRipple [label]="t('buttons.semiFullData', 'Semi/Full Data')" class="p-button-text p-button-sm"
+                        (click)="toggleChartView()"></button>
+                </div>
+            </div>
+            <div class="p-1">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-1">
+                    <!-- Doughnut Chart -->
+                    <div class="lg:col-span-1 flex items-start justify-start p-3">
+                        <p-chart #bidTypeChart type="doughnut" [data]="chartData" [options]="chartOptions"
+                            [style]="{'width': '100%', 'height': '200px'}"></p-chart>
+                    </div>
+
+                    <!-- Bid Type Details -->
+                    <div class="lg:col-span-2">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            <!-- Vehicle -->
+                            <div class="border rounded-lg p-2" *ngIf="bidData.byType.VEHICLE">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <div
+                                        class="w-12 h-12 rounded-full bg-gradient-to-br from-orange-300 to-orange-500 flex items-center justify-center">
+                                        <i class="pi pi-car text-white text-lg"></i>
+                                    </div>
+                                    <p class="text-slate-700 font-semibold">{{ t('label.vehicle', 'Vehicle') }}</p>
+                                </div>
+                                <div class="space-y-1 pl-1">
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-slate-600">{{ t('label.total', 'Total') }}:</span>
+                                        <span class="font-bold text-slate-900">{{ bidData.byType.VEHICLE.total }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-slate-600">{{ t('label.pending', 'Pending') }}:</span>
+                                        <span class="font-bold text-yellow-600">{{ bidData.byType.VEHICLE.pending
+                                            }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-slate-600">{{ t('label.completed', 'Completed') }}:</span>
+                                        <span class="font-bold text-green-600">{{ bidData.byType.VEHICLE.completed
+                                            }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Handler -->
+                            <div class="border rounded-lg p-2" *ngIf="bidData.byType.HANDLER">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <div
+                                        class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-300 to-blue-500 flex items-center justify-center">
+                                        <i class="pi pi-user text-white text-lg"></i>
+                                    </div>
+                                    <p class="text-slate-700 font-semibold">{{ t('label.handler', 'Handler') }}</p>
+                                </div>
+                                <div class="space-y-1 pl-1">
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-slate-600">{{ t('label.total', 'Total') }}:</span>
+                                        <span class="font-bold text-slate-900">{{ bidData.byType.HANDLER.total }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-slate-600">{{ t('label.pending', 'Pending') }}:</span>
+                                        <span class="font-bold text-yellow-600">{{ bidData.byType.HANDLER.pending
+                                            }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-slate-600">{{ t('label.completed', 'Completed') }}:</span>
+                                        <span class="font-bold text-green-600">{{ bidData.byType.HANDLER.completed
+                                            }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Equipment -->
+                            <div class="border rounded-lg p-2" *ngIf="bidData.byType.EQUIPMENT">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <div
+                                        class="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-300 to-cyan-500 flex items-center justify-center">
+                                        <i class="pi pi-cog text-white text-lg"></i>
+                                    </div>
+                                    <p class="text-slate-700 font-semibold">{{ t('label.equipment', 'Equipment') }}</p>
+                                </div>
+                                <div class="space-y-1 pl-1">
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-slate-600">{{ t('label.total', 'Total') }}:</span>
+                                        <span class="font-bold text-slate-900">{{ bidData.byType.EQUIPMENT.total
+                                            }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-slate-600">{{ t('label.pending', 'Pending') }}:</span>
+                                        <span class="font-bold text-yellow-600">{{ bidData.byType.EQUIPMENT.pending
+                                            }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-slate-600">{{ t('label.completed', 'Completed') }}:</span>
+                                        <span class="font-bold text-green-600">{{ bidData.byType.EQUIPMENT.completed
+                                            }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Goods & Services -->
+                            <div class="border rounded-lg p-2" *ngIf="bidData.byType.GOODS_AND_SERVICES">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <div
+                                        class="w-12 h-12 rounded-full bg-gradient-to-br from-red-300 to-red-500 flex items-center justify-center">
+                                        <i class="pi pi-shopping-cart text-white text-lg"></i>
+                                    </div>
+                                    <p class="text-slate-700 font-semibold">{{ t('label.goodsAndServices', 'Goods & Services') }}</p>
+                                </div>
+                                <div class="space-y-1 pl-1">
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-slate-600">{{ t('label.total', 'Total') }}:</span>
+                                        <span class="font-bold text-slate-900">{{
+                                            bidData.byType.GOODS_AND_SERVICES.total }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-slate-600">{{ t('label.pending', 'Pending') }}:</span>
+                                        <span class="font-bold text-yellow-600">{{
+                                            bidData.byType.GOODS_AND_SERVICES.pending }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-slate-600">{{ t('label.completed', 'Completed') }}:</span>
+                                        <span class="font-bold text-green-600">{{
+                                            bidData.byType.GOODS_AND_SERVICES.completed }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,145 @@
+ .charge-hierarchy-container {
+  padding: 0.5rem;
+  max-width: 800px;
+  margin: 0;
+
+  .dropdown-section {
+    margin-bottom: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #495057;
+    }
+
+    ::ng-deep {
+      .p-dropdown {
+        max-width: 400px;
+        
+        @media (max-width: 768px) {
+          max-width: 100%;
+        }
+      }
+    }
+  }
+
+  .table-section {
+    margin-bottom: 1.5rem;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+
+    ::ng-deep {
+      .p-datatable {
+        font-size: 14px;
+
+        .p-datatable-wrapper {
+          overflow-x: auto;
+        }
+
+        .p-datatable-thead > tr > th {
+          background-color: #f8f9fa;
+          color: #495057;
+          font-weight: 600;
+          padding: 0.75rem 1rem;
+          border: 1px solid #dee2e6;
+          font-size: 13px;
+        }
+
+        .p-datatable-tbody > tr > td {
+          padding: 0.5rem 1rem;
+          border: 1px solid #e9ecef;
+          vertical-align: middle;
+        }
+
+        .p-datatable-tbody > tr:hover {
+          background-color: #f8f9fa;
+        }
+
+        .p-datatable-tbody > tr:nth-child(even) {
+          background-color: #fafafa;
+        }
+      }
+
+      .p-inputnumber {
+        width: 100%;
+
+        .p-inputnumber-input {
+          text-align: center;
+          padding: 0.4rem;
+        }
+
+        .p-inputnumber-button {
+          width: 2rem;
+        }
+      }
+
+      .p-button-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.875rem;
+      }
+    }
+  }
+
+  .loading-state,
+  .no-data {
+    padding: 3rem 2rem;
+    text-align: center;
+    background: #f8f9fa;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+
+    p {
+      color: #6c757d;
+      font-size: 14px;
+      margin: 0;
+    }
+  }
+
+  .submit-section {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e9ecef;
+
+    ::ng-deep {
+      .p-button {
+        min-width: 120px;
+      }
+    }
+  }
+
+  // Responsive adjustments
+  @media (max-width: 768px) {
+    padding: 1rem;
+    max-width: 100%;
+
+    .table-section {
+      ::ng-deep {
+        .p-datatable {
+          font-size: 12px;
+
+          .p-datatable-thead > tr > th,
+          .p-datatable-tbody > tr > td {
+            padding: 0.5rem;
+          }
+        }
+      }
+    }
+
+    .submit-section {
+      justify-content: stretch;
+
+      ::ng-deep {
+        .p-button {
+          width: 100%;
+        }
+      }
+    }
+  }
+}

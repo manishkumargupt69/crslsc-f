@@ -1,0 +1,330 @@
+// --- Card ---
+.p-card {
+  margin: 0.75rem auto;
+  max-width: 1340px;
+  border-radius: 10px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  padding: 0.75rem 0.85rem;
+  background: #fff;
+}
+
+// --- Parameters Card ---
+.hub-params-card {
+  background: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  padding: 0.6rem 0.7rem;
+  margin-bottom: 0.55rem;
+}
+
+.hub-params-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) auto;
+  gap: 0.45rem 0.7rem;
+  align-items: end;
+
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(3, 1fr) auto;
+  }
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (max-width: 500px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hub-filter-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+
+  .p-button {
+    font-size: 0.875rem;
+    padding-block: 0.375rem;
+    min-height: 0;
+  }
+
+  @media (max-width: 900px) {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+// --- Form Grid (legacy, kept for backward compat) ---
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.45rem 0.7rem;
+  margin-bottom: 0.55rem;
+  padding: 0.6rem 0.7rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+
+  @media (max-width: 1100px) { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 800px)  { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 500px)  { grid-template-columns: 1fr; }
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.82rem;
+
+  label {
+    font-size: 11px;
+    color: #1e1e1e;
+    font-weight: 500;
+    display: block;
+    margin-bottom: 2px;
+  }
+}
+
+// --- Action / Scan Bar ---
+.eligible-action-bar {
+  display: flex;
+  flex-direction: row;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  background: #f8f9fa;
+  border-radius: 7px;
+  padding: 0.45rem 0.6rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+  min-width: 0;
+
+  @media (max-width: 700px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.modern-scan-input-group {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  padding: 0.25rem 0.6rem;
+  flex: 1 1 260px;
+  min-width: 0;
+  gap: 0.5rem;
+
+  input {
+    border: none;
+    background: transparent;
+    flex: 1;
+    font-size: 0.85rem;
+    outline: none;
+    min-width: 0;
+  }
+
+  .scan-icon {
+    color: #667eea;
+    font-size: 1rem;
+  }
+
+  button { min-width: 84px; margin-left: 0.25rem; }
+
+  @media (max-width: 700px) { width: 100%; }
+}
+
+// --- Consignment Layout ---
+.hub-tables-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+  margin-bottom: 0.6rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.hub-layout-toggle-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  background: rgba(248, 249, 250, 0.6);
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.hub-layout-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.hub-list-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 1rem;
+  background: rgba(248, 249, 250, 0.5);
+  border-bottom: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hub-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.6rem;
+  gap: 0.4rem;
+}
+
+.consignment-flex-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  padding: 0.6rem;
+  width: 100%;
+  align-items: stretch;
+
+  @media (max-width: 900px) { grid-template-columns: 1fr; }
+}
+
+.consignment-list {
+  background: #f8f9fa;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  padding: 0.6rem 0.75rem;
+  min-width: 0;
+  overflow-x: auto;
+  display: flex;
+  flex-direction: column;
+
+  div.consignment-header,
+  h3 {
+    margin: 0 0 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #000;
+  }
+
+  @media (max-width: 900px) { padding: 0.5rem; }
+}
+
+.consignment-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.consignment-title {
+  white-space: nowrap;
+}
+
+.consignment-metrics {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.consignment-metrics .metric {
+  font-size: 11px;
+  color: #111827;
+  background: rgba(17, 24, 39, 0.05);
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  padding: 2px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.selection-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: #111827;
+  background: rgba(102, 126, 234, 0.12);
+  border: 1px solid rgba(102, 126, 234, 0.2);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+// --- Modern Table ---
+.modern-table {
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+.selected-row td {
+  background: rgba(102, 126, 234, 0.08) !important;
+}
+
+.selected-scanned-row td {
+  background: rgba(239, 68, 68, 0.12) !important;
+}
+
+.cell-ellipsis {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* PrimeNG table compaction + sticky header (without hardcoding theme colors) */
+:host ::ng-deep .modern-table .p-datatable-wrapper {
+  flex: 1 1 auto;
+}
+
+:host ::ng-deep .modern-table .p-datatable-thead > tr > th {
+  padding: 0.35rem 0.5rem !important;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+:host ::ng-deep .modern-table .p-datatable-tbody > tr > td {
+  padding: 0.35rem 0.5rem !important;
+  font-size: 11.5px;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+
+:host ::ng-deep .modern-table .p-checkbox {
+  transform: scale(0.92);
+}
+
+// --- Footer ---
+.p-mt-3 {
+  margin-top: 0.6rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+// --- Typography ---
+h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #2c3e50;
+  margin-bottom: 0.6rem;
+}
+
+label {
+  font-weight: 500;
+  color: #1a1b1c;
+  margin-bottom: 2px;
+  display: block;
+  font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .p-card { padding: 0.6rem 0.5rem; }
+}

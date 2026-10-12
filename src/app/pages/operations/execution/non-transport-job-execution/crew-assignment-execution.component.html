@@ -1,0 +1,194 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [style]="{ width: '95vw', height: '85vh' }"
+  [contentStyle]="{ overflow: 'auto', padding: '1rem' }"
+  [draggable]="false"
+  [resizable]="true"
+  [maximizable]="true"
+  (onHide)="close()">
+  <ng-template pTemplate="header">
+    <div class="flex align-items-center justify-content-between w-full pr-2">
+      <span class="font-semibold text-base">
+        {{ t('dialogs.jobExecutionDetails', 'Job Execution Details') }} ({{ selectedPlanningRow?.jobName || '-' }})
+      </span>
+      <button pButton type="button" class="p-button-sm p-button-text p-button-rounded" icon="pi pi-print"
+        [pTooltip]="t('buttons.print', 'Print')" tooltipPosition="bottom" (click)="printDialog()"></button>
+    </div>
+  </ng-template>
+
+  <div *ngIf="selectedPlanningRow" class="exec-special-body exec-special-body--compact">
+    <div class="exec-summary-grid exec-summary-grid--compact">
+      <div class="exec-summary-field">
+        <span>{{ t('label.brNo', 'BR No.') }}</span>
+        <strong>{{ selectedPlanningRow.bookingRequest?.bookingNo || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.servingBranch', 'Serving Branch') }}</span>
+        <strong>{{ selectedPlanningRow.bookingRequest?.servingBranch?.nameCode || selectedPlanningRow.bookingRequest?.bookingBranch?.nameCode || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.customer', 'Customer') }}</span>
+        <strong>{{ selectedPlanningRow.bookingRequest?.customer?.nameCode || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.jobType', 'Job Type') }}</span>
+        <strong>{{ selectedPlanningRow.jobType || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.jobLocation', 'Job Location') }}</span>
+        <strong>{{ selectedPlanningRow.jobLocation || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.addressOfPackingLocation', 'Address of Packing Location') }}</span>
+        <strong>{{ selectedPlanningRow.bookingRequest?.consignorAddress || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.jobPurpose', 'Job Purpose') }}</span>
+        <strong>{{ selectedPlanningRow.jobPurpose || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.expectedDuration', 'Expected Duration') }}</span>
+        <strong>{{ selectedPlanningRow.expectedDuration || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.totalPackingSize', 'Total Packing Size') }}</span>
+        <strong>{{ getTotalPackingSize() }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.jobDescription', 'Job Description') }}</span>
+        <strong>{{ selectedPlanningRow.jobDescription || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.packingInstructions', 'Packing Instructions') }}</span>
+        <strong>{{ getInstructions() }}</strong>
+      </div>
+    </div>
+
+    <div class="crew-type-row" style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+      <span class="crew-type-label">{{ t('label.crewMember', 'Crew Member') }}</span>
+      <div class="flex align-items-center gap-2">
+        <p-checkbox [(ngModel)]="useOwn" [binary]="true" inputId="useOwn" (onChange)="onUseOwnChange()"></p-checkbox>
+        <label for="useOwn">{{ t('label.own', 'Own') }}</label>
+      </div>
+      <div class="flex align-items-center gap-2">
+        <p-checkbox [(ngModel)]="usePartner" [binary]="true" inputId="usePartner" (onChange)="onUsePartnerChange()"></p-checkbox>
+        <label for="usePartner">{{ t('label.partner', 'Partner') }}</label>
+      </div>
+      <ng-container *ngIf="usePartner">
+        <app-lazy-dropdown
+          style="width:180px; max-width:180px; min-width:0; display:block;"
+          [endpoint]="vendorEndpoint"
+          [payload]="vendorPayload"
+          [optionLabel]="'nameCode'"
+          [optionValue]="'id'"
+          [value]="selectedVendorId"
+          [selectedOptionData]="selectedVendorData"
+          [placeholder]="t('placeholder.selectVendor', 'Select Vendor')"
+          [showClear]="true"
+          (valueChange)="onVendorSelected($event)"
+          (optionSelect)="onVendorOptionSelect($event)">
+        </app-lazy-dropdown>
+      </ng-container>
+      <ng-container *ngIf="resourceRoleSections.length > 0">
+        <span style="border-left:1px solid var(--surface-300,#dee2e6); height:1.2rem; align-self:center;"></span>
+        <span class="font-semibold text-sm" style="white-space:nowrap;">{{ t('label.crewRequired', 'Crew Required') }}:</span>
+        <span *ngFor="let s of resourceRoleSections"
+          style="background:var(--surface-100,#f4f4f4); border:1px solid var(--surface-300,#dee2e6); border-radius:4px; padding:2px 10px; font-size:0.85rem; white-space:nowrap;">
+          {{ s.roleName }} &times; {{ s.qty }}
+        </span>
+      </ng-container>
+    </div>
+
+    <ng-container *ngIf="crewRows.length > 0; else noCrewData">
+      <p-table [value]="crewRows" styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped"
+        [tableStyle]="{'min-width':'max-content'}">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ t('label.sequence', 'Sequence') }}</th>
+            <th>{{ t('label.type', 'Type') }}</th>
+            <th>{{ t('label.role', 'Role') }}</th>
+            <th>{{ t('label.employeeTeamMember', 'Employee / Team Member') }}</th>
+            <th>{{ t('label.mobile', 'Mobile') }}</th>
+            <th>{{ t('buttons.actions', 'Actions') }}</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+          <tr>
+            <td>{{ rowIndex + 1 }}</td>
+            <td>
+              <select class="task-operation-input" [ngModel]="row.type" (ngModelChange)="onRowTypeChange(rowIndex, $event)">
+                <option *ngIf="useOwn" value="OWN">{{ t('label.own', 'Own') }}</option>
+                <option *ngIf="usePartner" value="PARTNER">{{ t('label.partner', 'Partner') }}</option>
+              </select>
+            </td>
+            <td>
+              <ng-container *ngIf="row.type === 'OWN' && resourceRoleSections.length > 0">
+                <select class="task-operation-input"
+                  style="width:180px; max-width:180px; min-width:0;"
+                  (change)="onRowRoleChange(rowIndex, $any($event.target).value)">
+                  <option value="" [selected]="!row.roleId">{{ t('placeholder.selectRole', 'Select Role') }}</option>
+                  <option *ngFor="let section of resourceRoleSections"
+                    [value]="section.roleId"
+                    [selected]="row.roleId === section.roleId">
+                    {{ section.roleName }}
+                  </option>
+                </select>
+              </ng-container>
+              <ng-container *ngIf="row.type === 'OWN' && resourceRoleSections.length === 0">{{ row.roleName || '-' }}</ng-container>
+              <ng-container *ngIf="row.type !== 'OWN'">-</ng-container>
+            </td>
+            <td>
+              <ng-container *ngIf="row.type === 'OWN'">
+                <app-lazy-dropdown
+                  style="width:180px; max-width:180px; min-width:0; display:block;"
+                  [endpoint]="employeeEndpoint"
+                  [payload]="row.employeePayload"
+                  [optionLabel]="'nameCode'"
+                  [optionValue]="'id'"
+                  [value]="row.employeeId"
+                  [selectedOptionData]="row.selectedEmployeeData"
+                  [placeholder]="t('placeholder.selectEmployee', 'Select employee')"
+                  [showClear]="true"
+                  (valueChange)="onEmployeeSelected(rowIndex, $event)"
+                  (optionSelect)="onEmployeeOptionSelect(rowIndex, $event)">
+                </app-lazy-dropdown>
+              </ng-container>
+              <ng-container *ngIf="row.type === 'PARTNER'">
+                <select class="task-operation-input" [disabled]="!selectedVendorId"
+                  style="width:180px; max-width:180px; min-width:0;"
+                  [ngModel]="row.vendorTeamId" (ngModelChange)="onRowVendorTeamMemberChange(rowIndex, $event)">
+                  <option [ngValue]="null">{{ t('placeholder.selectTeamMember', 'Select team member') }}</option>
+                  <option *ngFor="let member of getAvailableVendorTeamMembers(rowIndex)" [value]="member.id">
+                    {{ formatVendorTeamMember(member) }}
+                  </option>
+                </select>
+              </ng-container>
+            </td>
+            <td>{{ row.type === 'OWN' ? (row.phoneNumber || '-') : (row.mobile || '-') }}</td>
+            <td>
+              <div class="flex align-items-center gap-2">
+                <button *ngIf="rowIndex === crewRows.length - 1" pButton type="button" class="p-button-sm p-button-text" icon="pi pi-plus"
+                  (click)="addCrewRow()"></button>
+                <button pButton type="button" class="p-button-sm p-button-text p-button-danger" icon="pi pi-trash"
+                  [disabled]="crewRows.length <= 1" (click)="deleteCrewRow(rowIndex)"></button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </ng-container>
+
+    <ng-template #noCrewData>
+      <div class="empty-nested-table">{{ t('common.noDataFound', 'No data found') }}</div>
+    </ng-template>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="assign-resource-footer">
+      <button pButton type="button" class="p-button-outlined" [label]="t('buttons.close', 'Close')" (click)="close()"></button>
+      <button pButton type="button" [label]="t('buttons.assign', 'Assign')" [loading]="isSubmittingResources"
+        [disabled]="!canSubmitAssignedResources()" (click)="submitAssignedResources()"></button>
+    </div>
+  </ng-template>
+</p-dialog>

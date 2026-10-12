@@ -1,0 +1,258 @@
+<div class="p-card">
+  <div *ngIf="false" class="hub-header">
+    <div class="hub-header-content">
+      <div class="hub-title-section">
+        <h2 class="hub-main-title">
+          <i class="pi pi-truck"></i>
+          <span>Hub Loading <span class="hub-title-divider">/</span> Scan Out</span>
+        </h2>
+        <div class="hub-subtitle">Scan and load consignments for dispatch</div>
+      </div>
+    </div>
+  </div>
+  <form [formGroup]="nonTransportationExecutionForm">
+    <div class="form-grid">
+
+       <div class="form-field">
+        <label for="from">Location<span class="required">*</span></label>
+        <p-select 
+          id="from" 
+          [options]="locationOptions" 
+          formControlName="from"
+          placeholder="Select Location"
+          class="w-full"
+          optionLabel="label"
+          optionValue="value"
+          [required]="true"
+          readonly="true"
+          [disabled]="true"
+          >
+        </p-select>
+        <div class="error-message" *ngIf="nonTransportationExecutionForm.get('from')?.value===null && nonTransportationExecutionForm.get('from')?.touched">
+          Location is required
+        </div>
+      </div>  
+      
+      <div class="form-field">
+        <label for="jobName">Job Name<span *ngIf="false" class="required">*</span></label>
+        <p-select 
+          id="jobName" 
+          [options]="jobNameOptions" 
+          formControlName="jobName"
+          placeholder="Select Job Name"
+          class="w-full"
+          optionLabel="labelGcNumber"
+          optionValue="label"
+          [showClear]="true"
+          [filter]="true"
+          (onFilter)="onJobNameFilter($event)"
+          >
+        </p-select>
+        <div class="error-message" *ngIf="nonTransportationExecutionForm.get('jobName')?.invalid && nonTransportationExecutionForm.get('jobName')?.touched">
+          Job Name is required
+        </div>
+      </div>
+
+
+      <div class="form-field">
+          <label for="br">
+            BR# <span *ngIf="false" class="required">*</span>
+          </label>
+          <p-multiselect 
+            [options]="brOptions" 
+            formControlName="br"
+            placeholder="Select BR"
+            [showClear]="true"
+            class="w-full"
+            optionLabel="label"
+            optionValue="value"
+            [filter] = "'true'"
+            (onFilter)="onBrFilter($event)"
+          ></p-multiselect>
+      </div>
+
+       <div class="form-field">
+        <label for="customer">
+          Customer Name <span class="required" *ngIf="false">*</span>
+        </label>
+        <p-select 
+          id="customer" 
+          [options]="customerOptions" 
+          formControlName="customer"
+          placeholder="Select Customer Name"
+          [showClear]="true"
+          class="w-full"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          (onFilter)="onCustomerFilter($event)"
+        ></p-select>
+      </div>     
+     
+    </div>
+
+
+    <div class="eligible-action-bar 
+            w-full flex items-center justify-between gap-2 
+            bg-[#f4f6fa] rounded-md p-1 mb-3 shadow-sm">
+
+      <!-- Left side -->
+      <div>
+        <button pButton type="button" label="Search" icon="pi pi-search"
+          class="p-button-success"
+          (click)="getTransportationJobs(nonTransportationExecutionForm.value)"
+          [disabled]="false && nonTransportationExecutionForm.invalid">
+        </button>
+        <button pButton type="button" label="Clear" icon="pi pi-times"
+          class="p-button-danger ml-1"
+          (click)="clearFilters()"
+          [disabled]="false && nonTransportationExecutionForm.invalid">
+        </button>
+      </div>
+
+      <!-- Right side -->
+      <div class="flex gap-2">
+       
+      </div>
+    </div>
+
+    <div class="consignment-flex-row flex gap-2 w-full items-start">
+      <!-- Eligible Jobs Section -->
+      <div class="consignment-list eligible flex-1 min-w-0">
+        <h3 class="text-lg font-semibold mb-2">Eligible Jobs</h3>
+        <p-table [value]="filteredEligibleJobs" dataKey="id"
+          styleClass="modern-table p-datatable-striped p-datatable-gridlines p-datatable-sm">
+
+          <!-- Header with Tailwind CSS for blue background and white font -->
+          <ng-template pTemplate="header">
+            <tr class="bg-blue-600!important text-white!important">
+              <th>Sl No.</th>
+              <th>Service</th>
+              <th>Sub Service</th>
+              <th>Job Name</th>
+              <th>BR #</th>
+              <th>CN #</th>
+              <th>Customer</th>
+              <th>Consignee</th>
+              <th>From</th>
+              <th>To</th>
+              <th>Weight</th>
+              <th>Volume</th>
+              <th>Tasks</th>
+              
+            </tr>
+          </ng-template>
+
+          <!-- Table Body -->
+          <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+            <tr [ngClass]="row.id=== selectedJobId ? 'selected-row' : ''" (click)="onRowClick($event, row)"
+              class="hover:bg-gray-50">
+              <td>{{ rowIndex + 1 }}</td>
+              <td>{{ row.serviceName }}</td>
+              <td>{{ row.subServiceName }}</td>
+              <td>{{ row.jobName }}</td>
+              <td>
+                <a 
+                  href="javascript:void(0)" 
+                  (click)="onOpenBookingDialog($event, row.bookingRequest)"
+                  class="booking-link">
+                  <span class="text-blue-600 underline mouse-pointer hover:text-blue-400">{{ row.bookingRequest?.bookingNo }}</span> 
+                </a>
+              </td>
+
+              <td>
+                <a 
+                  href="javascript:void(0)" 
+                  (click)="onOpenGcDialog($event, row.bookingRequest)"
+                  class="booking-link">
+                  <span class="text-blue-600 underline mouse-pointer hover:text-blue-400">{{ row.bookingRequest?.gcNumber }}</span> 
+                </a>
+              </td>
+              <td>{{ row.bookingRequest?.customer?.nameCode }}</td>
+              <td>{{ row.bookingRequest?.consignee?.nameCode }}</td>
+              <td>{{ row.bookingRequest?.bookingBranch?.nameCode }}</td>
+              <td>{{ row.bookingRequest?.deliveryBranch?.nameCode }}</td>
+              <td>{{ row.totalWeight }}</td>
+              <td>{{ row.totalVolume }}</td>
+              <td>
+                <a *ngIf="row.bookingTask.length>0"
+                  href="javascript:void(0)" 
+                  (click)="onOpenTaskDialog(row.bookingTask)"
+                  class="booking-link">
+                  <span class="text-blue-600 underline mouse-pointer hover:text-blue-400">{{row.bookingTask.length}}</span> 
+                </a>
+                <span *ngIf="row.bookingTask.length==0">0</span>
+              </td>
+            </tr>
+          </ng-template>
+
+          <!-- No Data Message -->
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="14" class="text-center text-gray-500">No Jobs</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+
+  </form>
+</div>
+
+<!-- PrimeNG Dialog -->
+  <p-dialog 
+   *ngIf="openBookingDialog"
+    header="{{fromPage}} Details - {{fromPage==='CN' ? selectedBookingRequest?.gcNumber :selectedBookingRequest?.bookingNo }}" 
+    [(visible)]="openBookingDialog" 
+    [modal]="true"
+    [style]="{width: '100vw', height: '100vh'}"
+    [draggable]="true"
+    [resizable]="true"
+    [maximizable]="true"
+    styleClass="booking-dialog">
+    
+    <div class="dialog-body" *ngIf="selectedBookingRequest">
+      <app-booking-request-create
+        [selectedData]="selectedBookingRequest"
+        [fromPage]="fromPage"
+        [isViewMode]="true">
+      </app-booking-request-create>
+    </div>
+    
+    <ng-template pTemplate="footer">
+      <p-button 
+        label="Close" 
+        icon="pi pi-times" 
+        (onClick)="closeDialog()"
+        styleClass="p-button-primary">
+      </p-button>
+    </ng-template>
+  </p-dialog>
+
+  <p-dialog 
+   *ngIf="showTaskDialog"
+    header="Tasks Details - {{selectedTasks.length}} Tasks" 
+    [(visible)]="showTaskDialog" 
+    [modal]="true"
+    [style]="{width: '50vw', height: '50vh'}"
+    [draggable]="true"
+    [resizable]="true"
+    [maximizable]="true"
+    styleClass="task-dialog">
+    
+    <div class="dialog-body" *ngIf="selectedTasks.length > 0">
+      <!-- You can add a component or template here to display the tasks -->
+      <ul>
+        <li *ngFor="let task of selectedTasks">{{ task.name }}</li>
+      </ul>
+    </div>
+    
+    <ng-template pTemplate="footer">
+      <p-button 
+        label="Close" 
+        icon="pi pi-times" 
+        (onClick)="closeTaskDialog()"
+        styleClass="p-button-primary">
+      </p-button>
+    </ng-template>
+  </p-dialog>

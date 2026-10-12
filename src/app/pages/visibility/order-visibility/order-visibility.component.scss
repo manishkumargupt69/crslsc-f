@@ -1,0 +1,1026 @@
+:host { display: block; }
+
+/* Global page background and layout - Extremely compact and space-saving */
+.vis-page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0.75rem 1rem;
+    background: #f8fafc;
+    min-height: 100vh;
+    font-family: inherit;
+}
+
+/* ── Top row: Search and Overall Progress ───────────────────────────────── */
+.ov-header-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 370px;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+/* Search bar styling - Sleek and compact */
+.search-bar {
+    width: 100%;
+}
+.search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    position: relative;
+    background: #fff;
+    border-radius: 8px;
+    padding: 0.15rem;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    border: 1px solid #e2e8f0;
+    
+    > i {
+        position: absolute;
+        left: 0.85rem;
+        color: #94a3b8;
+        z-index: 1;
+        font-size: 0.8rem;
+    }
+}
+.search-input {
+    flex: 1;
+    padding-left: 2.1rem !important;
+    border-radius: 6px !important;
+    border: none !important;
+    font-size: 0.82rem;
+    height: 30px;
+    background: transparent;
+    color: #1e293b;
+    font-weight: 500;
+    &:focus {
+        box-shadow: none !important;
+        border: none !important;
+    }
+}
+.search-btn {
+    height: 30px;
+    border-radius: 6px !important;
+    padding: 0 1.25rem !important;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    background: #ff9800 !important;
+    border-color: #ff9800 !important;
+    color: #fff !important;
+    transition: all 0.2s;
+    &:hover {
+        background: #f57c00 !important;
+        border-color: #f57c00 !important;
+    }
+}
+
+/* Overall Progress styling - Sleek and compact */
+.ov-progress-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.35rem 0.85rem;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    height: 34px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.ov-progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.15rem;
+}
+.ov-progress-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #64748b;
+}
+.ov-progress-pct {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #10b981;
+}
+.ov-progress-track {
+    height: 3px;
+    background: #f1f5f9;
+    border-radius: 1.5px;
+    overflow: hidden;
+}
+.ov-progress-fill {
+    height: 100%;
+    background: #10b981;
+    border-radius: 1.5px;
+    transition: width 0.6s ease;
+}
+
+/* ── Horizontal Shipment Timeline Card (Single Card Container) ─────────── */
+.ov-timeline-card-horizontal {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.6rem 0.95rem;
+    margin-bottom: 0.75rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.ov-tl-header-horizontal {
+    margin-bottom: 0.4rem;
+}
+.ov-tl-title {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #1e293b;
+}
+.ov-tl-scroll-horizontal {
+    overflow-x: auto;
+    padding-bottom: 0.35rem;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+.ov-tl-list-horizontal {
+    display: flex;
+    position: relative;
+    padding-top: 0.15rem;
+    gap: 2.25rem;
+    width: max-content;
+    min-width: 100%;
+    
+    &::before {
+        content: '';
+        position: absolute;
+        top: 13px; /* Center height of 22px dot */
+        left: 20px;
+        right: 20px;
+        height: 2px;
+        background: #e2e8f0;
+        z-index: 0;
+    }
+}
+.ov-tl-event-horizontal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+    min-width: 130px;
+    cursor: pointer;
+    text-align: center;
+    
+    &.ov-tl-selected {
+        .ov-tl-dot {
+            border: 2px solid #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+            transform: scale(1.05);
+        }
+        .ov-tl-name {
+            color: #1d4ed8;
+            font-weight: 800;
+        }
+    }
+}
+.ov-tl-node-row {
+    margin-bottom: 0.35rem;
+}
+.ov-tl-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.65rem;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    background: #fff;
+    transition: all 0.2s ease;
+
+    .ov-tl-completed & {
+        background: #10b981;
+        color: #fff;
+    }
+    .ov-tl-active & {
+        background: #2563eb;
+        color: #fff;
+        border: 1.5px solid #bfdbfe;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    .ov-tl-pending & {
+        background: #fff;
+        border: 1.5px solid #cbd5e1;
+        color: #94a3b8;
+    }
+}
+.ov-tl-info-horizontal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.05rem;
+}
+.ov-tl-name {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #475569;
+    white-space: nowrap;
+}
+.ov-tl-name-active {
+    color: #2563eb;
+}
+.ov-tl-meta-horizontal {
+    font-size: 0.66rem;
+    color: #64748b;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* ── Inline Shipment Timeline Detail Panel (No Double Card!) ────────────── */
+.ov-tl-detail-inline {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed #cbd5e1;
+}
+.ov-tld-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+    flex-wrap: wrap;
+}
+.ov-tld-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #1e40af;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    i {
+        font-size: 0.8rem;
+    }
+}
+.ov-current-badge-detail {
+    background: #2563eb;
+    color: #fff;
+    font-size: 0.6rem;
+    font-weight: 700;
+    padding: 0.05rem 0.35rem;
+    border-radius: 4px;
+    text-transform: uppercase;
+}
+.ov-tld-actor {
+    font-size: 0.68rem;
+    color: #64748b;
+    font-weight: 600;
+    margin-left: auto;
+}
+.ov-tld-content {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+}
+.ov-tld-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.35rem 0.85rem;
+    margin-bottom: 0.3rem;
+}
+.ov-tld-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+    label {
+        font-size: 0.55rem;
+        color: #94a3b8;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    strong {
+        font-size: 0.74rem;
+        color: #1e293b;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+    &.ov-tld-full {
+        grid-column: 1 / -1;
+    }
+}
+.ov-td-phone {
+    font-size: 0.7rem;
+    color: #2563eb;
+    font-weight: 600;
+}
+.ov-tld-action-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.2rem;
+}
+.ov-tld-btn {
+    background: none;
+    border: none;
+    color: #2563eb;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    &:hover {
+        color: #1d4ed8;
+    }
+}
+.ov-tld-content-simple {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+}
+.ov-tld-simple-row {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+/* Packing Actions List styling */
+.ov-tld-content-actions {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+}
+.ov-tld-actions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+.ov-tld-action-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.2rem 0;
+    border-bottom: 1px solid #e2e8f0;
+    &:last-child {
+        border-bottom: none;
+    }
+}
+.ov-tld-action-left {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.ov-act-check {
+    color: #10b981;
+    font-size: 0.8rem;
+}
+.ov-act-pending {
+    color: #94a3b8;
+    font-size: 0.8rem;
+}
+.ov-tld-action-name {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #334155;
+}
+.ov-tld-action-right {
+    font-size: 0.66rem;
+    color: #64748b;
+    font-weight: 500;
+}
+.ov-tld-action-time {
+    font-weight: 600;
+    color: #334155;
+}
+.ov-tld-action-actor {
+    color: #64748b;
+}
+
+/* ── Main Map + Right Stack Grid ────────────────────────────────────────── */
+.ov-map-info-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 370px;
+    gap: 0.75rem;
+    align-items: stretch;
+    margin-bottom: 0.75rem;
+}
+
+/* Right column styling (stacked Booking Card + Estimated Delivery) */
+.ov-right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    height: 100%;
+}
+
+/* Map Panel */
+.ov-map-panel {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+.ov-map-legend-overlay {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.45rem 0.65rem;
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+}
+.ov-leg-item {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.68rem;
+    color: #475569;
+    font-weight: 600;
+    i {
+        font-size: 0.72rem;
+        color: #1e40af;
+    }
+}
+.ov-leg-circle {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* ── Consignments Section (Compact Cards & FULL WIDTH) ──────────────────── */
+.ov-cn-section {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.65rem 1rem;
+    margin-bottom: 0.75rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    width: 100%;
+}
+.ov-cn-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.35rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.ov-cn-section-title {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #1e293b;
+}
+.ov-cn-totals {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.72rem;
+    color: #64748b;
+    strong {
+        color: #1e293b;
+        font-weight: 700;
+    }
+}
+.ov-cn-totals-sep {
+    color: #cbd5e1;
+}
+.ov-cn-carousel-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+}
+.ov-cn-arrow {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid #e2e8f0;
+    background: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    transition: all 0.2s;
+    i {
+        font-size: 0.6rem;
+    }
+    &:hover {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        color: #1e293b;
+    }
+}
+.ov-cn-cards {
+    flex: 1;
+    display: flex;
+    gap: 0.6rem;
+    overflow-x: auto;
+    padding: 0.1rem 0 0.3rem;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* Tighter and smaller consignment card size */
+.ov-cn-card {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.4rem 0.55rem;
+    min-width: 180px;
+    width: 180px;
+    flex-shrink: 0;
+    cursor: pointer;
+    background: #fff;
+    transition: all 0.2s;
+
+    &:hover {
+        border-color: #93c5fd;
+    }
+
+    &.ov-cn-selected {
+        border-color: #3b82f6;
+        background: #f0f7ff;
+        box-shadow: 0 0 0 2px rgba(59,130,246,0.08);
+        .ov-cnc-num {
+            color: #1d4ed8;
+        }
+    }
+}
+.ov-cnc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.25rem;
+}
+.ov-cnc-num {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #1e293b;
+}
+.ov-cnc-status {
+    font-size: 0.55rem;
+    font-weight: 700;
+    padding: 0.08rem 0.4rem;
+    border-radius: 99px;
+    text-transform: capitalize;
+
+    &.ov-s-completed  { background: #d1fae5; color: #065f46; }
+    &.ov-s-inprogress { background: #dbeafe; color: #1e40af; }
+    &.ov-s-upcoming   { background: #f3f4f6; color: #475569; }
+    &.ov-s-pending    { background: #f3f4f6; color: #475569; }
+}
+.ov-cnc-metrics {
+    display: flex;
+    gap: 0.35rem;
+    margin-bottom: 0.25rem;
+}
+.ov-cnc-metric {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.12rem;
+    flex: 1;
+    i {
+        color: #94a3b8;
+        font-size: 0.65rem;
+        margin-top: 0.1rem;
+    }
+    div {
+        display: flex;
+        flex-direction: column;
+    }
+    label {
+        font-size: 0.48rem;
+        color: #94a3b8;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    strong {
+        font-size: 0.66rem;
+        color: #1e293b;
+        font-weight: 700;
+    }
+}
+.ov-cnc-location-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.25rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid #f1f5f9;
+}
+.ov-cnc-loc, .ov-cnc-eta {
+    display: flex;
+    flex-direction: column;
+    label {
+        font-size: 0.48rem;
+        color: #94a3b8;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+    strong {
+        font-size: 0.66rem;
+        color: #1e293b;
+        font-weight: 700;
+    }
+}
+
+/* ── Trips Table Section (FULL WIDTH) ───────────────────────────────────── */
+.ov-trips-section {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.75rem 0.95rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    width: 100%;
+}
+.ov-trips-header {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+}
+.ov-trip-table-wrap {
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+}
+.ov-trip-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th {
+        background: #f8fafc;
+        color: #64748b;
+        font-weight: 700;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0.55rem 0.75rem;
+        text-align: left;
+        border-bottom: 1.5px solid #e2e8f0;
+    }
+
+    td {
+        padding: 0.55rem 0.75rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #f1f5f9;
+        color: #334155;
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+
+    tr:last-child td {
+        border-bottom: none;
+    }
+}
+.ov-trip-row {
+    cursor: pointer;
+    transition: background 0.15s;
+    &:hover {
+        background: #f8fafc;
+    }
+    &.ov-trip-active-row {
+        background: #f0f7ff;
+    }
+}
+.ov-trip-id {
+    font-weight: 700;
+    color: #1e293b;
+}
+.ov-trip-type {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: capitalize;
+
+    &.type-pickup   { background: #ecfdf5; color: #10b981; }
+    &.type-linehaul { background: #eff6ff; color: #2563eb; }
+    &.type-delivery { background: #fffbeb; color: #d97706; }
+}
+.ov-driver-cell {
+    display: flex;
+    flex-direction: column;
+    span {
+        font-weight: 600;
+        color: #1e293b;
+    }
+    small {
+        color: #64748b;
+        font-size: 0.68rem;
+    }
+}
+.ov-trip-status-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+.ov-trip-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.5rem;
+    border-radius: 99px;
+    font-size: 0.68rem;
+    font-weight: 700;
+
+    &.ov-s-completed  { background: #d1fae5; color: #065f46; }
+    &.ov-s-inprogress { background: #dbeafe; color: #1e40af; }
+    &.ov-s-upcoming   { background: #f3f4f6; color: #475569; }
+    &.ov-s-pending    { background: #f3f4f6; color: #475569; }
+}
+.ov-live-trip-icon {
+    color: #2563eb;
+    font-size: 0.8rem;
+    animation: blink 1.2s infinite;
+}
+.ov-other-cns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+.ov-cn-badge {
+    display: inline-block;
+    background: #f0f7ff;
+    color: #1d4ed8;
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 0.08rem 0.4rem;
+    border-radius: 6px;
+    border: 1px solid #bfdbfe;
+}
+.ov-dash {
+    color: #cbd5e1;
+}
+
+/* Space-savvy Compact Booking Card */
+.ov-booking-card-compact {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.6rem 0.85rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.ov-bk-id-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.15rem;
+}
+.ov-bk-id {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #1e293b;
+    letter-spacing: -0.02em;
+}
+.ov-in-transit-badge {
+    background: #ecfdf5;
+    color: #10b981;
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 0.12rem 0.45rem;
+    border-radius: 6px;
+    border: 1px solid #a7f3d0;
+}
+.ov-bk-customer {
+    font-size: 0.74rem;
+    color: #64748b;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+}
+.ov-bk-divider-compact {
+    height: 1px;
+    background: #f1f5f9;
+    margin: 0.3rem 0 0.5rem;
+}
+.ov-bk-grid-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+.ov-bk-cell-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.02rem;
+}
+.ov-bk-label {
+    font-size: 0.55rem;
+    color: #94a3b8;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.ov-bk-val {
+    font-size: 0.75rem;
+    color: #1e293b;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+/* Estimated Delivery card styling */
+.ov-est-delivery {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.85rem;
+    background: #eff6ff;
+    border: 1.5px solid #bfdbfe;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.ov-ed-icon {
+    width: 24px;
+    height: 24px;
+    background: #2563eb;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    i {
+        color: #fff;
+        font-size: 0.75rem;
+    }
+}
+.ov-ed-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+}
+.ov-ed-label {
+    font-size: 0.55rem;
+    color: #475569;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.ov-ed-datetime {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #1e293b;
+}
+.ov-ed-badge-row {
+    margin-top: 0.1rem;
+    display: flex;
+}
+.ov-on-time-badge {
+    background: #d1fae5;
+    color: #065f46;
+    font-size: 0.6rem;
+    font-weight: 700;
+    padding: 0.08rem 0.4rem;
+    border-radius: 99px;
+    border: 1px solid #a7f3d0;
+}
+.ov-delayed-badge {
+    background: #fffbeb;
+    color: #d97706;
+    font-size: 0.6rem;
+    font-weight: 700;
+    padding: 0.08rem 0.4rem;
+    border-radius: 99px;
+    border: 1px solid #fde68a;
+}
+
+/* Drawer styling for Trip Details Drawer */
+.ov-dw-status-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+.ov-pill-lg {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.65rem;
+}
+.ov-dw-section {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+.ov-dw-title {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 0.3rem;
+    margin-bottom: 0.1rem;
+    i {
+        font-size: 0.8rem;
+        color: #2563eb;
+    }
+}
+.ov-dw-route {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #1e293b;
+    flex-wrap: wrap;
+    span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    i {
+        font-size: 0.78rem;
+    }
+}
+.ov-dw-kv {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    label {
+        color: #64748b;
+        font-weight: 600;
+    }
+    strong {
+        color: #1e293b;
+        font-weight: 700;
+    }
+}
+.ov-phone {
+    color: #2563eb;
+    text-decoration: underline;
+    font-weight: 700;
+}
+
+/* ── Responsive styling ─────────────────────────────────────────────────── */
+@media (max-width: 1200px) {
+    .ov-header-row {
+        grid-template-columns: minmax(0, 1fr) 320px;
+    }
+    .ov-map-info-grid {
+        grid-template-columns: minmax(0, 1fr) 320px;
+    }
+}
+
+@media (max-width: 960px) {
+    .vis-page {
+        padding: 0.75rem;
+    }
+    .ov-header-row {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+    .ov-map-info-grid {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+    .ov-est-delivery {
+        order: -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .ov-cn-totals {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.2rem;
+    }
+    .ov-tl-list-horizontal {
+        gap: 1.25rem;
+    }
+    .ov-tl-event-horizontal {
+        min-width: 100px;
+    }
+}
+
+@keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}

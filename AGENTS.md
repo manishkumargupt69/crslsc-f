@@ -1,253 +1,138 @@
-# AGENTS.md — CLSRC Frontend
+# AGENTS.md — TMS Frontend
 
 ## Environment Setup
-- Node.js 20+ required
-- Run `npm install` before executing any commands
-- Standard package manager: `npm`
+- Node 20+ required
+- Run `npm install` before any other commands
 
 ## Commands
-- Dev Server: `npm start`
-- Production Build: `npm run build`
-- Unit Tests: `npm test`
-- Code Formatting: `npm run format`
-- Pre-verification: `npm run build` must pass with 0 TypeScript and lint errors before finalizing any task.
+- Dev: `npm start`
+- Build: `npm run build`
+- Test: `npm test`
+- Format: `npm run format`
+- Verify before finishing any task: build must pass, no new TS errors
 
----
+## Project Summary
+Angular 19 SPA for transport and logistics.
+Stack: Angular 19, PrimeNG 19 (Aura + Ultima theme), AG Grid 34, 
+RxJS 7, Reactive Forms, Dynamic JSON forms, Tailwind (where present).
 
-## Project Summary & Modern Stack
-- **Framework**: Angular 22 SPA (Standalone by default, Signal-First Architecture, Strict TypeScript)
-- **UI & Theme**: PrimeNG 22 (Aura preset), PrimeIcons, Tailwind CSS (utility layout only)
-- **Grid Engine**: AG Grid (Server-backed for dense data grids)
-- **State & Reactivity**: Native Angular Signals (`signal()`, `computed()`, `input()`, `output()`, `viewChild()`), RxJS 7 for async data streams
-- **Change Detection**: `ChangeDetectionStrategy.OnPush` throughout, Zoneless-compatible
-- **Form Architecture**: Angular Reactive Forms + Universal Form Shell & Field Wrappers
-- **Localization**: Translation Service with IndexedDB persistence (0 network overhead)
-
----
-
+## Key Paths
+- Feature pages: `src/app/pages`
+- Shared/reusable: `src/app/shared`
+- Core facades/API: `src/app/core`
 - Routes: `src/app.routes.ts`
-- Route Endpoints Dictionary: `src/app/routeEndPoint.ts`
-- App Config & Providers: `src/app.config.ts`
-- API Endpoints Dictionary: `src/app/apiEndPoint.ts`
-- Core Singletons & Stores: `src/app/core/` (Auth, Guards, Interceptors, API Client, Stores: SessionStore, IndexedDbStore)
-- Universal Form Shell: `src/app/shared/components/form-shell/form-shell.component.ts`
-- Universal Form Field: `src/app/shared/components/form-field/form-field.component.ts`
-- Master List Engine: `src/app/shared/components/master-list/master-list.component.ts`
-- Dynamic Form Engine: `src/app/shared/components/dynamic-form/dynamic-form.component.ts`
-- Feature Master Pages: `src/app/pages/`
-- TS Config & Path Aliases: `tsconfig.json` (`@core`, `@layout`, `@shared`, `@pages`, `@env`, `@/*`)
-- Architecture & Folder Standards: `docs/architecture-and-folder-structure.md`
-- Multilingual Framework Architecture: `docs/i18n-framework.md`
+- App config + theme: `src/app.config.ts`
+- PrimeNG imports: `src/app/importPrimeNg.ts`
+- API endpoints: `src/app/apiEndPoint.ts`
+- Dynamic form engine: `src/app/shared/dynamic-form/dynamic-form.component.ts`
+- TS config + path alias: `tsconfig.json` (`@/*` alias enabled)
 - Docs: `docs/`
 
----
+## Core Rules
+- Preserve existing business behavior unless the task explicitly changes it
+- Prefer small, local changes over broad refactors
+- No new `any` types unless truly unavoidable
+- Match naming and structure of the surrounding area
+- Reuse existing shared infrastructure before creating new helpers
+- Use `environment.baseUrls` and `apiEndPoint.ts` — no hardcoded URLs
+- No hardcoded auth/company/branch headers in features — use interceptors
+- Multilingual: all visible text must be localization-ready, no hardcoded strings
+- For every new component, labels, button text, placeholders, helper text, headings, table text, empty states, validation messages, and toast/dialog messages must follow the existing multilingual pattern used in the project
 
-## 1. Core Architectural & Modern Angular 22 Rules
-- **Signal-First Component APIs**: Use modern Angular 22 Signal APIs:
-  - Use `input()` and `output()` instead of legacy `@Input()` and `@Output()` decorators.
-  - Use `viewChild()` instead of legacy `@ViewChild()`.
-  - Use `model()` for two-way bindings where applicable.
-- **Strict Separation of Concerns**: Controllers/components handle presentation only; domain business logic resides in feature services.
-- **Dependency Injection**: Use modern `inject()` syntax in all services, guards, and components.
-- **Zero Hardcoded Endpoints**: All API routes must use `environment.baseUrls` and `apiEndPoint.ts`.
-- **Global Header Handling**: Never pass `Authorization`, `companyId`, or `branchId` manually; `AuthInterceptor` must handle all headers globally.
+## Multilingual Rules (Copilot and Codex)
+- Applies to all AI-generated changes (Copilot and Codex)
+- Do not hardcode user-visible text in new components (HTML or TypeScript)
+- Use the current multilingual implementation via translation service with store + IndexedDB persistence; do not use or reintroduce the previous pipe-only translation pattern for new implementation work.
+- Reuse existing translation keys first; add new keys when needed
+- Every multilingual key used in UI, validation, dialogs, toasts, and tooltips must exist in the default language file; add missing default entries as baseline fallback before using the key.
+- Implement multilingual-ready labels/messages during initial implementation, not as a post-change cleanup
+- For any form (create/edit/view, standard or dynamic), all visible text must come from multilingual keys: labels, placeholders, validation messages, button text, dialog content, tooltips, section/group headers, and tab names.
+- Prefer key reuse from existing translation namespaces (for example `label`, `placeholder`, `errorMessages`, `buttons`, `dialogs`, `tooltips`, `group`, `tabs`, `common`, `info`, `auth`, `verification`, `forgotPassword`, `newPassword`) before creating new keys.
 
----
+## Angular Rules
+- Angular 19 patterns throughout
+- Strict TypeScript — no regressions
+- Prefer standalone components for new UI
+- Use `inject()` in new services/components where it fits local style
+- `ChangeDetectionStrategy.OnPush` for new presentational components
+- Prefer `ChangeDetectionStrategy.OnPush` broadly for feature components where compatible with current behavior.
+- Prefer Angular Signals for local reactive state/computed values/effects, and use NgRx store patterns for shared/feature-level state flows.
+- For performance-sensitive screens, avoid unnecessary change detection cycles and large object bindings; map to minimal view models and immutable updates.
+- Lazy routes, feature-oriented
+- Never bypass permission/guard flow
 
-## 2. State Management: Service with Signals (No Classic Redux)
-- **Zero Classic Redux Boilerplate**: Do NOT use classic NgRx Redux (Actions, Reducers, Effects, Selectors) for session or master state.
-- **Service with Signals Pattern**: All shared global state (authenticated user profile, active company, active client, active branch, permissions, theme settings) MUST be managed in root services using native Angular Signals.
-- **Encapsulation**: State signals must remain private (`private readonly _user = signal(...)`); expose only `asReadonly()` signals and explicit state mutation methods (`setUser()`, `clearSession()`).
-- **Single Source of Truth**: Components, interceptors, and guards must read state directly from signal stores; never duplicate shared state in local component properties.
+## Forms Rules
+- Reactive forms for all new forms
+- Standard reactive forms: stable, screen-specific flows
+- Dynamic form engine: config/metadata-driven flows only
+- Never create a parallel form framework
+- One source of truth for form state
+- Use `FormArray` for nested collections — no loose array mutation
+- Mark all controls touched on failed submit
+- Sticky action bars on long forms
+- Create/edit/view: one shared form structure with mode toggling
+- Form UI and validation copy must be multilingual-key based only; avoid hardcoded strings in templates, validators, toast messages, and confirm dialogs.
 
----
+## Dynamic Form Rules
+- Reuse `src/app/shared/dynamic-form/dynamic-form.component.ts`
+- New dynamic forms go through `MasterFieldConfigService` — no hardcoded schemas in components
+- Config changes must be backward-compatible
+- Test in add, edit, view-only, dependent dropdown, and tabular modes
+- Touching `dynamic-form.component.ts` affects all masters — be additive and safe
 
-## 3. UI Reusability: Universal Form Shell & Field Wrappers
-To eliminate boilerplate markup across individual feature forms, follow these strict component wrapper rules:
+## PrimeNG Rules
+- Default for all inputs, dialogs, toasts, selectors, date pickers, tables
+- Never override theme-owned colors, fonts, table header colors, backgrounds
+- Theme is Ultima on Aura — all visual styling must stay compatible
+- Reuse `importPrimeNg.ts` in module-based areas; import only used modules in standalone
+- Use `app-lazy-dropdown` only when option data is fetched from API. Do not use `app-lazy-dropdown` for fixed/hardcoded option lists.
 
-### A. Universal Form Wrapper (`<app-form-shell>`)
-- Every standard reactive form screen MUST be wrapped inside `<app-form-shell>`.
-- **Automated Capabilities**:
-  - Responsive card container and consistent layout grid.
-  - Form header with title, subtitle, back navigation, and mode badge (`Add`, `Edit`, `View Only`).
-  - Sticky bottom action bar with Save/Submit, Cancel, and Reset buttons.
-  - Automatic `[loading]` and `[disabled]` binding on submit buttons during active API calls.
-  - Dirty form checking: triggers an unsaved-changes confirmation dialog if the user leaves while the form is dirty.
-- **Rule**: Never manually write `<div class="card">`, `<div class="dynamic-form-sticky-actions">`, or PrimeNG submit/cancel buttons inside feature form templates. Feature templates must contain only the form grid and input controls.
+## AG Grid Rules
+- Use for data-dense tables needing sort/filter/pagination/selection/export
+- Column defs typed with `ColDef` / `GridOptions`
+- No complex business logic in cell renderers — extract to helpers
+- Row actions must be permission-aware
+- Server-backed pagination when the screen already follows that pattern
 
-### B. Universal Field & Error Wrapper (`<app-form-field>`)
-- Form inputs MUST be wrapped inside `<app-form-field [control]="form.controls.fieldName" label="translation.key">`.
-- **Automated Capabilities**:
-  - Automatically resolves and renders translated label text.
-  - Automatically displays the red asterisk (`*`) when the control has `Validators.required`.
-  - Automatically inspects control validation errors (`required`, `email`, `minlength`, `maxlength`, `pattern`) and renders the `<small class="p-error">` block when touched.
-- **Rule**: Never write manual `<label>` or repeated `*ngIf="form.get('...')?.hasError('...')"` error blocks in feature form templates.
+## List and CRUD Rules
+- For any list/table view or CRUD list page, use `src/app/shared/master-list.component.ts` (`<app-master-list>`) by default.
+- Table columns and table settings must come from the table-setting API through `app-master-list`; do not hardcode `columnDefs` in feature list components unless the task explicitly requires a special nonstandard table.
+- Use a stable `tableKey` for every list (for example `QUICK-CODE`, `QUESTIONARY-CONFIG`) and ensure backend table settings exist for that key.
+- Feature list components should own only data loading, permissions, navigation, selection, delete confirmation, export payloads, and feature-specific toolbar actions.
+- Add/edit/view flows should follow the existing master pattern: list page emits toolbar actions, navigates to one shared add/edit/view form page, and passes `initialValue`, `returnUrl`, and `viewOnly` through navigation `info` when `FormAccessGuard` is used.
+- Do not build one-off PrimeNG/AG Grid tables for normal CRUD pages when `app-master-list` can support the use case.
 
-### C. Master Form State Composable (`createMasterFormState`)
-- Standard master form controllers must use the shared `createMasterFormState` utility to manage:
-  - `mode = signal<'add' | 'edit' | 'view'>('add')`
-  - `isSubmitting = signal<boolean>(false)`
-  - `isReadOnly = computed(() => mode() === 'view')`
-  - Automated `form.markAllAsTouched()` execution on failed validation.
+## API and Services Rules
+- Feature services own domain APIs; shared services for cross-cutting only
+- Follow API call flow strictly: controller/component -> feature service -> `ApiClientService`
+- No direct API calls from controllers/components (no direct `ApiClientService` or `HttpClient` usage there)
+- All endpoints in `src/app/apiEndPoint.ts`
+- Import endpoint constants in services only; controllers/components must call service methods
+- Typed request/response interfaces close to the feature
+- For API responses, map and populate only the required/limited fields from backend payloads; avoid binding full raw payload objects directly to UI/form state.
+- Prefer `ApiClientService` for new service work
+- No direct `HttpClient` calls in components
 
----
+## Do Not
+- Do not create another form or dynamic-form framework
+- Do not bypass shared permission handling
+- Do not hardcode backend URLs anywhere
+- Do not add global styles for feature-specific problems
+- Do not introduce untyped API payloads
+- Do not refactor unrelated legacy code within a focused task
+- Do not manually color table headers, form backgrounds, or font families
 
-## 4. Backend Load & API Minimization Rules
-- **Strict API Call Flow**: `Component` ➔ `Feature Service` ➔ `ApiClientService`.
-  - Zero direct `HttpClient` calls in controllers or components.
-  - Endpoint constants must be imported only in services, never in components.
-- **Client-Side Lookup Caching**:
-  - Static and semi-static master datasets (Quick Codes, Roles, Statuses, Country/State lists) MUST be cached in memory or `sessionStorage` with a 15–30 minute TTL.
-  - Screens must never re-query the backend for unchanged lookup options during the same session.
-- **Table Settings Caching**:
-  - Column configurations fetched for `<app-master-list>` must be cached in `sessionStorage` by `tableKey`.
-- **Search & Autocomplete Debouncing**:
-  - Every search bar, autocomplete, or filter input must pipe through `debounceTime(350)` and `distinctUntilChanged()` before dispatching an HTTP request.
-- **Request Deduplication**:
-  - Shared concurrent queries must use `shareReplay(1)` to prevent firing identical simultaneous HTTP requests.
-- **Prevent Duplicate Submissions**:
-  - All submit/save action buttons must bind `[loading]="isSubmitting"` and `[disabled]="isSubmitting"` to eliminate duplicate POST/PUT requests from rapid clicks.
-- **Auto-Cancellation**:
-  - Cancel abandoned in-flight requests on component destroy using `takeUntilDestroyed()` or `switchMap`.
-- **Minimal Response Mapping**:
-  - Map and store only the fields required by the UI; avoid binding raw backend payload objects directly to component state.
+## Pull Request Messages
+- Format: `[area]: short description` e.g. `[booking]: fix cargo weight validation`
+- Body: what changed, which feature area affected, manual test steps if needed
+- Reference any relevant backend API or endpoint change
 
----
-
-## 5. Performance & Bundle Optimization Rules
-- **Single Font Family**:
-  - Load only `@fontsource/inter` (weights 400, 500, 600, 700) in `angular.json`.
-  - Never load multiple font packages or unused web font weights.
-- **Dynamic Imports for Heavy Libraries**:
-  - Heavy third-party packages (`xlsx`, `exceljs`, `jspdf`, `jspdf-autotable`, `chart.js`, `quill`, `leaflet`) MUST be loaded on-demand via `const lib = await import('...')` inside action handlers. Never import them at the file root.
-- **Granular PrimeNG Imports**:
-  - In standalone components, import only the specific PrimeNG modules used in that template (e.g., `[ButtonModule, TableModule, SelectModule]`). Do not import monolithic barrel modules.
-- **Virtual Scrolling for Dropdowns**:
-  - For PrimeNG Select or MultiSelect expected to contain >50 records, enable `[virtualScroll]="true"` and `[virtualScrollItemSize]="38"`.
-- **Change Detection**:
-  - All new presentational and feature components MUST use `ChangeDetectionStrategy.OnPush`.
-
----
-
-## 6. Multilingual & Localization Rules (TMS-Standard Signals + IndexedDB Architecture)
-The multilingual system follows the exact architecture of `tms-frontend` under `src/app/core/i18n`:
-
-### A. Core Architecture & Modules
-- **Default Dictionary (`default-language.ts`)**: Defines the strongly typed English fallback dictionary (`DEFAULT_LANGUAGE`), nested root sections (`buttons`, `label`, `placeholder`, `errorMessages`, `dialogs`, `tooltips`, `navbar`, `common`, `auth`, `info`, `tabs`, `group`), and default language code (`'en'`).
-- **Safe Merging (`deep-merge-language.util.ts`)**:
-  - `sanitizeLanguagePayload()` accepts only recognized dictionary sections and safely normalizes nested objects, dot-notated keys (`"buttons.save"`), and flat keys (`"save"`).
-  - Merges translated string values over English defaults without destructive overrides. Any missing or malformed keys retain their baseline English text.
-- **Runtime State & Lookup (`TranslationService`)**:
-  - Holds active language code and active dictionary in native Angular signals (`dictionary = signal(...)`).
-  - Resolves dot-separated keys (`buttons.save`), supports interpolation parameters (`{count}`, `{name}`), and returns fallback or default English value when keys are missing.
-  - Changing language updates the UI in-place without triggering full page reloads.
-- **Offline Persistence (`indexeddb-store.service.ts`)**:
-  - Persists dictionaries (`languages`), menus (`language_menus`), and active language code (`meta`) in IndexedDB.
-  - Once hydrated, language resolution requires 0 network calls.
-- **Startup Pre-Bootstrap Hydration (`src/app.config.ts`)**:
-  - `provideAppInitializer` calls `TranslationService.initLanguage()` before Angular mounts the root component to eliminate raw-key flickering.
-- **Role-Scoped Menu Caching (`MenuService`)**:
-  - Sidebar menus vary by user role and are stored separately from UI labels.
-  - Cached in IndexedDB with a composite key: `menu_${roleId}_${langCode}` so roles never share or corrupt translated menu structures.
-
-### B. Directives & Notification Services
-- **Reactive Directives**:
-  - `[appTranslate]`: In-place text translation reacting to dictionary signal changes.
-  - `[appPlaceholder]` / `[appTranslatePlaceholder]`: Input placeholder attribute translation.
-  - `[appTooltipTranslate]` / `[appTranslateTooltip]`: PrimeNG tooltip text translation.
-  - `[appTitleTranslate]` / `[appTranslateTitle]`: HTML title attribute translation.
-- **Notifications & Dialogs**:
-  - Toast messages MUST use `NotificationService` (or `TranslationService.translate()`) for translated summaries and details.
-  - Confirmation and error dialogs must use translation keys.
-
-### C. Topbar Language Switch Lifecycle
-- Topbar retrieves supported languages from login metadata (`languageData`).
-- On selection, it normalizes the language code, immediately applies cached dictionary/menu for snappy UX, and calls backend `auth/change-language` with `{ langCode }`.
-- On API success, sanitized `uiLabels` are persisted to IndexedDB and merged into `TranslationService`.
-- Translated role menu is persisted under `menu_${roleId}_${langCode}` and applied to `MenuService`.
-- Cross-tab updates are broadcast by `TranslationService` via `BroadcastChannel` or `storage` events.
-
-### D. Strict Prohibitions & Standards
-- ❌ **Zero Hardcoded Strings**: No user-visible strings (labels, placeholders, buttons, toasts, tooltips, validation messages, dialog headers, empty states) may be hardcoded in HTML or TypeScript.
-- ❌ **No Legacy Pipes**: Do not use legacy impure translation pipes; use reactive directives (`[appTranslate]`), `TranslationService` signals, or helper functions.
-- ❌ **Always Provide English Fallback**: Every key referenced in templates or TypeScript must exist in `default-language.ts` first.
-- See full documentation in `docs/i18n-framework.md`.
-
----
-
-## 7. Master List & CRUD Rules
-- **Standardized List View**: Use `<app-master-list>` (`src/app/shared/master-list.component.ts`) for all standard CRUD list pages.
-- **Dynamic Columns**: Table columns and preferences must load from the backend table-settings API using a unique, stable `tableKey` (e.g., `CLIENT-MASTER`, `QUICK-CODE`).
-- **Feature Component Scope**: List components own data fetching, permissions, filters, export triggers, and toolbar actions only.
-- **Unified Form Routing**: Add, edit, and view operations must route to a single shared form page, passing navigation state (`initialValue`, `returnUrl`, `viewOnly`) protected by `FormAccessGuard`.
-- **AG Grid Standards**:
-  - Grid column definitions must be strongly typed with `ColDef` or `GridOptions`.
-  - Keep cell renderers lightweight; extract complex rendering logic into dedicated helper functions or presentational components.
-  - Server-backed pagination must be used for data-dense tables.
-
----
-
-## 8. Forms & Dynamic Form Engine Rules
-- Standard reactive forms: use Angular `ReactiveFormsModule` with typed form controls.
-- Dynamic forms: metadata-driven forms must reuse `src/app/shared/dynamic-form/dynamic-form.component.ts` via `MasterFieldConfigService`.
-- Form schemas fetched from backend must be cached locally to prevent redundant fetches on modal re-opens.
-- Use `FormArray` for repeating rows or nested tabular data; avoid loose array mutations.
-- Dynamic form engine changes must be backward-compatible and tested in add, edit, view-only, dependent-dropdown, and tabular modes.
-
----
-
-## 9. PrimeNG & Theme Rules
-- Default to PrimeNG components for inputs, dialogs, toasts, date pickers, and selectors.
-- Theme is Ultima on Aura: never override theme-owned colors, table header backgrounds, or fonts using ad-hoc CSS or `!important`.
-- Use `app-lazy-dropdown` only when dropdown options are loaded from an API. Use standard PrimeNG `p-select` for hardcoded/static option lists.
-- Dialogs and toasts must use root singleton services (`ConfirmationService`, `MessageService`); do not declare `<p-confirmDialog>` in feature templates.
-
----
-
-## 10. Centralized Route & Folder Architecture Standards
-- **Zero Hardcoded Routes**: All router definitions, navigation triggers, and link generators must strictly use `ROUTE_ENDPOINTS` from `src/app/routeEndPoint.ts`.
-- **Unified Shared Components**: All common/shared UI components (`topbar`, `sidebar`, `breadcrumb`, `footer`, `dynamic-form`, `master-list`, `form-shell`, `form-field`, `lazy-dropdown`) MUST reside together inside `src/app/shared/components/`.
-- **Dedicated Folders for Components**: Every feature form and list component must reside in its own dedicated folder (e.g. `list/` and `form/`).
-- **No Duplicate Components or Multi-Rendering**:
-  - Components must exist in exactly one canonical location.
-  - Never create duplicate root re-export files (like duplicate `master-list.component.ts`) that cause multiple imports or triple rendering.
-- **UI Hierarchy Alignment**:
-  - `pages/masters/global/` mirrors the 16 Global Masters in the navigation bar.
-  - `pages/masters/geo/` mirrors the 8 Geographic Masters in the navigation bar.
-- **Parameterized URL ID (`/form/:id`)**:
-  - Form edit and view routes must include the unique entity `:id` parameter (e.g. `/masters/global/quick-codes/form/:id`).
-  - Copy-pasting, bookmarking, or refreshing the URL must load that exact record directly.
-- **`[id]` Subfolder Convention**:
-  - Form folders supporting parameterized routes must include a `[id]/` subfolder to clearly indicate dynamic route handling.
-
----
-
-## 11. Strict Prohibitions (DO NOT)
-- ❌ Do NOT use classic Redux (NgRx actions/reducers/selectors).
-- ❌ Do NOT call `HttpClient` directly from controllers or components.
-- ❌ Do NOT hardcode route strings or URLs in components or templates; use `ROUTE_ENDPOINTS`.
-- ❌ Do NOT hardcode user-visible strings in HTML or TypeScript.
-- ❌ Do NOT write manual action button bars or card boilerplate in feature forms; use `<app-form-shell>`.
-- ❌ Do NOT write manual validation error blocks for standard inputs; use `<app-form-field>`.
-- ❌ Do NOT create duplicate re-export files that lead to multiple declarations or triple rendering.
-- ❌ Do NOT create loose form components outside dedicated feature folders.
-- ❌ Do NOT navigate to edit/view forms without embedding the entity `:id` in the URL.
-- ❌ Do NOT import heavy export libraries (`xlsx`, `jspdf`, etc.) at the top of shared files.
-- ❌ Do NOT load more than one font family in `angular.json`.
-- ❌ Do NOT bypass shared permission guards or authorization interceptors.
-- ❌ Do NOT introduce untyped API payloads or unconstrained `any` types.
-
----
-
-## 12. Verification Checklist (Run Before Every Commit)
-- [ ] `npm run build` passes with zero TypeScript or lint errors.
-- [ ] `npm test` passes for modified components and services.
-- [ ] All user-visible strings use translation keys with fallback entries present.
-- [ ] All navigation URLs and routes reference `ROUTE_ENDPOINTS`.
-- [ ] Presentational and feature components declare `ChangeDetectionStrategy.OnPush`.
-- [ ] Shared state is managed via Signal stores (no classic Redux).
-- [ ] Form templates use `<app-form-shell>` and `<app-form-field>`.
-- [ ] API calls are routed through dedicated services via `ApiClientService`.
-- [ ] Submit buttons bind `[loading]` state to prevent double-submit.
-- [ ] Search and filter inputs implement debouncing (`debounceTime(350)` + `distinctUntilChanged()`).
-- [ ] No extra font packages or global theme overrides were introduced.
+## Verification Checklist (run before completing any task)
+- [ ] `npm run build` passes with no new errors
+- [ ] `npm test` passes for affected areas
+- [ ] Form validation, read-only, and submit behavior correct
+- [ ] Permission-based visibility intact
+- [ ] No hardcoded strings (localization-ready)
+- [ ] New component labels/messages follow multilingual pattern used in the codebase
+- [ ] No theme overrides introduced
+- [ ] Dynamic form: tested in add/edit/view if shared engine was touched

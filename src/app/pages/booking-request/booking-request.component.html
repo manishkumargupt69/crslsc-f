@@ -1,0 +1,35 @@
+<div class="booking-request-container">
+  <div class="header-section">
+    <div class="header-content">
+      <div class="title-section">
+        <h1 class="main-title">
+          <i class="pi pi-truck"></i>
+          Booking Request Management
+        </h1>
+        <p class="subtitle">Manage logistics booking requests and track their lifecycle</p>
+      </div>
+      <div class="action-buttons">
+        <button 
+          pButton 
+          type="button" 
+          label="Create New BR" 
+          icon="pi pi-plus" 
+          class="p-button-primary p-button-raised"
+          (click)="navigateToCreate()"
+        ></button>
+        <button 
+          pButton 
+          type="button" 
+          label="View Status" 
+          icon="pi pi-chart-line" 
+          class="p-button-outlined p-button-secondary"
+          (click)="navigateToStatus()"
+        ></button>
+      </div>
+    </div>
+  </div>
+  
+  <div class="content-section">
+    <router-outlet></router-outlet>
+  </div>
+</div>

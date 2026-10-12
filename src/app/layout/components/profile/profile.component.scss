@@ -1,0 +1,362 @@
+// ─── Profile Shell ────────────────────────────────────────
+.profile-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--surface-ground);
+  width: 100%;
+}
+
+// ─── Profile Summary ──────────────────────────────────────
+.profile-summary {
+  border: 1px solid var(--surface-border);
+  border-radius: 1rem;
+  background: var(--surface-card);
+  padding: 1rem;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+}
+
+.profile-summary-row {
+  width: 100%;
+  display: grid;
+  gap: 1rem;
+}
+
+.profile-summary-row--top {
+  grid-template-columns: 140px 1fr;
+  align-items: center;
+}
+
+.profile-summary-row--bottom {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--surface-border);
+}
+
+// ─── Avatar ───────────────────────────────────────────────
+.profile-avatar {
+  width: 120px;
+  height: 120px;
+  position: relative;
+  margin: 0 auto;
+}
+
+.profile-pic {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-card);
+  display: block;
+}
+
+.profile-avatar-action {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-card);
+}
+
+// ─── Name Block ───────────────────────────────────────────
+.profile-name-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.profile-name-label {
+  font-size: 0.85rem;
+  color: var(--text-color-secondary);
+}
+
+.profile-name-value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-color);
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+// ─── Meta Row ─────────────────────────────────────────────
+.profile-meta-row {
+  display: flex;
+  flex-direction: row;
+  gap: 0.75rem;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.profile-meta-icon {
+  font-size: 1rem;
+  color: var(--text-color-secondary);
+  width: 1.25rem;
+  flex: 0 0 1.25rem;
+  margin-top: 0.15rem;
+}
+
+.profile-meta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.profile-meta-label {
+  font-size: 0.85rem;
+  color: var(--text-color-secondary);
+}
+
+.profile-meta-value {
+  font-weight: 600;
+  color: var(--text-color);
+  word-break: break-word;
+}
+
+// ─── Profile Form Area ────────────────────────────────────
+.profile-form-area {
+  border: 1px solid var(--surface-border);
+  border-radius: 1rem;
+  background: var(--surface-card);
+  padding: 1rem;
+  width: 100%;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+}
+
+.profile-actions {
+  padding-top: 1rem;
+  border-top: 1px solid var(--surface-border);
+  // background: var(--topbar-menu-button-bg);
+  // border: var(--topbar-menu-button-bg);
+  // color: var(--topbar-menu-button-text-color);
+}
+
+// ─── Tab View — full width ────────────────────────────────
+::ng-deep .profile-tabs {
+  width: 100%;
+
+  .p-tabview-nav-container {
+    width: 100%;
+  }
+
+  .p-tabview-nav {
+    display: flex;
+    width: 100%;
+    border-bottom: 2px solid #e2e8f0;
+
+    li {
+      flex: 1;
+      text-align: center;
+
+      a {
+        justify-content: center;
+        width: 100%;
+      }
+    }
+  }
+
+  .p-tabview-panels {
+    padding: 1rem 0 0 0;
+    width: 100%;
+  }
+
+  .p-tabview-panel {
+    width: 100%;
+  }
+}
+
+// ─── Tab Header ───────────────────────────────────────────
+.tab-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+
+  i {
+    font-size: 0.9rem;
+  }
+}
+
+.active-badge {
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  margin-left: 0.3rem;
+}
+
+// ─── Login History ────────────────────────────────────────
+.login-history-wrapper {
+  width: 100%;
+  padding-top: 0.5rem;
+  height: calc(100vh - 22rem);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.login-history-table-wrap {
+  flex: 1;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+}
+
+// ─── Login History Table ──────────────────────────────────
+.login-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+
+  thead tr {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f8fafc;
+
+    th {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      font-weight: 600;
+      color: #64748b;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+  }
+
+  tbody tr {
+    border-bottom: 1px solid #f1f5f9;
+    transition: background 0.15s ease;
+
+    &:hover {
+      background: #f8fafc;
+    }
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &.row-active {
+      background: #f0fdf4;
+    }
+
+    td {
+      padding: 0.65rem 1rem;
+      color: #334155;
+      white-space: nowrap;
+    }
+  }
+}
+
+// ─── Device Badge ─────────────────────────────────────────
+.device-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+
+  &.device-web {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  &.device-mobile {
+    background: #d1fae5;
+    color: #065f46;
+  }
+}
+
+// ─── Status Badge ─────────────────────────────────────────
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+
+  &.status-active {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  &.status-inactive {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+}
+
+// ─── No Data ──────────────────────────────────────────────
+.no-data {
+  text-align: center;
+  color: #94a3b8;
+  padding: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+
+  i {
+    font-size: 1.5rem;
+  }
+}
+
+// ─── Responsive ───────────────────────────────────────────
+@media (max-width: 1200px) {
+  .profile-card {
+    max-width: 98vw;
+    padding: 0.5rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .profile-shell {
+    padding: 0.75rem;
+  }
+
+  .profile-summary-row--top {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .profile-name-block {
+    align-items: center;
+  }
+
+  .profile-summary-row--bottom {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .login-history-wrapper {
+    height: calc(100vh - 28rem);
+  }
+}
+
+@media (max-width: 768px) {
+  .profile-card {
+    padding: 0.5rem;
+    margin: 0.5rem;
+  }
+}

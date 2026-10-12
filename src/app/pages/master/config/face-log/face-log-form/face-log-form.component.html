@@ -1,0 +1,97 @@
+<div class="face-log-detail-page">
+
+    <!-- Detail Content -->
+    <ng-container *ngIf="!loading && !error && detail">
+        <!-- Status Banner -->
+        <div class="status-banner" [ngClass]="detail.status?.toLowerCase()">
+            <div class="field-item">
+                <span class="field-label">{{ t('label.action', 'Action') }}</span>
+                <span class="field-value">{{ detail.action || '—' }}</span>
+            </div>
+            <div class="field-item">
+                <span class="field-label">{{ t('label.name', 'Name') }}</span>
+                <span class="field-value">{{ detail.name || '—' }}</span>
+            </div>
+            
+            <div class="field-item">
+                <span class="field-label">{{ t('label.code', 'Code') }}</span>
+                <span class="field-value mono">{{ detail.code || '—' }}</span>
+            </div>
+
+            <div class="field-item">
+                <span class="field-label">{{ t('label.confidence', 'Confidence') }}</span>
+                <span class="field-value confidence" [ngClass]="{
+              'high': detail.confidence >= 90,
+              'medium': detail.confidence >= 60 && detail.confidence < 90,
+              'low': detail.confidence != null && detail.confidence < 60
+            }">
+                    {{ detail.confidence != null ? detail.confidence + '%' : '—' }}
+                </span>
+            </div>
+        </div>
+
+        <div class="detail-layout">
+            <!-- Right: Face Images -->
+            <div class="images-section">
+
+                <div class="face-image-block">
+                    <p class="image-label">{{ t('label.registeredFace', 'Registered Face') }}</p>
+                    <ng-container *ngIf="detail.registeredSignedUrl && !registeredImgError; else noRegImg">
+                        <img [src]="detail.registeredSignedUrl" [alt]="t('label.registeredFace', 'Registered Face')" class="face-img"
+                            (error)="onImageError('registered')" />
+                    </ng-container>
+                    <ng-template #noRegImg>
+                        <div class="no-image">
+                            <i class="pi pi-user"></i>
+                            <span>{{ t('info.noImage', 'No Image') }}</span>
+                        </div>
+                    </ng-template>
+                </div>
+
+                <div class="face-image-block">
+                    <p class="image-label">{{ t('label.registeredLeftFace', 'Registered Left Face') }}</p>
+                    <ng-container *ngIf="detail.registeredLeftSignedUrl && !registeredImgError; else noRegImg">
+                        <img [src]="detail.registeredLeftSignedUrl" [alt]="t('label.registeredLeftFace', 'Registered Left Face')" class="face-img"
+                            (error)="onImageError('registered')" />
+                    </ng-container>
+                    <ng-template #noRegImg>
+                        <div class="no-image">
+                            <i class="pi pi-user"></i>
+                            <span>{{ t('info.noImage', 'No Image') }}</span>
+                        </div>
+                    </ng-template>
+                </div>
+
+                <div class="face-image-block">
+                    <p class="image-label">{{ t('label.registeredRightFace', 'Registered Right Face') }}</p>
+                    <ng-container *ngIf="detail.registeredRightSignedUrl && !registeredImgError; else noRegImg">
+                        <img [src]="detail.registeredRightSignedUrl" [alt]="t('label.registeredRightFace', 'Registered Right Face')" class="face-img"
+                            (error)="onImageError('registered')" />
+                    </ng-container>
+                    <ng-template #noRegImg>
+                        <div class="no-image">
+                            <i class="pi pi-user"></i>
+                            <span>{{ t('info.noImage', 'No Image') }}</span>
+                        </div>
+                    </ng-template>
+                </div>
+
+                <div class="face-image-block">
+                    <p class="image-label">{{ t('label.verificationFace', 'Verification Face') }}</p>
+                    <ng-container *ngIf="detail.verifySignedUrl && !verifyImgError; else noVerImg">
+                        <img [src]="detail.verifySignedUrl" [alt]="t('label.verificationFace', 'Verification Face')" class="face-img"
+                            (error)="onImageError('verify')" />
+                    </ng-container>
+                    <ng-template #noVerImg>
+                        <div class="no-image">
+                            <i class="pi pi-user"></i>
+                            <span>{{ detail.verifyUrl ? t('errorMessages.failedToLoad', 'Failed to load') : t('label.notApplicable', 'Not Applicable') }}</span>
+                        </div>
+                    </ng-template>
+                </div>
+
+            </div>
+        </div>
+
+    </ng-container>
+</div>

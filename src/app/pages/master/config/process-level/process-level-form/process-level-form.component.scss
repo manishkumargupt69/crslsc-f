@@ -1,0 +1,16 @@
+.dynamic-form-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+  background: var(--topbar-bg);
+  padding: 0.3rem 0.7rem;
+
+  button,
+  p-button {
+    color: var(--topbar-menu-button-text-color);
+    background: var(--topbar-menu-button-bg);
+    border: 1px solid var(--topbar-menu-button-bg);
+    margin-left: 0.25rem;
+    margin-right: 0.25rem;
+  }
+}

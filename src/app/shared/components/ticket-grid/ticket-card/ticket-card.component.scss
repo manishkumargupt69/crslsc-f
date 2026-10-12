@@ -1,0 +1,61 @@
+:host {
+    display: block;
+    width: 100%;
+    margin-bottom: 0.65rem; /* ~10px distinct gap between cards */
+
+    &:last-child {
+        margin-bottom: 0;
+    }
+}
+
+.ticket-item-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 5px -1px rgba(0, 0, 0, 0.08), 0 1px 3px -1px rgba(0, 0, 0, 0.05);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &:hover {
+        background-color: #fafbfc;
+        border-color: #cbd5e1;
+        box-shadow: 0 6px 16px -3px rgba(0, 0, 0, 0.12), 0 3px 6px -2px rgba(0, 0, 0, 0.06);
+        transform: translateY(-1px);
+    }
+
+    &.is-selected {
+        background-color: #ffffff;
+        border-color: var(--primary-color, #0f766e);
+        box-shadow: 0 4px 14px -2px rgba(15, 118, 110, 0.25), 0 0 0 1.5px var(--primary-color, #0f766e);
+    }
+}
+
+:host ::ng-deep .no-scrollbar,
+.no-scrollbar {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+
+    &::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+    }
+}
+
+/* Relying purely on Tailwind dynamic theme color classes and custom theme variables */
+
+.theme-solid-box {
+    background-color: var(--topbar-bg);
+    color: var(--topbar-item-text-color);
+    transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
+                color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.theme-accent-box {
+    border-color: var(--topbar-bg) !important;
+    transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    
+    h1, h2, h3, h4 {
+        color: var(--topbar-bg) !important;
+        transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+}

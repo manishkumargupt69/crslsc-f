@@ -1,0 +1,92 @@
+<app-master-list
+  [tableKey]="'PROCESS-LEVEL'"
+
+[rowData]="rowData"
+[columnDefs]="columnDefs"
+[defaultColDef]="defaultColDef"
+[gridOptions]="gridOptions"
+[totalItems]="totalItems"
+[page]="lastPayload.page"
+[limit]="lastPayload.limit"
+(add)="addData()"
+(edit)="editData($event)"
+(delete)="confirmDelete($event)"
+(view)="viewData($event)"
+[showActionToolbar]="true"
+[showGlobalSearch]="true"
+[showExportButtons]="true"
+[showPagination]="true"
+[exportFn]="exportFn"
+(payloadChange)="onTablePayload($event)"
+[showAdd]="showAdd"
+[showEdit]="showEdit"
+[showDelete]="showDelete"
+[showView]="showView"
+[moduleName]="moduleName"
+[componentName]="componentName">
+</app-master-list>
+<p-confirmDialog></p-confirmDialog>
+
+<p-dialog 
+  [header]="t('dialogs.updateParameterValue', 'Update Parameter Value')" 
+  [(visible)]="showParameterDialog" 
+  [modal]="true" 
+  [style]="{ width: '450px' }"
+  [draggable]="false"
+  [resizable]="false"
+  (onHide)="onParameterDialogClose()">
+<!-- 
+  <div *ngIf="selectedRowForUpdate" class="mb-4 p-3 bg-gray-50 rounded-md">
+    <p class="text-sm text-gray-600">
+      <span class="font-medium">Parameter Name: </span>
+      {{ selectedRowForUpdate.parameterName }}
+    </p>
+    <p class="text-sm text-gray-600 mt-1">
+      <span class="font-medium">Component: </span>
+      {{ selectedRowForUpdate.componentName }}
+    </p>
+  </div> -->
+
+  <form [formGroup]="parameterValueForm">
+    <div class="form-field">
+      <label class="block text-gray-700 font-medium mb-2">
+        {{ t('label.parameterValue', 'Parameter Value') }} <span class="text-red-500">*</span>
+      </label>
+      <input 
+        pInputText 
+        type="text" 
+        formControlName="parameterValue"
+        class="w-full border rounded-md px-3 py-2"
+        style="min-height: 2.5rem;"
+        [placeholder]="t('placeholder.parameterValue', 'Enter parameter value')" />
+      <div 
+        *ngIf="parameterValueForm.get('parameterValue')?.invalid && parameterValueForm.get('parameterValue')?.touched"
+        class="text-red-500 text-sm mt-1">
+        {{ t('errorMessages.parameterValueRequired', 'Parameter Value is required.') }}
+      </div>
+    </div>
+  </form>
+
+  <!-- Dialog Footer Buttons -->
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <button 
+        pButton 
+        type="button" 
+        [label]="t('buttons.cancel', 'Cancel')" 
+        icon="pi pi-times"
+        class="p-button-secondary"
+        (click)="onParameterDialogClose()">
+      </button>
+      <button 
+        pButton 
+        type="button" 
+        [label]="t('buttons.update', 'Update')" 
+        icon="pi pi-save"
+        class="p-button-primary"
+        [disabled]="parameterValueForm.invalid"
+        (click)="onParameterValueSave()">
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>

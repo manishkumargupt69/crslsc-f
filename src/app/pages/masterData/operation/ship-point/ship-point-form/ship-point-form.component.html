@@ -1,0 +1,344 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+	<div class="card w-full mt-1.5 p-8">
+		<!-- Basic Information Group -->
+		<h4 class="mb-4 text-lg font-semibold">{{ t('group.basicInformation', 'Basic Information') }}</h4>
+		<div class="grid grid-cols-12 gap-4 mb-6">
+			
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.name', 'Name') }} <span class="text-red-500">*</span>
+				</label>
+				<input pInputText formControlName="name" [readonly]="true"
+					[placeholder]="t('placeholder.enterName', 'Enter Name')"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2 bg-gray-100" />
+				<div *ngIf="form.get('name')?.touched && form.get('name')?.invalid" class="text-red-500 text-sm mt-1">
+					{{ t('errorMessages.nameRequired', 'Name is required') }}
+				</div>
+			</div>
+
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.type', 'Type Id') }} <span class="text-red-500">*</span>
+				</label>
+				<app-lazy-dropdown id="typeId" [endpoint]="shipPointTypeEndpoint" [payload]="shipPointTypePayload"
+					[optionLabel]="'codeValue'" [optionValue]="'id'" [labelField]="'codeValue'"
+					[placeholder]="t('placeholder.selectTypeId', 'Select Type Id')" [readonly]="viewOnly"
+					[value]="form.get('typeId')?.value"
+                    [selectedOptionData]="selectedShipPointType"
+					(valueChange)="form.get('typeId')?.setValue($event); form.get('typeId')?.markAsTouched()"
+                    (optionSelect)="onTypeSelect($event)"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem]">
+				</app-lazy-dropdown>
+				<div *ngIf="form.get('typeId')?.touched && form.get('typeId')?.invalid" class="text-red-500 text-sm mt-1">
+					{{ t('errorMessages.typeIdRequired', 'Please select a Type Id') }}
+				</div>
+			</div>
+
+			<div class="col-span-12 md:col-span-3" *ngIf="showAdditionalName()">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.name', 'Name') }}
+				</label>
+				<input pInputText formControlName="additionalName" [readonly]="viewOnly"
+					[placeholder]="t('placeholder.enterName', 'Enter Name')"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2 capitalize" />
+			</div>
+
+			<div class="col-span-12 md:col-span-3" *ngIf="showConsignorConsigneeFields()">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.consigneeType', 'Consignee Type') }} <span class="text-red-500">*</span>
+				</label>
+				<app-lazy-dropdown id="consigneeType" [endpoint]="consigneeTypeEndpoint" [payload]="consigneeTypePayload"
+					[optionLabel]="'codeValue'" [optionValue]="'codeValue'" [labelField]="'codeValue'"
+					[placeholder]="t('placeholder.selectConsigneeType', 'Select Consignee Type')" [readonly]="viewOnly"
+					[value]="form.get('consigneeType')?.value"
+					(valueChange)="form.get('consigneeType')?.setValue($event); form.get('consigneeType')?.markAsTouched()"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem]">
+				</app-lazy-dropdown>
+				<div *ngIf="form.get('consigneeType')?.touched && form.get('consigneeType')?.invalid" class="text-red-500 text-sm mt-1">
+					{{ t('errorMessages.consigneeTypeRequired', 'Please select a consignee type') }}
+				</div>
+			</div>
+
+			<div class="col-span-12 md:col-span-3" *ngIf="showDealerName()">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.dealerName', 'Dealer Name') }}
+				</label>
+				<input pInputText formControlName="dealerName" [readonly]="viewOnly"
+					[placeholder]="t('placeholder.enterDealerName', 'Enter Dealer Name')"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2 capitalize" />
+			</div>
+
+			<div class="col-span-12 md:col-span-3" *ngIf="showConsignorConsigneeFields()">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.customerName', 'Customer Name') }} <span class="text-red-500">*</span>
+				</label>
+				<app-lazy-dropdown id="customerId" [endpoint]="customerEndpoint" [payload]="customerPayload"
+					[optionLabel]="'nameCode'" [optionValue]="'id'" [labelField]="'nameCode'"
+					[placeholder]="t('placeholder.selectCustomerName', 'Select Customer Name')" [readonly]="viewOnly"
+					[value]="form.get('customerId')?.value"
+                    [selectedOptionData]="initialValue?.customer"
+					(valueChange)="form.get('customerId')?.setValue($event); form.get('customerId')?.markAsTouched()"
+                    (optionSelect)="onCustomerSelect($event)"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem]">
+				</app-lazy-dropdown>
+				<div *ngIf="form.get('customerId')?.touched && form.get('customerId')?.invalid" class="text-red-500 text-sm mt-1">
+					{{ t('errorMessages.customerNameRequired', 'Please select a customer') }}
+				</div>
+			</div>
+
+			<div class="col-span-12 md:col-span-3" *ngIf="showAutoCodeGenerated()">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.autoCodeGenerated', 'Auto Code Generated') }}
+				</label>
+				<div class="flex items-center min-h-[2.5rem]">
+					<p-checkbox id="autoCodeGenerated" inputId="autoCodeGenerated" formControlName="autoCodeGenerated" [binary]="true" [disabled]="viewOnly"></p-checkbox>
+				</div>
+			</div>
+
+			<div class="col-span-12 md:col-span-3" *ngIf="showCodeField()">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.code', 'Code') }} <span class="text-red-500">*</span>
+				</label>
+				<input pInputText formControlName="code" [readonly]="viewOnly"
+					[placeholder]="t('placeholder.enterCode', 'Enter Code')"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2 uppercase" />
+				<div *ngIf="form.get('code')?.touched && form.get('code')?.invalid" class="text-red-500 text-sm mt-1">
+					{{ t('errorMessages.codeRequired', 'Code is required.') }}
+				</div>
+			</div>
+
+		</div>
+
+		<!-- Address Information Group -->
+		<h4 class="mb-4 text-lg font-semibold border-t pt-4">{{ t('group.addressInformation', 'Address Information') }}</h4>
+		<div class="grid grid-cols-12 gap-4 mb-6">
+			
+			<div class="col-span-12 md:col-span-6">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.address1', 'Address 1') }} <span class="text-red-500">*</span>
+				</label>
+				<input pInputText formControlName="address1" [readonly]="viewOnly"
+					[placeholder]="t('placeholder.address1', 'e.g. 123 Main St, Apt 4B')"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2" />
+				<div *ngIf="form.get('address1')?.touched && form.get('address1')?.invalid" class="text-red-500 text-sm mt-1">
+					{{ t('errorMessages.addressRequired', 'Address is required') }}
+				</div>
+			</div>
+
+			<div class="col-span-12 md:col-span-6">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.address2', 'Address 2') }}
+				</label>
+				<input pInputText formControlName="address2" [readonly]="viewOnly"
+					[placeholder]="t('placeholder.address2', 'e.g. 12 Main St, Apt 4C')"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2" />
+			</div>
+
+
+
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.stateName', 'State Name') }} <span class="text-red-500">*</span>
+				</label>
+				<app-lazy-dropdown id="stateId" [endpoint]="stateEndpoint" [payload]="statePayload"
+					[optionLabel]="'nameCode'" [optionValue]="'id'" [labelField]="'nameCode'"
+					[placeholder]="t('placeholder.selectState', 'Select a State')" [readonly]="viewOnly"
+					[value]="form.get('stateId')?.value"
+                    [selectedOptionData]="initialValue?.state"
+					(valueChange)="form.get('stateId')?.setValue($event); form.get('stateId')?.markAsTouched()"
+                    (optionSelect)="onStateSelect($event)"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem]">
+				</app-lazy-dropdown>
+				<div *ngIf="form.get('stateId')?.touched && form.get('stateId')?.invalid" class="text-red-500 text-sm mt-1">
+					{{ t('errorMessages.selectStateRequired', 'Please select a state') }}
+				</div>
+			</div>
+
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.cityName', 'City Name') }} <span class="text-red-500">*</span>
+				</label>
+				<app-lazy-dropdown id="cityId" [endpoint]="cityEndpoint" [payload]="cityPayload"
+					[optionLabel]="'name'" [optionValue]="'id'" [labelField]="'name'"
+					[placeholder]="t('placeholder.selectCity', 'Select a city')" [readonly]="viewOnly || !selectedStateId"
+					[value]="form.get('cityId')?.value"
+                    [selectedOptionData]="initialValue?.city"
+					(valueChange)="form.get('cityId')?.setValue($event); form.get('cityId')?.markAsTouched()"
+                    (optionSelect)="onCitySelect($event)"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem]">
+				</app-lazy-dropdown>
+				<div *ngIf="form.get('cityId')?.touched && form.get('cityId')?.invalid" class="text-red-500 text-sm mt-1">
+					{{ t('errorMessages.selectCityRequired', 'Please select a city') }}
+				</div>
+			</div>
+
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.postalCode', 'Postal Code') }} <span class="text-red-500">*</span>
+				</label>
+				<app-lazy-dropdown id="postalCodeId" [endpoint]="postalCodeEndpoint" [payload]="postalCodePayload"
+					[optionLabel]="'code'" [optionValue]="'id'" [labelField]="'code'"
+					[placeholder]="t('placeholder.selectPostalCode', 'Select postal Code')" [readonly]="viewOnly || !selectedCityId"
+					[value]="form.get('postalCodeId')?.value"
+                    [responseTransform]="postalCodeResponseTransform"
+                    [selectedOptionData]="initialValue?.postalCode"
+					(valueChange)="form.get('postalCodeId')?.setValue($event); form.get('postalCodeId')?.markAsTouched()"
+                    (optionSelect)="onPostalCodeSelect($event)"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem]">
+				</app-lazy-dropdown>
+				<div *ngIf="form.get('postalCodeId')?.touched && form.get('postalCodeId')?.invalid" class="text-red-500 text-sm mt-1">
+					{{ t('errorMessages.selectPostalCodeRequired', 'Please select postal code') }}
+				</div>
+			</div>
+
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.locationName', 'Location Name') }} <span class="text-red-500">*</span>
+				</label>
+				<p-autoComplete formControlName="locationName" [readonly]="viewOnly"
+					[suggestions]="locationSuggestions" 
+					(completeMethod)="searchLocation($event)"
+					(onSelect)="onLocationSelect($event)"
+					[placeholder]="t('placeholder.name', 'Name')"
+					class="w-full" styleClass="w-full" inputStyleClass="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2 capitalize"
+                    panelStyleClass="max-w-[50vw]">
+                    <ng-template let-suggestion pTemplate="item">
+                        <div class="whitespace-normal break-words max-w-[45vw] leading-tight">{{ suggestion?.description || suggestion?.name || suggestion }}</div>
+                    </ng-template>
+				</p-autoComplete>
+				<div *ngIf="form.get('locationName')?.touched && form.get('locationName')?.invalid" class="text-red-500 text-sm mt-1">
+					{{ t('errorMessages.locationNameRequired', 'Location name is required') }}
+				</div>
+			</div>
+
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.geofencingStatus', 'Geofencing') }}
+				</label>
+				<div class="flex items-center gap-2">
+					<p-dropdown [options]="geofencingOptions" formControlName="Geofencing"
+						[placeholder]="t('placeholder.selectBillFormat', 'Select Bill Format')"
+						styleClass="w-full" [ngClass]="viewOnly ? 'readonly-dropdown' : ''"></p-dropdown>
+						
+					<p-button *ngIf="form.get('Geofencing')?.value === 'YES'" 
+						[label]="viewOnly ? t('button.viewGeofence', 'View Geofence') : t('button.defineGeofence', 'Define Geofence')" 
+						icon="pi pi-map" 
+						(onClick)="openGeofenceModal()"
+						styleClass="p-button-outlined p-button-sm whitespace-nowrap">
+					</p-button>
+				</div>
+			</div>
+		</div>
+
+		<!-- Geographic Information Group -->
+		<h4 class="mb-4 text-lg font-semibold border-t pt-4">{{ t('group.geographicInformation', 'Geographic Information') }}</h4>
+		<div class="grid grid-cols-12 gap-4 mb-6">
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.latitude', 'Latitude') }}
+				</label>
+				<input pInputText type="number" formControlName="latitude"
+					[placeholder]="t('placeholder.autofilledFromLocation', 'Autofilled from location')"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2 bg-gray-100" />
+			</div>
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.longitude', 'Longitude') }}
+				</label>
+				<input pInputText type="number" formControlName="longitude"
+					[placeholder]="t('placeholder.autofilledFromLocation', 'Autofilled from location')"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2 bg-gray-100" />
+			</div>
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.googleMapsLink', 'Google Maps Link') }}
+				</label>
+				<input pInputText formControlName="googleLocation"
+					[placeholder]="t('placeholder.googleMapsUrl', 'Google Maps URL')"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2 bg-gray-100" />
+			</div>
+		</div>
+
+		<!-- Contact Information Group -->
+		<h4 class="mb-4 text-lg font-semibold border-t pt-4">{{ t('group.contactInformation', 'Contact Information') }}</h4>
+		<div class="grid grid-cols-12 gap-4 mb-6">
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.name', 'Name') }} <span class="text-red-500">*</span>
+				</label>
+				<input pInputText formControlName="contactPerson" [readonly]="viewOnly"
+					[placeholder]="t('placeholder.enterContactPersonName', 'Enter Contact Person Name')"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2 capitalize" />
+				<div *ngIf="form.get('contactPerson')?.touched && form.get('contactPerson')?.invalid" class="text-red-500 text-sm mt-1">
+					<span *ngIf="form.get('contactPerson')?.errors?.['required']">{{ t('errorMessages.contactPersonRequired', 'Contact person is required') }}</span>
+					<span *ngIf="form.get('contactPerson')?.errors?.['pattern']">{{ t('errorMessages.contactPersonPattern', 'Contact person name can only contain letters and spaces') }}</span>
+				</div>
+			</div>
+
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.phone', 'Phone') }} <span class="text-red-500">*</span>
+				</label>
+				<input pInputText formControlName="contactPhone" [readonly]="viewOnly"
+					[placeholder]="t('placeholder.phoneExample', 'e.g. 9876543210')"
+                    maxlength="10"
+                    pKeyFilter="num"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2" />
+				<div *ngIf="form.get('contactPhone')?.touched && form.get('contactPhone')?.invalid" class="text-red-500 text-sm mt-1">
+					<span *ngIf="form.get('contactPhone')?.errors?.['required']">{{ t('errorMessages.phoneRequired', 'Phone number is required') }}</span>
+					<span *ngIf="form.get('contactPhone')?.errors?.['pattern']">{{ t('errorMessages.phonePattern', 'Enter a valid 10-digit phone number starting with 6, 7, 8, or 9') }}</span>
+				</div>
+			</div>
+
+			<div class="col-span-12 md:col-span-3">
+				<label class="block text-gray-700 font-medium mb-2">
+					{{ t('label.email', 'Email') }} <span class="text-red-500">*</span>
+				</label>
+				<input pInputText type="email" formControlName="contactEmail" [readonly]="viewOnly"
+					[placeholder]="t('placeholder.enterContactEmail', 'Enter Contact Email')"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2" />
+				<div *ngIf="form.get('contactEmail')?.touched && form.get('contactEmail')?.invalid" class="text-red-500 text-sm mt-1">
+					<span *ngIf="form.get('contactEmail')?.errors?.['required']">{{ t('errorMessages.contactEmailRequired', 'Contact email is required') }}</span>
+					<span *ngIf="form.get('contactEmail')?.errors?.['pattern']">{{ t('errorMessages.invalidEmail', 'Please enter a valid email address') }}</span>
+				</div>
+			</div>
+		</div>
+
+	</div>
+
+	<!-- Submit/Cancel/Reset Buttons -->
+	<div *ngIf="!viewOnly"
+		class="dynamic-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+		<div class="sticky-actions-left flex gap-2">
+			<button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+				class="p-button-primary"></button>
+			<button pButton type="button" (click)="onReset()" [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh"
+				class="p-button-primary"></button>
+		</div>
+		<div class="sticky-actions-right flex gap-2">
+			<button pButton type="submit"
+				[label]="editId ? (t('buttons.update', 'Update')) : (t('buttons.save', 'Save'))" icon="pi pi-save"
+				class="p-button-primary"></button>
+		</div>
+	</div>
+
+	<p-dialog [(visible)]="showGeofenceModal" [modal]="true" [style]="{width: '90vw', height: '90vh'}" 
+		[contentStyle]="{'display': 'flex', 'flex-direction': 'column', 'height': '100%', 'overflow': 'hidden', 'padding-bottom': '1rem'}"
+		[header]="viewOnly ? t('header.viewGeofence', 'View Geofence') : t('header.defineGeofence', 'Define Geofence')" 
+		[draggable]="false" [resizable]="false" [maximizable]="true"
+		(onHide)="closeGeofenceModal()">
+		<app-geofence-map *ngIf="showGeofenceModal"
+			class="flex flex-col flex-grow min-h-0 h-full"
+			[initialPolygon]="form.get('geofencePolygon')?.value"
+			[viewOnly]="viewOnly"
+			[centerLat]="form.get('latitude')?.value"
+			[centerLng]="form.get('longitude')?.value"
+			[enableSearch]="true"
+			[searchText]="form.get('locationName')?.value"
+			[searchContext]="mapSearchContext"
+			(locationSelected)="onMapLocationSelected($event)"
+			(polygonChange)="onGeofenceCaptured($event)"
+			(clear)="onClearGeofence()">
+		</app-geofence-map>
+	</p-dialog>
+</form>

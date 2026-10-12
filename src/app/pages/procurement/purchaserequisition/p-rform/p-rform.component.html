@@ -1,0 +1,267 @@
+<form [formGroup]="form" class="card w-full mt-1.5 p-8" (ngSubmit)="submit()">
+    <div class="grid grid-cols-12 gap-4">
+        <div class="col-span-3 form-field">
+            <label class="form-label">{{ t('label.prDate', 'PR Date') }} *</label><p-datepicker formControlName="prDate"
+                [placeholder]="t('placeholder.selectDate', 'Select Date')"
+                [minDate]="(!isReadOnly && !requisitionId) ? minDate : undefined" [showIcon]="true"
+                [showOnFocus]="false" [readonlyInput]="isReadOnly" appendTo="body" class="w-full"></p-datepicker><small
+                class="p-error" *ngIf="form.controls.prDate.touched && form.controls.prDate.invalid">{{
+                t('errorMessages.required') }}</small>
+        </div>
+        <div class="col-span-3 form-field">
+            <label class="form-label">{{ t('label.department') }} *</label><app-lazy-dropdown
+                formControlName="departmentId" [endpoint]="endpoints.department" [payload]="payloads.department"
+                optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                [placeholder]="t('placeholder.department', 'Select a Department')"
+                [selectedOptionData]="selected.department" (optionSelect)="selected.department = $event"
+                [readonly]="isReadOnly"></app-lazy-dropdown><small class="p-error"
+                *ngIf="form.controls.departmentId.touched && form.controls.departmentId.invalid">{{
+                t('errorMessages.departmentRequired') }}</small>
+        </div>
+        <div class="col-span-3 form-field">
+            <label class="form-label">{{ t('label.needDate') }} *</label><p-datepicker formControlName="needDate"
+                [placeholder]="t('placeholder.selectNeedDate', 'Select Need Date')"
+                [minDate]="(!isReadOnly && !requisitionId) ? minDate : undefined" [showIcon]="true"
+                [showOnFocus]="false" [readonlyInput]="isReadOnly" appendTo="body" class="w-full"></p-datepicker><small
+                class="p-error" *ngIf="form.controls.needDate.touched && form.controls.needDate.invalid">{{
+                t('errorMessages.required') }}</small>
+        </div>
+        <div class="col-span-3 form-field">
+            <label class="form-label">{{ t('label.priority') }} *</label><app-lazy-dropdown formControlName="priorityId"
+                [endpoint]="endpoints.priority" [payload]="payloads.priority" optionLabel="codeValue" optionValue="id"
+                labelField="codeValue" [placeholder]="t('placeholder.selectPriority', 'Select Priority')"
+                [selectedOptionData]="selected.priority" (optionSelect)="selected.priority = $event"
+                [readonly]="isReadOnly"></app-lazy-dropdown><small class="p-error"
+                *ngIf="form.controls.priorityId.touched && form.controls.priorityId.invalid">{{
+                t('errorMessages.required') }}</small>
+        </div>
+        <div class="col-span-3 form-field">
+            <label class="form-label">{{ t('label.requiredBranch') }} *</label><app-lazy-dropdown
+                formControlName="requiredBranchId" [endpoint]="endpoints.branch" [payload]="payloads.branch"
+                optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                [placeholder]="t('placeholder.selectBranch', 'Select Branch')" [selectedOptionData]="selected.branch"
+                (optionSelect)="selected.branch = $event" [readonly]="isReadOnly"></app-lazy-dropdown><small
+                class="p-error"
+                *ngIf="form.controls.requiredBranchId.touched && form.controls.requiredBranchId.invalid">{{
+                t('errorMessages.required') }}</small>
+        </div>
+        <div class="col-span-3 form-field">
+            <label class="form-label">{{ t('label.remarks') }} *</label><input pInputText formControlName="remarks"
+                [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')" [readonly]="isReadOnly"
+                class="w-full" /><small class="p-error"
+                *ngIf="form.controls.remarks.touched && form.controls.remarks.invalid">{{
+                t('errorMessages.remarksRequired') }}</small>
+        </div>
+        <div class="col-span-3 form-field">
+            <label class="form-label">{{ t('label.itemGroup') }} *</label><app-lazy-dropdown
+                formControlName="itemGroupId" [endpoint]="endpoints.itemGroup" [payload]="payloads.itemGroup"
+                optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                [placeholder]="t('placeholder.selectItemGroup', 'Select Item Group')"
+                [selectedOptionData]="selected.itemGroup" (optionSelect)="selected.itemGroup = $event"
+                [readonly]="isReadOnly"></app-lazy-dropdown><small class="p-error"
+                *ngIf="form.controls.itemGroupId.touched && form.controls.itemGroupId.invalid">{{
+                t('errorMessages.itemGroupRequired') }}</small>
+        </div>
+        <div class="col-span-3 form-field">
+            <label class="form-label">{{ t('label.totalAmount') }}</label><p-inputNumber formControlName="totalAmount"
+                [placeholder]="'0.00'" [readonly]="true" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2"
+                class="w-full"></p-inputNumber>
+        </div>
+    </div>
+    <div class="mt-8">
+        <div *ngIf="!isReadOnly" class="flex items-center gap-1 text-gray-800 font-semibold cursor-pointer mb-3"
+            (click)="toggleDetailForm()">
+            <i class="pi" [ngClass]="showDetailForm ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
+            <span>{{ t('label.prDetails') }}</span>
+            <i class="pi" [ngClass]="showDetailForm ? 'pi-eye-slash' : 'pi-eye'"></i>
+        </div>
+
+        <div *ngIf="!isReadOnly && showDetailForm" [formGroup]="detailForm" class="pr-details-form mb-4">
+            <div class="grid grid-cols-12 gap-3">
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.itemSubGroup') }} *</label>
+                    <app-lazy-dropdown formControlName="itemSubGroupId" [endpoint]="endpoints.itemSubGroup"
+                        [payload]="itemSubGroupPayload()" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                        [placeholder]="t('placeholder.selectItemSubGroup', 'Select Item Sub Group')"
+                        [selectedOptionData]="detailForm.get('itemSubGroupOption')?.value"
+                        (optionSelect)="onDetailItemSubGroupSelected($event)"
+                        [readonly]="isReadOnly || !form.controls.itemGroupId.value"></app-lazy-dropdown>
+                    <small class="p-error"
+                        *ngIf="detailForm.controls.itemSubGroupId.touched && detailForm.controls.itemSubGroupId.invalid">{{
+                        t('errorMessages.required') }}</small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.item') }} *</label>
+                    <app-lazy-dropdown formControlName="itemId" [endpoint]="endpoints.item"
+                        [payload]="{ sortBy: 'nameCode', sortOrder: 'asc', select: { id: true, nameCode: true, itemCode: true, uom: true, preferredVendorId: true, preferredVendor: { select: { id: true } } }, filters: { itemSubGroupId: detailForm.get('itemSubGroupId')?.value, goodsService: { codeValue: 'Goods' } } }"
+                        optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                        [placeholder]="t('placeholder.selectItem', 'Select Item')"
+                        [selectedOptionData]="detailForm.get('itemOption')?.value"
+                        [readonly]="isReadOnly || !detailForm.get('itemSubGroupId')?.value"
+                        (optionSelect)="onDetailItemSelected($event)"></app-lazy-dropdown>
+                    <small class="p-error"
+                        *ngIf="detailForm.controls.itemId.touched && detailForm.controls.itemId.invalid">{{
+                        t('errorMessages.required') }}</small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.itemCode') }}</label>
+                    <input pInputText formControlName="itemCode" [placeholder]="t('label.itemCode', 'Item Code')"
+                        class="w-full" readonly />
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.uom') }}</label>
+                    <input pInputText formControlName="uom" [placeholder]="t('label.uom', 'UOM')" class="w-full"
+                        readonly />
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.quantity') }} *</label>
+                    <p-inputNumber formControlName="qty"
+                        [placeholder]="t('placeholder.enterQuantity', 'Enter Quantity')" [min]="1"
+                        class="w-full"></p-inputNumber>
+                    <small class="p-error" *ngIf="detailForm.get('qty')?.touched && detailForm.get('qty')?.invalid">{{
+                        t('errorMessages.requiredMinOne') }}</small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.estimatedCostPerUnit') }} *</label>
+                    <p-inputNumber formControlName="estimatedCost"
+                        [placeholder]="t('placeholder.enterCost', 'Enter Cost')" [min]="1" [minFractionDigits]="0"
+                        [maxFractionDigits]="2" class="w-full"></p-inputNumber>
+                    <small class="p-error"
+                        *ngIf="detailForm.get('estimatedCost')?.touched && detailForm.get('estimatedCost')?.invalid">{{
+                        t('errorMessages.requiredMinOne') }}</small>
+                    <small *ngIf="isModal && !detailForm.get('estimatedCost')?.value"
+                        style="color: var(--orange-500); font-style: italic;">
+                        {{ t('info.toBeFilled', 'To be filled') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.totalEstimatedCost') }}</label>
+                    <p-inputNumber formControlName="totalEstimatedCost" [placeholder]="'0.00'" [readonly]="true"
+                        [minFractionDigits]="2" [maxFractionDigits]="2" class="w-full"></p-inputNumber>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.specification') }} *</label>
+                    <input pInputText formControlName="specifications"
+                        [placeholder]="t('placeholder.enterSpecifications', 'Enter Specifications')" class="w-full" />
+                    <small class="p-error"
+                        *ngIf="detailForm.get('specifications')?.touched && detailForm.get('specifications')?.invalid">{{
+                        t('errorMessages.required') }}</small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.justification') }} *</label>
+                    <input pInputText formControlName="justification"
+                        [placeholder]="t('placeholder.enterJustification', 'Enter Justification')" class="w-full" />
+                    <small class="p-error"
+                        *ngIf="detailForm.get('justification')?.touched && detailForm.get('justification')?.invalid">{{
+                        t('errorMessages.required') }}</small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.remarks') }} *</label>
+                    <input pInputText formControlName="remarks"
+                        [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')" class="w-full" />
+                    <small class="p-error"
+                        *ngIf="detailForm.get('remarks')?.touched && detailForm.get('remarks')?.invalid">{{
+                        t('errorMessages.required') }}</small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 flex items-end">
+                    <div class="flex flex-wrap gap-2">
+                        <button pButton type="button" class="p-button-success" (click)="saveDetail()">
+                            {{ editingDetailIndex !== null ? t('buttons.update') : t('buttons.add') }}
+                        </button>
+                        <button *ngIf="editingDetailIndex !== null" pButton type="button"
+                            class="p-button-secondary p-button-outlined" (click)="cancelDetailEdit()">
+                            {{ t('buttons.cancel') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pr-details-table-wrap">
+            <p-table [value]="details.controls" styleClass="pr-details-table">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th>{{ t('label.itemSubGroup') }}</th>
+                        <th>{{ t('label.item') }}</th>
+                        <th>{{ t('label.itemCode') }}</th>
+                        <th>{{ t('label.uom') }}</th>
+                        <th>{{ t('label.quantity') }}</th>
+                        <th>{{ t('label.estimatedCostPerUnit') }}</th>
+                        <th>{{ t('label.totalEstimatedCost') }}</th>
+                        <th>{{ t('label.specification') }}</th>
+                        <th>{{ t('label.justification') }}</th>
+                        <th>{{ t('label.remarks') }}</th>
+                        <th *ngIf="!isReadOnly">{{ t('label.actions') }}</th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-row let-index="rowIndex">
+                    <tr [formGroup]="row">
+                        <td>{{ row.get('itemSubGroupOption')?.value?.nameCode || row.get('itemSubGroupId')?.value }}
+                        </td>
+                        <td>{{ row.get('itemOption')?.value?.nameCode || row.get('itemId')?.value }}</td>
+                        <td>{{ row.get('itemCode')?.value }}</td>
+                        <td>{{ row.get('uom')?.value }}</td>
+                        <td>{{ row.get('qty')?.value }}</td>
+                        <td>
+                            <ng-container
+                                *ngIf="row.get('estimatedCost')?.value !== null && row.get('estimatedCost')?.value !== undefined && row.get('estimatedCost')?.value !== ''; else costToBeFilled">
+                                {{ row.get('estimatedCost')?.value }}
+                            </ng-container>
+                            <ng-template #costToBeFilled>
+                                <span *ngIf="isModal && !requisitionId"
+                                    style="color: var(--orange-500); font-style: italic; font-size: 0.8rem;">
+                                    {{ t('info.toBeFilled', 'To be filled') }}
+                                </span>
+                            </ng-template>
+                        </td>
+                        <td>{{ row.get('totalEstimatedCost')?.value }}</td>
+                        <td>{{ row.get('specifications')?.value }}</td>
+                        <td>{{ row.get('justification')?.value }}</td>
+                        <td>{{ row.get('remarks')?.value }}</td>
+                        <td *ngIf="!isReadOnly">
+                            <div class="flex items-center justify-center gap-2">
+                                <button pButton type="button" icon="pi pi-pencil"
+                                    class="p-button-sm p-button-outlined p-button-info"
+                                    (click)="startDetailEdit(index)"></button>
+                                <button pButton type="button" icon="pi pi-trash"
+                                    class="p-button-sm p-button-text p-button-danger"
+                                    (click)="removeDetail(index)"></button>
+                            </div>
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </div>
+    </div>
+</form>
+<div *ngIf="showActions && !isReadOnly"
+    class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-end gap-2">
+    <div class="sticky-actions-left flex gap-2 flex-grow justify-start">
+        <button *ngIf="!isReadOnly" pButton type="button" class="p-button p-button-primary" (click)="cancel()">
+            <i class="pi pi-times mr-1"></i> {{ t('buttons.cancel', 'Cancel') }}
+        </button>
+        <button *ngIf="!isReadOnly" pButton type="button" class="p-button-primary" (click)="resetDetailForm()">
+            <i class="pi pi-refresh mr-1"></i> {{ t('buttons.reset', 'Reset') }}
+        </button>
+    </div>
+
+    <div class="sticky-actions-right flex gap-2">
+        <button *ngIf="!isReadOnly" pButton type="button" class="p-button p-button-primary" (click)="submit(false)">
+            <i class="pi pi-save mr-1"></i>{{ requisitionId ? (t('buttons.update', 'Update')) : (t('buttons.save',
+            'Save')) }}
+        </button>
+        <button *ngIf="!isReadOnly" pButton type="button" class="p-button-primary" (click)="submit(true)">
+            <i class="pi pi-send mr-1"></i>{{ t('buttons.submit', 'Submit') }}
+        </button>
+    </div>
+</div>

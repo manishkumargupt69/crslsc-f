@@ -1,0 +1,1010 @@
+<div class="trip-settlement-page">
+
+  <!-- ══════════ LOADING ══════════ -->
+  <ng-container *ngIf="isLoading()">
+    <div class="skeleton-grid">
+      <p-skeleton height="90px" styleClass="rounded-xl"></p-skeleton>
+      <p-skeleton height="180px" styleClass="rounded-xl"></p-skeleton>
+      <p-skeleton height="340px" styleClass="rounded-xl"></p-skeleton>
+    </div>
+  </ng-container>
+
+  <!-- ══════════ MAIN CONTENT ══════════ -->
+  <ng-container *ngIf="!isLoading() && tripsheetDetail() as detail">
+    <form [formGroup]="settlementForm">
+
+      <!-- ──── SINGLE GLOBAL INFO CARD ──── -->
+      <div class="global-info-card">
+        <!-- Row 1 -->
+        <div class="info-row">
+          <div class="info-field">
+            <span class="info-label"><i class="pi pi-file-edit mr-1"></i>{{ t('label.tripSheetNumber', 'Tripsheet No.') }}</span>
+            <span class="info-value--primary font-bold text-primary">{{ detail.tripSheetNumber || '—' }}</span>
+          </div>
+          <div class="info-divider"></div>
+          <div class="info-field">
+            <span class="info-label">{{ t('label.status', 'Status') }}</span>
+            <span class="info-value">
+              <span class="ts-status-chip text-xs" *ngIf="detail.status?.codeValue">
+                <i class="pi pi-circle-fill text-[8px] mr-1"></i>
+                {{ detail.status?.codeValue }}
+              </span>
+              <span *ngIf="!detail.status?.codeValue">—</span>
+            </span>
+          </div>
+          <div class="info-divider"></div>
+          <div class="info-field">
+            <span class="info-label"><i class="pi pi-building mr-1"></i>{{ t('label.branch', 'Hub Location') }}</span>
+            <span class="info-value--primary">{{ detail.branch?.nameCode || '—' }}</span>
+          </div>
+          <div class="info-divider"></div>
+          <div class="info-field">
+            <span class="info-label"><i class="pi pi-truck mr-1"></i>{{ t('label.vehicleNumber', 'Vehicle No.') }}</span>
+            <span class="info-value--primary">{{ detail.vehicle?.vehicleNumber || '—' }}</span>
+          </div>
+          <div class="info-divider"></div>
+          <div class="info-field">
+            <span class="info-label">{{ t('label.ownershipType', 'Ownership') }}</span>
+            <span class="info-value">{{ detail.vehicle?.ownershipType || '—' }}</span>
+          </div>
+          <div class="info-divider"></div>
+          <div class="info-field">
+            <span class="info-label"><i class="pi pi-user mr-1"></i>{{ t('label.supervisor', 'Fleet Supervisor') }}</span>
+            <span class="info-value">{{ detail.vehicle?.fleetSupervisor || '—' }}</span>
+          </div>
+          <div class="info-divider"></div>
+          <div class="info-field">
+            <span class="info-label">{{ t('label.gpsLastLocation', 'GPS Location') }}</span>
+            <span class="info-value">{{ detail.vehicle?.gpsLastLocation || '—' }}</span>
+          </div>
+          <div class="info-divider"></div>
+          <div class="info-field">
+            <span class="info-label">{{ t('label.capacityRcTon', 'Capacity (T)') }}</span>
+            <span class="info-value">{{ detail.vehicle?.capacityRcTon ?? '—' }}</span>
+          </div>
+        </div>
+
+        <div class="info-separator"></div>
+
+        <!-- Row 2 -->
+        <div class="info-row align-center">
+          <div class="info-field">
+            <span class="info-label"><i class="pi pi-user text-primary mr-1"></i>{{ t('label.driverName', 'Driver') }}</span>
+            <span class="info-value--primary">{{ detail.driver?.name || '—' }}</span>
+          </div>
+          <div class="info-divider"></div>
+          <div class="info-field">
+            <span class="info-label"><i class="pi pi-id-card mr-1"></i>{{ t('label.driverCode', 'Driver Code') }}</span>
+            <span class="info-value">{{ detail.driver?.code || '—' }}</span>
+          </div>
+          <div class="info-divider"></div>
+          <div class="info-field">
+            <span class="info-label"><i class="pi pi-phone mr-1"></i>{{ t('label.mobile', 'Mobile') }}</span>
+            <span class="info-value">{{ detail.driver?.mobile || '—' }}</span>
+          </div>
+          <div class="info-divider"></div>
+          <div class="info-field">
+            <span class="info-label"><i class="pi pi-shield mr-1"></i>{{ t('label.licenseNumber', 'DL No.') }}</span>
+            <span class="info-value">{{ detail.driver?.licenseNumber || '—' }}</span>
+          </div>
+          <div class="info-divider"></div>
+          <div class="info-field">
+            <span class="info-label"><i class="pi pi-calendar-plus mr-1"></i>{{ t('label.createdAt', 'Creation Date') }}</span>
+            <span class="info-value">{{ formatShortDate(detail.fromDate || detail.creationDate) }}</span>
+          </div>
+          <div class="info-divider"></div>
+          <div class="info-field">
+            <span class="info-label"><i class="pi pi-calendar-check text-green-600 mr-1"></i>{{ t('label.settlementDate', 'Settlement Date') }}</span>
+            <span class="info-value text-green-600 font-medium">{{ formatShortDate(detail.toDate) }}</span>
+          </div>
+
+          <!-- Highlighted KM Badges Group -->
+          <div class="km-badges-group ml-auto">
+            <div class="km-badge km-badge--tripsheet">
+              <i class="pi pi-map"></i>
+              <div class="km-badge-content">
+                <span class="km-badge-label">{{ t('label.tripsheetKm', 'Tripsheet KM') }}</span>
+                <span class="km-badge-value">{{ totalKm() }}</span>
+              </div>
+            </div>
+
+            <div class="km-badge km-badge--extra">
+              <i class="pi pi-plus-circle"></i>
+              <div class="km-badge-content">
+                <span class="km-badge-label">{{ t('label.extraKm', 'Extra KM') }}</span>
+                <span class="km-badge-value">{{ extraKmValue }}</span>
+              </div>
+            </div>
+
+            <div class="km-badge km-badge--total">
+              <i class="pi pi-compass"></i>
+              <div class="km-badge-content">
+                <span class="km-badge-label">{{ t('label.totalKm', 'Total KM') }}</span>
+                <span class="km-badge-value">{{ totalKm() + extraKmValue }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ──── MIDDLE SECTION: Cards Layout ──── -->
+      <div class="cards-layout">
+
+        <!-- ── FULL-WIDTH MASTER CARD: RT / Tripsheet Details ── -->
+        <div class="panel-section rt-details-full-panel">
+          <div class="panel-section__header flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i class="pi pi-chart-line text-primary"></i>
+              <span class="font-bold">{{ t('label.rtDetails', 'RT / Tripsheet Details') }}</span>
+            </div>
+            <span class="text-xs text-muted font-normal">
+              {{ t('label.budgeted', 'Budgeted') }} & {{ t('label.driverPayable', 'Driver Payable') }}
+            </span>
+          </div>
+
+          <div class="rt-stats-full-grid">
+            <!-- 1. Total Budgeted Amount (Fuel + Advance) -->
+            <div class="rt-stat-card rt-stat-card--budgeted">
+              <div class="rt-stat-icon"><i class="pi pi-calculator"></i></div>
+              <div class="rt-stat-body">
+                <span class="rt-stat-label">{{ t('label.budgetedAmount', 'Budgeted Amount') }}</span>
+                <span class="rt-stat-value">₹{{ totalBudgetedAmount() | number:'1.0-2' }}</span>
+                <span class="rt-stat-sub text-xs text-muted">{{ t('label.fuel', 'Fuel') }} + {{ t('label.advance', 'Advance') }}</span>
+              </div>
+            </div>
+
+            <!-- 2. Fuel Budgeted Amount -->
+            <div class="rt-stat-card rt-stat-card--fuel">
+              <div class="rt-stat-icon"><i class="pi pi-filter"></i></div>
+              <div class="rt-stat-body">
+                <span class="rt-stat-label">{{ t('label.fuelBudgeted', 'Fuel Budgeted') }}</span>
+                <span class="rt-stat-value">₹{{ budgetedFuelAmount() | number:'1.0-2' }}</span>
+                <span class="rt-stat-sub text-xs text-muted" *ngIf="budgetedFuelQty() > 0">
+                  {{ budgetedFuelQty() | number:'1.0-2' }} {{ fuelUnit() }}
+                </span>
+                <span class="rt-stat-sub text-xs text-muted" *ngIf="budgetedFuelQty() === 0">
+                  {{ fuelUnit() }}
+                </span>
+              </div>
+            </div>
+
+            <!-- 3. Advance Budgeted Amount -->
+            <div class="rt-stat-card rt-stat-card--advance">
+              <div class="rt-stat-icon"><i class="pi pi-wallet"></i></div>
+              <div class="rt-stat-body">
+                <span class="rt-stat-label">{{ t('label.advanceBudgeted', 'Advance Budgeted') }}</span>
+                <span class="rt-stat-value">₹{{ budgetedAdvanceAmount() | number:'1.0-2' }}</span>
+                <span class="rt-stat-sub text-xs text-muted">{{ t('label.cash', 'Cash') }}</span>
+              </div>
+            </div>
+
+            <!-- 4. Expense Amount -->
+            <div class="rt-stat-card rt-stat-card--expense">
+              <div class="rt-stat-icon"><i class="pi pi-receipt"></i></div>
+              <div class="rt-stat-body">
+                <span class="rt-stat-label">{{ t('label.expenseAmount', 'Expense Amount') }}</span>
+                <span class="rt-stat-value">₹{{ totalExpenseAmount() | number:'1.0-2' }}</span>
+                <span class="rt-stat-sub text-xs text-muted">{{ expenseRequests().length }} {{ t('label.expenses', 'Expenses') }}</span>
+              </div>
+            </div>
+
+            <!-- 5. Driver Payable (Signed +ve / -ve) -->
+            <div class="rt-stat-card"
+              [class.rt-stat-card--payable]="driverPayable() > 0"
+              [class.rt-stat-card--receivable]="driverPayable() < 0"
+              [class.rt-stat-card--settled]="driverPayable() === 0">
+              <div class="rt-stat-icon">
+                <i class="pi" [ngClass]="driverPayable() > 0 ? 'pi-arrow-up-right' : (driverPayable() < 0 ? 'pi-arrow-down-left' : 'pi-check')"></i>
+              </div>
+              <div class="rt-stat-body">
+                <span class="rt-stat-label">{{ t('label.driverPayable', 'Driver Payable') }}</span>
+                <span class="rt-stat-value">
+                  <ng-container *ngIf="driverPayable() > 0">+₹{{ driverPayable() | number:'1.0-2' }}</ng-container>
+                  <ng-container *ngIf="driverPayable() < 0">-₹{{ -driverPayable() | number:'1.0-2' }}</ng-container>
+                  <ng-container *ngIf="driverPayable() === 0">₹0.00</ng-container>
+                </span>
+                <span class="rt-stat-sub text-xs font-semibold">
+                  <ng-container *ngIf="driverPayable() > 0">{{ t('label.payableToDriver', 'Payable to Driver') }}</ng-container>
+                  <ng-container *ngIf="driverPayable() < 0">{{ t('label.driverToReturn', 'Driver to Return') }}</ng-container>
+                  <ng-container *ngIf="driverPayable() === 0">{{ t('label.settled', 'Settled') }}</ng-container>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── ROW 2: 2 Cards (Trip Advance Summary & Tripsheet Performance) ── -->
+        <div class="cards-row cards-row--2col">
+
+          <!-- Card 1: Trip Advance Summary -->
+          <div class="panel-section advance-summary-panel">
+            <div class="panel-section__header">
+              <div class="flex items-center gap-2">
+                <i class="pi pi-chart-bar text-primary"></i>
+                <span>{{ t('label.tripAdvanceSummary', 'Trip Advance Summary') }}</span>
+              </div>
+              <span class="panel-tag" *ngIf="advanceRequests().length > 0">
+                {{ advanceRequests().length }} {{ t('label.requests', 'req') }}
+              </span>
+            </div>
+
+            <div class="summary-table-container">
+              <table class="summary-matrix-table">
+                <thead>
+                  <tr>
+                    <th class="col-metric"></th>
+                    <th class="col-fuel text-right">
+                      <span class="col-header-chip col-header-chip--fuel">
+                        <i class="pi pi-filter"></i>
+                        {{ t('label.fuel', 'Fuel') }} ({{ fuelUnit() }})
+                      </span>
+                    </th>
+                    <th class="col-cash text-right">
+                      <span class="col-header-chip col-header-chip--cash">
+                        <i class="pi pi-money-bill"></i>
+                        {{ t('label.cash', 'Cash') }} (₹)
+                      </span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Row 1: Budgeted -->
+                  <tr class="row-budgeted">
+                    <td class="row-header">
+                      <div class="row-header-label">
+                        <span class="row-bullet row-bullet--budgeted"></span>
+                        {{ t('label.budgeted', 'Budgeted') }}
+                      </div>
+                    </td>
+                    <td class="text-right num-cell font-medium">{{ formatFuel(advanceMatrix().fuel.budgeted) }}</td>
+                    <td class="text-right num-cell font-medium">{{ formatAmount(advanceMatrix().cash.budgeted) }}</td>
+                  </tr>
+
+                  <!-- Row 2: Requested -->
+                  <tr class="row-requested">
+                    <td class="row-header">
+                      <div class="row-header-label">
+                        <span class="row-bullet row-bullet--requested"></span>
+                        {{ t('label.requested', 'Requested') }}
+                      </div>
+                    </td>
+                    <td class="text-right num-cell">{{ formatFuel(advanceMatrix().fuel.requested) }}</td>
+                    <td class="text-right num-cell">{{ formatAmount(advanceMatrix().cash.requested) }}</td>
+                  </tr>
+
+                  <!-- Row 3: Approved -->
+                  <tr class="row-approved">
+                    <td class="row-header">
+                      <div class="row-header-label">
+                        <span class="row-bullet row-bullet--approved"></span>
+                        {{ t('label.approved', 'Approved') }}
+                      </div>
+                    </td>
+                    <td class="text-right num-cell text-emerald-600 dark:text-emerald-400 font-medium">{{ formatFuel(advanceMatrix().fuel.approved) }}</td>
+                    <td class="text-right num-cell text-emerald-600 dark:text-emerald-400 font-medium">{{ formatAmount(advanceMatrix().cash.approved) }}</td>
+                  </tr>
+
+                  <!-- Row 4: Disbursed -->
+                  <tr class="row-disbursed">
+                    <td class="row-header">
+                      <div class="row-header-label">
+                        <span class="row-bullet row-bullet--disbursed"></span>
+                        {{ t('label.disbursed', 'Disbursed') }}
+                      </div>
+                    </td>
+                    <td class="text-right num-cell text-amber-600 dark:text-amber-400 font-bold">{{ formatFuel(advanceMatrix().fuel.disbursed) }}</td>
+                    <td class="text-right num-cell text-blue-600 dark:text-blue-400 font-bold">{{ formatAmount(advanceMatrix().cash.disbursed) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Card 2: Tripsheet Performance (Rate/KM) -->
+          <div class="panel-section">
+            <div class="panel-section__header">
+              <i class="pi pi-bolt"></i>
+              {{ t('label.tripsheetPerformance', 'Tripsheet Performance') }}
+            </div>
+            <div class="rate-metrics-list">
+              <div class="rate-metric-item">
+                <span class="rate-metric-label">{{ t('label.advancePerKm', 'Advance Per KM (₹)') }}</span>
+                <span class="rate-metric-value">{{ advancePerKmValue }}</span>
+              </div>
+              <div class="rate-metric-item">
+                <span class="rate-metric-label">{{ t('label.expensePerKm', 'Expense Per KM (₹)') }}</span>
+                <span class="rate-metric-value">{{ expensePerKmValue }}</span>
+              </div>
+              <div class="rate-metric-item">
+                <span class="rate-metric-label">{{ t('label.fastagPerKm', 'Fastag Per KM (₹)') }}</span>
+                <span class="rate-metric-value">{{ fastagPerKmValue }}</span>
+              </div>
+              <div class="rate-metric-item highlight-item">
+                <span class="rate-metric-label">{{ t('label.balancePerKm', 'Balance Per KM (₹)') }}</span>
+                <span class="rate-metric-value font-bold text-primary">{{ balancePerKmValue }}</span>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /cards-row--2col (Row 2) -->
+
+        <!-- ── ROW 2: 2 Cards taking full row width ── -->
+        <div class="cards-row cards-row--2col mt-3">
+
+          <!-- Card 4: Advance Summary Table -->
+          <div class="panel-section advance-summary-panel">
+            <div class="panel-section__header">
+              <div class="flex items-center gap-2">
+                <i class="pi pi-list text-primary"></i>
+                <span>{{ t('label.advanceSummary', 'Advance Summary') }}</span>
+              </div>
+              <span class="panel-tag" *ngIf="advanceSummaryGroupedRows().length > 0">
+                {{ advanceSummaryGroupedRows().length }} {{ t('label.types', 'types') }}
+              </span>
+            </div>
+            <div class="panel-table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ t('label.expenseType', 'Expense Type') }}</th>
+                    <th class="text-right">{{ t('label.requested', 'Requested') }}</th>
+                    <th class="text-right">{{ t('label.approved', 'Approved') }}</th>
+                    <th class="text-right">{{ t('label.disbursed', 'Disbursed') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of advanceSummaryGroupedRows()">
+                    <td class="font-medium">
+                      {{ row.expenseType }}
+                      <span class="text-xs text-muted ml-1" *ngIf="row.count > 1">({{ row.count }})</span>
+                    </td>
+                    <td class="text-right">{{ formatAmount(row.requested) }}</td>
+                    <td class="text-right text-emerald-600 dark:text-emerald-400 font-medium">{{ formatAmount(row.approved) }}</td>
+                    <td class="text-right text-blue-600 dark:text-blue-400 font-bold">{{ formatAmount(row.disbursed) }}</td>
+                  </tr>
+                  <tr *ngIf="advanceSummaryGroupedRows().length === 0">
+                    <td colspan="4" class="text-center text-muted py-3">
+                      {{ t('label.noAdvanceExpensesFound', 'No advance expenses found for this tripsheet.') }}
+                    </td>
+                  </tr>
+                </tbody>
+                <tfoot *ngIf="advanceSummaryGroupedRows().length > 0">
+                  <tr class="table-total-row">
+                    <td class="font-bold">{{ t('label.total', 'Total') }}</td>
+                    <td class="text-right text-muted">—</td>
+                    <td class="text-right text-muted">—</td>
+                    <td class="text-right text-blue-600 dark:text-blue-400 font-bold">₹{{ advanceSummaryTotalDisbursed() | number:'1.0-2' }}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- Card 5: Settle Summary Table -->
+          <div class="panel-section">
+            <div class="panel-section__header">
+              <i class="pi pi-wallet"></i>
+              {{ t('label.settleSummary', 'Settle Summary') }}
+            </div>
+            <div class="panel-table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ t('label.expenseHead', 'Expense Head') }}</th>
+                    <th class="text-right">{{ t('label.budgeted', 'Budgeted') }}</th>
+                    <th class="text-right">{{ t('label.actual', 'Actual Claimed') }}</th>
+                    <th class="text-right">{{ t('label.approved', 'Approved') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of settleSummaryRows()">
+                    <td class="font-medium">{{ row.label }}</td>
+                    <td class="text-right">{{ row.budgeted }}</td>
+                    <td class="text-right">{{ row.actual }}</td>
+                    <td class="text-right">{{ row.approved }}</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr class="table-total-row">
+                    <td class="font-bold">{{ t('label.total', 'Total') }}</td>
+                    <td class="text-right">—</td>
+                    <td class="text-right text-purple-600 font-bold">₹{{ totalAllExpenseClaimed() | number:'1.0-2' }}</td>
+                    <td class="text-right text-green-600 font-bold">₹{{ totalAllExpenseApproved() | number:'1.0-2' }}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+        </div><!-- /cards-row--2col -->
+
+      </div><!-- /cards-layout -->
+
+      <!-- ══════════ DETAILS NAVIGATION TABS & TABLES ══════════ -->
+      <div class="trips-section mt-4">
+        <p-tabs [value]="detailTab()" (valueChange)="setDetailTab($any($event))" class="settlement-tabs">
+
+          <!-- Main Navigation Tab Headers (1. Expenses First, 2. All Trips, 3. Driver Counselling) -->
+          <p-tablist class="settlement-tablist">
+            <p-tab value="expenses">
+              <div class="settlement-tab-label">
+                <i class="pi pi-receipt tab-icon--expenses"></i>
+                <span class="tab-title">{{ t('label.expenses', 'Expenses') }}</span>
+                <span class="tab-count-badge tab-count-badge--expenses">
+                  {{ expenseRequests().length }}
+                </span>
+              </div>
+            </p-tab>
+
+            <p-tab value="trips">
+              <div class="settlement-tab-label">
+                <i class="pi pi-map tab-icon--trips"></i>
+                <span class="tab-title">{{ t('label.allTrips', 'All Trips') }}</span>
+                <span class="tab-count-badge tab-count-badge--trips">
+                  {{ allTrips().length }}
+                </span>
+              </div>
+            </p-tab>
+
+            <p-tab value="counselling">
+              <div class="settlement-tab-label">
+                <i class="pi pi-user-edit tab-icon--counselling"></i>
+                <span class="tab-title">{{ t('label.driverCounselling', 'Driver Counselling') }}</span>
+                <span class="tab-count-badge tab-count-badge--counselling">
+                  {{ counsellingRecords().length }}
+                </span>
+              </div>
+            </p-tab>
+          </p-tablist>
+
+          <p-tabpanels class="settlement-tabpanels">
+            <!-- ── TAB 1: EXPENSES (FILTERABLE BY ALL, TRIP ADVANCES, DRIVER EXPENSES) ── -->
+            <p-tabpanel value="expenses">
+              <div class="mt-2">
+
+                <!-- 3 Filter Options: All, Trip Advances, Driver Expenses -->
+                <div class="expense-subtoolbar flex items-center justify-between flex-wrap gap-2 mb-3">
+                  <div class="trips-filters flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      class="filter-chip filter-chip--all"
+                      [class.active]="expenseFilterType() === 'all'"
+                      (click)="setExpenseFilter('all')">
+                      {{ t('label.all', 'All') }} <span class="chip-count">{{ expenseRequests().length }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="filter-chip filter-chip--ended"
+                      [class.active]="expenseFilterType() === 'tripAdvance'"
+                      (click)="setExpenseFilter('tripAdvance')">
+                      <i class="pi pi-wallet text-xs mr-1"></i>
+                      {{ t('label.tripAdvances', 'Trip Advances') }} <span class="chip-count">{{ expenseTripAdvanceCount() }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="filter-chip filter-chip--ongoing"
+                      [class.active]="expenseFilterType() === 'driverExpenses'"
+                      (click)="setExpenseFilter('driverExpenses')">
+                      <i class="pi pi-user text-xs mr-1"></i>
+                      {{ t('label.driverExpenses', 'Driver Expenses') }} <span class="chip-count">{{ expenseDriverCount() }}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="empty-state" *ngIf="filteredExpenseRequests().length === 0 && !isLoadingExpenses()">
+                  <i class="pi pi-receipt"></i>
+                  <p>{{ t('label.noDataFound', 'No expense requests found for this filter.') }}</p>
+                </div>
+
+                <div class="trips-table-wrapper" *ngIf="filteredExpenseRequests().length > 0">
+                  <app-sortable-filter-table
+                    [data]="filteredExpenseRequests()"
+                    [columns]="expenseColumns"
+                    [actionTemplate]="expenseActionTemplate"
+                    [actionHeader]="t('label.settle', 'Settle')"
+                    [rowsVisible]="10"
+                    [download]="true">
+                  </app-sortable-filter-table>
+                </div>
+
+                <!-- Template for Settle Action in Expenses Table -->
+                <ng-template #expenseActionTemplate let-exp>
+                  <button
+                    type="button"
+                    pButton
+                    [label]="isExpenseSettled(exp) ? t('label.settled', 'Settled') : t('label.settle', 'Settle')"
+                    [icon]="isExpenseSettled(exp) ? 'pi pi-check' : 'pi pi-check-circle'"
+                    class="p-button-xs"
+                    [ngClass]="isExpenseSettled(exp) ? 'p-button-outlined p-button-success' : 'p-button-primary'"
+                    (click)="toggleSettleExpense(exp, $event)"
+                    [pTooltip]="isExpenseSettled(exp) ? t('tooltips.markUnsettled', 'Click to mark Unsettled') : t('tooltips.markSettled', 'Click to mark Settled')">
+                  </button>
+                </ng-template>
+
+              </div>
+            </p-tabpanel>
+
+            <!-- ── TAB 2: ALL TRIPS (COLLAPSIBLE ROW SHOWING EXPENSES UNDER EACH TRIP) ── -->
+            <p-tabpanel value="trips">
+              <!-- Trips Sub-toolbar: Status Filter Chips & Table/Card View Toggle -->
+              <div class="trips-subtoolbar flex items-center justify-between flex-wrap gap-2 mt-2 mb-3">
+                <div class="trips-filters flex items-center gap-2 flex-wrap">
+                  <button type="button" class="filter-chip filter-chip--all" [class.active]="activeTab() === 'all'" (click)="setTab('all')">
+                    {{ t('label.totalTrips', 'All') }} <span class="chip-count">{{ allTrips().length }}</span>
+                  </button>
+                  <button type="button" class="filter-chip filter-chip--ongoing" [class.active]="activeTab() === 'ongoing'" (click)="setTab('ongoing')">
+                    <span class="live-dot" *ngIf="ongoingCount() > 0"></span>
+                    {{ t('label.ongoingTrips', 'Ongoing') }} <span class="chip-count">{{ ongoingCount() }}</span>
+                  </button>
+                  <button type="button" class="filter-chip filter-chip--ended" [class.active]="activeTab() === 'ended'" (click)="setTab('ended')">
+                    {{ t('label.endedTrips', 'Ended') }} <span class="chip-count">{{ endedCount() }}</span>
+                  </button>
+                  <button type="button" class="filter-chip filter-chip--cancelled" [class.active]="activeTab() === 'cancelled'" (click)="setTab('cancelled')">
+                    {{ t('label.cancelledTrips', 'Cancelled') }} <span class="chip-count">{{ cancelledCount() }}</span>
+                  </button>
+                </div>
+
+                <!-- Right view toggle -->
+                <div class="view-toggle">
+                  <button type="button" class="view-btn" [class.active]="tripsView() === 'table'" (click)="setTripsView('table')" [pTooltip]="t('label.tableView', 'Table View')">
+                    <i class="pi pi-table"></i>
+                  </button>
+                  <button type="button" class="view-btn" [class.active]="tripsView() === 'card'" (click)="setTripsView('card')" [pTooltip]="t('label.cardView', 'Card View')">
+                    <i class="pi pi-th-large"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Empty State -->
+              <div class="empty-state" *ngIf="filteredTrips().length === 0">
+                <i class="pi pi-inbox"></i>
+                <p>{{ t('label.noTripsFound', 'No trips found for the selected filter.') }}</p>
+              </div>
+
+              <!-- Trips Table View (Interactive with Row Expansion for Trip Expenses) -->
+              <div class="trips-table-wrapper" *ngIf="filteredTrips().length > 0 && tripsView() === 'table'">
+
+                <!-- Trips Filter & Action Toolbar -->
+                <div class="trips-table-controls mb-2 flex items-center justify-between gap-3">
+                  <div class="trips-search-box flex items-center gap-2">
+                    <i class="pi pi-search text-muted"></i>
+                    <input
+                      type="text"
+                      class="trips-search-input"
+                      [ngModel]="tripSearchQuery()"
+                      (ngModelChange)="tripSearchQuery.set($event)"
+                      [placeholder]="t('label.searchTrips', 'Search trips...')" />
+                    <button
+                      *ngIf="tripSearchQuery()"
+                      type="button"
+                      class="search-clear-btn"
+                      (click)="tripSearchQuery.set('')">
+                      <i class="pi pi-times"></i>
+                    </button>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      class="expand-all-btn"
+                      (click)="expandAllTrips()"
+                      [pTooltip]="t('label.expandAll', 'Expand All')">
+                      <i class="pi pi-angle-double-down mr-1"></i>
+                      {{ t('label.expandAll', 'Expand All') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="collapse-all-btn"
+                      (click)="collapseAllTrips()"
+                      [pTooltip]="t('label.collapseAll', 'Collapse All')">
+                      <i class="pi pi-angle-double-up mr-1"></i>
+                      {{ t('label.collapseAll', 'Collapse All') }}
+                    </button>
+                    <span class="text-xs text-muted font-medium ml-1">
+                      {{ displayedTrips().length }} / {{ filteredTrips().length }} {{ t('label.trips', 'trips') }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="trips-interactive-container">
+                  <table class="trips-interactive-table">
+                    <thead>
+                      <tr>
+                        <th class="col-expand-toggle w-10 text-center"></th>
+                        <th class="cursor-pointer" (click)="toggleTripSort('tripNumber')">
+                          {{ t('label.tripNo', 'Trip No.') }}
+                          <i class="pi sort-icon" [ngClass]="tripSortColumn() === 'tripNumber' ? (tripSortDirection() === 'asc' ? 'pi-sort-amount-up' : 'pi-sort-amount-down') : 'pi-sort-alt'"></i>
+                        </th>
+                        <th class="cursor-pointer" (click)="toggleTripSort('startDate')">
+                          {{ t('label.startDate', 'Start Date') }}
+                          <i class="pi sort-icon" [ngClass]="tripSortColumn() === 'startDate' ? (tripSortDirection() === 'asc' ? 'pi-sort-amount-up' : 'pi-sort-amount-down') : 'pi-sort-alt'"></i>
+                        </th>
+                        <th>{{ t('label.from', 'From') }}</th>
+                        <th>{{ t('label.to', 'To') }}</th>
+                        <th>{{ t('label.route', 'Route') }}</th>
+                        <th class="text-right cursor-pointer" (click)="toggleTripSort('routeKm')">
+                          {{ t('label.km', 'KM') }}
+                          <i class="pi sort-icon" [ngClass]="tripSortColumn() === 'routeKm' ? (tripSortDirection() === 'asc' ? 'pi-sort-amount-up' : 'pi-sort-amount-down') : 'pi-sort-alt'"></i>
+                        </th>
+                        <th>{{ t('label.mode', 'Mode') }}</th>
+                        <th>{{ t('label.driver', 'Driver') }}</th>
+                        <th class="cursor-pointer" (click)="toggleTripSort('endDate')">
+                          {{ t('label.endDate', 'End Date') }}
+                          <i class="pi sort-icon" [ngClass]="tripSortColumn() === 'endDate' ? (tripSortDirection() === 'asc' ? 'pi-sort-amount-up' : 'pi-sort-amount-down') : 'pi-sort-alt'"></i>
+                        </th>
+                        <th>{{ t('label.status', 'Status') }}</th>
+                        <th>{{ t('label.expenses', 'Expenses') }}</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      <ng-container *ngFor="let trip of displayedTrips(); let tIdx = index; trackBy: trackByTripId">
+                        <!-- Main Trip Row (Click to Expand / Collapse) -->
+                        <tr
+                          class="trip-row-clickable"
+                          [class.trip-row--expanded]="isTripExpanded(trip)"
+                          (click)="toggleTripExpansion(trip)">
+
+                          <!-- Expand / Collapse chevron toggle -->
+                          <td class="text-center col-expand-toggle" (click)="toggleTripExpansion(trip, $event)">
+                            <button
+                              type="button"
+                              class="expand-toggle-btn"
+                              [class.is-expanded]="isTripExpanded(trip)"
+                              [pTooltip]="isTripExpanded(trip) ? t('label.collapse', 'Collapse') : t('label.expand', 'Expand expenses')"
+                              tooltipPosition="top">
+                              <i class="pi" [ngClass]="isTripExpanded(trip) ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+                            </button>
+                          </td>
+
+                          <!-- Trip Number -->
+                          <td class="font-bold text-primary whitespace-nowrap">
+                            {{ trip.tripNumber }}
+                          </td>
+
+                          <!-- Start Date -->
+                          <td class="whitespace-nowrap text-xs text-muted">
+                            {{ formatShortDate(trip.startDate) }}
+                          </td>
+
+                          <!-- Source -->
+                          <td class="font-medium text-xs whitespace-nowrap">
+                            {{ trip.source }}
+                          </td>
+
+                          <!-- Destination -->
+                          <td class="font-medium text-xs whitespace-nowrap">
+                            {{ trip.destination }}
+                          </td>
+
+                          <!-- Route Name -->
+                          <td class="text-xs text-muted truncate max-w-[150px]" [pTooltip]="trip.routeName || ''" tooltipPosition="top">
+                            {{ trip.routeName || '—' }}
+                          </td>
+
+                          <!-- KM -->
+                          <td class="text-right font-medium text-xs whitespace-nowrap">
+                            {{ trip.routeKm ? (trip.routeKm | number) : '—' }}
+                          </td>
+
+                          <!-- Mode -->
+                          <td class="text-xs whitespace-nowrap">
+                            <span class="badge-subtle">{{ trip.mode || '—' }}</span>
+                          </td>
+
+                          <!-- Driver Name -->
+                          <td class="text-xs font-medium whitespace-nowrap">
+                            {{ trip.driverName || '—' }}
+                          </td>
+
+                          <!-- End Date -->
+                          <td class="whitespace-nowrap text-xs text-muted">
+                            {{ formatShortDate(trip.endDate) }}
+                          </td>
+
+                          <!-- Status Pill -->
+                          <td class="whitespace-nowrap">
+                            <span class="status-pill" [ngClass]="getTripStatusClass(trip)">
+                              <span class="live-dot-sm" *ngIf="!trip.isCancelled && trip.startDate && !trip.endDate"></span>
+                              {{ getTripStatusLabel(trip) }}
+                            </span>
+                          </td>
+
+                          <!-- Expenses badge / summary -->
+                          <td class="whitespace-nowrap">
+                            <span
+                              class="trip-exp-chip"
+                              [class.trip-exp-chip--has]="getExpensesForTrip(trip).length > 0"
+                              [class.trip-exp-chip--empty]="getExpensesForTrip(trip).length === 0">
+                              <i class="pi pi-receipt mr-1"></i>
+                              {{ getExpensesForTrip(trip).length }} {{ t('label.expenses', 'exp') }}
+                              <span class="ml-1 font-semibold" *ngIf="getExpensesForTrip(trip).length > 0">
+                                (₹{{ getTripExpenseClaimedTotal(trip) | number:'1.0-2' }})
+                              </span>
+                            </span>
+                          </td>
+                        </tr>
+
+                        <!-- Collapsible Sub-Row: Shows all expenses under this trip -->
+                        <tr class="trip-expansion-row" *ngIf="isTripExpanded(trip)">
+                          <td colspan="12" class="trip-expansion-cell">
+                            <div class="trip-expansion-card">
+
+                              <!-- Sub-panel Header -->
+                              <div class="trip-expansion-header flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                  <span class="expansion-icon-wrap">
+                                    <i class="pi pi-receipt text-primary"></i>
+                                  </span>
+                                  <div>
+                                    <h4 class="expansion-title">
+                                      {{ t('label.tripExpensesFor', 'Trip Expenses') }}:
+                                      <span class="font-bold text-primary">{{ trip.tripNumber }}</span>
+                                      <span class="expansion-route text-muted text-xs ml-2">({{ trip.source }} → {{ trip.destination }})</span>
+                                    </h4>
+                                    <span class="expansion-subtitle text-xs text-muted">
+                                      {{ getExpensesForTrip(trip).length }} {{ t('label.expensesRecorded', 'expense(s) recorded under this trip') }}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <!-- Mini Totals on right -->
+                                <div class="flex items-center gap-3" *ngIf="getExpensesForTrip(trip).length > 0">
+                                  <div class="exp-mini-stat">
+                                    <span class="stat-lbl">{{ t('label.actual', 'Claimed') }}:</span>
+                                    <span class="stat-val text-purple-600 font-bold">₹{{ getTripExpenseClaimedTotal(trip) | number:'1.0-2' }}</span>
+                                  </div>
+                                  <div class="exp-mini-stat">
+                                    <span class="stat-lbl">{{ t('label.approved', 'Approved') }}:</span>
+                                    <span class="stat-val text-emerald-600 font-bold">₹{{ getTripExpenseApprovedTotal(trip) | number:'1.0-2' }}</span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <!-- Sub-panel Body: Table of expenses under this trip -->
+                              <div class="sub-expense-table-container" *ngIf="getExpensesForTrip(trip).length > 0; else noTripExp">
+                                <table class="sub-expense-table">
+                                  <thead>
+                                    <tr>
+                                      <th>#</th>
+                                      <th>{{ t('label.expenseNo', 'Expense No.') }}</th>
+                                      <th>{{ t('label.expenseType', 'Type') }}</th>
+                                      <th>{{ t('label.date', 'Date') }}</th>
+                                      <th class="text-right">{{ t('label.claimAmount', 'Claim Amount') }}</th>
+                                      <th class="text-right">{{ t('label.approvedAmount', 'Approved Amount') }}</th>
+                                      <th>{{ t('label.approvalStatus', 'Approval') }}</th>
+                                      <th>{{ t('label.status', 'Status') }}</th>
+                                      <th>{{ t('label.remarks', 'Remarks') }}</th>
+                                      <th class="text-center">{{ t('label.settle', 'Settle') }}</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    <tr *ngFor="let exp of getExpensesForTrip(trip); let expIdx = index">
+                                      <td class="text-muted text-xs">{{ expIdx + 1 }}</td>
+                                      <td class="font-medium text-xs whitespace-nowrap">
+                                        {{ getExpenseNumber(exp) }}
+                                      </td>
+                                      <td>
+                                        <span class="expense-type-badge" [ngClass]="getExpenseTypeBadgeClass(exp)">
+                                          {{ exp.expenseType?.codeValue || exp.expenseType || '—' }}
+                                        </span>
+                                      </td>
+                                      <td class="text-xs text-muted whitespace-nowrap">{{ formatShortDate(exp.expenseDate) }}</td>
+                                      <td class="text-right font-semibold text-xs text-purple-700 dark:text-purple-300 whitespace-nowrap">
+                                        {{ exp.expenseAmount ? ('₹' + (exp.expenseAmount | number:'1.0-2')) : '—' }}
+                                      </td>
+                                      <td class="text-right font-semibold text-xs text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+                                        {{ (exp.approvedAmount !== null && exp.approvedAmount !== undefined) ? ('₹' + (exp.approvedAmount | number:'1.0-2')) : '—' }}
+                                      </td>
+                                      <td>
+                                        <span class="mini-status-chip" [class.mini-status-chip--approved]="exp.approvalStatus === 'Approved' || exp.status?.codeValue === 'Approved'">
+                                          <i class="pi pi-check text-xs" *ngIf="exp.approvalStatus === 'Approved' || exp.status?.codeValue === 'Approved'"></i>
+                                          {{ exp.approvalStatus || exp.status?.codeValue || '—' }}
+                                        </span>
+                                      </td>
+                                      <td>
+                                        <span class="text-xs text-muted">
+                                          {{ exp.expenseStatus || exp.status?.codeValue || '—' }}
+                                        </span>
+                                      </td>
+                                      <td class="text-xs text-muted max-w-[200px] truncate" [pTooltip]="exp.remarks || ''" tooltipPosition="top">
+                                        {{ exp.remarks || '—' }}
+                                      </td>
+                                      <td class="text-center whitespace-nowrap">
+                                        <button
+                                          type="button"
+                                          pButton
+                                          [label]="isExpenseSettled(exp) ? t('label.settled', 'Settled') : t('label.settle', 'Settle')"
+                                          [icon]="isExpenseSettled(exp) ? 'pi pi-check' : 'pi pi-check-circle'"
+                                          class="p-button-xs"
+                                          [ngClass]="isExpenseSettled(exp) ? 'p-button-outlined p-button-success' : 'p-button-primary'"
+                                          (click)="toggleSettleExpense(exp, $event)"
+                                          [pTooltip]="isExpenseSettled(exp) ? t('tooltips.markUnsettled', 'Click to mark Unsettled') : t('tooltips.markSettled', 'Click to mark Settled')">
+                                        </button>
+                                      </td>
+                                    </tr>
+                                  </tbody>
+                                  <tfoot>
+                                    <tr class="sub-total-row">
+                                      <td colspan="4" class="font-bold text-xs uppercase">{{ t('label.tripTotal', 'Trip Total') }}</td>
+                                      <td class="text-right font-bold text-xs text-purple-700 dark:text-purple-300 whitespace-nowrap">
+                                        ₹{{ getTripExpenseClaimedTotal(trip) | number:'1.0-2' }}
+                                      </td>
+                                      <td class="text-right font-bold text-xs text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+                                        ₹{{ getTripExpenseApprovedTotal(trip) | number:'1.0-2' }}
+                                      </td>
+                                      <td colspan="4"></td>
+                                    </tr>
+                                  </tfoot>
+                                </table>
+                              </div>
+
+                              <ng-template #noTripExp>
+                                <div class="empty-sub-panel flex items-center justify-center p-4 text-muted text-xs gap-2">
+                                  <i class="pi pi-info-circle text-base"></i>
+                                  <span>{{ t('label.noExpensesForThisTrip', 'No expenses recorded for this trip.') }}</span>
+                                </div>
+                              </ng-template>
+
+                            </div>
+                          </td>
+                        </tr>
+                      </ng-container>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Trips Snake Card View -->
+              <div class="snake-cards-container" *ngIf="filteredTrips().length > 0 && tripsView() === 'card'">
+                <div class="snake-row-wrapper" *ngFor="let sRow of snakeTripRows(); let lastRow = last">
+                  <div class="snake-row" [class.snake-row--rtl]="sRow.isRtl" [class.snake-row--ltr]="!sRow.isRtl">
+                    <ng-container *ngFor="let item of sRow.items; let itemIdx = index; let lastInRow = last">
+                      <div class="snake-node-wrapper">
+                        <div class="trip-card"
+                          [class.trip-card--ongoing]="!item.trip.isCancelled && item.trip.startDate && !item.trip.endDate"
+                          [class.trip-card--ended]="!item.trip.isCancelled && !!item.trip.endDate"
+                          [class.trip-card--cancelled]="item.trip.isCancelled"
+                          [class.trip-card--not-started]="!item.trip.isCancelled && !item.trip.startDate">
+
+                          <!-- Card Header -->
+                          <div class="trip-card-header">
+                            <div class="flex items-center gap-2 min-w-0">
+                              <span class="node-seq-badge">#{{ item.globalIndex }}</span>
+                              <span class="trip-number truncate">{{ item.trip.tripNumber }}</span>
+                            </div>
+                            <span class="status-pill" [ngClass]="getTripStatusClass(item.trip)">
+                              <span class="live-dot-sm" *ngIf="!item.trip.isCancelled && item.trip.startDate && !item.trip.endDate"></span>
+                              {{ getTripStatusLabel(item.trip) }}
+                            </span>
+                          </div>
+
+                          <!-- Route Name -->
+                          <div class="trip-route-compact mt-2">
+                            <i class="pi pi-map-marker text-primary text-xs mr-1"></i>
+                            <span class="route-name-text font-semibold">{{ item.trip.routeName || (item.trip.source + ' → ' + item.trip.destination) }}</span>
+                          </div>
+
+                          <!-- Start Date -->
+                          <div class="trip-date-compact mt-2 flex items-center justify-between">
+                            <span class="cf-label"><i class="pi pi-calendar mr-1"></i>{{ t('label.startDate', 'Start Date') }}</span>
+                            <span class="cf-value font-medium">{{ formatShortDate(item.trip.startDate) }}</span>
+                          </div>
+
+                          <!-- Trip Expenses Info in Card -->
+                          <div class="trip-card-exp-row mt-2 pt-2 border-t border-surface-100 dark:border-surface-700 flex items-center justify-between">
+                            <span class="text-xs text-muted flex items-center gap-1">
+                              <i class="pi pi-receipt"></i>
+                              {{ getExpensesForTrip(item.trip).length }} {{ t('label.expenses', 'Expenses') }}
+                            </span>
+                            <span class="text-xs font-bold text-purple-600" *ngIf="getExpensesForTrip(item.trip).length > 0">
+                              ₹{{ getTripExpenseClaimedTotal(item.trip) | number:'1.0-2' }}
+                            </span>
+                            <span class="text-xs text-muted" *ngIf="getExpensesForTrip(item.trip).length === 0">
+                              —
+                            </span>
+                          </div>
+                        </div>
+
+                        <!-- U-Turn Snake connector -->
+                        <div class="snake-turn-down" *ngIf="lastInRow && sRow.hasTurnNext" [class.turn-right]="!sRow.isRtl" [class.turn-left]="sRow.isRtl">
+                          <div class="turn-line"></div>
+                          <div class="turn-badge"><i class="pi pi-arrow-down"></i></div>
+                        </div>
+                      </div>
+
+                      <!-- In-row flow arrow connector -->
+                      <div class="snake-horizontal-connector" *ngIf="!lastInRow">
+                        <div class="connector-line"></div>
+                        <div class="connector-badge">
+                          <i class="pi" [class.pi-arrow-right]="!sRow.isRtl" [class.pi-arrow-left]="sRow.isRtl"></i>
+                        </div>
+                        <div class="connector-line"></div>
+                      </div>
+                    </ng-container>
+                  </div>
+                </div>
+              </div>
+
+            </p-tabpanel>
+
+            <!-- ── TAB 3: DRIVER COUNSELLING TABLE ── -->
+            <p-tabpanel value="counselling">
+              <div class="mt-2">
+                <div class="empty-state" *ngIf="counsellingRecords().length === 0 && !isLoadingCounselling()">
+                  <i class="pi pi-user-edit"></i>
+                  <p>{{ t('label.noDataFound', 'No driver counselling records found for this driver/vehicle.') }}</p>
+                </div>
+
+                <div class="trips-table-wrapper" *ngIf="counsellingRecords().length > 0">
+                  <app-sortable-filter-table
+                    [data]="counsellingRecords()"
+                    [columns]="counsellingColumns"
+                    [rowsVisible]="10"
+                    [download]="true">
+                  </app-sortable-filter-table>
+                </div>
+              </div>
+            </p-tabpanel>
+          </p-tabpanels>
+        </p-tabs>
+
+      </div><!-- /trips-section -->
+
+      <!-- Sticky Action Bar (Standard layout matching TMS master forms) -->
+      <div class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-6 flex justify-between items-center gap-4">
+        <div class="sticky-actions-left flex gap-2">
+          <button
+            pButton
+            type="button"
+            (click)="goBack()"
+            [label]="t('buttons.back', 'Back')"
+            icon="pi pi-arrow-left"
+            class="p-button-success"
+          >
+          </button>
+          <button
+            pButton
+            type="button"
+            (click)="onResetDraft()"
+            [label]="t('buttons.reset', 'Reset')"
+            icon="pi pi-refresh"
+            class="p-button-success"
+          >
+          </button>
+        </div>
+        <div class="sticky-actions-right flex gap-2">
+          <button
+            pButton
+            type="button"
+            (click)="onSave()"
+            [label]="t('buttons.saveDraft', 'Save Draft')"
+            icon="pi pi-save"
+            class="p-button-success"
+          >
+          </button>
+          <button
+            pButton
+            type="button"
+            (click)="onSettleTripsheet()"
+            [label]="t('buttons.settleTripsheet', 'Settle Tripsheet')"
+            icon="pi pi-check"
+            class="p-button-success"
+            [loading]="isSubmitting()">
+          </button>
+        </div>
+      </div>
+
+    </form>
+  </ng-container>
+
+  <!-- ══════════ NOT FOUND ══════════ -->
+  <ng-container *ngIf="!isLoading() && !tripsheetDetail()">
+    <div class="empty-full-page">
+      <i class="pi pi-exclamation-circle"></i>
+      <h3>{{ t('label.tripsheetNotFound', 'Tripsheet not found') }}</h3>
+      <button pButton icon="pi pi-arrow-left" [label]="t('buttons.back', 'Back')" class="p-button-outlined mt-3" (click)="goBack()"></button>
+    </div>
+  </ng-container>
+
+</div>

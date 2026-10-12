@@ -1,0 +1,196 @@
+{
+    "tripNumber": "TRP-24817",
+    "summary": {
+        "tripNo": "TRP-24817",
+        "tripNumber": "TRP-24817",
+        "vehicleNo": "RJ14 GH 7782",
+        "vehicleNumber": "RJ14 GH 7782",
+        "driver": "Ramesh Yadav",
+        "driverName": "Ramesh Yadav",
+        "driverDL": "RJ14201988045321",
+        "driverPhone": "+91 98290 71234",
+        "route": "Delhi -> Jaipur -> Ahmedabad -> Surat -> Mumbai",
+        "routeInfo": "Delhi -> Mumbai",
+        "totalWeight": "3240 KG",
+        "weight": "3240 KG",
+        "packageCount": "12",
+        "totalPackages": "12",
+        "totalCns": "3",
+        "cnCount": "3",
+        "fcaNumbers": ["FCA-10041", "FCA-10042"],
+        "bookingNumbers": ["BK-100488", "BK-100501"],
+        "cnNumbers": ["CN-771284", "CN-771295", "CN-771210"],
+        "distanceCoveredKm": 870,
+        "distanceTotalKm": 1410,
+        "currentSpeed": 58,
+        "speedUnit": "km/h",
+        "speedLabel": "Moving",
+        "lastPing": "2026-06-13T03:42:00.000Z",
+        "dispatched": "2026-06-11T01:00:00.000Z",
+        "eta": "2026-06-14"
+    },
+    "tripInfo": {
+        "tripNumber": "TRP-24817",
+        "vehicleNumber": "RJ14 GH 7782",
+        "driverName": "Ramesh Yadav",
+        "routeInfo": "Delhi -> Mumbai",
+        "totalWeight": "3240 KG",
+        "packageCount": "12",
+        "totalCns": "3",
+        "fcaNumbers": ["FCA-10041", "FCA-10042"],
+        "bookingNumbers": ["BK-100488", "BK-100501"],
+        "cnNumbers": ["CN-771284", "CN-771295", "CN-771210"]
+    },
+    "basicInfo": {
+        "tripNumber": "TRP-24817",
+        "vehicleNumber": "RJ14 GH 7782",
+        "driverName": "Ramesh Yadav",
+        "totalWeight": "3240 KG",
+        "packageCount": "12",
+        "totalCns": "3",
+        "fcaNumbers": ["FCA-10041", "FCA-10042"],
+        "bookingNumbers": ["BK-100488", "BK-100501"],
+        "cnNumbers": ["CN-771284", "CN-771295", "CN-771210"],
+        "routeInfo": "Delhi -> Mumbai"
+    },
+    "vehicle": {
+        "vehicleNumber": "RJ14 GH 7782",
+        "type": "32ft Multi-Axle Container",
+        "startOdometer": 184320,
+        "currentOdometer": 185190
+    },
+    "driver": {
+        "name": "Ramesh Yadav",
+        "dl": "RJ14201988045321",
+        "phone": "+91 98290 71234"
+    },
+    "mapPoints": [
+        { "label": "Delhi", "lat": 28.7041, "lng": 77.1025 },
+        { "label": "Jaipur", "lat": 26.9124, "lng": 75.7873 },
+        { "label": "Ahmedabad", "lat": 23.0225, "lng": 72.5714 },
+        { "label": "Surat", "lat": 21.1702, "lng": 72.8311 },
+        { "label": "Mumbai", "lat": 19.076, "lng": 72.8777 }
+    ],
+    "eventLog": [
+        {
+            "status": "Trip dispatched from Delhi Hub",
+            "title": "Trip dispatched from Delhi Hub",
+            "timeStamp": "2026-06-11T01:15:00.000Z",
+            "location": "Delhi",
+            "actor": "Hub Ops - Delhi",
+            "lat": 28.7041,
+            "lng": 77.1025
+        },
+        {
+            "status": "Departed Jaipur Transit Hub",
+            "title": "Departed Jaipur Transit Hub",
+            "timeStamp": "2026-06-11T11:48:00.000Z",
+            "location": "Jaipur",
+            "actor": "Driver - Ramesh Y.",
+            "lat": 26.9124,
+            "lng": 75.7873
+        },
+        {
+            "status": "Night halt - mandatory rest",
+            "title": "Night halt - mandatory rest",
+            "timeStamp": "2026-06-12T18:08:00.000Z",
+            "location": "Udaipur",
+            "actor": "GPS Telematics",
+            "description": "Driver rest near Udaipur bypass",
+            "lat": 24.5854,
+            "lng": 73.7125
+        },
+        {
+            "status": "Arrived Ahmedabad Hub",
+            "title": "Arrived Ahmedabad Hub",
+            "timeStamp": "2026-06-13T03:36:00.000Z",
+            "location": "Ahmedabad",
+            "actor": "Hub Ops - Ahmedabad",
+            "description": "Cross-dock for Surat consignments",
+            "lat": 23.0225,
+            "lng": 72.5714
+        }
+    ],
+    "tripLifecycle": [
+        { "status": "Trip Planned", "timeStamp": "2026-06-10T22:00:00.000Z" },
+        { "status": "Trip Loaded", "timeStamp": "2026-06-11T00:30:00.000Z" },
+        { "status": "Trip Started", "timeStamp": "2026-06-11T01:00:00.000Z" },
+        { "status": "In Transit", "timeStamp": "2026-06-11T01:15:00.000Z" }
+    ],
+    "milestoneEvents": [
+        { "status": "Trip Planned", "timeStamp": "2026-06-10T22:00:00.000Z" },
+        { "status": "Trip Loaded", "timeStamp": "2026-06-11T00:30:00.000Z" },
+        { "status": "Trip Started", "timeStamp": "2026-06-11T01:00:00.000Z" },
+        { "status": "In Transit", "timeStamp": "2026-06-11T01:15:00.000Z" }
+    ],
+    "telemetry": {
+        "speed": 58,
+        "lastPing": "2026-06-13T03:42:00.000Z",
+        "dispatched": "2026-06-11T01:00:00.000Z",
+        "eta": "2026-06-14",
+        "startOdometer": 184320,
+        "currentOdometer": 185190
+    },
+    "stops": [
+        {
+            "name": "Delhi Origin Hub",
+            "type": "Origin",
+            "planned": "2026-06-11T01:00:00.000Z",
+            "actual": "2026-06-11T01:15:00.000Z",
+            "status": "Departed"
+        },
+        {
+            "name": "Jaipur Transit Hub",
+            "type": "Transit Hub",
+            "planned": "2026-06-11T09:30:00.000Z",
+            "actual": "2026-06-11T10:50:00.000Z",
+            "status": "Departed",
+            "delayNote": "40m24s delayed"
+        },
+        {
+            "name": "Ahmedabad Hub",
+            "type": "Transit Hub",
+            "planned": "2026-06-13T02:30:00.000Z",
+            "actual": "2026-06-13T03:38:00.000Z",
+            "actualDelayed": true,
+            "status": "Current"
+        },
+        {
+            "name": "Surat Delivery",
+            "type": "Delivery",
+            "planned": "2026-06-13T08:30:00.000Z",
+            "actual": null,
+            "status": "Awaiting arrival"
+        },
+        {
+            "name": "Mumbai Destination Hub",
+            "type": "Destination",
+            "planned": "2026-06-14T12:30:00.000Z",
+            "actual": null,
+            "status": "Awaiting arrival"
+        }
+    ],
+    "tripConsignments": [
+        {
+            "cnNumber": "CN-771284",
+            "route": "Delhi -> Mumbai",
+            "weight": "1240 KG",
+            "packages": "3 item(s)",
+            "status": "In Transit"
+        },
+        {
+            "cnNumber": "CN-771295",
+            "route": "Delhi -> Mumbai",
+            "weight": "320 KG",
+            "packages": "1 item(s)",
+            "status": "In Transit"
+        },
+        {
+            "cnNumber": "CN-771210",
+            "route": "Delhi -> Surat",
+            "weight": "540 KG",
+            "packages": "1 item(s)",
+            "status": "Undelivered"
+        }
+    ]
+}

@@ -1,0 +1,101 @@
+<div class="card w-full mt-1 p-4 sm:p-5">
+
+  <!-- Form Fields Grid -->
+  <form [formGroup]="form" class="p-4">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+
+      <!-- Field 1: No. of Tyres Without Stepney Dropdown -->
+      <div class="md:col-span-4 flex flex-col space-y-1.5">
+        <label class="text-xs font-semibold text-surface-700 dark:text-surface-300 flex items-center">
+          <i class="pi pi-slack text-primary-500 text-xs mr-1.5"></i>
+          <span>No. of Tyres (w/o Stepney)</span>
+          <span class="text-red-500 font-bold ml-1">*</span>
+        </label>
+        <p-dropdown formControlName="noOfTyresWithoutStephne" [options]="tyreCountOptions" optionLabel="label"
+          optionValue="value" placeholder="Select Tyre Count" (onChange)="onTyreCountChange($event.value)"
+          [loading]="isLoadingDetails()" [appendTo]="'body'" class="w-full" styleClass="w-full">
+        </p-dropdown>
+      </div>
+
+      <!-- Field 2: Product Models MultiSelect Dropdown -->
+      <div class="md:col-span-4 flex flex-col space-y-1.5">
+        <label class="text-xs font-semibold text-surface-700 dark:text-surface-300 flex items-center">
+          <i class="pi pi-box text-primary-500 text-xs mr-1.5"></i>
+          <span>Product Models (Multi-Select)</span>
+          <span class="text-red-500 font-bold ml-1">*</span>
+        </label>
+        <p-multiSelect formControlName="productModelId" [options]="productModelOptions()" optionLabel="modelName"
+          optionValue="id" [filter]="true" [loading]="isLoadingDetails()"
+          [placeholder]="productModelOptions().length ? 'Select Product Model(s)...' : 'Select Tyre Count First'"
+          display="chip" [appendTo]="'body'" class="w-full" styleClass="w-full">
+        </p-multiSelect>
+      </div>
+    </div>
+  </form>
+
+  <!-- Interactive Truck Tyre Diagram Card -->
+  <div
+    class="bg-surface-0 dark:bg-surface-900 rounded-xl border border-surface-200 dark:border-surface-800 overflow-hidden shadow-sm p-4 space-y-4 mb-4">
+    <div class="flex items-center justify-between pb-2 border-b border-surface-200 dark:border-surface-700">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1.5">
+          <i class="pi pi-truck text-primary-500 font-bold"></i>
+          <span class="text-sm font-bold text-surface-800 dark:text-surface-200">Truck Tyre Diagram</span>
+        </div>
+        <span
+          class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-100 dark:bg-surface-800 text-surface-700 dark:text-surface-300 border border-surface-300 dark:border-surface-600">
+          Selected: {{ selectedPositions().size }} / {{ targetCount() || 0 }}
+        </span>
+        <span *ngIf="targetCount() > 0 && selectedPositions().size === targetCount()"
+          class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700 flex items-center gap-1">
+          <i class="pi pi-check text-xs"></i> Matched
+        </span>
+        <span *ngIf="targetCount() > 0 && selectedPositions().size < targetCount()"
+          class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-700">
+          Select {{ targetCount() - selectedPositions().size }} more
+        </span>
+        <span *ngIf="targetCount() > 0 && selectedPositions().size > targetCount()"
+          class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/50 text-red-700 dark:text-red-400 border border-red-300 dark:border-red-700">
+          {{ selectedPositions().size - targetCount() }} too many
+        </span>
+      </div>
+
+      <!-- Legend -->
+      <div class="flex items-center space-x-3">
+        <div class="flex items-center space-x-1.5">
+          <span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span>
+          <span class="font-medium text-xs text-surface-700 dark:text-surface-300">Selected</span>
+        </div>
+        <div class="flex items-center space-x-1.5">
+          <span class="w-3 h-3 rounded bg-slate-300 dark:bg-slate-600 inline-block"></span>
+          <span class="font-medium text-xs text-surface-700 dark:text-surface-300">Available</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reusable Vehicle Tyre Diagram Component -->
+    <div class="diagram-wrapper bg-surface-50 dark:bg-surface-800 rounded-xl p-3 overflow-x-auto">
+      <app-vehicle-tyre-diagram [steeringAxles]="steeringAxles()" [tractorDualAxles]="tractorDualAxles()"
+        [trailerDualAxles]="trailerDualAxles()" [showPending]="false" [nodeStatusClassFn]="nodeStatusClassFn"
+        [nodeLabelFn]="nodeLabelFn" [isClickableFn]="isClickableFn" (tyreClick)="onDiagramTyreClick($event)">
+      </app-vehicle-tyre-diagram>
+    </div>
+  </div>
+
+  <!-- Standard Sticky Action Bar Footer (Cancel, Reset, Save/Update) -->
+  <div
+    class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-6 flex justify-between items-center gap-4">
+    <div class="sticky-actions-left flex gap-2">
+      <button *ngIf="!isViewOnly" pButton type="button" class="p-button-primary" label="Cancel" icon="pi pi-times"
+        (click)="goBack()">
+      </button>
+      <button *ngIf="!isViewOnly" pButton type="button" class="p-button-primary" label="Reset" icon="pi pi-refresh"
+        [disabled]="isLoadingDetails() || isSubmitting()" (click)="clearPositions()">
+      </button>
+    </div>
+    <div class="sticky-actions-right flex gap-2" *ngIf="!isViewOnly">
+      <button pButton type="button" class="p-button-primary" icon="pi pi-save" [label]="modelId ? 'Update' : 'Save'"
+        [loading]="isSubmitting()" [disabled]="isLoadingDetails()" (click)="onSubmit()">
+      </button>
+    </div>
+  </div>

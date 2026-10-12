@@ -1,0 +1,97 @@
+import { Component, EventEmitter, Input, Output, OnDestroy, OnInit, OnChanges, SimpleChanges } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { InputTextModule } from 'primeng/inputtext';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+
+@Component({
+  selector: 'app-global-search',
+  standalone: true,
+  imports: [FormsModule, InputTextModule],
+  template: `
+    <div class="global-search">
+      <input
+        pInputText
+        type="text"
+        [placeholder]="placeholder || 'Search...'"
+        [(ngModel)]="searchString"
+        (ngModelChange)="onInputChange($event)"
+        class="global-search-input"
+      />
+      <i class="pi pi-search global-search-icon"></i>
+    </div>
+  `,
+  styles: [`
+    :host {
+      display: block;
+      min-width: 0;
+    }
+    .global-search {
+      position: relative;
+      width: clamp(11rem, 24vw, 14rem);
+      min-width: 9rem;
+      max-width: 100%;
+    }
+    .global-search-input {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      height: 2rem;
+      font-size: 13px;
+      border-radius: 6px;
+      padding-right: 2rem;
+    }
+    .global-search-icon {
+      position: absolute;
+      right: 0.65rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      font-size: 12px;
+      pointer-events: none;
+    }
+    @media (max-width: 768px) {
+      .global-search {
+        width: 100%;
+        min-width: 0;
+      }
+    }
+  `]
+})
+export class GlobalSearchComponent implements OnInit, OnChanges, OnDestroy {
+  @Input() placeholder: string = 'Search...';
+  @Input() searchStringValue: string = '';
+  @Output() search = new EventEmitter<string>();
+  searchString: string = '';
+
+  private searchSubject = new Subject<string>();
+  private subscription: Subscription = new Subscription();
+
+  ngOnInit() {
+    this.searchString = this.searchStringValue;
+    this.subscription = this.searchSubject.pipe(
+      debounceTime(800),
+      distinctUntilChanged()
+    ).subscribe(value => {
+      this.search.emit(value.trim());
+    });
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['searchStringValue'] && !changes['searchStringValue'].firstChange) {
+      this.searchString = changes['searchStringValue'].currentValue ?? '';
+    }
+  }
+
+  onInputChange(value: string) {
+    this.searchSubject.next(value);
+    if (value.length === 0) {
+      // Emit immediately if cleared
+      this.search.emit('');
+    }
+  }
+
+  ngOnDestroy() {
+    this.subscription.unsubscribe();
+  }
+} 

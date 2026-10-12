@@ -1,0 +1,108 @@
+<p-toast></p-toast>
+<app-master-list
+  [tableKey]="'REPAIR-ORDER'"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  (add)="addData()"
+  (edit)="editData($event)"
+  (view)="viewData($event)"
+  (dispatch)="onDispatch($event)"
+  [showActionToolbar]="true"
+  [showGlobalSearch]="true"
+  [showPagination]="true"
+  (payloadChange)="onTablePayload($event)"
+  [showAdd]="showAdd"
+  [showEdit]="showEdit"
+  [showDelete]="showDelete"
+  [showView]="showView"
+  moduleName="fleet-maintenance"
+  [approvalHistoryConfig]="approvalHistoryConfig"
+  componentName="repair-order-management">
+</app-master-list>
+
+<p-dialog
+  header="Dispatch Repair Order"
+  [(visible)]="dispatchModalVisible"
+  [modal]="true"
+  [style]="{ width: '70vw', maxHeight: '85vh' }"
+  [contentStyle]="{ maxHeight: 'calc(85vh - 130px)', overflow: 'auto' }"
+  [breakpoints]="{ '960px': '85vw', '640px': '95vw' }"
+  [maximizable]="true"
+  [baseZIndex]="10000"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="dispatch-modal">
+
+  <div class="p-fluid grid formgrid mt-3 mb-4">
+    <div class="field col-12 md:col-4">
+      <label for="dueDate">Due Date <span class="text-danger">*</span></label>
+      <p-datepicker id="dueDate" [(ngModel)]="dueDate" dateFormat="dd-M-yy" [showIcon]="true" [showOnFocus]="false" placeholder="Select Due Date" appendTo="body"></p-datepicker>
+    </div>
+  </div>
+
+  <app-sortable-filter-table
+    [columns]="dispatchTableColumns"
+    [data]="dispatchItems"
+    [cellTemplates]="{
+    itemName: itemNameTpl,
+    plannedQty: plannedQtyTpl,
+    dispatchQty: dispatchQtyTpl,
+    remarks: remarksTpl,
+    reason: reasonTpl,
+    serialNo: serialNoTpl
+    }"
+    [emptyMessage]="'No dispatch items available.'"
+  >
+  </app-sortable-filter-table>
+
+  <ng-template #itemNameTpl let-item>
+    {{ item.itemName }}
+  </ng-template>
+
+  <ng-template #plannedQtyTpl let-item>
+    <div class="text-center">{{ item.plannedQty }}</div>
+  </ng-template>
+
+  <ng-template #dispatchQtyTpl let-item>
+    <p-inputNumber [(ngModel)]="item.dispatchQty" [min]="0" [max]="item.plannedQty" styleClass="w-full"></p-inputNumber>
+  </ng-template>
+
+  <ng-template #remarksTpl let-item>
+    <input type="text" pInputText [(ngModel)]="item.remarks" class="w-full" />
+  </ng-template>
+
+  <ng-template #reasonTpl let-item>
+    <input type="text" pInputText [(ngModel)]="item.reason" class="w-full" />
+  </ng-template>
+
+  <ng-template #serialNoTpl let-item let-i="rowIndex">
+    <div class="text-center" *ngIf="item.serialNumberRequired; else noSerialTpl">
+      <button pButton type="button" icon="pi pi-list" label="Serial No" class="p-button-sm p-button-outlined" (click)="openSerialDialog(i)"></button>
+      <div *ngIf="item.serialNo?.length > 0" class="text-xs mt-1 text-green-600">
+        {{ item.serialNo.length }} added
+      </div>
+    </div>
+    <ng-template #noSerialTpl>
+      <div class="text-center text-500 font-medium">-</div>
+    </ng-template>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" icon="pi pi-times" class="p-button-text" (click)="dispatchModalVisible = false"></button>
+    <button pButton type="button" label="Submit" icon="pi pi-check" (click)="submitDispatch()"></button>
+  </ng-template>
+</p-dialog>
+
+<app-serial-no-dialog
+  [visible]="serialDialogVisible"
+  title="Serial Number Entry"
+  [serialQty]="currentSerialQty"
+  [initialSerials]="currentSerials"
+  (onClose)="closeSerialDialog()"
+  (onSave)="onSerialSave($event)">
+</app-serial-no-dialog>

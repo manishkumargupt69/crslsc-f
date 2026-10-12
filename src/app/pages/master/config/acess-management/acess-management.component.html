@@ -1,0 +1,76 @@
+<form (ngSubmit)="onSave()" #accessForm="ngForm" novalidate>
+  <div class="access-management-container">
+    <div class="mandatory-note">
+      {{ t('info.mandatoryNoteRoleTableColumn', 'Role, table, and at least one column are mandatory.') }}
+    </div>
+
+
+    <!-- Responsive Row for all fields -->
+    <div class="access-row-responsive">
+      <!-- Role Dropdown -->
+      <div class="form-field access-inline-field">
+        <label class="form-label">{{ t('label.role', 'Role') }} <span class="required-mark">*</span></label>
+        <p-dropdown [options]="roleDropdownOptions" [(ngModel)]="selectedRoleId" optionLabel="displayLabel" optionValue="id"
+          [placeholder]="t('placeholder.selectRole', 'Select a role')" [filter]="true" [filterPlaceholder]="t('placeholder.searchRoles', 'Search roles...')" [disabled]="loadingRoles"
+          name="roleSelect" class="field-dropdown" (onChange)="onRoleChange()"
+          (onBlur)="roleFilterTouched = true" [appendTo]="'body'" />
+        <div class="error-message" *ngIf="!selectedRoleId && roleFilterTouched">
+          {{ t('errorMessages.roleRequired', 'Role selection is required.') }}
+        </div>
+        <div *ngIf="loadingRoles" class="loading-indicator">
+          {{ t('info.loadingRoles', 'Loading roles...') }}
+        </div>
+      </div>
+
+      <!-- Table Dropdown -->
+      <div class="form-field access-inline-field">
+        <label class="form-label">{{ t('label.tables', 'Tables') }} <span class="required-mark">*</span></label>
+        <p-dropdown [options]="tableDropdownOptions" [(ngModel)]="selectedTable" name="tableSelect"
+          [placeholder]="t('placeholder.selectTable', 'Select a table')" [filter]="true" [filterPlaceholder]="t('placeholder.searchTables', 'Search tables...')" [disabled]="loadingTables"
+          class="field-dropdown" optionLabel="label" optionValue="value" (onChange)="onTableChange()" (onBlur)="tableFilterTouched = true"
+          [appendTo]="'body'" />
+        <div class="error-message" *ngIf="!selectedTable && tableFilterTouched">
+          {{ t('errorMessages.tableSelectionRequired', 'Table selection is required.') }}
+        </div>
+        <div *ngIf="loadingTables" class="loading-indicator">
+          {{ t('info.loadingTables', 'Loading tables...') }}
+        </div>
+      </div>
+
+      <!-- Columns Checkboxes -->
+      <div class="form-field access-inline-field columns-field">
+        <label class="form-label">{{ t('label.columns', 'Columns') }}</label>
+        <div *ngIf="loadingColumns" class="loading-indicator">
+          {{ t('info.loadingColumns', 'Loading columns...') }}
+        </div>
+        <div *ngIf="!loadingColumns && columns.length === 0 && selectedTable" class="info-message">
+          {{ t('info.noColumnsFoundForThisTable', 'No columns found for this table.') }}
+        </div>
+        <div *ngIf="columns.length > 0" class="select-all-container">
+          <label class="checkbox-label">
+            <input type="checkbox" [checked]="areAllColumnsSelected()" (change)="toggleSelectAllColumns($event)" />
+            {{ t('label.selectAll', 'Select All') }}
+          </label>
+        </div>
+        <div class="columns-list" *ngIf="columns.length > 0">
+          <label *ngFor="let col of columns" class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="col.selected" name="column_{{ col.field }}"
+              (change)="validateColumns()" />
+            {{ col.headerName }}
+          </label>
+        </div>
+        <div class="error-message" *ngIf="columnsError">
+          {{ t('errorMessages.selectAtLeastOneColumn', 'Please select at least one column.') }}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+<!-- Save Button -->
+<div class="dynamic-form-sticky-actions transport-route-form-sticky-actions">
+  <button pButton type="button" (click)="onSave()" [disabled]="!selectedTable || !selectedRoleId || !hasSelectedColumns() || loadingSave"
+    class="btn-save">
+    <i class="pi pi-save" style="margin-right: 0.5rem;"></i>
+    {{ loadingSave ? (t('buttons.saving', 'Saving...')) : (t('buttons.save', 'Save')) }}
+  </button>
+</div>

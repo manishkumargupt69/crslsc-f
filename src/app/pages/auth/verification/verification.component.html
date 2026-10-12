@@ -1,0 +1,41 @@
+<app-auth-layout>
+  <div class="login-form-container">
+          <div class="brand-block">
+            <div class="brand-copy">
+              <p class="brand-kicker">
+                {{ t('verification.verification', 'Verification') }}
+              </p>
+              <h2>JIVONEX</h2>
+            </div>
+          </div>
+
+          <form (ngSubmit)="onSubmit()">
+            <div class="form-fields">
+              <div class="input-group">
+                <label class="input-label">{{ t('verification.enterCode', 'Verify your code') }}</label>
+                <div class="mpin-boxes-container otp-boxes-container">
+                  <input #otp1 type="tel" pattern="[0-9]*" inputmode="numeric" maxlength="1" class="mpin-box" [(ngModel)]="otpValues[0]" [ngModelOptions]="{standalone: true}" (input)="onInput($event, 0, otp2)" (keydown)="onKeyDown($event, 0, otp1, null)" autocomplete="one-time-code" required />
+                  <input #otp2 type="tel" pattern="[0-9]*" inputmode="numeric" maxlength="1" class="mpin-box" [(ngModel)]="otpValues[1]" [ngModelOptions]="{standalone: true}" (input)="onInput($event, 1, otp3)" (keydown)="onKeyDown($event, 1, otp2, otp1)" autocomplete="one-time-code" required />
+                  <input #otp3 type="tel" pattern="[0-9]*" inputmode="numeric" maxlength="1" class="mpin-box" [(ngModel)]="otpValues[2]" [ngModelOptions]="{standalone: true}" (input)="onInput($event, 2, otp4)" (keydown)="onKeyDown($event, 2, otp3, otp2)" autocomplete="one-time-code" required />
+                  <input #otp4 type="tel" pattern="[0-9]*" inputmode="numeric" maxlength="1" class="mpin-box" [(ngModel)]="otpValues[3]" [ngModelOptions]="{standalone: true}" (input)="onInput($event, 3, otp5)" (keydown)="onKeyDown($event, 3, otp4, otp3)" autocomplete="one-time-code" required />
+                  <input #otp5 type="tel" pattern="[0-9]*" inputmode="numeric" maxlength="1" class="mpin-box" [(ngModel)]="otpValues[4]" [ngModelOptions]="{standalone: true}" (input)="onInput($event, 4, otp6)" (keydown)="onKeyDown($event, 4, otp5, otp4)" autocomplete="one-time-code" required />
+                  <input #otp6 type="tel" pattern="[0-9]*" inputmode="numeric" maxlength="1" class="mpin-box" [(ngModel)]="otpValues[5]" [ngModelOptions]="{standalone: true}" (input)="onInput($event, 5, null)" (keydown)="onKeyDown($event, 5, otp6, otp5)" autocomplete="one-time-code" required />
+                </div>
+                
+                <div class="mpin-actions">
+                  <span *ngIf="!otpSent" class="timer-text">{{ t('verification.resendCodeIn', 'Resend OTP in') }} {{resendTimer}}s</span>
+                  <a *ngIf="otpSent" (click)="onResend()" class="resend-link">{{ t('verification.resendCode', 'SEND AGAIN') }}</a>
+                </div>
+              </div>
+
+              <button class="login-btn" type="submit" [disabled]="!isOtpComplete">
+                <span>{{ t('verification.verify', 'VERIFY NOW') }}</span>
+              </button>
+            </div>
+          </form>
+
+          <div class="login-footer">
+            <p>{{ t('label.poweredBy', 'Powered by') }} <strong>Jivonex</strong> &copy; {{ year }}</p>
+          </div>
+  </div>
+</app-auth-layout>

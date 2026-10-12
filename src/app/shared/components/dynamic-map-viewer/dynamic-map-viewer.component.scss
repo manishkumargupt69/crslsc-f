@@ -1,0 +1,223 @@
+.dynamic-map-viewer-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f9fafb;
+  font-size: 0.9rem;
+  color: #374151;
+}
+
+.dynamic-map-viewer-summary__label {
+  font-weight: 700;
+}
+
+.dynamic-map-viewer-layout {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.dynamic-map-viewer-layout--full {
+  grid-template-columns: 1fr;
+}
+
+.dynamic-map-viewer-map {
+  min-width: 0;
+}
+
+.dynamic-map-canvas {
+  width: 100%;
+  height: 520px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.dynamic-map-viewer-list {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dynamic-map-viewer-list h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #374151;
+}
+
+.dynamic-map-list-scroll {
+  max-height: 520px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.dynamic-map-location-text {
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  line-height: 1.2;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.dynamic-map-location-text::-webkit-scrollbar {
+  display: none;
+}
+
+.dynamic-map-location-text--right {
+  text-align: right;
+}
+
+:host ::ng-deep .dynamic-map-list-scroll .p-datatable-wrapper {
+  overflow-x: auto;
+}
+
+:host ::ng-deep .dynamic-map-list-scroll .p-datatable-table {
+  table-layout: auto;
+  width: 100%;
+}
+
+:host ::ng-deep .dynamic-map-list-scroll .p-datatable-thead > tr > th {
+  white-space: nowrap;
+  vertical-align: middle;
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+
+:host ::ng-deep .dynamic-map-list-scroll .p-datatable-tbody > tr > td {
+  white-space: nowrap;
+  vertical-align: middle;
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+
+:host ::ng-deep .dynamic-map-list-scroll .dynamic-map-reorder-col {
+  width: 2.4rem;
+  min-width: 2.4rem;
+  max-width: 2.4rem;
+  padding-left: 0.2rem;
+  padding-right: 0.2rem;
+}
+
+:host ::ng-deep .dynamic-map-list-scroll .dynamic-map-location-col {
+  min-width: 8rem;
+  max-width: 12rem;
+}
+
+:host ::ng-deep .dynamic-map-list-scroll .dynamic-map-eta-col {
+  min-width: 6.5rem;
+  max-width: 8rem;
+}
+
+.dynamic-map-flow-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  height: 100%;
+  width: 100%;
+}
+
+.dynamic-map-flow-indicator {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.72rem;
+  height: 100%;
+  min-height: 0;
+  padding: 0.08rem 0;
+  color: #0f5ad6;
+  margin: 0 auto;
+}
+
+.dynamic-map-flow-dot {
+  width: 0.56rem;
+  height: 0.56rem;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  background: #ffffff;
+  display: inline-block;
+  position: relative;
+}
+
+.dynamic-map-flow-dot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 0.2rem;
+  height: 0.2rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.dynamic-map-flow-indicator--first {
+  color: #16a34a;
+}
+
+.dynamic-map-flow-indicator--last {
+  color: #dc2626;
+}
+
+.dynamic-map-drag-handle {
+  cursor: move;
+  color: #6b7280;
+
+  &:hover {
+    color: #111827;
+  }
+}
+
+:host ::ng-deep .popup-seq-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: #0ea5e9;
+  margin-right: 0.25rem;
+  vertical-align: middle;
+
+  &--S {
+    background-color: #16a34a;
+  }
+
+  &--D {
+    background-color: #dc2626;
+  }
+}
+
+:host ::ng-deep .leaflet-div-icon {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 960px) {
+  .dynamic-map-viewer-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .dynamic-map-viewer-list {
+    min-width: 0;
+  }
+
+  .dynamic-map-canvas {
+    height: 420px;
+  }
+}

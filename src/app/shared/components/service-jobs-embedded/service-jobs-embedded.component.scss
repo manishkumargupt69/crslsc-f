@@ -1,0 +1,455 @@
+.add-job-form {
+    width: 100%;
+  }
+
+  .add-job-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem 1.25rem;
+    align-items: start;
+  }
+
+  .col-span-2 {
+    grid-column: span 2;
+  }
+
+  .form-label {
+    font-weight: 600;
+    color: #3b4252;
+    margin-bottom: 0.3rem;
+    display: block;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .field--checkbox {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .field--checkbox .form-label {
+    margin: 0;
+  }
+
+  :host ::ng-deep .add-job-form .p-dropdown,
+  :host ::ng-deep .add-job-form .p-inputnumber,
+  :host ::ng-deep .add-job-form .p-inputtext {
+    width: 100%;
+  }
+
+  :host ::ng-deep .add-job-form .p-inputnumber-input,
+  :host ::ng-deep .add-job-form .p-dropdown .p-dropdown-label {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+  }
+
+  :host ::ng-deep .add-job-form .p-dropdown {
+    min-height: 2.75rem;
+  }
+
+  :host ::ng-deep .add-job-form .p-inputnumber-input {
+    width: 100%;
+  }
+
+  .dialog-actions {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .service-jobs-container {
+    position: relative;
+    padding: 0.5rem;
+    background: #f8fafc;
+    border-radius: 1rem;
+    overflow: hidden;
+    min-height: 600px;
+    border: 1px solid #e2e8f0;
+
+  .floating-icon {
+    position: absolute;
+    font-size: 2rem;
+    color: rgba(102, 126, 234, 0.1);
+    animation: float 6s ease-in-out infinite;
+
+    &.icon-1 { top: 10%; left: 10%; animation-delay: 0s; }
+    &.icon-2 { top: 20%; right: 15%; animation-delay: 1.5s; }
+    &.icon-3 { bottom: 30%; left: 20%; animation-delay: 3s; }
+    &.icon-4 { bottom: 20%; right: 10%; animation-delay: 4.5s; }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-20px); }
+  }
+
+  .summary-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 0.5rem;
+    z-index: 2;
+    position: relative;
+
+    .summary-card {
+      background: var(--p-primary-100, #B2DFDB);
+      border-radius: 1rem;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 4px 16px rgba(var(--p-primary-rgb, 0,150,136), 0.08);
+      border: 1px solid var(--p-primary-200, #80CBC4);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+      }
+
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      }
+
+      .card-icon {
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, var(--p-primary-500, #009688), var(--p-primary-300, #26A69A));
+        color: white;
+        font-size: 1rem;
+        box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+        transition: all 0.3s ease;
+
+        &:hover {
+          transform: scale(1.1);
+          box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+      }
+
+      .card-content {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+
+        .card-value {
+          font-size: 1.5rem;
+          font-weight: 700;
+          color: #2d3748;
+          line-height: 1;
+        }
+
+        .card-label {
+          font-size: 0.875rem;
+          color: #718096;
+          font-weight: 500;
+        }
+      }
+    }
+  }
+
+  }
+
+  .no-services-message {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    z-index: 2;
+    position: relative;
+
+    .no-services-content {
+      text-align: center;
+      max-width: 500px;
+      padding: 2rem;
+      background: white;
+      border-radius: 1rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      border: 1px solid #e2e8f0;
+
+      .no-services-icon {
+        width: 4rem;
+        height: 4rem;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 1.5rem;
+      }
+
+      h3 {
+        margin: 0 0 1rem 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #2d3748;
+      }
+
+      p {
+        margin: 0 0 2rem 0;
+        font-size: 1rem;
+        color: #4a5568;
+        line-height: 1.6;
+
+        strong { color: #667eea; font-weight: 600; }
+      }
+
+      .no-services-actions button {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border: none;
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 0.5rem;
+        font-weight: 500;
+        transition: all 0.3s ease;
+
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3);
+        }
+      }
+    }
+  }
+
+@media (max-width: 768px) {
+  .service-jobs-container {
+    padding: 1rem;
+
+    .summary-cards {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+
+      .summary-card {
+        padding: 1rem;
+        flex-direction: column;
+        text-align: center;
+        gap: 0.75rem;
+
+        .card-icon { width: 2.5rem; height: 2.5rem; font-size: 1rem; }
+        .card-content {
+          .card-value { font-size: 1.25rem; }
+          .card-label { font-size: 0.75rem; }
+        }
+      }
+    }
+  }
+}
+
+
+// ═══════════════════════════════════════════════════════════
+//  ADD JOB DIALOG  —  ajf namespace
+// ═══════════════════════════════════════════════════════════
+
+// Single height token — every control matches this
+$ajf-ctrl-h: 2.1rem;
+$ajf-gap:    0.875rem;   // column gap
+$ajf-row-mb: 0.9rem;     // row bottom margin
+
+// -- Dialog content padding override --
+:host ::ng-deep .p-dialog .p-dialog-content {
+  padding: 1.25rem 1.5rem 0.75rem 1.5rem;
+}
+
+:host ::ng-deep .p-dialog .p-dialog-footer {
+  padding: 0.75rem 1.5rem;
+  border-top: 1px solid var(--surface-border, #dee2e6);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+// -- Make every PrimeNG control inside .ajf uniform height --
+:host ::ng-deep .ajf {
+
+  // Dropdowns
+  .p-dropdown {
+    width: 100%;
+    height: $ajf-ctrl-h;
+    min-height: $ajf-ctrl-h;
+    display: flex;
+    align-items: center;
+
+    .p-dropdown-label {
+      display: flex;
+      align-items: center;
+      padding-top: 0;
+      padding-bottom: 0;
+      font-size: 0.82rem;
+      height: 100%;
+    }
+  }
+
+  // InputNumber
+  .p-inputnumber {
+    width: 100%;
+    height: $ajf-ctrl-h;
+
+    .p-inputnumber-input {
+      width: 100%;
+      height: $ajf-ctrl-h;
+      padding-top: 0;
+      padding-bottom: 0;
+      font-size: 0.82rem;
+    }
+  }
+}
+
+// -- Form wrapper --
+.ajf {
+  width: 100%;
+
+  // ── Each row: strict 2-col grid ────────────────────────
+  .ajf-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: $ajf-gap;
+    margin-bottom: $ajf-row-mb;
+    align-items: start;
+  }
+
+  // ── Single field column ─────────────────────────────────
+  .ajf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    min-width: 0;
+
+    &.ajf-field--empty {
+      // spacer — holds column space but shows nothing
+      visibility: hidden;
+    }
+  }
+
+  // ── Label above every control ──────────────────────────
+  .ajf-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-color, #3b4252);
+    white-space: nowrap;
+    line-height: 1.2;
+  }
+
+  .ajf-req {
+    color: #e53e3e;
+  }
+
+  // ── Checkbox control box (matches $ajf-ctrl-h height) ──
+  .ajf-ctrl-box {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: $ajf-ctrl-h;
+    // give it the same visual baseline as inputs
+    border: 1px solid var(--surface-border, #ced4da);
+    border-radius: var(--border-radius, 4px);
+    padding: 0 0.6rem;
+    background: var(--surface-0, #fff);
+  }
+
+  .ajf-chk-label {
+    font-size: 0.82rem;
+    color: var(--text-color, #3b4252);
+    cursor: pointer;
+    user-select: none;
+    margin: 0;
+  }
+
+  // ── Dashed divider before linehaul section ─────────────
+  .ajf-divider {
+    border: none;
+    border-top: 1px dashed var(--surface-border, #dee2e6);
+    margin: 0.25rem 0 $ajf-row-mb;
+  }
+}
+
+.services-table {
+  .seq-col {
+    width: 3.5rem;
+    max-width: 3.5rem;
+  }
+
+  .sequence-col {
+    width: 5.5rem;
+    min-width: 5.5rem;
+    white-space: nowrap;
+  }
+
+  .actions-col {
+    width: 12rem;
+    min-width: 12rem;
+    white-space: nowrap;
+  }
+
+  .action-buttons-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.35rem;
+    flex-wrap: nowrap;
+  }
+
+  .action-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.2rem;
+    min-height: 2.2rem;
+    flex-shrink: 0;
+
+    &.action-slot--task {
+      width: 5.8rem;
+      min-width: 5.8rem;
+    }
+
+    &.action-slot--add {
+      width: 2.2rem;
+      min-width: 2.2rem;
+    }
+
+    &.action-slot--delete {
+      width: 2.2rem;
+      min-width: 2.2rem;
+    }
+  }
+
+  .task-toggle-btn {
+    white-space: nowrap;
+  }
+}
+
+.inner-tasks {
+  .task-seq-col {
+    width: 5rem;
+    max-width: 5rem;
+    white-space: nowrap;
+  }
+
+  .task-name-col {
+    width: 48%;
+  }
+
+  .task-bool-col {
+    width: 16%;
+    white-space: nowrap;
+    text-align: center;
+  }
+}

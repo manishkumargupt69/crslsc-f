@@ -1,35 +1,21 @@
 import {
-  AfterViewInit,
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  DestroyRef,
-  ElementRef,
-  EventEmitter,
-  inject,
-  Input,
-  NgZone,
-  OnChanges,
-  OnInit,
-  Output,
-  signal,
-  SimpleChanges,
-  TemplateRef,
-  ViewChild,
+  Component, Input, Output, EventEmitter, TemplateRef, inject, OnChanges, OnInit, AfterViewInit,
+  SimpleChanges, ChangeDetectionStrategy, ViewChild,
+  ElementRef, DestroyRef, NgZone, signal, computed
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { debounceTime, Subject } from 'rxjs';
+import { Subject, debounceTime } from 'rxjs';
+import { TranslationService } from '@/core/i18n/translation.service';
 import { TooltipModule } from 'primeng/tooltip';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { PaginatorModule } from 'primeng/paginator';
 import { CheckboxModule } from 'primeng/checkbox';
-import { TranslationService } from '@/core/i18n';
 
-/** Column definition passed to [columns]. */
+/** Column definition — pass an array to [columns]. */
 export interface SortableFilterColumn {
   key: string;
   header: string;
@@ -40,8 +26,8 @@ export interface SortableFilterColumn {
   minWidth?: string;
   align?: 'left' | 'center' | 'right';
   /**
-   * Controls cell text-wrapping. Defaults to true (wrap at word boundaries and commas).
-   * Set false to keep the cell on one line (nowrap).
+   * Controls cell text-wrapping. Defaults to true (wrap at word boundaries
+   * and commas). Set false to keep the cell on one line (nowrap).
    */
   wrap?: boolean;
   type?: 'text' | 'checkbox';
@@ -76,18 +62,9 @@ export interface ProcessedRow {
   selector: 'app-sortable-filter-table',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    CommonModule,
-    FormsModule,
-    TooltipModule,
-    ButtonModule,
-    InputTextModule,
-    PopoverModule,
-    PaginatorModule,
-    CheckboxModule,
-  ],
+  imports: [CommonModule, FormsModule, TooltipModule, ButtonModule, InputTextModule, PopoverModule, PaginatorModule, CheckboxModule],
   templateUrl: './sortable-filter-table.component.html',
-  styleUrl: './sortable-filter-table.component.scss',
+  styleUrl: './sortable-filter-table.component.scss'
 })
 export class SortableFilterTableComponent implements OnChanges, OnInit, AfterViewInit {
   private readonly translationService = inject(TranslationService);
@@ -97,17 +74,11 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
 
   @Input({ required: true }) data: any[] = [];
   @Input({ required: true }) columns: SortableFilterColumn[] = [];
-  @Input() actionTemplate: TemplateRef<{
-    $implicit: any;
-    origIdx: number;
-    isLast?: boolean;
-    isFirst?: boolean;
-    rowIndex?: number;
-  }> | null = null;
-  @Input() actionHeader = '';
+  @Input() actionTemplate: TemplateRef<{ $implicit: any; origIdx: number; isLast?: boolean; isFirst?: boolean; rowIndex?: number }> | null = null;
+  @Input() actionHeader: string = '';
   @Input() cellTemplates: { [key: string]: TemplateRef<any> } = {};
   @Input() headerTemplates: { [key: string]: TemplateRef<any> } = {};
-  @Input() emptyMessage = '';
+  @Input() emptyMessage: string = '';
   /** Rows visible before scroll kicks in when paginator is false. Default: 10. */
   @Input() rowsVisible = 10;
   /** Controls visibility of Excel download button. Default: false. Set [download]="true" to enable. */
@@ -130,24 +101,23 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
 
   /**
    * When true, the action column (rightmost) is pinned to the right edge
-   * of the scroll container - it stays visible as data columns scroll left.
+   * of the scroll container — it stays visible as data columns scroll left.
    * Has no effect when `actionTemplate` is null.
    */
   @Input() frozenActionColumn = false;
 
-  @Input() headerCheckboxState = false;
-  @Input() headerCheckboxDisabled = false;
-  @Input() rowClickable = false;
-  @Output() readonly headerCheckboxToggle = new EventEmitter<boolean>();
-  @Output() readonly rowClick = new EventEmitter<any>();
+  @Input() headerCheckboxState: boolean = false;
+  @Input() headerCheckboxDisabled: boolean = false;
+  @Input() rowClickable: boolean = false;
+  @Output() headerCheckboxToggle = new EventEmitter<boolean>();
+  @Output() rowClick = new EventEmitter<any>();
 
   @ViewChild('filterPopover') filterPopover!: Popover;
   @ViewChild('scrollContainer', { read: ElementRef }) private scrollContainer?: ElementRef;
 
-  // ── Private signals ────────────────────────────────────────────────────────
+  // ── Private signals ─────────────────────────────────────────────────────────
   private readonly _data = signal<any[]>([]);
   private readonly _columns = signal<SortableFilterColumn[]>([]);
-
   /**
    * Pre-computed display matrix: [rowIndex][columnIndex] = display string.
    * Built once in ngOnChanges. Filter/sort/render all use O(1) array lookups.
@@ -162,9 +132,9 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
   private readonly _firstRowIndex = signal<number>(0);
   private readonly _pageSize = signal<number>(10);
 
-  // ── Private computed ───────────────────────────────────────────────────────
+  // ── Private computed (not exposed directly to template) ─────────────────────
   private readonly _hasActiveFilters = computed(() =>
-    Object.values(this._columnFilterMap()).some((filterValue) => !!filterValue?.trim()),
+    Object.values(this._columnFilterMap()).some(filterValue => !!(filterValue?.trim()))
   );
 
   private readonly _hasActiveSort = computed(() => this._sortLevels().length > 0);
@@ -180,7 +150,7 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
     const activeColumnFilters = this._columnFilterMap();
     const activeSortLevels = this._sortLevels();
     const keyToIndexMap = this._columnKeyToIndexMap();
-    const columnDefinitionMap = new Map(columnDefinitions.map((column) => [column.key, column]));
+    const columnDefinitionMap = new Map(columnDefinitions.map(column => [column.key, column]));
 
     let sortedRowIndices = Array.from({ length: sourceData.length }, (_, index) => index);
 
@@ -192,8 +162,8 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
       const columnIndex = keyToIndexMap.get(column.key);
       if (columnIndex === undefined) continue;
 
-      sortedRowIndices = sortedRowIndices.filter((rowIndex) =>
-        (displayMatrix[rowIndex]?.[columnIndex] ?? '').toLowerCase().includes(filterSearchTerm),
+      sortedRowIndices = sortedRowIndices.filter(rowIndex =>
+        (displayMatrix[rowIndex]?.[columnIndex] ?? '').toLowerCase().includes(filterSearchTerm)
       );
     }
 
@@ -227,10 +197,10 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
       });
     }
 
-    return sortedRowIndices.map((rowIndex) => ({
+    return sortedRowIndices.map(rowIndex => ({
       row: sourceData[rowIndex],
       originalIndex: rowIndex,
-      displayValues: displayMatrix[rowIndex] ?? [],
+      displayValues: displayMatrix[rowIndex] ?? []
     }));
   });
 
@@ -249,33 +219,17 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
     return allProcessedRows.slice(startRowIndex, startRowIndex + currentPageSize);
   });
 
-  // ── Public getters (template reads these, Angular tracks underlying signals) ──
-  get hasActiveFilters(): boolean {
-    return this._hasActiveFilters();
-  }
-  get hasActiveSort(): boolean {
-    return this._hasActiveSort();
-  }
-  get processedData(): ProcessedRow[] {
-    return this._processedRows();
-  }
-  get displayedRows(): ProcessedRow[] {
-    return this._paginatedRows();
-  }
-  get activeFilterCol(): string | null {
-    return this._activeFilterColumnKey();
-  }
-  get activeFilterColumnKey(): string | null {
-    return this._activeFilterColumnKey();
-  }
-  get first(): number {
-    return this._firstRowIndex();
-  }
-  get currentRows(): number {
-    return this._pageSize();
-  }
+  // ── Public getters — template reads these, Angular tracks underlying signals ──
+  get hasActiveFilters(): boolean { return this._hasActiveFilters(); }
+  get hasActiveSort(): boolean { return this._hasActiveSort(); }
+  get processedData(): ProcessedRow[] { return this._processedRows(); }
+  get displayedRows(): ProcessedRow[] { return this._paginatedRows(); }
+  get activeFilterCol(): string | null { return this._activeFilterColumnKey(); }
+  get activeFilterColumnKey(): string | null { return this._activeFilterColumnKey(); }
+  get first(): number { return this._firstRowIndex(); }
+  get currentRows(): number { return this._pageSize(); }
 
-  // ── Debounce for filter input ───────────────────────────────────────────────
+  // ── Debounce for filter input ──────────────────────────────────────────────
   private readonly _columnFilterSubject = new Subject<{ columnKey: string; filterValue: string }>();
   /**
    * Pending (typed-but-not-yet-committed) filter values.
@@ -286,19 +240,20 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
 
   ngOnInit(): void {
     this._pageSize.set(this.rows);
-    this._columnFilterSubject
-      .pipe(debounceTime(150), takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ columnKey, filterValue }) => {
-        this._firstRowIndex.set(0);
-        this._columnFilterMap.update((currentFilters) => {
-          if (!filterValue.trim()) {
-            const updatedFilters = { ...currentFilters };
-            delete updatedFilters[columnKey];
-            return updatedFilters;
-          }
-          return { ...currentFilters, [columnKey]: filterValue };
-        });
+    this._columnFilterSubject.pipe(
+      debounceTime(150),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(({ columnKey, filterValue }) => {
+      this._firstRowIndex.set(0);
+      this._columnFilterMap.update(currentFilters => {
+        if (!filterValue.trim()) {
+          const updatedFilters = { ...currentFilters };
+          delete updatedFilters[columnKey];
+          return updatedFilters;
+        }
+        return { ...currentFilters, [columnKey]: filterValue };
       });
+    });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -310,8 +265,8 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
       const sourceData = Array.isArray(this.data) ? this.data : [];
       const columnDefinitions = Array.isArray(this.columns) ? this.columns : [];
       const keyToIndexMap = new Map<string, number>(columnDefinitions.map((col, index) => [col.key, index]));
-      const precomputedMatrix = sourceData.map((rowData) =>
-        columnDefinitions.map((column) => this.rawDisplayValue(column, rowData)),
+      const precomputedMatrix = sourceData.map(rowData =>
+        columnDefinitions.map(column => this.rawDisplayValue(column, rowData))
       );
 
       this._columnKeyToIndexMap.set(keyToIndexMap);
@@ -321,14 +276,14 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
 
       // Re-apply scroll height after Angular renders the new rows
       this.ngZone.runOutsideAngular(() =>
-        requestAnimationFrame(() => this.applyScrollHeight()),
+        requestAnimationFrame(() => this.applyScrollHeight())
       );
     }
   }
 
   ngAfterViewInit(): void {
     this.ngZone.runOutsideAngular(() =>
-      requestAnimationFrame(() => this.applyScrollHeight()),
+      requestAnimationFrame(() => this.applyScrollHeight())
     );
   }
 
@@ -372,7 +327,7 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
   }
 
   getActiveColumnHeader(): string {
-    return this._columns().find((col) => col.key === this._activeFilterColumnKey())?.header ?? '';
+    return this._columns().find(col => col.key === this._activeFilterColumnKey())?.header ?? '';
   }
   /** Alias for template compatibility */
   getActiveColHeader(): string {
@@ -398,7 +353,7 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
     if (!columnKey) return;
     this._pendingFilterValues.delete(columnKey);
     this._firstRowIndex.set(0);
-    this._columnFilterMap.update((currentFilters) => {
+    this._columnFilterMap.update(currentFilters => {
       const updatedFilters = { ...currentFilters };
       delete updatedFilters[columnKey];
       return updatedFilters;
@@ -412,7 +367,7 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
   }
 
   isFiltered(columnKey: string): boolean {
-    return !!this._columnFilterMap()[columnKey]?.trim();
+    return !!(this._columnFilterMap()[columnKey]?.trim());
   }
 
   // ── Sort API ───────────────────────────────────────────────────────────────
@@ -428,8 +383,8 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
     const isModifierKeyPressed = event instanceof MouseEvent && (event.shiftKey || event.ctrlKey);
     const allowMultiSort = this.multiSort || isModifierKeyPressed;
 
-    this._sortLevels.update((currentSortLevels) => {
-      const existingSortIndex = currentSortLevels.findIndex((sortLevel) => sortLevel.key === columnKey);
+    this._sortLevels.update(currentSortLevels => {
+      const existingSortIndex = currentSortLevels.findIndex(sortLevel => sortLevel.key === columnKey);
 
       if (!allowMultiSort) {
         if (existingSortIndex === -1) return [{ key: columnKey, dir: 'asc' }];
@@ -443,7 +398,7 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
       }
       if (currentSortLevels[existingSortIndex].dir === 'asc') {
         return currentSortLevels.map((sortLevel, index) =>
-          index === existingSortIndex ? { ...sortLevel, dir: 'desc' as const } : sortLevel,
+          index === existingSortIndex ? { ...sortLevel, dir: 'desc' as const } : sortLevel
         );
       }
       return currentSortLevels.filter((_, index) => index !== existingSortIndex);
@@ -455,7 +410,7 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
   }
 
   getSortDirection(columnKey: string): 'asc' | 'desc' | null {
-    return this._sortLevels().find((sortLevel) => sortLevel.key === columnKey)?.dir ?? null;
+    return this._sortLevels().find(sortLevel => sortLevel.key === columnKey)?.dir ?? null;
   }
   /** Alias for template compatibility */
   getSortDir(columnKey: string): 'asc' | 'desc' | null {
@@ -466,7 +421,7 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
     const activeSortLevels = this._sortLevels();
     if (activeSortLevels.length <= 1) return null;
 
-    const sortLevelIndex = activeSortLevels.findIndex((sortLevel) => sortLevel.key === columnKey);
+    const sortLevelIndex = activeSortLevels.findIndex(sortLevel => sortLevel.key === columnKey);
     return sortLevelIndex >= 0 ? sortLevelIndex + 1 : null;
   }
 
@@ -490,17 +445,17 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
     if (direction === 'asc') {
       return this.t(
         'tooltips.sortedAsc',
-        `Sorted by ${headerName} ascending${priorityText} - click to sort descending`,
+        `Sorted by ${headerName} ascending${priorityText} — click to sort descending`
       );
     }
 
     return this.t(
       'tooltips.sortedDesc',
-      `Sorted by ${headerName} descending${priorityText} - click to remove sort`,
+      `Sorted by ${headerName} descending${priorityText} — click to remove sort`
     );
   }
 
-  // ── Helper Utilities ───────────────────────────────────────────────────────
+  // ── Helper Utilities ────────────────────────────────────────────────────────
   private getNestedValue(targetObject: any, propertyPath: string): any {
     if (!targetObject || !propertyPath) return undefined;
     if (typeof targetObject.get === 'function') {
@@ -528,27 +483,21 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
 
     let comparisonResult = 0;
 
-    const firstNumericValue =
-      typeof firstValue === 'number'
-        ? firstValue
-        : typeof firstValue === 'string' &&
-            firstValue.trim() !== '' &&
-            !isNaN(Number(firstValue.replace(/,/g, '')))
-          ? Number(firstValue.replace(/,/g, ''))
-          : NaN;
+    // Check if both values are numbers or numeric strings (e.g. 100 vs 20, "100" vs "20", "1,250.50" vs "300")
+    const firstNumericValue = typeof firstValue === 'number'
+      ? firstValue
+      : (typeof firstValue === 'string' && firstValue.trim() !== '' && !isNaN(Number(firstValue.replace(/,/g, '')))
+        ? Number(firstValue.replace(/,/g, ''))
+        : NaN);
 
-    const secondNumericValue =
-      typeof secondValue === 'number'
-        ? secondValue
-        : typeof secondValue === 'string' &&
-            secondValue.trim() !== '' &&
-            !isNaN(Number(secondValue.replace(/,/g, '')))
-          ? Number(secondValue.replace(/,/g, ''))
-          : NaN;
+    const secondNumericValue = typeof secondValue === 'number'
+      ? secondValue
+      : (typeof secondValue === 'string' && secondValue.trim() !== '' && !isNaN(Number(secondValue.replace(/,/g, '')))
+        ? Number(secondValue.replace(/,/g, ''))
+        : NaN);
 
     if (!isNaN(firstNumericValue) && !isNaN(secondNumericValue)) {
-      comparisonResult =
-        firstNumericValue < secondNumericValue ? -1 : firstNumericValue > secondNumericValue ? 1 : 0;
+      comparisonResult = firstNumericValue < secondNumericValue ? -1 : (firstNumericValue > secondNumericValue ? 1 : 0);
     } else if (firstValue instanceof Date && secondValue instanceof Date) {
       comparisonResult = firstValue.getTime() - secondValue.getTime();
     } else {
@@ -558,13 +507,9 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
       const secondParsedDate = isNaN(Number(secondStringValue)) ? Date.parse(secondStringValue) : NaN;
 
       if (!isNaN(firstParsedDate) && !isNaN(secondParsedDate)) {
-        comparisonResult =
-          firstParsedDate < secondParsedDate ? -1 : firstParsedDate > secondParsedDate ? 1 : 0;
+        comparisonResult = firstParsedDate < secondParsedDate ? -1 : (firstParsedDate > secondParsedDate ? 1 : 0);
       } else {
-        comparisonResult = firstStringValue.localeCompare(secondStringValue, undefined, {
-          numeric: true,
-          sensitivity: 'base',
-        });
+        comparisonResult = firstStringValue.localeCompare(secondStringValue, undefined, { numeric: true, sensitivity: 'base' });
       }
     }
 
@@ -573,14 +518,10 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
 
   private rawDisplayValue(column: SortableFilterColumn, rowData: any): string {
     if (column.getValue) {
-      try {
-        return column.getValue(rowData) ?? '';
-      } catch {
-        return '';
-      }
+      try { return column.getValue(rowData) ?? ''; } catch { return ''; }
     }
     const extractedValue = this.getNestedValue(rowData, column.key);
-    return extractedValue != null && typeof extractedValue !== 'object' ? String(extractedValue) : '';
+    return (extractedValue != null && typeof extractedValue !== 'object') ? String(extractedValue) : '';
   }
 
   getEmptyColspan(): number {
@@ -592,25 +533,17 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
       const exportRows = this.processedData;
       if (!exportRows || exportRows.length === 0) return;
 
-      let excelModule: any;
-      try {
-        const pkg = 'exceljs';
-        excelModule = await (Function('p', 'return import(p)')(pkg));
-      } catch {
-        console.warn('exceljs library is not installed. Excel export is unavailable.');
-        return;
-      }
-
+      const excelModule: any = await import('exceljs');
       const WorkbookClass = excelModule.Workbook || excelModule.default?.Workbook || (excelModule.default as any);
       if (!WorkbookClass) {
-        console.warn('ExcelJS Workbook class could not be loaded.');
+        console.error('ExcelJS Workbook class could not be loaded.');
         return;
       }
 
       const workbook = new WorkbookClass();
       const worksheet = workbook.addWorksheet('Data');
 
-      const columnHeaders = this.columns.map((column) => column.header);
+      const columnHeaders = this.columns.map(column => column.header);
       const headerRow = worksheet.addRow(columnHeaders);
 
       headerRow.eachCell((cell: any) => {
@@ -618,18 +551,18 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
         cell.fill = {
           type: 'pattern',
           pattern: 'solid',
-          fgColor: { argb: 'FF1565C0' },
+          fgColor: { argb: 'FF1565C0' }
         };
       });
 
-      exportRows.forEach((processedRow) => {
+      exportRows.forEach(processedRow => {
         worksheet.addRow(processedRow.displayValues);
       });
 
       this.columns.forEach((column, columnIndex) => {
         const maxContentLength = Math.max(
           (column.header || '').length,
-          ...exportRows.map((processedRow) => (processedRow.displayValues[columnIndex] || '').length),
+          ...exportRows.map(processedRow => (processedRow.displayValues[columnIndex] || '').length)
         );
         worksheet.getColumn(columnIndex + 1).width = Math.min(Math.max(maxContentLength + 4, 12), 40);
       });

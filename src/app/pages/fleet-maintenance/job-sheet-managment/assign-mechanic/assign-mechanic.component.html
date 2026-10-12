@@ -1,0 +1,203 @@
+<div class="card">
+  <p-tabView [(activeIndex)]="activeTabIndex" (onChange)="onTabChange($event)">
+    <p-tabPanel [header]="t('tabs.mechanicAssign', 'Mechanic Assign')">
+      <div class="flex items-center mb-4 mt-2">
+        <div class="w-[20rem]">
+          <app-lazy-dropdown [endpoint]="assignWorkItemConfig.endpoint" [payload]="assignWorkItemConfig.payload"
+            [optionLabel]="assignWorkItemConfig.optionLabel" [optionValue]="assignWorkItemConfig.optionValue"
+            [labelField]="assignWorkItemConfig.labelField" [value]="selectedAssignWorkItemId"
+            [placeholder]="t('placeholder.selectWorkItem', 'Select Work Item')"
+            (optionSelect)="onWorkItemChange($event)"></app-lazy-dropdown>
+        </div>
+      </div>
+
+      <div *ngIf="!selectedWorkItemId" class="empty-state surface-ground border-round p-5 text-center mt-4">
+        <i class="pi pi-inbox text-4xl text-color-secondary mb-3"></i>
+        <div class="text-xl text-color-secondary font-semibold">{{ t('info.noWorkItemSelected', 'No Work Item Selected') }}
+        </div>
+        <p class="text-color-secondary mt-2">{{ t('info.selectWorkItemToAssign', 'Please select a work item from the dropdown above to view pending job sheets and assign mechanics.') }}</p>
+      </div>
+
+      <div *ngIf="selectedWorkItemId" class="mt-4">
+        <app-master-list tableKey="JOBSHEET-WORK-ITEM" [rowData]="rowData" [columnDefs]="columnDefs"
+          [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
+          [limit]="lastPayload.limit" [showActionToolbar]="true" [showAdd]="false" [showEdit]="false" [showDelete]="false"
+          [showView]="false" [showGlobalSearch]="true" [showExportButtons]="true" [showPagination]="true"
+          [button1Show]="true" [button1Label]="actionButtonLabel" [button1Icon]="actionButtonIcon"
+          [button1Tooltip]="actionButtonLabel" [button1Enable]="!!selectedJobSheets.length"
+          (button1Function)="openAssignDialog()" (payloadChange)="onTablePayload($event)"
+          (selectionChange)="onSelectionChange($event)">
+        </app-master-list>
+      </div>
+    </p-tabPanel>
+
+    <p-tabPanel [header]="t('tabs.mechanicReassign', 'Mechanic Reassign')">
+      <div class="flex items-center mb-4 mt-2">
+        <div class="w-[20rem]">
+          <app-lazy-dropdown [endpoint]="reassignWorkItemConfig.endpoint" [payload]="reassignWorkItemConfig.payload"
+            [optionLabel]="reassignWorkItemConfig.optionLabel" [optionValue]="reassignWorkItemConfig.optionValue"
+            [labelField]="reassignWorkItemConfig.labelField" [value]="selectedReassignWorkItemId"
+            [placeholder]="t('placeholder.selectWorkItem', 'Select Work Item')"
+            (optionSelect)="onWorkItemChange($event)"></app-lazy-dropdown>
+        </div>
+      </div>
+
+      <div *ngIf="!selectedWorkItemId" class="empty-state surface-ground border-round p-5 text-center mt-4">
+        <i class="pi pi-inbox text-4xl text-color-secondary mb-3"></i>
+        <div class="text-xl text-color-secondary font-semibold">{{ t('info.noWorkItemSelected', 'No Work Item Selected') }}
+        </div>
+        <p class="text-color-secondary mt-2">{{ t('info.selectWorkItemToAssign', 'Please select a work item from the dropdown above to view pending job sheets and assign mechanics.') }}</p>
+      </div>
+
+      <div *ngIf="selectedWorkItemId" class="mt-4">
+        <app-master-list tableKey="JOBSHEET-WORK-REASSIGN" [rowData]="rowData" [columnDefs]="columnDefs"
+          [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
+          [limit]="lastPayload.limit" [showActionToolbar]="true" [showAdd]="false" [showEdit]="false" [showDelete]="false"
+          [showView]="false" [showGlobalSearch]="true" [showExportButtons]="true" [showPagination]="true"
+          [button1Show]="true" [button1Label]="actionButtonLabel" [button1Icon]="actionButtonIcon"
+          [button1Tooltip]="actionButtonLabel" [button1Enable]="!!selectedJobSheets.length"
+          (button1Function)="openAssignDialog()"
+          [button2Show]="true" [button2Label]="t('buttons.addMechanic', 'Add Mechanic')" [button2Icon]="'pi pi-user-plus'"
+          [button2Tooltip]="t('buttons.addMechanic', 'Add Mechanic')" [button2Enable]="true"
+          (button2Function)="openAddMechanicDialog($event)"
+          (payloadChange)="onTablePayload($event)"
+          (selectionChange)="onSelectionChange($event)">
+        </app-master-list>
+      </div>
+    </p-tabPanel>
+  </p-tabView>
+</div>
+
+<p-dialog [(visible)]="showMechanicDialog" [modal]="true" [draggable]="false" [resizable]="false"
+  [style]="{ width: '600px', 'max-width': '95vw' }" [header]="dialogHeaderLabel"
+  appendTo=".layout-container">
+
+  <div class="flex flex-col gap-4">
+    <!-- Selected Job Sheets Summary -->
+    <div class="bg-gray-50 p-3 border border-gray-200 rounded-lg text-sm text-gray-700">
+      <div class="font-bold text-gray-800 mb-1">{{ t('label.selectedJobSheets', 'Selected Job Sheets') }}:</div>
+      <div class="flex flex-wrap gap-2 mt-1.5">
+        <span *ngFor="let js of selectedJobSheets"
+          class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded font-medium text-xs">
+          {{ js.jobSheet?.jobSheetNumber || js.jobSheetNumber || '' }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Mechanic Selection (Single Mechanic Selection) -->
+    <div class="flex flex-col gap-1">
+      <label class="font-semibold text-xs text-gray-700">
+        {{ activeTab === 'reassign' ? t('label.newMechanic', 'New Mechanic') : t('label.mechanicName', 'Mechanic Name') }} <span class="text-red-500">*</span>
+      </label>
+      <app-lazy-multiselect-dropdown *ngIf="activeTab === 'assign'"
+        [endpoint]="mechanicDropdownConfig.endpoint" [payload]="mechanicDropdownPayload"
+        [optionLabel]="mechanicDropdownConfig.optionLabel" [optionValue]="mechanicDropdownConfig.optionValue"
+        [labelField]="mechanicDropdownConfig.labelField" [(value)]="selectedMechanicIds"
+        [responseTransform]="mechanicResponseTransform"
+        [placeholder]="t('placeholder.selectMechanic', 'Select Mechanic')"
+        appendTo="body"
+        (optionSelect)="onLocalMechanicSelect($event)">
+      </app-lazy-multiselect-dropdown>
+
+      <app-lazy-dropdown *ngIf="activeTab === 'reassign'"
+        [endpoint]="mechanicDropdownConfig.endpoint" [payload]="mechanicDropdownPayload"
+        [optionLabel]="mechanicDropdownConfig.optionLabel" [optionValue]="mechanicDropdownConfig.optionValue"
+        [labelField]="mechanicDropdownConfig.labelField" [value]="selectedMechanicId"
+        [responseTransform]="mechanicResponseTransform"
+        [placeholder]="t('placeholder.selectNewMechanic', 'Select New Mechanic')"
+        appendTo="body"
+        (optionSelect)="onLocalMechanicSelect($event)" (valueChange)="selectedMechanicId = $event">
+      </app-lazy-dropdown>
+    </div>
+
+    <!-- Reassign Reason (Reassign Tab Only) -->
+    <div *ngIf="activeTab === 'reassign'" class="flex flex-col gap-1">
+      <label class="font-semibold text-xs text-gray-700">
+        {{ t('label.reason', 'Reason') }}
+      </label>
+      <textarea pTextarea [(ngModel)]="reassignReason" rows="3"
+        [placeholder]="t('placeholder.enterReassignReason', 'Enter reason for reassigning mechanic')"
+        class="w-full text-sm">
+      </textarea>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+      class="p-button-outlined p-button-secondary p-button-sm" (click)="showMechanicDialog = false"></button>
+    <button *ngIf="activeTab === 'assign'" pButton type="button" [label]="t('buttons.submit', 'Submit')" icon="pi pi-check"
+      class="p-button-sm" [disabled]="!selectedMechanicIds || !selectedMechanicIds.length" (click)="assignMechanic()"></button>
+    <button *ngIf="activeTab === 'reassign'" pButton type="button" [label]="t('buttons.submit', 'Submit')" icon="pi pi-check"
+      class="p-button-sm" [disabled]="!selectedMechanicId" (click)="reassignMechanic()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Add Mechanic Dialog (Mechanic Reassign Tab) -->
+<p-dialog [(visible)]="showAddMechanicDialog" [modal]="true" [draggable]="false" [resizable]="false"
+  [style]="{ width: '600px', 'max-width': '95vw' }" [header]="t('dialogs.addMechanic', 'Add Mechanic')"
+  appendTo=".layout-container">
+
+  <div class="flex flex-col gap-4">
+    <!-- Job Sheet Selection Dropdown (using search-jobSheet) -->
+    <div class="flex flex-col gap-1">
+      <label class="font-semibold text-xs text-gray-700">
+        {{ t('label.jobSheet', 'Job Sheet') }} <span class="text-red-500">*</span>
+      </label>
+      <app-lazy-dropdown
+        [endpoint]="jobSheetDropdownConfig.endpoint" [payload]="jobSheetDropdownPayload"
+        [optionLabel]="jobSheetDropdownConfig.optionLabel" [optionValue]="jobSheetDropdownConfig.optionValue"
+        [labelField]="jobSheetDropdownConfig.labelField" [value]="selectedAddJobSheetId"
+        [selectedOptionData]="selectedAddJobSheetData"
+        [responseTransform]="jobSheetResponseTransform"
+        [placeholder]="t('placeholder.selectJobSheet', 'Select Job Sheet')"
+        appendTo="body"
+        (optionSelect)="onAddJobSheetSelect($event)" (valueChange)="selectedAddJobSheetId = $event">
+      </app-lazy-dropdown>
+    </div>
+
+    <!-- Work Item (Read-only) -->
+    <div class="flex flex-col gap-1">
+      <label class="font-semibold text-xs text-gray-700">
+        {{ t('label.workItem', 'Work Item') }}
+      </label>
+      <input pInputText type="text" [value]="selectedWorkItemDisplayName" readonly
+        class="w-full text-sm bg-gray-100 cursor-not-allowed text-gray-700 font-medium" />
+    </div>
+
+    <!-- Mechanic Selection (Multiple) -->
+    <div class="flex flex-col gap-1">
+      <label class="font-semibold text-xs text-gray-700">
+        {{ t('label.selectMechanic', 'Select Mechanic') }} <span class="text-red-500">*</span>
+      </label>
+      <app-lazy-multiselect-dropdown
+        [endpoint]="mechanicDropdownConfig.endpoint" [payload]="mechanicDropdownPayload"
+        [optionLabel]="mechanicDropdownConfig.optionLabel" [optionValue]="mechanicDropdownConfig.optionValue"
+        [labelField]="mechanicDropdownConfig.labelField" [(value)]="selectedAddMechanicIds"
+        [selectedOptionsData]="selectedAddMechanicsFullData"
+        [responseTransform]="mechanicResponseTransform"
+        [placeholder]="t('placeholder.selectMechanic', 'Select Mechanic')"
+        [appendToBody]="true"
+        (optionSelect)="onAddMechanicSelect($event)">
+      </app-lazy-multiselect-dropdown>
+    </div>
+
+    <!-- Reason (Optional) -->
+    <div class="flex flex-col gap-1">
+      <label class="font-semibold text-xs text-gray-700">
+        {{ t('label.reason', 'Reason') }}
+      </label>
+      <textarea pTextarea [(ngModel)]="addMechanicReason" rows="3"
+        [placeholder]="t('placeholder.enterReassignReason', 'Enter reason (optional)')"
+        class="w-full text-sm">
+      </textarea>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+      class="p-button-outlined p-button-secondary p-button-sm" (click)="showAddMechanicDialog = false"></button>
+    <button pButton type="button" [label]="t('buttons.submit', 'Submit')" icon="pi pi-check"
+      class="p-button-sm" [disabled]="!selectedAddJobSheetId || !selectedAddMechanicIds || !selectedAddMechanicIds.length"
+      (click)="addMechanic()"></button>
+  </ng-template>
+</p-dialog>
