@@ -13,7 +13,8 @@
       <div class="brand-badge-pill">
         <!-- Logo zone: Adopts exact natural logo shape with NO boundary when custom logo is present -->
         <div class="brand-logo-badge" [class.has-custom-logo]="brand.hasLogo()">
-          <img *ngIf="brand.hasLogo()" [src]="brand.logoUrl()" [alt]="brand.appName() || 'Brand Logo'" class="brand-img" />
+          <img *ngIf="brand.hasLogo()" [src]="brand.logoUrl()" [alt]="brand.appName() || 'Brand Logo'"
+            class="brand-img" />
           <div *ngIf="!brand.hasLogo()" class="brand-glass-box" title="Logo Template (Glass Effect)">
             <span class="glass-inner-gem"></span>
           </div>
@@ -65,7 +66,8 @@
 
       <!-- Description Paragraph -->
       <p class="hero-description">
-        Independent logistics ratings. Recognized performance benchmarks. Expert consulting. Helping businesses make informed decisions and logistics providers achieve higher standards.
+        Independent logistics ratings. Recognized performance benchmarks. Expert consulting. Helping businesses make
+        informed decisions and logistics providers achieve higher standards.
       </p>
 
       <!-- CTA Buttons Row -->
@@ -111,7 +113,8 @@
         <!-- Card Header Branding: Dynamic Logo (adopts natural shape without box) or Glass Placeholder -->
         <div class="card-brand-header">
           <div class="card-logo-badge" [class.has-custom-logo]="brand.hasLogo()">
-            <img *ngIf="brand.hasLogo()" [src]="brand.logoUrl()" [alt]="brand.appName() || 'Brand Logo'" class="card-logo-img" />
+            <img *ngIf="brand.hasLogo()" [src]="brand.logoUrl()" [alt]="brand.appName() || 'Brand Logo'"
+              class="card-logo-img" />
             <div *ngIf="!brand.hasLogo()" class="card-glass-placeholder" title="Logo Template (Glass Effect)">
               <span class="glass-inner-gem"></span>
             </div>
@@ -126,26 +129,17 @@
 
         <!-- Auth Method Tabs (Password / OTP / MPIN) -->
         <div class="auth-tabs-row" *ngIf="authView === 'login'">
-          <button
-            type="button"
-            class="tab-btn-pill"
-            [class.active]="loginMethod === 'password'"
+          <button type="button" class="tab-btn-pill" [class.active]="loginMethod === 'password'"
             (click)="switchLoginMethod('password')">
             <i class="pi pi-lock"></i>
             <span>{{ t('label.password', 'Password') }}</span>
           </button>
-          <button
-            type="button"
-            class="tab-btn-pill"
-            [class.active]="loginMethod === 'otp'"
+          <button type="button" class="tab-btn-pill" [class.active]="loginMethod === 'otp'"
             (click)="switchLoginMethod('otp')">
             <i class="pi pi-mobile"></i>
             <span>{{ t('label.otp', 'OTP') }}</span>
           </button>
-          <button
-            type="button"
-            class="tab-btn-pill"
-            [class.active]="loginMethod === 'mpin'"
+          <button type="button" class="tab-btn-pill" [class.active]="loginMethod === 'mpin'"
             (click)="switchLoginMethod('mpin')">
             <i class="pi pi-shield"></i>
             <span>{{ t('label.mpin', 'MPIN') }}</span>
@@ -153,20 +147,14 @@
         </div>
 
         <!-- ==================== 1. Password Login View ==================== -->
-        <form
-          *ngIf="authView === 'login' && loginMethod === 'password'"
-          [formGroup]="loginForm"
-          (ngSubmit)="onLogin()"
+        <form *ngIf="authView === 'login' && loginMethod === 'password'" [formGroup]="loginForm" (ngSubmit)="onLogin()"
           class="card-auth-form">
           <div class="form-field-group">
             <label class="field-label">{{ t('label.userId', 'User Id') }}</label>
             <div class="glass-input-wrapper">
               <i class="pi pi-user field-icon"></i>
-              <input
-                type="text"
-                formControlName="emailId"
-                placeholder="{{ t('placeholder.userId', 'Enter user ID or email') }}"
-                class="glass-input"
+              <input type="text" formControlName="emailId"
+                placeholder="{{ t('placeholder.userId', 'Enter user ID or email') }}" class="glass-input"
                 [class.has-error]="submitted && loginFormControl['emailId'].errors" />
             </div>
             <small *ngIf="submitted && loginFormControl['emailId'].errors?.['required']" class="error-text">
@@ -178,16 +166,10 @@
             <label class="field-label">{{ t('label.password', 'Password') }}</label>
             <div class="glass-input-wrapper">
               <i class="pi pi-lock field-icon"></i>
-              <input
-                [type]="show ? 'text' : 'password'"
-                formControlName="password"
-                placeholder="{{ t('placeholder.password', 'Enter password') }}"
-                class="glass-input"
+              <input [type]="show ? 'text' : 'password'" formControlName="password"
+                placeholder="{{ t('placeholder.password', 'Enter password') }}" class="glass-input"
                 [class.has-error]="submitted && loginFormControl['password'].errors" />
-              <i
-                class="pi toggle-eye-icon"
-                [ngClass]="show ? 'pi-eye' : 'pi-eye-slash'"
-                (click)="show = !show"
+              <i class="pi toggle-eye-icon" [ngClass]="show ? 'pi-eye' : 'pi-eye-slash'" (click)="show = !show"
                 role="button"></i>
             </div>
             <small *ngIf="submitted && loginFormControl['password'].errors?.['required']" class="error-text">
@@ -208,20 +190,14 @@
         </form>
 
         <!-- ==================== 2. OTP Login View ==================== -->
-        <form
-          *ngIf="authView === 'login' && loginMethod === 'otp'"
-          [formGroup]="otpForm"
-          (ngSubmit)="onOtpLogin()"
+        <form *ngIf="authView === 'login' && loginMethod === 'otp'" [formGroup]="otpForm" (ngSubmit)="onOtpLogin()"
           class="card-auth-form">
           <div class="form-field-group">
             <label class="field-label">{{ t('label.mobileNumber', 'Mobile Number') }}</label>
             <div class="glass-input-wrapper">
               <i class="pi pi-phone field-icon"></i>
-              <input
-                type="text"
-                formControlName="mobile"
-                placeholder="{{ t('placeholder.mobileNumber', 'Enter 10-digit mobile number') }}"
-                class="glass-input"
+              <input type="text" formControlName="mobile"
+                placeholder="{{ t('placeholder.mobileNumber', 'Enter 10-digit mobile number') }}" class="glass-input"
                 maxlength="10" />
             </div>
             <small *ngIf="otpSubmitted && otpFormControl['mobile'].errors" class="error-text">
@@ -232,19 +208,13 @@
           <div *ngIf="otpSent" class="otp-boxes-section">
             <label class="field-label">{{ t('label.enterOtp', 'Enter 6-Digit OTP') }}</label>
             <div class="otp-boxes-row">
-              <input
-                *ngFor="let digit of otpBoxes; let i = index"
-                #otpInput
-                type="text"
-                maxlength="1"
-                class="otp-digit-box"
-                [(ngModel)]="otpValue[i]"
-                [ngModelOptions]="{standalone: true}"
-                (input)="onOtpInput($event, i)"
-                (keydown)="onOtpKeydown($event, i)" />
+              <input *ngFor="let digit of otpBoxes; let i = index" #otpInput type="text" maxlength="1"
+                class="otp-digit-box" [(ngModel)]="otpValue[i]" [ngModelOptions]="{standalone: true}"
+                (input)="onOtpInput($event, i)" (keydown)="onOtpKeydown($event, i)" />
             </div>
             <div class="otp-timer-row">
-              <span *ngIf="otpTimer > 0" class="timer-text">{{ t('label.resendIn', 'Resend OTP in') }} {{ otpTimer }}s</span>
+              <span *ngIf="otpTimer > 0" class="timer-text">{{ t('label.resendIn', 'Resend OTP in') }} {{ otpTimer
+                }}s</span>
               <a *ngIf="otpTimer === 0" href="javascript:void(0)" class="resend-link" (click)="resendOtp()">
                 {{ t('label.resendOtp', 'Resend OTP') }}
               </a>
@@ -258,19 +228,13 @@
         </form>
 
         <!-- ==================== 3. MPIN Login View ==================== -->
-        <form
-          *ngIf="authView === 'login' && loginMethod === 'mpin'"
-          [formGroup]="mpinForm"
-          (ngSubmit)="onMpinLogin()"
+        <form *ngIf="authView === 'login' && loginMethod === 'mpin'" [formGroup]="mpinForm" (ngSubmit)="onMpinLogin()"
           class="card-auth-form">
           <div class="form-field-group">
             <label class="field-label">{{ t('label.userId', 'User ID') }}</label>
             <div class="glass-input-wrapper">
               <i class="pi pi-user field-icon"></i>
-              <input
-                type="text"
-                formControlName="userId"
-                placeholder="{{ t('placeholder.userId', 'Enter user ID') }}"
+              <input type="text" formControlName="userId" placeholder="{{ t('placeholder.userId', 'Enter user ID') }}"
                 class="glass-input" />
             </div>
           </div>
@@ -278,16 +242,9 @@
           <div class="form-field-group">
             <label class="field-label">{{ t('label.enterMpin', 'Enter 4-Digit M-PIN') }}</label>
             <div class="otp-boxes-row mpin-row">
-              <input
-                *ngFor="let digit of mpinBoxes; let i = index"
-                #mpinInput
-                [type]="showMpin ? 'text' : 'password'"
-                maxlength="1"
-                class="otp-digit-box"
-                [(ngModel)]="mpinValue[i]"
-                [ngModelOptions]="{standalone: true}"
-                (input)="onMpinInput($event, i)"
-                (keydown)="onMpinKeydown($event, i)" />
+              <input *ngFor="let digit of mpinBoxes; let i = index" #mpinInput [type]="showMpin ? 'text' : 'password'"
+                maxlength="1" class="otp-digit-box" [(ngModel)]="mpinValue[i]" [ngModelOptions]="{standalone: true}"
+                (input)="onMpinInput($event, i)" (keydown)="onMpinKeydown($event, i)" />
             </div>
           </div>
 
@@ -311,12 +268,8 @@
               <label class="field-label">{{ t('label.registeredMobile', 'Registered Mobile Number') }}</label>
               <div class="glass-input-wrapper">
                 <i class="pi pi-phone field-icon"></i>
-                <input
-                  type="text"
-                  formControlName="mobileNumber"
-                  placeholder="Enter 10-digit mobile"
-                  class="glass-input"
-                  maxlength="10" />
+                <input type="text" formControlName="mobileNumber" placeholder="Enter 10-digit mobile"
+                  class="glass-input" maxlength="10" />
               </div>
             </div>
 
@@ -340,26 +293,21 @@
             <label class="field-label">{{ resetPlaceholderText }}</label>
             <div class="glass-input-wrapper">
               <i class="pi pi-lock field-icon"></i>
-              <input
-                [type]="showResetPassword ? 'text' : 'password'"
-                [(ngModel)]="resetPassword1"
-                placeholder="Enter new credential"
-                class="glass-input" />
+              <input [type]="showResetPassword ? 'text' : 'password'" [(ngModel)]="resetPassword1"
+                placeholder="Enter new credential" class="glass-input" />
             </div>
           </div>
           <div class="form-field-group">
             <label class="field-label">Confirm {{ resetPlaceholderText }}</label>
             <div class="glass-input-wrapper">
               <i class="pi pi-lock field-icon"></i>
-              <input
-                [type]="showResetConfirmPassword ? 'text' : 'password'"
-                [(ngModel)]="resetPassword2"
-                placeholder="Confirm new credential"
-                class="glass-input" />
+              <input [type]="showResetConfirmPassword ? 'text' : 'password'" [(ngModel)]="resetPassword2"
+                placeholder="Confirm new credential" class="glass-input" />
             </div>
           </div>
 
-          <button type="button" class="card-submit-btn" (click)="onResetSubmit()" [disabled]="isLoading || resetPasswordMismatch">
+          <button type="button" class="card-submit-btn" (click)="onResetSubmit()"
+            [disabled]="isLoading || resetPasswordMismatch">
             <span *ngIf="!isLoading">UPDATE &rarr;</span>
             <i *ngIf="isLoading" class="pi pi-spinner pi-spin"></i>
           </button>
