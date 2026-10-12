@@ -1,5 +1,5 @@
 import { TranslationService } from '@/core/i18n/translation.service';
-import { Component, inject, OnDestroy, OnInit, ViewChildren, QueryList, ElementRef, ViewChild } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, AfterViewInit, ViewChildren, QueryList, ElementRef, ViewChild, NgZone } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { Router } from '@angular/router';
@@ -10,16 +10,27 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from 'src/environment/environment';
 import { AuthFacade } from '../auth.facade';
 import { FcmMessagingService } from '@/core/push-notification/fcm-messaging.service';
-import { AuthLayoutComponent } from '../auth-layout/auth-layout.component';
+import { BrandService } from '@/core/services/brand.service';
+import { LayoutService } from '@/layout/service/layout.service';
+
+interface GoldenParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  alpha: number;
+  hue: number;
+}
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterModule, ReactiveFormsModule, NgIf, NgClass, NgFor, AuthLayoutComponent],
+  imports: [FormsModule, RouterModule, ReactiveFormsModule, NgIf, NgClass, NgFor],
   providers: [ConfirmationService, MessageService],
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss'],
 })
-export class Login implements OnInit, OnDestroy {
+export class Login implements OnInit, AfterViewInit, OnDestroy {
   authService = inject(AuthService);
   router = inject(Router);
   commonService = inject(CommonFunctionService);
@@ -28,6 +39,17 @@ export class Login implements OnInit, OnDestroy {
   translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
   private fcmMessaging = inject(FcmMessagingService);
+  readonly brand = inject(BrandService);
+  readonly layoutService = inject(LayoutService);
+  private ngZone = inject(NgZone);
+
+  // 60fps Golden Constellation Particle Engine
+  @ViewChild('particleCanvas') particleCanvas!: ElementRef<HTMLCanvasElement>;
+  private animFrameId: number | null = null;
+  private particles: GoldenParticle[] = [];
+  private mouse = { x: -1000, y: -1000, radius: 170 };
+  private resizeHandler: (() => void) | null = null;
+  private mouseMoveHandler: ((e: MouseEvent) => void) | null = null;
 
   constructor(private confirmationService: ConfirmationService,
     private messageService: MessageService
@@ -899,8 +921,150 @@ export class Login implements OnInit, OnDestroy {
     this.onOtpLogin();
   }
 
-  ngOnDestroy() {
+  ngAfterViewInit(): void {
+    this.initParticleEngine();
+  }
+
+  // 60fps Interactive Golden Particle Engine
+  private initParticleEngine(): void {
+    const canvas = this.particleCanvas?.nativeElement;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    this.ngZone.runOutsideAngular(() => {
+      const resize = () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        this.createParticles(canvas.width, canvas.height);
+      };
+
+      this.resizeHandler = resize;
+      window.addEventListener('resize', resize, { passive: true });
+
+      this.mouseMoveHandler = (e: MouseEvent) => {
+        this.mouse.x = e.clientX;
+        this.mouse.y = e.clientY;
+      };
+      window.addEventListener('mousemove', this.mouseMoveHandler, { passive: true });
+
+      resize();
+
+      const render = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const nodeCount = this.particles.length;
+
+        for (let i = 0; i < nodeCount; i++) {
+          const p1 = this.particles[i];
+
+          // React to cursor movement: repulsion & particle attraction
+          const dxMouse = this.mouse.x - p1.x;
+          const dyMouse = this.mouse.y - p1.y;
+          const distMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
+
+          if (distMouse < this.mouse.radius && distMouse > 0) {
+            const force = (this.mouse.radius - distMouse) / this.mouse.radius;
+            // Push away from cursor smoothly
+            p1.x -= (dxMouse / distMouse) * force * 2.2;
+            p1.y -= (dyMouse / distMouse) * force * 2.2;
+          }
+
+          p1.x += p1.vx;
+          p1.y += p1.vy;
+
+          // Bounce off edges
+          if (p1.x < 0) { p1.x = 0; p1.vx *= -1; }
+          if (p1.x > canvas.width) { p1.x = canvas.width; p1.vx *= -1; }
+          if (p1.y < 0) { p1.y = 0; p1.vy *= -1; }
+          if (p1.y > canvas.height) { p1.y = canvas.height; p1.vy *= -1; }
+
+          // Connecting constellation lines for nearby particles
+          for (let j = i + 1; j < nodeCount; j++) {
+            const p2 = this.particles[j];
+            const dx = p1.x - p2.x;
+            const dy = p1.y - p2.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist < 125) {
+              const alpha = (1 - dist / 125) * 0.28;
+              ctx.beginPath();
+              // Golden amber connecting gradient line
+              ctx.strokeStyle = `rgba(255, 140, 40, ${alpha})`;
+              ctx.lineWidth = 0.85;
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.stroke();
+            }
+          }
+
+          // Draw floating golden/red dot with soft glow
+          ctx.beginPath();
+          ctx.arc(p1.x, p1.y, p1.radius, 0, Math.PI * 2);
+          // HSL: warm golden amber to glowing crimson red
+          ctx.fillStyle = `hsla(${p1.hue}, 95%, 55%, ${p1.alpha})`;
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = `hsla(${p1.hue}, 100%, 50%, 0.6)`;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        this.animFrameId = requestAnimationFrame(render);
+      };
+
+      this.animFrameId = requestAnimationFrame(render);
+    });
+  }
+
+  private createParticles(width: number, height: number): void {
+    const count = Math.min(75, Math.max(35, Math.floor((width * height) / 22000)));
+    this.particles = [];
+
+    for (let i = 0; i < count; i++) {
+      this.particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.55,
+        vy: (Math.random() - 0.5) * 0.55,
+        radius: Math.random() * 2.2 + 1.2,
+        alpha: Math.random() * 0.45 + 0.45,
+        // Mix of warm golden amber (32), bright gold (42), and rich fiery red (10)
+        hue: Math.random() > 0.4 ? (Math.random() * 15 + 28) : (Math.random() * 12 + 6)
+      });
+    }
+  }
+
+  focusLogin(): void {
+    const el = document.getElementById('loginCard');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const firstInput = el.querySelector('input') as HTMLInputElement;
+      if (firstInput) firstInput.focus();
+    }
+  }
+
+  toggleDarkMode(): void {
+    this.layoutService.layoutConfig.update(prev => ({
+      ...prev,
+      darkTheme: !prev.darkTheme
+    }));
+  }
+
+  ngOnDestroy(): void {
     this.clearOtpTimer();
+    if (this.animFrameId !== null) {
+      cancelAnimationFrame(this.animFrameId);
+      this.animFrameId = null;
+    }
+    if (this.resizeHandler) {
+      window.removeEventListener('resize', this.resizeHandler);
+      this.resizeHandler = null;
+    }
+    if (this.mouseMoveHandler) {
+      window.removeEventListener('mousemove', this.mouseMoveHandler);
+      this.mouseMoveHandler = null;
+    }
   }
 }
 
