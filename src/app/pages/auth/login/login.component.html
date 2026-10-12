@@ -1,427 +1,435 @@
-<app-auth-layout>
-      <div class="auth-stage">
-        <div class="auth-glow auth-glow-one"></div>
-        <div class="auth-glow auth-glow-two"></div>
+<div class="csrlsc-login-root" [class.dark-mode]="layoutService.isDarkTheme() || true">
+  <!-- Cinematic Mountain Highway Viaduct Backdrop with Flying Cargo Plane -->
+  <div class="hero-backdrop-image"></div>
+  <div class="hero-backdrop-overlay"></div>
 
-        <div class="login-form-container">
-          <div class="brand-block">
-            <div class="brand-copy">
-              <p class="brand-kicker">
-                {{ authView === 'reset'
-                  ? (t('newPassword.resetPassword', 'Reset Password'))
-                  : authView === 'forgot'
-                  ? (t('forgotPassword.title', 'Forgot Password'))
-                  : (t('label.welcomeBack', 'Welcome back')) }}
-              </p>
-              <h2 *ngIf="authView === 'login'" class="brand-wordmark">
-                <img src="/images/JIVONEX_ICON.jpeg" alt="" aria-hidden="true" />
-                <span>Jivone<b>x</b></span>
-              </h2>
-              <h2 *ngIf="authView !== 'login'">
-                {{ authView === 'forgot' ? forgotTitle : resetTitle }}
-              </h2>
-            </div>
+  <!-- 60fps Interactive Golden/Red Constellation Canvas Engine -->
+  <canvas #particleCanvas class="particles-canvas"></canvas>
+
+  <!-- Top Global Utility Bar -->
+  <header class="csrlsc-topbar">
+    <!-- Brand Zone: Dynamic Upload Template with Frosted Glass Badge -->
+    <div class="topbar-brand-zone">
+      <div class="brand-badge-pill">
+        <!-- Logo zone: Adopts exact natural logo shape with NO boundary when custom logo is present -->
+        <div class="brand-logo-badge" [class.has-custom-logo]="brand.hasLogo()">
+          <img *ngIf="brand.hasLogo()" [src]="brand.logoUrl()" [alt]="brand.appName() || 'Brand Logo'" class="brand-img" />
+          <div *ngIf="!brand.hasLogo()" class="brand-glass-box" title="Logo Template (Glass Effect)">
+            <span class="glass-inner-gem"></span>
           </div>
-
-          <div class="login-tabs" *ngIf="authView === 'login'">
-            <button
-              type="button"
-              class="tab-btn"
-              [class.active]="loginMethod === 'password'"
-              (click)="switchLoginMethod('password')">
-              <i class="pi pi-lock"></i>
-              <span>{{ t('label.password', 'Password') }}</span>
-            </button>
-            <button
-              type="button"
-              class="tab-btn"
-              [class.active]="loginMethod === 'otp'"
-              (click)="switchLoginMethod('otp')">
-              <i class="pi pi-mobile"></i>
-              <span>{{ t('label.otp', 'OTP') }}</span>
-            </button>
-            <button
-              type="button"
-              class="tab-btn"
-              [class.active]="loginMethod === 'mpin'"
-              (click)="switchLoginMethod('mpin')">
-              <i class="pi pi-shield"></i>
-              <span>{{ t('label.mpin', 'MPIN') }}</span>
-            </button>
-          </div>
-
-          <form *ngIf="authView === 'login' && loginMethod === 'password'" [formGroup]="loginForm" (ngSubmit)="onLogin()">
-            <div class="form-fields">
-              <div class="input-group">
-                <label class="input-label">{{ t('label.userId', 'User ID') }}</label>
-                <div class="input-wrapper">
-                  <i class="pi pi-user input-icon"></i>
-                  <input
-                    pInputText
-                    class="input"
-                    [ngClass]="{'input-error': (submitted || loginFormControl['emailId'].touched) && loginFormControl['emailId'].invalid}"
-                    type="text"
-                    formControlName="emailId"
-                    [placeholder]="t('placeholder.enterUserIdOrEmail', 'Enter user ID or email')"
-                    id="userIdInput"
-                    (focus)="onFocusEvent('userIdInput')"
-                  />
-                </div>
-                <span class="error-message" *ngIf="(submitted || loginFormControl['emailId'].touched) && loginFormControl['emailId'].invalid">
-                  <span *ngIf="loginFormControl['emailId'].errors?.['required']">{{ t('errorMessages.thisFieldRequired', 'This field is required') }}</span>
-                </span>
-              </div>
-
-              <div class="input-group">
-                <label class="input-label">{{ t('label.password', 'Password') }}</label>
-                <div class="input-wrapper input-wrapper-dark-icon">
-                  <i class="pi pi-key input-icon"></i>
-                  <input
-                    pInputText
-                    [type]="!show ? 'password' : 'text'"
-                    class="input"
-                    formControlName="password"
-                    [placeholder]="t('placeholder.enterPassword', 'Enter password')"
-                    id="exampleInputPassword1"
-                    (focus)="onFocusEvent('exampleInputPassword1')"
-                    (keydown.enter)="onLogin(); show=false"
-                  />
-                  <button
-                    type="button"
-                    class="toggle-password"
-                    (click)="showPassword()"
-                    tabindex="-1">
-                    <i [class]="show ? 'pi pi-eye' : 'pi pi-eye-slash'"></i>
-                  </button>
-                </div>
-                <span class="error-message" *ngIf="submitted && loginFormControl['password'].errors?.['required']">
-                  {{ t('errorMessages.passwordRequired', 'Password is required') }}
-                </span>
-              </div>
-
-              <div class="form-actions">
-                <a (click)="openForgotView('password')" class="forgot-link">{{ t('forgotPassword.title', 'Forgot Password?') }}</a>
-              </div>
-
-              <button class="login-btn" type="submit">
-                <span *ngIf="!isLoading">{{ t('buttons.signIn', 'Sign In') }}</span>
-                <i *ngIf="isLoading" class="pi pi-spinner pi-spin"></i>
-              </button>
-            </div>
-          </form>
-
-          <form *ngIf="authView === 'login' && loginMethod === 'otp'" [formGroup]="otpForm" (ngSubmit)="onOtpLogin()">
-            <div class="form-fields">
-              <div class="input-group">
-                <label class="input-label">{{ t('label.mobileNumber', 'Mobile Number') }}</label>
-                <div class="input-wrapper">
-                  <i class="pi pi-mobile input-icon"></i>
-                  <input
-                    pInputText
-                    class="input"
-                    [ngClass]="{'input-error': (otpSubmitted || otpFormControl['mobile'].touched) && otpFormControl['mobile'].invalid}"
-                    type="number"
-                    formControlName="mobile"
-                    [placeholder]="t('placeholder.enterMobile', 'Enter mobile number')"
-                    maxlength="10"
-                    [disabled]="otpSent"
-                  />
-                </div>
-                <span class="error-message" *ngIf="(otpSubmitted || otpFormControl['mobile'].touched) && otpFormControl['mobile'].invalid">
-                  <span *ngIf="otpFormControl['mobile'].errors?.['required']">{{ t('errorMessages.mobileRequired', 'Mobile number is required') }}</span>
-                  <span *ngIf="otpFormControl['mobile'].errors?.['pattern']">{{ t('errorMessages.mobileInvalidFormat', 'Invalid mobile number') }}</span>
-                </span>
-              </div>
-
-              <div class="input-group" *ngIf="otpSent">
-                <label class="input-label">{{ t('verification.enterCode', 'Enter OTP') }}</label>
-                <div class="mpin-boxes-container otp-boxes-container">
-                  <input
-                    *ngFor="let box of otpBoxes; let i = index"
-                    #otpInput
-                    type="text"
-                    maxlength="1"
-                    class="mpin-box"
-                    [ngClass]="{'otp-box-error': otpSubmitted && !otpValue[i]}"
-                    [(ngModel)]="otpValue[i]"
-                    [ngModelOptions]="{standalone: true}"
-                    (input)="onOtpInput($event, i)"
-                    (keydown)="onOtpKeydown($event, i)"
-                    (paste)="onOtpPaste($event)"
-                    [attr.data-index]="i"
-                    inputmode="numeric"
-                    pattern="[0-9]*"
-                  />
-                </div>
-                <span class="error-message" *ngIf="otpSubmitted && !isOtpComplete()">
-                  {{ t('errorMessages.enterCompleteOtp', 'Please enter complete OTP') }}
-                </span>
-                <div class="mpin-actions" *ngIf="otpSent">
-                  <span *ngIf="otpTimer > 0" class="timer-text">{{ t('verification.resendCodeIn', 'Resend OTP in') }} {{otpTimer}}s</span>
-                  <a *ngIf="otpTimer === 0" (click)="resendOtp()" class="resend-link">{{ t('verification.resendCode', 'Resend OTP') }}</a>
-                </div>
-              </div>
-
-              <div *ngIf="!otpSent" class="form-actions">
-                <a (click)="otpSent=true" class="forgot-link">{{ t('label.alreadyHaveOtp', 'Already have an OTP?') }}</a>
-              </div>
-
-              <button class="login-btn" type="submit" *ngIf="!otpSent">
-                <span *ngIf="!isLoading">{{ t('forgotPassword.sendCode', 'Send OTP') }}</span>
-                <i *ngIf="isLoading" class="pi pi-spinner pi-spin"></i>
-              </button>
-
-              <button class="login-btn" type="submit" *ngIf="otpSent">
-                <span *ngIf="!isLoading">{{ t('buttons.verifyAndSignIn', 'Verify & Sign In') }}</span>
-                <i *ngIf="isLoading" class="pi pi-spinner pi-spin"></i>
-              </button>
-            </div>
-          </form>
-
-          <form *ngIf="authView === 'login' && loginMethod === 'mpin'" [formGroup]="mpinForm" (ngSubmit)="onMpinLogin()">
-            <div class="form-fields">
-              <div class="input-group">
-                <label class="input-label">{{ t('label.userId', 'User ID') }}</label>
-                <div class="input-wrapper">
-                  <i class="pi pi-user input-icon"></i>
-                  <input
-                    pInputText
-                    class="input"
-                    [ngClass]="{'input-error': (mpinSubmitted || mpinFormControl['userId'].touched) && mpinFormControl['userId'].invalid}"
-                    type="text"
-                    formControlName="userId"
-                    [placeholder]="t('placeholder.enterUserIdOrEmail', 'Enter user ID or email')"
-                  />
-                </div>
-                <span class="error-message" *ngIf="(mpinSubmitted || mpinFormControl['userId'].touched) && mpinFormControl['userId'].invalid">
-                  {{ t('errorMessages.thisFieldRequired', 'This field is required') }}
-                </span>
-              </div>
-
-              <div class="input-group">
-                <label class="input-label">{{ t('label.mpin4Digits', 'MPIN (4 digits)') }}</label>
-                <div class="mpin-boxes-container">
-                  <input
-                    *ngFor="let box of mpinBoxes; let i = index"
-                    #mpinInput
-                    [type]="!showMpin ? 'password' : 'text'"
-                    maxlength="1"
-                    class="mpin-box"
-                    [ngClass]="{'mpin-box-error': mpinSubmitted && !mpinValue[i]}"
-                    [(ngModel)]="mpinValue[i]"
-                    [ngModelOptions]="{standalone: true}"
-                    (input)="onMpinInput($event, i)"
-                    (keydown)="onMpinKeydown($event, i)"
-                    (paste)="onMpinPaste($event)"
-                    [attr.data-index]="i"
-                    inputmode="numeric"
-                    pattern="[0-9]*"
-                  />
-                </div>
-
-                <div class="mpin-actions">
-                  <button
-                    type="button"
-                    class="toggle-mpin-btn"
-                    (click)="toggleMpin()"
-                    tabindex="-1">
-                    <i [class]="showMpin ? 'pi pi-eye' : 'pi pi-eye-slash'"></i>
-                    <span>{{ showMpin ? (t('buttons.hideMpin', 'Hide MPIN')) : (t('buttons.showMpin', 'Show MPIN')) }}</span>
-                  </button>
-                </div>
-
-                <span class="error-message" *ngIf="mpinSubmitted && !isMpinComplete()">
-                  {{ t('errorMessages.enterCompleteMpin', 'Please enter complete MPIN') }}
-                </span>
-              </div>
-
-              <div class="form-actions">
-                <a (click)="openForgotView('mpin')" class="forgot-link">{{ t('forgotPassword.forgotMpinTitle', 'Forgot MPIN?') }}</a>
-              </div>
-
-              <button class="login-btn" type="submit">
-                <span *ngIf="!isLoading">{{ t('buttons.signIn', 'Sign In') }}</span>
-                <i *ngIf="isLoading" class="pi pi-spinner pi-spin"></i>
-              </button>
-            </div>
-          </form>
-
-          <form *ngIf="authView === 'forgot'" [formGroup]="forgotForm" (ngSubmit)="onForgotSubmit()">
-            <div class="form-fields">
-              <p class="forgot-helper">
-                {{ t('forgotPassword.enterRegisteredMobile', 'Please enter your registered mobile number') }}
-              </p>
-
-              <div class="input-group">
-                <label class="input-label">{{ t('label.mobileNumber', 'Mobile Number') }}</label>
-                <div class="phone-row">
-                  <div class="select-wrapper phone-code">
-                    <select class="select-input" formControlName="countryCode">
-                      <option value="91">+91</option>
-                      <option value="1">+1</option>
-                      <option value="44">+44</option>
-                    </select>
-                  </div>
-
-                  <div class="input-wrapper phone-number">
-                    <i class="pi pi-mobile input-icon"></i>
-                    <input
-                      pInputText
-                      class="input"
-                      [ngClass]="{'input-error': (forgotSubmitted || forgotFormControl['mobileNumber'].touched) && forgotFormControl['mobileNumber'].invalid}"
-                      type="tel"
-                      formControlName="mobileNumber"
-                      maxlength="10"
-                      [placeholder]="t('placeholder.enterMobile', 'Enter your mobile number')"
-                    />
-                  </div>
-                </div>
-                <span class="error-message" *ngIf="(forgotSubmitted || forgotFormControl['mobileNumber'].touched) && forgotFormControl['mobileNumber'].invalid">
-                  <span *ngIf="forgotFormControl['mobileNumber'].errors?.['required']">{{ t('errorMessages.mobileRequired', 'Mobile number is required') }}</span>
-                  <span *ngIf="forgotFormControl['mobileNumber'].errors?.['pattern']">{{ t('errorMessages.mobileInvalidFormat', 'Enter a valid 10-digit mobile number') }}</span>
-                </span>
-              </div>
-
-              <button class="login-btn" type="submit">
-                <span *ngIf="!isLoading">{{ t('forgotPassword.sendCode', 'Generate OTP') }}</span>
-                <i *ngIf="isLoading" class="pi pi-spinner pi-spin"></i>
-              </button>
-
-              <div class="form-actions form-actions-center">
-                <a (click)="backToLogin()" class="forgot-link">
-                  <i class="pi pi-arrow-left"></i>
-                  <span>{{ t('dialogs.goToLogin', 'Back to Login') }}</span>
-                </a>
-              </div>
-            </div>
-          </form>
-
-          <form *ngIf="authView === 'reset'" (ngSubmit)="onResetSubmit()">
-  <div class="form-fields">
-    <p class="forgot-helper">
-      {{ resetType === 'mpin'
-        ? (t('newPassword.createNewMpin', 'Choose your new MPIN!'))
-        : (t('newPassword.createNewPassword', 'Choose your new password!')) }}
-    </p>
-
-<!-- Old Password / Old MPIN - sirf logged-in flows mein dikhega -->
-<div class="input-group" 
-     *ngIf="router.url.includes('/auth/reset-password') && 
-            (resetType === 'password' || (resetType === 'mpin' && hasMpin))">
-    <label class="input-label">
-        {{ resetType === 'mpin' 
-            ? (t('newPassword.oldMpin', 'Old MPIN')) 
-            : (t('newPassword.oldPassword', 'Old Password')) }}
-    </label>
-    <div class="input-wrapper input-wrapper-dark-icon">
-        <i class="pi pi-key input-icon"></i>
-        <input
-            pInputText
-            [type]="'password'"
-            class="input"
-            [ngClass]="{'input-error': resetSubmitted && !resetOldPassword}"
-            [placeholder]="resetType === 'mpin' 
-                ? (t('newPassword.oldMpin', 'Old MPIN')) 
-                : (t('newPassword.oldPassword', 'Old Password'))"
-            [(ngModel)]="resetOldPassword"
-            [ngModelOptions]="{standalone: true}"
-            [maxlength]="resetType === 'mpin' ? 4 : 100"
-            [attr.inputmode]="resetType === 'mpin' ? 'numeric' : 'text'"
-        />
-    </div>
-    <span class="error-message" *ngIf="resetSubmitted && !resetOldPassword">
-        {{ t('errorMessages.thisFieldRequired', 'This field is required') }}
-    </span>
-</div>
-
-    <!-- New Password -->
-    <div class="input-group">
-      <label class="input-label">{{ resetPlaceholderText }}</label>
-      <div class="input-wrapper input-wrapper-dark-icon">
-        <i class="pi pi-key input-icon"></i>
-        <input
-          pInputText
-          [type]="!showResetPassword ? 'password' : 'text'"
-          class="input"
-          [ngClass]="{'input-error': resetSubmitted && !resetPassword1}"
-          [placeholder]="resetPlaceholderText"
-          [(ngModel)]="resetPassword1"
-          [ngModelOptions]="{standalone: true}"
-          [maxlength]="resetType === 'mpin' ? 4 : 100"
-          [pattern]="resetType === 'mpin' ? '[0-9]*' : ''"
-          [attr.inputmode]="resetType === 'mpin' ? 'numeric' : 'text'"
-        />
-        <button type="button" class="toggle-password" (click)="showResetPassword = !showResetPassword" tabindex="-1">
-          <i [class]="showResetPassword ? 'pi pi-eye' : 'pi pi-eye-slash'"></i>
-        </button>
+        </div>
+        <!-- Dynamic brand name (only displayed if configured) -->
+        <span *ngIf="brand.appName()" class="brand-title">{{ brand.appName() }}</span>
       </div>
     </div>
 
-        <div class="input-group">
-      <label class="input-label">
-        {{ resetType === 'mpin'
-          ? (t('newPassword.confirmMpin', 'Confirm M-PIN'))
-          : (t('newPassword.confirmPassword', 'Confirm Password')) }}
-      </label>
-      <div class="input-wrapper input-wrapper-dark-icon">
-        <i class="pi pi-key input-icon"></i>
-        <input
-          pInputText
-          [type]="!showResetConfirmPassword ? 'password' : 'text'"
-          class="input"
-          [ngClass]="{'input-error': (resetSubmitted && !resetPassword2) || resetPasswordMismatch}"
-          [placeholder]="resetType === 'mpin' ? (t('newPassword.confirmMpin', 'Confirm M-PIN')) : (t('newPassword.confirmPassword', 'Confirm Password'))"
-          [(ngModel)]="resetPassword2"
-          [ngModelOptions]="{standalone: true}"
-          [maxlength]="resetType === 'mpin' ? 4 : 100"
-          [pattern]="resetType === 'mpin' ? '[0-9]*' : ''"
-          [attr.inputmode]="resetType === 'mpin' ? 'numeric' : 'text'"
-        />
-        <button type="button" class="toggle-password" (click)="showResetConfirmPassword = !showResetConfirmPassword" tabindex="-1">
-          <i [class]="showResetConfirmPassword ? 'pi pi-eye' : 'pi pi-eye-slash'"></i>
+    <!-- Centered Navigation Links -->
+    <nav class="topbar-nav" aria-label="Main Navigation">
+      <button type="button" class="nav-item">About Us</button>
+      <button type="button" class="nav-item">Services</button>
+      <button type="button" class="nav-item">Why CSRLSC?</button>
+      <button type="button" class="nav-item">Our Team</button>
+      <button type="button" class="nav-item">Resources</button>
+      <button type="button" class="nav-item">Contact Us</button>
+    </nav>
+
+    <!-- Right Controls: Language & Theme Toggle (Button Removed) -->
+    <div class="topbar-actions">
+      <button type="button" class="action-lang-btn">
+        <i class="pi pi-globe"></i>
+        <span>EN</span>
+        <i class="pi pi-chevron-down text-xs"></i>
+      </button>
+
+      <button type="button" class="action-theme-btn" (click)="toggleDarkMode()" aria-label="Toggle Theme">
+        <i class="pi pi-moon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Stage: Hero Content (Left) + Glass Login Card (Right) -->
+  <main class="csrlsc-main-stage">
+    <!-- Left Column: Hero Content & Impact Statistics -->
+    <section class="hero-content-column">
+      <!-- Accent Kicker: Company Motto -->
+      <div class="hero-kicker-badge">
+        <span class="kicker-line"></span>
+        <span class="kicker-text">DEFINE &bull; MEASURE &bull; ELEVATE</span>
+      </div>
+
+      <!-- Main Headline -->
+      <h1 class="hero-headline">
+        TRUST, MEASURED.<br>
+        <span class="accent-orange-text">STANDARDS, ELEVATED.</span>
+      </h1>
+
+      <!-- Description Paragraph -->
+      <p class="hero-description">
+        Independent logistics ratings. Recognized performance benchmarks. Expert consulting. Helping businesses make informed decisions and logistics providers achieve higher standards.
+      </p>
+
+      <!-- CTA Buttons Row -->
+      <div class="hero-cta-row">
+        <button type="button" class="btn-primary-orange" (click)="focusLogin()">
+          <span>Explore Our Services</span>
+          <i class="pi pi-arrow-right"></i>
+        </button>
+
+        <button type="button" class="btn-glass-play" (click)="focusLogin()">
+          <span class="play-icon-circle">
+            <i class="pi pi-play"></i>
+          </span>
+          <span>Discover Why CSRLSC?</span>
         </button>
       </div>
-      <span class="error-message" *ngIf="resetPasswordMismatch">
-        {{ resetType === 'mpin'
-          ? (t('newPassword.mpinsDoNotMatch', 'MPINs do not match'))
-          : (t('newPassword.passwordsDoNotMatch', 'Passwords do not match')) }}
-      </span>
-    </div>
 
-    <div class="form-actions" *ngIf="showResetForgotLink">
-      <a (click)="openForgotViewFromReset()" class="forgot-link">
-        {{ resetType === 'mpin'
-          ? (t('forgotPassword.forgotMpinTitle', 'Forgot MPIN?'))
-          : (t('forgotPassword.title', 'Forgot Password?')) }}
-      </a>
-    </div>
+      <!-- Impact Value Badges -->
+      <div class="hero-stats-row">
+        <div class="stat-badge-pill">
+          <div class="stat-icon-circle">
+            <i class="pi pi-clock"></i>
+          </div>
+          <div class="stat-text">
+            Reduce partner selection time from <strong>180 days</strong> to <strong>30 days</strong>
+          </div>
+        </div>
 
-<button
-    class="login-btn"
-    type="submit"
-    [disabled]="!resetPassword1 || !resetPassword2 || resetPasswordMismatch || 
-                (router.url.includes('/auth/reset-password') && resetType === 'password' && !resetOldPassword) ||
-                (router.url.includes('/auth/reset-password') && resetType === 'mpin' && hasMpin && !resetOldPassword)">
-      <span *ngIf="!isLoading">
-        {{ resetType === 'mpin'
-          ? (t('newPassword.resetMpin', 'Reset M-PIN'))
-          : (t('newPassword.resetPassword', 'Reset Password')) }}
-      </span>
-      <i *ngIf="isLoading" class="pi pi-spinner pi-spin"></i>
-    </button>
-
-    <div class="form-actions form-actions-center">
-      <a (click)="backFromResetView()" class="forgot-link">
-        <i class="pi pi-arrow-left"></i>
-        <span>{{ resetBackText }}</span>
-      </a>
-    </div>
-  </div>
-</form>
-
-          <div class="login-footer">
-            <p>{{ t('label.poweredBy', 'Powered by') }} <strong>Jivonex</strong> &copy; {{year}}</p>
+        <div class="stat-badge-pill">
+          <div class="stat-icon-circle">
+            <i class="pi pi-thumbs-up"></i>
+          </div>
+          <div class="stat-text">
+            Build trust with verified standards
           </div>
         </div>
       </div>
-</app-auth-layout>
+    </section>
+
+    <!-- Right Column: Glassmorphism Login Credentials Card -->
+    <section class="login-card-column" id="loginCard">
+      <div class="glass-login-card">
+        <!-- Card Header Branding: Dynamic Logo (adopts natural shape without box) or Glass Placeholder -->
+        <div class="card-brand-header">
+          <div class="card-logo-badge" [class.has-custom-logo]="brand.hasLogo()">
+            <img *ngIf="brand.hasLogo()" [src]="brand.logoUrl()" [alt]="brand.appName() || 'Brand Logo'" class="card-logo-img" />
+            <div *ngIf="!brand.hasLogo()" class="card-glass-placeholder" title="Logo Template (Glass Effect)">
+              <span class="glass-inner-gem"></span>
+            </div>
+          </div>
+          <h2 *ngIf="brand.appName()" class="card-brand-title">{{ brand.appName() }}</h2>
+        </div>
+
+        <!-- Tagline: Company Motto -->
+        <div class="card-tagline-micro">
+          DEFINE &bull; MEASURE &bull; ELEVATE
+        </div>
+
+        <!-- Auth Method Tabs (Password / OTP / MPIN) -->
+        <div class="auth-tabs-row" *ngIf="authView === 'login'">
+          <button
+            type="button"
+            class="tab-btn-pill"
+            [class.active]="loginMethod === 'password'"
+            (click)="switchLoginMethod('password')">
+            <i class="pi pi-lock"></i>
+            <span>{{ t('label.password', 'Password') }}</span>
+          </button>
+          <button
+            type="button"
+            class="tab-btn-pill"
+            [class.active]="loginMethod === 'otp'"
+            (click)="switchLoginMethod('otp')">
+            <i class="pi pi-mobile"></i>
+            <span>{{ t('label.otp', 'OTP') }}</span>
+          </button>
+          <button
+            type="button"
+            class="tab-btn-pill"
+            [class.active]="loginMethod === 'mpin'"
+            (click)="switchLoginMethod('mpin')">
+            <i class="pi pi-shield"></i>
+            <span>{{ t('label.mpin', 'MPIN') }}</span>
+          </button>
+        </div>
+
+        <!-- ==================== 1. Password Login View ==================== -->
+        <form
+          *ngIf="authView === 'login' && loginMethod === 'password'"
+          [formGroup]="loginForm"
+          (ngSubmit)="onLogin()"
+          class="card-auth-form">
+          <div class="form-field-group">
+            <label class="field-label">{{ t('label.userId', 'User Id') }}</label>
+            <div class="glass-input-wrapper">
+              <i class="pi pi-user field-icon"></i>
+              <input
+                type="text"
+                formControlName="emailId"
+                placeholder="{{ t('placeholder.userId', 'Enter user ID or email') }}"
+                class="glass-input"
+                [class.has-error]="submitted && loginFormControl['emailId'].errors" />
+            </div>
+            <small *ngIf="submitted && loginFormControl['emailId'].errors?.['required']" class="error-text">
+              {{ t('errorMessages.userIdRequired', 'User ID is required') }}
+            </small>
+          </div>
+
+          <div class="form-field-group">
+            <label class="field-label">{{ t('label.password', 'Password') }}</label>
+            <div class="glass-input-wrapper">
+              <i class="pi pi-lock field-icon"></i>
+              <input
+                [type]="show ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="{{ t('placeholder.password', 'Enter password') }}"
+                class="glass-input"
+                [class.has-error]="submitted && loginFormControl['password'].errors" />
+              <i
+                class="pi toggle-eye-icon"
+                [ngClass]="show ? 'pi-eye' : 'pi-eye-slash'"
+                (click)="show = !show"
+                role="button"></i>
+            </div>
+            <small *ngIf="submitted && loginFormControl['password'].errors?.['required']" class="error-text">
+              {{ t('errorMessages.passwordRequired', 'Password is required') }}
+            </small>
+          </div>
+
+          <div class="forgot-link-row">
+            <a href="javascript:void(0)" class="forgot-link-orange" (click)="openForgotView('password')">
+              {{ t('forgotPassword.title', 'Forgot Password?') }}
+            </a>
+          </div>
+
+          <button type="submit" class="card-submit-btn" [disabled]="isLoading">
+            <span *ngIf="!isLoading">SIGN IN &rarr;</span>
+            <i *ngIf="isLoading" class="pi pi-spinner pi-spin"></i>
+          </button>
+        </form>
+
+        <!-- ==================== 2. OTP Login View ==================== -->
+        <form
+          *ngIf="authView === 'login' && loginMethod === 'otp'"
+          [formGroup]="otpForm"
+          (ngSubmit)="onOtpLogin()"
+          class="card-auth-form">
+          <div class="form-field-group">
+            <label class="field-label">{{ t('label.mobileNumber', 'Mobile Number') }}</label>
+            <div class="glass-input-wrapper">
+              <i class="pi pi-phone field-icon"></i>
+              <input
+                type="text"
+                formControlName="mobile"
+                placeholder="{{ t('placeholder.mobileNumber', 'Enter 10-digit mobile number') }}"
+                class="glass-input"
+                maxlength="10" />
+            </div>
+            <small *ngIf="otpSubmitted && otpFormControl['mobile'].errors" class="error-text">
+              {{ t('errorMessages.validMobileRequired', 'Please enter a valid 10-digit mobile number') }}
+            </small>
+          </div>
+
+          <div *ngIf="otpSent" class="otp-boxes-section">
+            <label class="field-label">{{ t('label.enterOtp', 'Enter 6-Digit OTP') }}</label>
+            <div class="otp-boxes-row">
+              <input
+                *ngFor="let digit of otpBoxes; let i = index"
+                #otpInput
+                type="text"
+                maxlength="1"
+                class="otp-digit-box"
+                [(ngModel)]="otpValue[i]"
+                [ngModelOptions]="{standalone: true}"
+                (input)="onOtpInput($event, i)"
+                (keydown)="onOtpKeydown($event, i)" />
+            </div>
+            <div class="otp-timer-row">
+              <span *ngIf="otpTimer > 0" class="timer-text">{{ t('label.resendIn', 'Resend OTP in') }} {{ otpTimer }}s</span>
+              <a *ngIf="otpTimer === 0" href="javascript:void(0)" class="resend-link" (click)="resendOtp()">
+                {{ t('label.resendOtp', 'Resend OTP') }}
+              </a>
+            </div>
+          </div>
+
+          <button type="submit" class="card-submit-btn" [disabled]="isLoading">
+            <span *ngIf="!isLoading">{{ !otpSent ? 'SEND OTP &rarr;' : 'VERIFY & SIGN IN &rarr;' }}</span>
+            <i *ngIf="isLoading" class="pi pi-spinner pi-spin"></i>
+          </button>
+        </form>
+
+        <!-- ==================== 3. MPIN Login View ==================== -->
+        <form
+          *ngIf="authView === 'login' && loginMethod === 'mpin'"
+          [formGroup]="mpinForm"
+          (ngSubmit)="onMpinLogin()"
+          class="card-auth-form">
+          <div class="form-field-group">
+            <label class="field-label">{{ t('label.userId', 'User ID') }}</label>
+            <div class="glass-input-wrapper">
+              <i class="pi pi-user field-icon"></i>
+              <input
+                type="text"
+                formControlName="userId"
+                placeholder="{{ t('placeholder.userId', 'Enter user ID') }}"
+                class="glass-input" />
+            </div>
+          </div>
+
+          <div class="form-field-group">
+            <label class="field-label">{{ t('label.enterMpin', 'Enter 4-Digit M-PIN') }}</label>
+            <div class="otp-boxes-row mpin-row">
+              <input
+                *ngFor="let digit of mpinBoxes; let i = index"
+                #mpinInput
+                [type]="showMpin ? 'text' : 'password'"
+                maxlength="1"
+                class="otp-digit-box"
+                [(ngModel)]="mpinValue[i]"
+                [ngModelOptions]="{standalone: true}"
+                (input)="onMpinInput($event, i)"
+                (keydown)="onMpinKeydown($event, i)" />
+            </div>
+          </div>
+
+          <div class="forgot-link-row">
+            <a href="javascript:void(0)" class="forgot-link-orange" (click)="openForgotView('mpin')">
+              {{ t('forgotPassword.forgotMpinTitle', 'Forgot M-PIN?') }}
+            </a>
+          </div>
+
+          <button type="submit" class="card-submit-btn" [disabled]="isLoading">
+            <span *ngIf="!isLoading">SIGN IN WITH MPIN &rarr;</span>
+            <i *ngIf="isLoading" class="pi pi-spinner pi-spin"></i>
+          </button>
+        </form>
+
+        <!-- ==================== 4. Forgot / Reset Views ==================== -->
+        <div *ngIf="authView === 'forgot'" class="card-auth-form">
+          <h3 class="auth-subheading">{{ forgotTitle }}</h3>
+          <form [formGroup]="forgotForm" (ngSubmit)="onForgotSubmit()">
+            <div class="form-field-group">
+              <label class="field-label">{{ t('label.registeredMobile', 'Registered Mobile Number') }}</label>
+              <div class="glass-input-wrapper">
+                <i class="pi pi-phone field-icon"></i>
+                <input
+                  type="text"
+                  formControlName="mobileNumber"
+                  placeholder="Enter 10-digit mobile"
+                  class="glass-input"
+                  maxlength="10" />
+              </div>
+            </div>
+
+            <button type="submit" class="card-submit-btn" [disabled]="isLoading">
+              <span *ngIf="!isLoading">CONTINUE &rarr;</span>
+              <i *ngIf="isLoading" class="pi pi-spinner pi-spin"></i>
+            </button>
+
+            <div class="back-to-login-row">
+              <a href="javascript:void(0)" class="back-link" (click)="backToLogin()">
+                <i class="pi pi-arrow-left"></i>
+                <span>{{ t('dialogs.goToLogin', 'Back to Login') }}</span>
+              </a>
+            </div>
+          </form>
+        </div>
+
+        <div *ngIf="authView === 'reset'" class="card-auth-form">
+          <h3 class="auth-subheading">{{ resetTitle }}</h3>
+          <div class="form-field-group">
+            <label class="field-label">{{ resetPlaceholderText }}</label>
+            <div class="glass-input-wrapper">
+              <i class="pi pi-lock field-icon"></i>
+              <input
+                [type]="showResetPassword ? 'text' : 'password'"
+                [(ngModel)]="resetPassword1"
+                placeholder="Enter new credential"
+                class="glass-input" />
+            </div>
+          </div>
+          <div class="form-field-group">
+            <label class="field-label">Confirm {{ resetPlaceholderText }}</label>
+            <div class="glass-input-wrapper">
+              <i class="pi pi-lock field-icon"></i>
+              <input
+                [type]="showResetConfirmPassword ? 'text' : 'password'"
+                [(ngModel)]="resetPassword2"
+                placeholder="Confirm new credential"
+                class="glass-input" />
+            </div>
+          </div>
+
+          <button type="button" class="card-submit-btn" (click)="onResetSubmit()" [disabled]="isLoading || resetPasswordMismatch">
+            <span *ngIf="!isLoading">UPDATE &rarr;</span>
+            <i *ngIf="isLoading" class="pi pi-spinner pi-spin"></i>
+          </button>
+
+          <div class="back-to-login-row">
+            <a href="javascript:void(0)" class="back-link" (click)="backToLogin()">
+              <i class="pi pi-arrow-left"></i>
+              <span>{{ resetBackText }}</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Card Footer -->
+        <div class="card-footer-branding">
+          <p>Powered by <strong>{{ brand.poweredBy() }}</strong> &copy; {{ brand.year() }}</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Horizontal Glass Values Strip -->
+  <footer class="csrlsc-footer-strip">
+    <div class="value-item">
+      <div class="value-icon-box">
+        <i class="pi pi-shield"></i>
+      </div>
+      <div class="value-text-block">
+        <span class="value-title">INTEGRITY</span>
+        <span class="value-desc">Transparency in every assessment</span>
+      </div>
+    </div>
+
+    <div class="value-item">
+      <div class="value-icon-box">
+        <i class="pi pi-verified"></i>
+      </div>
+      <div class="value-text-block">
+        <span class="value-title">EXCELLENCE</span>
+        <span class="value-desc">Higher industry standards</span>
+      </div>
+    </div>
+
+    <div class="value-item">
+      <div class="value-icon-box">
+        <i class="pi pi-users"></i>
+      </div>
+      <div class="value-text-block">
+        <span class="value-title">COLLABORATION</span>
+        <span class="value-desc">Progress through partnership</span>
+      </div>
+    </div>
+
+    <div class="value-item">
+      <div class="value-icon-box">
+        <i class="pi pi-lightbulb"></i>
+      </div>
+      <div class="value-text-block">
+        <span class="value-title">INNOVATION</span>
+        <span class="value-desc">Continuous improvement</span>
+      </div>
+    </div>
+
+    <div class="value-item">
+      <div class="value-icon-box">
+        <i class="pi pi-compass"></i>
+      </div>
+      <div class="value-text-block">
+        <span class="value-title">SAFETY & SUSTAINABILITY</span>
+        <span class="value-desc">Responsible industry progress</span>
+      </div>
+    </div>
+  </footer>
+</div>
