@@ -27,6 +27,8 @@ import { DEFAULT_LANGUAGE_CODE } from '@/core/i18n/default-language';
 import { GlobalService } from '@/pages/masterData/global/global.service';
 import { SessionContextService } from '@/core/session/session-context.service';
 
+import { BrandService } from '@/core/services/brand.service';
+
 @Component({
     selector: '[app-topbar]',
     standalone: true,
@@ -34,10 +36,13 @@ import { SessionContextService } from '@/core/session/session-context.service';
     template: ` <div class="layout-topbar-start topbar-start-shell">
             <div class="topbar-start-left">
                 <a class="flex justify-center align-center" [routerLink]="[dashboardUrl]">
-                    <span class="flex justify-center align-center w-[34px] h-[34px] rounded-[50%] overflow-hidden bg-white">
-                        <img src="images/JIVONEX_ICON.jpeg" alt="JIVONEX Design Logo" class="w-full h-full object-contain scale-75" />
+                    <span *ngIf="brand.hasLogo()" class="flex items-center h-[34px] max-w-[150px]">
+                        <img [src]="brand.logoUrl()" [alt]="brand.appName() || 'Logo'" class="h-full w-auto max-w-[150px] object-contain" />
                     </span>
- 
+                    <span *ngIf="!brand.hasLogo()" class="flex justify-center align-center w-[34px] h-[34px] rounded-[10px] overflow-hidden bg-white/10 backdrop-blur border border-orange-500/50 shadow-sm">
+                        <span *ngIf="brand.appName()" class="text-orange-400 font-black text-xs">{{ brand.appName().slice(0, 2) }}</span>
+                        <span *ngIf="!brand.appName()" class="w-3.5 h-3.5 rounded-sm border border-orange-400/80 bg-orange-500/30"></span>
+                    </span>
                 </a>
                 <a #menuButton class="layout-menu-button" (click)="onMenuButtonClick()" [attr.aria-label]="'Toggle Navigation Menu'">
                     <i class="pi pi-chevron-right desktop-menu-icon"></i>
@@ -863,6 +868,7 @@ export class AppTopbar implements OnInit, OnDestroy {
     readonly defaultProfileImage = '/images/default-image.png';
     layoutService = inject(LayoutService);
     auth = inject(AuthService);
+    readonly brand = inject(BrandService);
 
     get dashboardUrl(): string {
         return this.auth.isVendor() ? '/dashboards/vendor-dashboard' : '/dashboards/analytics';
