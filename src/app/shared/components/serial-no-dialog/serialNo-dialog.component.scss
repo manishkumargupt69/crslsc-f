@@ -1,0 +1,245 @@
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 11000;
+  padding: 12px;
+}
+
+.serial-popup {
+  width: 100%;
+  max-width: 680px;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.serial-popup-header {
+  background: #3b82f6;
+  color: #ffffff;
+  padding: 14px 18px;
+  font-size: 18px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.serial-popup-header .close-btn {
+  cursor: pointer;
+  font-size: 22px;
+}
+
+.serial-popup-body {
+  padding: 18px;
+  overflow-y: auto;
+  max-height: calc(100vh - 160px);
+}
+
+.serial-info {
+  font-size: 14px;
+  color: #444;
+  margin-bottom: 14px;
+}
+
+.serial-info span {
+  font-weight: 600;
+}
+
+.serial-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr 40px;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.serial-row.single {
+  grid-template-columns: 120px 1fr 40px;
+}
+
+.serial-label {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.serial-input {
+  height: 38px;
+  padding: 6px 10px;
+  border: 1px solid #cfd4dc;
+  border-radius: 5px;
+  font-size: 14px;
+  width: 100%;
+}
+
+.serial-input:focus {
+  outline: none;
+  border-color: #1f5faa;
+}
+
+.icon-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: #6c757d;
+}
+
+.icon-btn:hover {
+  color: #dc3545;
+}
+
+.serial-actions {
+  margin-bottom: 10px;
+}
+
+.serial-actions button {
+  background: #e7f0ff;
+  color: #1f5faa;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-right: 10px;
+  cursor: pointer;
+}
+
+.serial-actions button:hover {
+  background: #d6e6ff;
+}
+
+.serial-total {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid #e0e0e0;
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+  background: #ffffff;
+  // padding: 0rem;  
+  display: flex;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.serial-total.valid {
+  color: #198754;
+}
+
+.serial-total.invalid {
+  color: #dc3545;
+}
+
+.serial-popup-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid #e0e0e0;
+  background: #ffffff;
+}
+
+.btn-cancel {
+  background: #f1f1f1;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  justify-content: flex-end;
+  cursor: pointer;
+}
+
+.btn-save {
+  background: #1f5faa;
+  color: #ffffff;
+  border: none;
+  justify-content: flex-end;
+  padding: 8px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn-delete {
+  background: red;
+  color: #ffffff;
+  border: none;
+  justify-content: flex-start;
+  padding: 8px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn-save:disabled {
+  background: #9bb8e0;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .serial-popup {
+    max-width: 100%;
+  }
+
+  .serial-row {
+    grid-template-columns: 80px 1fr 1fr 36px;
+  }
+
+  .serial-row.single {
+    grid-template-columns: 100px 1fr 36px;
+  }
+}
+
+@media (max-width: 480px) {
+  .serial-popup-header {
+    font-size: 16px;
+    padding: 12px 14px;
+  }
+
+  .serial-popup-body {
+    padding: 14px;
+  }
+
+  .serial-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .serial-row.single {
+    grid-template-columns: 1fr;
+  }
+
+  .icon-btn {
+    justify-self: flex-end;
+  }
+
+  .serial-label {
+    font-size: 13px;
+  }
+
+  .serial-popup-footer {
+    flex-direction: column;
+  }
+
+  .btn-cancel,
+  .btn-save {
+    width: 100%;
+  }
+}
+
+::ng-deep .scanner-confirm-dialog {
+  z-index: 999999 !important;
+}
+
+::ng-deep .p-dialog-mask:has(.scanner-confirm-dialog) {
+  z-index: 999998 !important;
+}
+
+::ng-deep .p-confirm-dialog.scanner-confirm-dialog {
+  z-index: 999999 !important;
+}

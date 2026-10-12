@@ -1,0 +1,16 @@
+<app-master-list
+    tableKey="MATERIAL-REQUEST"
+    [rowData]="rowData"
+    [totalItems]="totalItems"
+    [showAdd]="showAdd"
+    [showEdit]="showEdit"
+    [showDelete]="showDelete"
+    [showView]="showView"
+    [exportFn]="exportFn"
+    (payloadChange)="onTablePayload($event)"
+    (add)="addData()"
+    (edit)="editData($event)"
+    (delete)="confirmDelete($event)"
+    (view)="viewData($event)">
+</app-master-list>
+<p-confirmDialog></p-confirmDialog>

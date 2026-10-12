@@ -1,0 +1,9 @@
+<p-confirmDialog></p-confirmDialog>
+
+<app-master-list [tableKey]="'VEHICLE-DAILY-KILOMETER'" [rowData]="rowData" [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
+  [limit]="lastPayload.limit" [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true"
+  [showPagination]="true" [exportFn]="exportFn" (payloadChange)="onTablePayload($event)" [showAdd]="true"
+  [showEdit]="true" [showDelete]="false" [showView]="true" (add)="addData()" (edit)="editData($event)"
+  (view)="viewData($event)" [moduleName]="moduleName" [componentName]="componentName">
+</app-master-list>

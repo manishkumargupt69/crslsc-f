@@ -1,0 +1,731 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [style]="{ width: '100vw', height: '100vh' }"
+  [draggable]="false"
+  [resizable]="false"
+  [maximizable]="false"
+  [baseZIndex]="900"
+  [closable]="false"
+  styleClass="vtd-dialog">
+
+  <!-- Header -->
+  <ng-template pTemplate="header">
+    <div class="vtd-header">
+      <div class="vtd-header__left">
+        <i class="pi pi-eye vtd-header-icon"></i>
+        <div class="vtd-header-titles">
+          <span class="vtd-header-title">
+            {{ t('label.tripDetails', 'Trip Details') }}
+            <span *ngIf="tripData?.tripNumber"> : {{ tripData.tripNumber }}</span>
+          </span>
+        </div>
+      </div>
+      <button class="vtd-header-close-btn" (click)="close()" [title]="t('buttons.close', 'Close')">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+  </ng-template>
+
+  <!-- Body -->
+  <div class="vtd-body">
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="vtd-state-center" style="padding: 3rem 0;">
+      <i class="pi pi-spin pi-spinner" style="font-size: 1.6rem; color: #94a3b8;"></i>
+      <span class="vtd-state-text">{{ t('info.loadingDetails', 'Loading trip details…') }}</span>
+    </div>
+
+    <!-- No data -->
+    <div *ngIf="!loading && !tripData" class="vtd-state-center vtd-state-center--error" style="padding: 3rem 0;">
+      <i class="pi pi-exclamation-circle" style="font-size: 1.3rem;"></i>
+      <span>{{ t('info.noDataFound', 'No trip data found.') }}</span>
+    </div>
+
+    <!-- Data -->
+    <ng-container *ngIf="!loading && tripData">
+
+      <!-- Trip Information Card -->
+      <div class="vtd-trip-card">
+        <div class="vtd-trip-card__header">
+          <i class="pi pi-id-card" style="color:#3b82f6; font-size:0.75rem;"></i>
+          <span>{{ t('label.tripInformation', 'Trip Information') }}</span>
+        </div>
+        <div class="vtd-trip-card__grid">
+
+          <div class="vtd-trip-field" *ngIf="tripData.tripNumber">
+            <span class="vtd-trip-field__label">{{ t('label.tripNumber', 'Trip Number') }}</span>
+            <span class="vtd-trip-field__value vtd-mono">{{ tripData.tripNumber }}</span>
+          </div>
+
+          <div class="vtd-trip-field">
+            <span class="vtd-trip-field__label">{{ t('label.source', 'Source') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.source || tripData.from || '—' }}</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.via">
+            <span class="vtd-trip-field__label">{{ t('label.via', 'Via') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.via }}</span>
+          </div>
+
+          <div class="vtd-trip-field">
+            <span class="vtd-trip-field__label">{{ t('label.destination', 'Destination') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.destination || '—' }}</span>
+          </div>
+
+          <div class="vtd-trip-field">
+            <span class="vtd-trip-field__label">{{ t('label.routeName', 'Route Name') }}</span>
+            <span class="vtd-trip-field__value">
+              {{ tripData.routeName || (tripData.source ? (tripData.via ? (tripData.source + ' → ' + tripData.via + ' → ' + tripData.destination) : (tripData.source + ' → ' + tripData.destination)) : '0') }}
+            </span>
+          </div>
+
+          <div class="vtd-trip-field">
+            <span class="vtd-trip-field__label">{{ t('label.distance', 'Distance') }}</span>
+            <span class="vtd-trip-field__value">{{ (tripData.routeKm ?? '0') }} Km</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.mode || tripData.transportMode">
+            <span class="vtd-trip-field__label">{{ t('label.mode', 'Mode') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.mode || tripData.transportMode }}</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.ownershipType?.codeValue">
+            <span class="vtd-trip-field__label">{{ t('label.ownershipType', 'Ownership Type') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.ownershipType.codeValue }}</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.vehicleType">
+            <span class="vtd-trip-field__label">{{ t('label.vehicleType', 'Vehicle Type') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.vehicleType?.vehicleType || tripData.vehicleType }}</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.vehicleCapacity || tripData.vehicleType?.capacity">
+            <span class="vtd-trip-field__label">{{ t('label.capacity', 'Capacity') }}</span>
+            <span class="vtd-trip-field__value">{{ convertWeightToTon(tripData.vehicleCapacity || tripData.vehicleType?.capacity, tripData.vehicleCapacityUom || tripData.vehicleType?.capacityUom) }}</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.vehicle?.vehicleNumber">
+            <span class="vtd-trip-field__label">{{ t('label.vehicle', 'Vehicle') }}</span>
+            <span class="vtd-trip-field__value vtd-mono">{{ tripData.vehicle.vehicleNumber }}</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.driver?.nameCode">
+            <span class="vtd-trip-field__label">{{ t('label.driver', 'Driver') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.driver.nameCode }}</span>
+          </div>
+
+          <div class="vtd-trip-field">
+            <span class="vtd-trip-field__label">{{ t('label.totalWeight', 'Total Weight') }}</span>
+            <span class="vtd-trip-field__value">{{ (tripData.totalWeight ?? '0') }} Ton</span>
+          </div>
+
+          <div class="vtd-trip-field">
+            <span class="vtd-trip-field__label">{{ t('label.totalVolume', 'Total Volume') }}</span>
+            <span class="vtd-trip-field__value">{{ (tripData.totalVolume ?? '0') }} CFT</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.tripPlanStartDate">
+            <span class="vtd-trip-field__label">{{ t('label.tripPlannedStartDate', 'Trip Planned Start Date') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.tripPlanStartDate | date:'dd-MMM-yyyy, hh:mm a' }}</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.startDate">
+            <span class="vtd-trip-field__label">{{ t('label.startDate', 'Start Date') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.startDate | date:'dd-MMM-yyyy, hh:mm a' }}</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.endDate">
+            <span class="vtd-trip-field__label">{{ t('label.endDate', 'End Date') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.endDate | date:'dd-MMM-yyyy, hh:mm a' }}</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.status">
+            <span class="vtd-trip-field__label">{{ t('label.status', 'Status') }}</span>
+            <span class="vtd-trip-field__value">
+              <span class="vtd-status-chip">{{ tripData.status?.codeValue || tripData.status }}</span>
+            </span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.legBehavior">
+            <span class="vtd-trip-field__label">{{ t('label.legBehaviour', 'Leg Behaviour') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.legBehavior }}</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.createdBy">
+            <span class="vtd-trip-field__label">{{ t('label.createdBy', 'Created By') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.createdBy }}</span>
+          </div>
+
+          <div class="vtd-trip-field" *ngIf="tripData.createdAt">
+            <span class="vtd-trip-field__label">{{ t('label.createdAt', 'Created At') }}</span>
+            <span class="vtd-trip-field__value">{{ tripData.createdAt | date:'dd-MMM-yyyy, hh:mm a' }}</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── Section Divider: Allocation Details ──────────────────────── -->
+      <div class="vtd-section-divider">
+        <span class="vtd-section-divider__label">
+          <i class="pi pi-chart-bar" style="font-size:0.7rem;"></i>
+          {{ t('label.allocationDetails', 'Allocation Details') }}
+        </span>
+      </div>
+
+      <!-- Bid loading -->
+      <div *ngIf="bidLoading" class="vtd-state-center">
+        <i class="pi pi-spin pi-spinner" style="font-size:1.4rem; color:#94a3b8;"></i>
+        <span class="vtd-state-text">{{ t('common.loadingAllocationDetails', 'Loading allocation details…') }}</span>
+      </div>
+
+      <!-- ══ CASE A: Bid summary available ══════════════════════════════ -->
+      <ng-container *ngIf="!bidLoading && bidData">
+        <p-tabs [value]="defaultBidTab">
+          <p-tablist class="vtd-tablist">
+            <p-tab value="0" *ngIf="bidData.vehicle">
+              <span class="vtd-tab-item">
+                <i class="pi pi-truck" style="color:#2563eb; font-size:0.85rem;"></i>
+                {{ t('label.vehicle', 'Vehicle') }}
+                <span class="vtd-tab-count brd-count--blue">
+                  {{ getViewRespondedCount(bidData.vehicle?.suppliers || []) }}/{{ bidData.vehicle?.suppliers?.length || 0 }}
+                </span>
+              </span>
+            </p-tab>
+            <p-tab value="1" *ngIf="bidData.handler">
+              <span class="vtd-tab-item">
+                <i class="pi pi-users" style="color:#7c3aed; font-size:0.85rem;"></i>
+                {{ t('tabs.handlers', 'Handlers') }}
+                <span class="vtd-tab-count brd-count--purple">{{ bidData.handler?.details?.length || 0 }} rows</span>
+              </span>
+            </p-tab>
+            <p-tab value="2" *ngIf="bidData.equipment">
+              <span class="vtd-tab-item">
+                <i class="pi pi-cog" style="color:#ea580c; font-size:0.85rem;"></i>
+                {{ t('tabs.equipment', 'Equipment') }}
+                <span class="vtd-tab-count brd-count--orange">{{ bidData.equipment?.details?.length || 0 }} rows</span>
+              </span>
+            </p-tab>
+          </p-tablist>
+          <p-tabpanels class="vtd-tabpanels">
+            <p-tabpanel value="0" *ngIf="bidData.vehicle">
+              <ng-container *ngTemplateOutlet="vtdVehiclePanel; context: { $implicit: bidData.vehicle }"></ng-container>
+            </p-tabpanel>
+            <p-tabpanel value="1" *ngIf="bidData.handler">
+              <ng-container *ngTemplateOutlet="vtdDetailPanel; context: { data: bidData.handler, type: 'handler' }"></ng-container>
+            </p-tabpanel>
+            <p-tabpanel value="2" *ngIf="bidData.equipment">
+              <ng-container *ngTemplateOutlet="vtdDetailPanel; context: { data: bidData.equipment, type: 'equipment' }"></ng-container>
+            </p-tabpanel>
+          </p-tabpanels>
+        </p-tabs>
+      </ng-container>
+
+      <!-- ══ CASE B: No bid summary → fallback from details-trip data ══ -->
+      <ng-container *ngIf="!bidLoading && !bidData">
+        <p-tabs value="0">
+          <p-tablist class="vtd-tablist">
+            <p-tab value="0">
+              <span class="vtd-tab-item">
+                <i class="pi pi-truck" style="color:#2563eb; font-size:0.85rem;"></i>
+                {{ t('tabs.vehicleDriver', 'Vehicle / Driver') }}
+              </span>
+            </p-tab>
+            <p-tab value="1" *ngIf="bookingJobs.length > 0">
+              <span class="vtd-tab-item">
+                <i class="pi pi-briefcase" style="color:#7c3aed; font-size:0.85rem;"></i>
+                {{ t('tabs.bookingJobs', 'Booking Jobs') }}
+                <span class="vtd-tab-count brd-count--purple">{{ bookingJobs.length }}</span>
+              </span>
+            </p-tab>
+            <p-tab value="2" *ngIf="routeSegments.length > 0">
+              <span class="vtd-tab-item">
+                <i class="pi pi-map-marker" style="color:#ea580c; font-size:0.85rem;"></i>
+                {{ t('tabs.routeSegments', 'Route Segments') }}
+                <span class="vtd-tab-count brd-count--orange">{{ routeSegments.length }}</span>
+              </span>
+            </p-tab>
+          </p-tablist>
+          <p-tabpanels class="vtd-tabpanels">
+
+            <!-- Vehicle / Driver -->
+            <p-tabpanel value="0">
+              <div *ngIf="tripData?.vehicle?.vehicleNumber || tripData?.driver?.nameCode; else noVehicleData">
+                <div class="vtd-fallback-section-title">
+                  <i class="pi pi-truck"></i> {{ t('label.vehicleDriverAssignment', 'Vehicle & Driver Assignment') }}
+                </div>
+                <div class="brd-table-wrap vtd-no-wrap-table">
+                  <table class="brd-table">
+                    <thead>
+                      <tr>
+                        <th>{{ t('label.ownershipType', 'Ownership') }}</th>
+                        <th>{{ t('label.vehicle', 'Vehicle Number') }}</th>
+                        <th>{{ t('label.driver', 'Driver') }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="brd-table__row" style="cursor:default;">
+                        <td class="vtd-td--nowrap">{{ tripData?.ownershipType?.codeValue || '—' }}</td>
+                        <td class="vtd-td--nowrap">
+                          <span *ngIf="tripData?.vehicle?.vehicleNumber" class="vtd-vehicle-badge">
+                            <i class="pi pi-truck" style="font-size:0.55rem;"></i> {{ tripData.vehicle.vehicleNumber }}
+                          </span>
+                          <span *ngIf="!tripData?.vehicle?.vehicleNumber" class="vtd-info-empty">—</span>
+                        </td>
+                        <td class="vtd-td--nowrap">{{ tripData?.driver?.nameCode || '—' }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <ng-template #noVehicleData>
+                <div class="brd-empty">
+                  <i class="pi pi-truck"></i>
+                  <span>{{ t('info.noVehicleAllocationData', 'No vehicle allocation data available.') }}</span>
+                </div>
+              </ng-template>
+            </p-tabpanel>
+
+            <!-- Booking Jobs -->
+            <p-tabpanel value="1" *ngIf="bookingJobs.length > 0">
+              <div class="brd-table-wrap vtd-no-wrap-table">
+                <table class="brd-table">
+                  <thead>
+                    <tr>
+                      <th style="width:40px;">#</th>
+                      <th>{{ t('label.jobName', 'Job Name') }}</th>
+                      <th>{{ t('label.mode', 'Mode') }}</th>
+                      <th>{{ t('label.from', 'From') }}</th>
+                      <th>{{ t('label.to', 'To') }}</th>
+                      <th>{{ t('label.weight', 'Weight') }}</th>
+                      <th>{{ t('label.volume', 'Volume') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let job of bookingJobs; let i = index" class="brd-table__row" style="cursor:default;">
+                      <td style="font-weight:600;color:#64748b;text-align:center;">{{ i + 1 }}</td>
+                      <td class="vtd-td--nowrap">{{ job.jobName || job.bookingJob?.jobName || job.bookingRequest?.jobName || '—' }}</td>
+                      <td class="vtd-td--nowrap">{{ job.mode || '—' }}</td>
+                      <td class="vtd-td--nowrap">{{ job.from || job.source || '—' }}</td>
+                      <td class="vtd-td--nowrap">{{ job.to || job.destination || '—' }}</td>
+                      <td class="vtd-td--nowrap">{{ job.weight != null ? (job.weight + ' Kg') : '—' }}</td>
+                      <td class="vtd-td--nowrap">{{ job.volume != null ? (job.volume + ' cm³') : '—' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </p-tabpanel>
+
+            <!-- Route Segments -->
+            <p-tabpanel value="2" *ngIf="routeSegments.length > 0">
+              <div class="brd-table-wrap vtd-no-wrap-table">
+                <table class="brd-table">
+                  <thead>
+                    <tr>
+                      <th style="width:40px;">#</th>
+                      <th>{{ t('label.location', 'Location') }}</th>
+                      <th>{{ t('label.pickupWeight', 'Pickup Wt') }}</th>
+                      <th>{{ t('label.deliveryWeight', 'Delivery Wt') }}</th>
+                      <th>{{ t('label.loadCns', 'Load CNs') }}</th>
+                      <th>{{ t('label.unloadCns', 'Unload CNs') }}</th>
+                      <th>{{ t('label.distance', 'Distance') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let seg of routeSegments; let i = index" class="brd-table__row" style="cursor:default;">
+                      <td style="font-weight:600;color:#64748b;text-align:center;">{{ i + 1 }}</td>
+                      <td class="vtd-td--nowrap font-medium">{{ seg.location || '—' }}</td>
+                      <td class="vtd-td--nowrap">{{ seg.pickupWeight != null ? (seg.pickupWeight + ' Kg') : '—' }}</td>
+                      <td class="vtd-td--nowrap">{{ seg.deliveryWeight != null ? (seg.deliveryWeight + ' Kg') : '—' }}</td>
+                      <td class="vtd-td--nowrap">{{ formatCns(seg.loadCns) }}</td>
+                      <td class="vtd-td--nowrap">{{ formatCns(seg.unloadCns) }}</td>
+                      <td class="vtd-td--nowrap">{{ seg.distance != null ? ((seg.distance / 1000).toFixed(2) + ' km') : '—' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </p-tabpanel>
+
+          </p-tabpanels>
+        </p-tabs>
+      </ng-container>
+
+    </ng-container>
+  </div><!-- /vtd-body -->
+
+  <!-- Footer -->
+  <ng-template pTemplate="footer">
+    <div class="vtd-footer">
+      <button class="brd-btn brd-btn--ghost" (click)="close()">
+        <i class="pi pi-times"></i> {{ t('buttons.close', 'Close') }}
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     TEMPLATE: Vehicle bid panel
+═══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #vtdVehiclePanel let-data>
+  <div class="brd-meta-row">
+    <div class="brd-meta-cell">
+      <span class="brd-meta-label">Bid Number</span>
+      <span class="brd-meta-value brd-meta-value--mono">{{ data.bidNumber }}</span>
+    </div>
+    <div class="brd-meta-cell">
+      <span class="brd-meta-label">Ownership Type</span>
+      <span class="brd-meta-value">{{ data.ownershipType || '—' }}</span>
+    </div>
+    <div class="brd-meta-cell">
+      <span class="brd-meta-label">Asking Price</span>
+      <span class="brd-meta-value">{{ data.askingPrice != null ? ('₹' + (data.askingPrice | number)) : '—' }}</span>
+    </div>
+    <div class="brd-meta-cell">
+      <span class="brd-meta-label">Deadline</span>
+      <span class="brd-meta-value">{{ data.lastResponseDate | date:'dd-MMM-yyyy, hh:mm a' }}</span>
+    </div>
+    <div class="brd-meta-cell">
+      <span class="brd-meta-label">Responded</span>
+      <span class="brd-meta-value">
+        <span class="vtd-count-pill">{{ getViewRespondedCount(data.suppliers || []) }}</span>
+        of {{ data.suppliers?.length || 0 }}
+      </span>
+    </div>
+    <div class="brd-meta-cell" *ngIf="data.selectedVendorName">
+      <span class="brd-meta-label">Confirmed Vendor</span>
+      <span class="brd-meta-value" style="color:#16a34a;font-weight:700;">{{ data.selectedVendorName }}</span>
+    </div>
+  </div>
+
+  <div *ngIf="data.selectedBidSupplierId" class="brd-confirmed-banner">
+    <i class="pi pi-lock"></i>
+    <span>Vendor confirmed for this vehicle bid.</span>
+    <span *ngIf="data.selectedVendorName" class="brd-confirmed-banner__name">
+      Selected: <strong>{{ data.selectedVendorName }}</strong>
+    </span>
+  </div>
+
+  <div *ngIf="getViewRespondedCount(data.suppliers || []) === 0" class="brd-empty">
+    <i class="pi pi-inbox"></i><span>No vendor responses received yet.</span>
+  </div>
+
+  <div *ngIf="getViewRespondedCount(data.suppliers || []) > 0" class="brd-table-wrap vtd-no-wrap-table">
+    <table class="brd-table">
+      <thead>
+        <tr>
+          <th class="brd-th--sticky" style="min-width:180px; left:0; z-index:5;">Vendor</th>
+          <th style="min-width:130px;">Vehicle Number</th>
+          <th style="min-width:130px;">Driver Name</th>
+          <th style="min-width:130px;">Driver Contact</th>
+          <th style="min-width:120px;">Quoted Price</th>
+          <th style="min-width:110px;">vs Asking</th>
+          <th style="min-width:70px;">Ranking</th>
+          <th style="min-width:60px;">Score</th>
+          <th style="min-width:170px;">Remarks</th>
+          <th style="min-width:150px;">Responded On</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let vendor of data.suppliers">
+          <tr *ngIf="vendor.response !== null && vendor.interested" class="brd-table__row" style="cursor:default;"
+            [class.brd-table__row--selected]="data.selectedBidSupplierId === vendor.bidSupplierId">
+            <td class="brd-td--sticky brd-td--vendor vtd-td--nowrap" style="left:0; z-index:4;">
+              <span class="brd-vendor-name" [title]="vendor.vendorName">{{ vendor.vendorName }}</span>
+              <span *ngIf="data.selectedBidSupplierId === vendor.bidSupplierId" class="brd-confirmed-badge">
+                <i class="pi pi-check-circle"></i> Confirmed
+              </span>
+            </td>
+            <td class="vtd-td--nowrap">
+              <span *ngIf="vendor.vehicleInfo?.vehicleNumber" class="vtd-vehicle-badge">
+                <i class="pi pi-truck" style="font-size:0.55rem;"></i> {{ vendor.vehicleInfo.vehicleNumber }}
+              </span>
+              <span *ngIf="!vendor.vehicleInfo?.vehicleNumber" class="vtd-info-empty">—</span>
+            </td>
+            <td class="vtd-td--nowrap">
+              <span *ngIf="vendor.vehicleInfo?.driverName" class="vtd-info-name">
+                {{ vendor.vehicleInfo.driverName }}
+                <code *ngIf="vendor.vehicleInfo.driverCode" class="brd-code ml-1" style="font-size:0.75rem;">{{ vendor.vehicleInfo.driverCode }}</code>
+              </span>
+              <span *ngIf="!vendor.vehicleInfo?.driverName" class="vtd-info-empty">—</span>
+            </td>
+            <td class="vtd-td--nowrap">
+              <span *ngIf="vendor.vehicleInfo?.driverContact" class="vtd-info-phone">
+                <i class="pi pi-phone" style="font-size:0.55rem;"></i> {{ vendor.vehicleInfo.driverContact }}
+              </span>
+              <span *ngIf="!vendor.vehicleInfo?.driverContact" class="vtd-info-empty">—</span>
+            </td>
+            <td class="brd-price vtd-td--nowrap">
+              {{ vendor.response?.price != null ? ('₹' + (vendor.response.price | number)) : '—' }}
+            </td>
+            <td class="vtd-td--nowrap">
+              <ng-container *ngIf="vendor.response?.price != null && data.askingPrice != null; else noDiff">
+                <span class="brd-diff"
+                  [class.brd-diff--over]="vendor.response?.price > data.askingPrice"
+                  [class.brd-diff--under]="vendor.response?.price <= data.askingPrice">
+                  <i class="pi" [ngClass]="vendor.response?.price > data.askingPrice ? 'pi-arrow-up' : 'pi-arrow-down'"></i>
+                  {{ (((vendor.response?.price - data.askingPrice) / data.askingPrice) * 100) | number:'1.1-1' }}%
+                </span>
+              </ng-container>
+              <ng-template #noDiff><span class="vtd-info-empty">—</span></ng-template>
+            </td>
+            <td class="vtd-td--nowrap">
+              <span class="brd-rank" [ngClass]="getRankClass(vendor.response?.ranking)">
+                {{ vendor.response?.ranking || '—' }}
+              </span>
+            </td>
+            <td class="brd-score vtd-td--nowrap">
+              {{ vendor.response?.scoreRanking != null ? ('#' + vendor.response.scoreRanking) : '—' }}
+            </td>
+            <td class="brd-remarks vtd-td--nowrap">{{ vendor.response?.remarks || '—' }}</td>
+            <td class="brd-date vtd-td--nowrap">{{ vendor.response?.responseDate | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="getViewDeclinedCount(data.suppliers || []) > 0" class="brd-declined" style="margin-top:0.6rem;">
+    <span class="brd-declined__label">Not Responded / Pending:</span>
+    <ng-container *ngFor="let vendor of data.suppliers">
+      <span *ngIf="!vendor.interested || vendor.response === null" class="brd-declined__chip">
+        {{ vendor.vendorName }}
+      </span>
+    </ng-container>
+  </div>
+</ng-template>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     TEMPLATE: Handler / Equipment bid panel (matrix)
+═══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #vtdDetailPanel let-data="data" let-type="type">
+  <div class="brd-meta-row">
+    <div class="brd-meta-cell">
+      <span class="brd-meta-label">Bid Number</span>
+      <span class="brd-meta-value brd-meta-value--mono">{{ data.bidNumber }}</span>
+    </div>
+    <div class="brd-meta-cell">
+      <span class="brd-meta-label">Ownership Type</span>
+      <span class="brd-meta-value">{{ data.ownershipType || '—' }}</span>
+    </div>
+    <div class="brd-meta-cell">
+      <span class="brd-meta-label">Deadline</span>
+      <span class="brd-meta-value">{{ data.lastResponseDate | date:'dd-MMM-yyyy, hh:mm a' }}</span>
+    </div>
+    <div class="brd-meta-cell">
+      <span class="brd-meta-label">Detail Rows</span>
+      <span class="brd-meta-value">{{ data.details?.length || 0 }}</span>
+    </div>
+    <div class="brd-meta-cell">
+      <span class="brd-meta-label">Responding Vendors</span>
+      <span class="brd-meta-value">{{ getViewRespondingVendors(data.details).length }}</span>
+    </div>
+  </div>
+
+  <div *ngIf="!data.details?.length" class="brd-empty">
+    <i class="pi pi-inbox"></i><span>No detail rows found.</span>
+  </div>
+
+  <div *ngIf="data.details?.length" class="brd-table-wrap vtd-no-wrap-table">
+    <table class="brd-table brd-table--matrix">
+      <thead>
+        <tr>
+          <ng-container *ngIf="type === 'handler'">
+            <th class="brd-th--sticky" style="min-width:130px;">Location</th>
+            <th style="min-width:60px;">Count</th>
+            <th style="min-width:130px;">Role</th>
+            <th style="min-width:110px;">Asking Price</th>
+            <th style="min-width:150px;">From</th>
+            <th style="min-width:150px;">To</th>
+          </ng-container>
+          <ng-container *ngIf="type === 'equipment'">
+            <th class="brd-th--sticky" style="min-width:150px;">Equipment</th>
+            <th style="min-width:80px;">Code</th>
+            <th style="min-width:55px;">Qty</th>
+            <th style="min-width:110px;">Asking Price</th>
+            <th style="min-width:140px;">Location</th>
+            <th style="min-width:150px;">From</th>
+            <th style="min-width:150px;">To</th>
+          </ng-container>
+          <th *ngFor="let vendor of getViewRespondingVendors(data.details)"
+            class="brd-th--vendor" style="min-width:200px;">
+            <div class="vtd-vendor-th-name" [title]="vendor.vendorName">{{ vendor.vendorName }}</div>
+            <div class="brd-vendor-th-code">{{ vendor.vendorCode }}</div>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let detail of data.details" class="brd-table__row" style="cursor:default;"
+          [class.brd-table__row--selected]="!!detail.selectedBidSupplierId">
+
+          <ng-container *ngIf="type === 'handler'">
+            <td class="brd-td--sticky vtd-td--nowrap">
+              <span class="brd-cell-text" [title]="detail.location">{{ detail.location }}</span>
+              <span *ngIf="detail.selectedBidSupplierId" class="brd-row-confirmed-chip">
+                <i class="pi pi-lock"></i> {{ detail.selectedVendorName }}
+              </span>
+            </td>
+            <td class="brd-td--center vtd-td--nowrap">{{ detail.handlerCount }}</td>
+            <td class="vtd-td--nowrap">{{ detail.roleName || '—' }}</td>
+            <td class="brd-price vtd-td--nowrap">{{ detail.askingPrice != null ? ('₹' + (detail.askingPrice | number)) : '—' }}</td>
+            <td class="brd-td--date vtd-td--nowrap">{{ detail.timeFrom | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+            <td class="brd-td--date vtd-td--nowrap">{{ detail.timeTo | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+          </ng-container>
+
+          <ng-container *ngIf="type === 'equipment'">
+            <td class="brd-td--sticky vtd-td--nowrap">
+              <div class="brd-equip-name" [title]="detail.equipmentName">{{ detail.equipmentName }}</div>
+              <span *ngIf="detail.selectedBidSupplierId" class="brd-row-confirmed-chip">
+                <i class="pi pi-lock"></i> {{ detail.selectedVendorName }}
+              </span>
+            </td>
+            <td class="vtd-td--nowrap"><code class="brd-code">{{ detail.equipmentCode }}</code></td>
+            <td class="brd-td--center vtd-td--nowrap">{{ detail.quantity }}</td>
+            <td class="brd-price vtd-td--nowrap">{{ detail.askingPrice != null ? ('₹' + (detail.askingPrice | number)) : '—' }}</td>
+            <td class="vtd-td--nowrap">{{ detail.location }}</td>
+            <td class="brd-td--date vtd-td--nowrap">{{ detail.timeFrom | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+            <td class="brd-td--date vtd-td--nowrap">{{ detail.timeTo | date:'dd-MMM-yyyy, hh:mm a' }}</td>
+          </ng-container>
+
+          <td *ngFor="let vendor of getViewRespondingVendors(data.details)"
+            class="brd-td--response vtd-td--view vtd-td--nowrap"
+            [class.brd-td--selected]="detail.selectedBidSupplierId === getViewVendorForDetail(detail, vendor.vendorId)?.bidSupplierId">
+            <ng-container *ngIf="getViewVendorForDetail(detail, vendor.vendorId) as vd">
+              <div *ngIf="vd.response !== null; else vtdNilResp" class="vtd-resp-cell">
+                <div class="vtd-resp-cell__top">
+                  <span class="brd-rank brd-rank--sm" [ngClass]="getRankClass(vd.response?.ranking)">
+                    {{ vd.response?.ranking || '—' }}
+                  </span>
+                  <span class="brd-resp-price">
+                    {{ vd.response?.price != null ? ('₹' + (vd.response.price | number)) : '—' }}
+                  </span>
+                </div>
+                <div *ngIf="vd.response?.remarks" class="vtd-resp-cell__remarks" [title]="vd.response.remarks">
+                  {{ vd.response.remarks }}
+                </div>
+                <button
+                  *ngIf="(type === 'handler' && (vd.handlerInfo?.length > 0 || vd.handlers?.length > 0)) || (type === 'equipment' && (vd.equipmentInfo?.length > 0 || vd.equipments?.length > 0))"
+                  (click)="$event.stopPropagation(); openInfoDetail(type, type === 'handler' ? (vd.handlerInfo || vd.handlers) : (vd.equipmentInfo || vd.equipments), vd.vendorName)"
+                  class="vtd-info-btn">
+                  <i class="pi pi-list"></i>
+                  View Details ({{ (type === 'handler' ? (vd.handlerInfo || vd.handlers || []) : (vd.equipmentInfo || vd.equipments || [])).length }})
+                </button>
+                <span *ngIf="detail.selectedBidSupplierId === vd.bidSupplierId" class="brd-resp-selected-badge">
+                  <i class="pi pi-check-circle"></i> Selected
+                </span>
+              </div>
+              <ng-template #vtdNilResp>
+                <div class="brd-resp-nil">
+                  <span>{{ vd.interested === false ? 'Declined' : 'Pending' }}</span>
+                </div>
+              </ng-template>
+            </ng-container>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="getDeclinedVendorsForDetails(data.details).length > 0" class="brd-declined" style="margin-top:0.6rem;">
+    <span class="brd-declined__label">Not Responded:</span>
+    <ng-container *ngFor="let vendor of getDeclinedVendorsForDetails(data.details)">
+      <span class="brd-declined__chip">{{ vendor.vendorName }}</span>
+    </ng-container>
+  </div>
+</ng-template>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     Info Detail Popup
+═══════════════════════════════════════════════════════════════════════════ -->
+<p-dialog *ngIf="showInfoDetailPopup" [(visible)]="showInfoDetailPopup" [modal]="true"
+  [style]="{ width: '540px', 'max-height': '75vh' }" [draggable]="false" [resizable]="false"
+  [baseZIndex]="1000" [closable]="false" styleClass="vtd-info-dialog" (onHide)="closeInfoDetail()">
+
+  <ng-template pTemplate="header">
+    <div class="vtd-info-header">
+      <span class="vtd-info-header__icon"
+        [style.background]="infoDetailType === 'handler' ? '#f5f3ff' : '#fff7ed'"
+        [style.border-color]="infoDetailType === 'handler' ? '#ddd6fe' : '#fed7aa'">
+        <i class="pi" [ngClass]="infoDetailType === 'handler' ? 'pi-users' : 'pi-cog'"
+          [style.color]="infoDetailType === 'handler' ? '#7c3aed' : '#ea580c'"></i>
+      </span>
+      <div class="vtd-info-header__text">
+        <span class="vtd-info-header__title">
+          {{ infoDetailType === 'handler' ? t('label.handlerDetails', 'Handler Details') : t('label.equipmentDetails', 'Equipment Details') }}
+        </span>
+        <span class="vtd-info-header__vendor">{{ infoDetailVendorName }}</span>
+      </div>
+      <span class="vtd-info-header__count">{{ infoDetailItems.length }} {{ t('common.records', 'record(s)') }}</span>
+      <button class="vtd-header-close-btn" style="margin-left:0.5rem;" (click)="closeInfoDetail()">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+  </ng-template>
+
+  <div class="vtd-info-body">
+    <div *ngIf="infoDetailItems.length === 0" class="brd-empty" style="min-height:100px;">
+      <i class="pi pi-inbox"></i><span>{{ t('common.noDetailInfoAvailable', 'No detail information available.') }}</span>
+    </div>
+    <!-- Handler Table -->
+    <div *ngIf="infoDetailType === 'handler' && infoDetailItems.length > 0" class="brd-table-wrap">
+      <table class="brd-table">
+        <thead>
+          <tr>
+            <th style="width:36px;">#</th>
+            <th>{{ t('label.name', 'Employee Name') }}</th>
+            <th>{{ t('label.employeeId', 'Emp Code') }}</th>
+            <th>{{ t('label.mobile', 'Mobile') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of infoDetailItems; let i = index" class="brd-table__row" style="cursor:default;">
+            <td style="font-weight:600;color:#64748b;text-align:center;">{{ i + 1 }}</td>
+            <td><span class="vtd-info-name" [title]="item.employeeName || item.name || ''">{{ item.employeeName || item.name || '—' }}</span></td>
+            <td><code class="brd-code">{{ item.empCode || '—' }}</code></td>
+            <td>
+              <span *ngIf="item.employeeContact || item.mobile" class="vtd-info-phone">
+                <i class="pi pi-phone" style="font-size:0.55rem;"></i> {{ item.employeeContact || item.mobile }}
+              </span>
+              <span *ngIf="!item.employeeContact && !item.mobile" class="vtd-info-empty">—</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Equipment Table -->
+    <div *ngIf="infoDetailType === 'equipment' && infoDetailItems.length > 0" class="brd-table-wrap">
+      <table class="brd-table">
+        <thead>
+          <tr>
+            <th style="width:36px;">#</th>
+            <th>{{ t('label.serialNumber', 'Equipment Sr No') }}</th>
+            <th>{{ t('label.operatorName', 'Operator Name') }}</th>
+            <th>{{ t('label.operatorContact', 'Operator Contact') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of infoDetailItems; let i = index" class="brd-table__row" style="cursor:default;">
+            <td style="font-weight:600;color:#64748b;text-align:center;">{{ i + 1 }}</td>
+            <td><code class="brd-code">{{ item.equipmentSrNo || item.equipmentId || '—' }}</code></td>
+            <td><span class="vtd-info-name">{{ item.operatorName || '—' }}</span></td>
+            <td>
+              <span *ngIf="item.operatorContact" class="vtd-info-phone">
+                <i class="pi pi-phone" style="font-size:0.55rem;"></i> {{ item.operatorContact }}
+              </span>
+              <span *ngIf="!item.operatorContact" class="vtd-info-empty">—</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div style="display:flex;justify-content:flex-end;padding:0.45rem 0.75rem;background:#f8fafc;border-top:1px solid #e2e8f0;">
+      <button class="brd-btn brd-btn--ghost" (click)="closeInfoDetail()">
+        <i class="pi pi-times"></i> {{ t('buttons.close', 'Close') }}
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
+

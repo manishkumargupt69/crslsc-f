@@ -1,0 +1,52 @@
+<div class="login-shell">
+  <!-- Canva-style flat vector background shapes -->
+  <div class="shell-background">
+    <div class="shell-shape shell-shape-1"></div>
+    <div class="shell-shape shell-shape-2"></div>
+    <div class="shell-shape shell-shape-3"></div>
+    <div class="shell-shape shell-shape-4"></div>
+  </div>
+
+  <div class="split-card">
+    
+    <!-- Left Side: Image Slider -->
+    <div class="split-card__slider">
+      <div class="slider-inner-card">
+        <!-- Crossfading Images -->
+        <div class="slider-image" 
+             *ngFor="let img of images; let i = index"
+             [class.active]="i === activeIndex"
+             [style.backgroundImage]="'url(' + img.src + ')'">
+        </div>
+        
+        <!-- Overlay Content -->
+        <div class="slider-overlay">
+          <!-- Text and Dots at the bottom -->
+          <div class="slider-text">
+            <h3>{{ images[activeIndex].title }}</h3>
+            <p>{{ images[activeIndex].desc }}</p>
+            
+            <div class="slider-dots">
+              <span class="dot" 
+                    *ngFor="let img of images; let i = index" 
+                    [class.active]="i === activeIndex"
+                    (click)="setSlide(i)">
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Side: Form Content -->
+    <div class="split-card__form">
+      <!-- Decorative Material Design shapes for glassmorphism background -->
+      <div class="shape shape-1"></div>
+      <div class="shape shape-2"></div>
+      <div class="shape shape-3"></div>
+      
+      <ng-content></ng-content>
+    </div>
+
+  </div>
+</div>

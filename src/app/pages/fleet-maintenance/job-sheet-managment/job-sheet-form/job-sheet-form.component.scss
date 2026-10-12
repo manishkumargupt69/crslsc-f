@@ -1,0 +1,301 @@
+// ============================================================================
+// JOB SHEET CREATE - REFACTORED STYLES (MATCHES BOOKING REQUEST)
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// Variables & Mixins
+// ----------------------------------------------------------------------------
+$primary-color: #667eea;
+$success-color: #28a745;
+$danger-color: #dc3545;
+$info-color: #17a2b8;
+$warning-color: #f39c12;
+
+$border-radius-sm: 4px;
+$border-radius-md: 8px;
+$border-radius-lg: 12px;
+$border-radius-xl: 16px;
+
+$spacing-xs: 0.25rem;
+$spacing-sm: 0.5rem;
+$spacing-md: 1rem;
+$spacing-lg: 1.5rem;
+$spacing-xl: 2rem;
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+// ----------------------------------------------------------------------------
+// Container & Layout
+// ----------------------------------------------------------------------------
+.booking-request-create-container {
+  padding-bottom: 80px;
+  background: var(--p-surface-ground);
+  min-height: calc(100vh - 120px);
+
+  // Global date picker width fix
+  :host ::ng-deep .p-datepicker {
+    width: 100% !important;
+
+    input,
+    .p-inputtext {
+      width: 100% !important;
+    }
+
+    .p-datepicker-trigger {
+      position: absolute;
+      right: 0;
+      top: 0;
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// Header Section
+// ----------------------------------------------------------------------------
+.create-header {
+  padding: $spacing-md 0;
+  background: var(--p-surface-card);
+  border-bottom: 1px solid var(--p-surface-border);
+
+  .header-content {
+    .title-section {
+      .main-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: $spacing-md;
+
+        i {
+          color: #ffd700;
+          font-size: 1.3rem;
+        }
+      }
+
+      .subtitle {
+        font-size: 0.85rem;
+        margin: 4px 0 0 0;
+        font-weight: 400;
+        color: var(--p-text-muted-color);
+      }
+    }
+
+    .progress-info {
+      .progress-text {
+        font-size: 0.95rem;
+        font-weight: 600;
+      }
+
+      .progress-percentage {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #ffd700;
+      }
+    }
+  }
+}
+
+// Progress bar styles are now in stepper.component.scss
+
+
+// ----------------------------------------------------------------------------
+// Form Container
+// ----------------------------------------------------------------------------
+.form-container {
+  // margin: 1rem 0;
+  width: 100%;
+
+  ::ng-deep .form-card {
+    &.p-card {
+      background: var(--p-card-background) !important;
+      border-radius: $border-radius-xl !important;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08) !important;
+      border: 1px solid var(--p-surface-border) !important;
+
+      .p-card-body {
+        // background-color: white;
+        // padding: 1.5rem !important;
+        // margin: 0 !important;
+      }
+    }
+  }
+}
+
+// Stepper styles are now in stepper.component.scss
+
+
+// ----------------------------------------------------------------------------
+// Step Content & Panel wrapper
+// ----------------------------------------------------------------------------
+.step-content {
+  .step-panel {
+    animation: fadeIn 0.4s ease-in-out;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// ----------------------------------------------------------------------------
+// Preventive Maintenance Specific styles
+// ----------------------------------------------------------------------------
+.pm-step-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.pm-apply-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--p-primary-50);
+  border: 1px solid var(--p-primary-200);
+  border-radius: $border-radius-lg;
+  padding: 1rem 1.5rem;
+  gap: 1rem;
+}
+
+.pm-apply-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--p-primary-700);
+  font-weight: 500;
+
+  i {
+    color: var(--p-primary-500);
+    font-size: 1.1rem;
+  }
+}
+
+.apply-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.25rem;
+  background: var(--p-primary-500);
+  color: #ffffff;
+  border: none;
+  border-radius: $border-radius-md;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--p-primary-600);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+}
+
+// PM row highlighting
+::ng-deep {
+  .pm-row-due > td {
+    // no highlight — selected field removed
+  }
+
+  .pm-row-additional > td {
+    background: rgba(250, 204, 21, 0.1) !important;
+  }
+}
+
+
+// ----------------------------------------------------------------------------
+// ORM Cards (compact)
+// ----------------------------------------------------------------------------
+.orm-card {
+  border-color: #e5e7eb;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  &--verified {
+    border-left: 3px solid #22c55e;
+  }
+}
+
+.orm-card-header {
+  background: #f8fafc;
+  border-bottom: 1px solid #f1f5f9;
+  min-height: 2.5rem;
+}
+
+.orm-verified-badge {
+  line-height: 1.2;
+}
+
+
+// ----------------------------------------------------------------------------
+// Sticky Actions Footer (MATCHES BOOKING REQUEST)
+// ----------------------------------------------------------------------------
+.dynamic-form-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+  background: var(--topbar-bg, #3f51b5);
+  padding: 0.5rem 1.5rem;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+  button,
+  p-button {
+    color: var(--topbar-menu-button-text-color, #ffffff) !important;
+    background: var(--topbar-menu-button-bg, rgba(255, 255, 255, 0.15)) !important;
+    border: 1px solid var(--topbar-menu-button-bg, rgba(255, 255, 255, 0.2)) !important;
+    font-weight: 600 !important;
+    border-radius: $border-radius-md !important;
+    padding: 0.5rem 1.25rem !important;
+    transition: all 0.2s ease !important;
+
+    &:hover:not(:disabled) {
+      background: var(--topbar-item-hover-bg) !important;
+      border-color: var(--topbar-item-hover-bg) !important;
+      color: var(--topbar-item-hover-text-color) !important;
+    }
+
+    &:disabled {
+      opacity: 0.5 !important;
+      cursor: not-allowed !important;
+    }
+  }
+
+  // Next / Submit special styling
+  .p-button-success {
+    background: #28a745 !important;
+    border-color: #28a745 !important;
+
+    &:hover:not(:disabled) {
+      background: #218838 !important;
+      border-color: #218838 !important;
+    }
+  }
+
+  .p-button-warning {
+    background: #ffc107 !important;
+    border-color: #ffc107 !important;
+    color: #212529 !important;
+
+    &:hover:not(:disabled) {
+      background: #e0a800 !important;
+      border-color: #e0a800 !important;
+    }
+  }
+}

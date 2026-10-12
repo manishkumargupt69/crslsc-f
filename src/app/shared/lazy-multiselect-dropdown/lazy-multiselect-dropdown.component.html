@@ -1,0 +1,113 @@
+<div class="lms-wrapper" (clickOutside)="closeDropdown()">
+
+  <!-- Trigger -->
+  <div
+    #triggerRef
+    class="lms-trigger"
+    [class.disabled]="disabled"
+    [class.readonly]="readonly"
+    [class.open]="isOpen"
+    (click)="toggleDropdown()">
+
+    <!-- Chips + placeholder -->
+    <div class="lms-chips-area">
+      <ng-container *ngIf="selectedOptions.length; else placeholderTpl">
+        <span
+          *ngFor="let chip of visibleChips"
+          class="lms-chip"
+          (click)="$event.stopPropagation()">
+          <span class="lms-chip-label">{{ getLabel(chip) || getValueByPath(chip, optionValue) }}</span>
+          <i
+            *ngIf="!disabled && !readonly"
+            class="pi pi-times lms-chip-remove"
+            (click)="removeChip(getValueByPath(chip, optionValue), $event)">
+          </i>
+        </span>
+        <span *ngIf="hiddenChipsCount > 0" class="lms-chip lms-chip-more">
+          +{{ hiddenChipsCount }} more
+        </span>
+      </ng-container>
+      <ng-template #placeholderTpl>
+        <span class="lms-placeholder">{{ placeholder }}</span>
+      </ng-template>
+    </div>
+
+    <!-- Icons -->
+    <div class="lms-icons">
+      <i
+        *ngIf="selectedOptions.length && showClear && !disabled && !readonly"
+        class="pi pi-times lms-clear-icon"
+        (click)="clearAll($event)">
+      </i>
+      <i
+        *ngIf="!readonly"
+        class="pi pi-chevron-down lms-arrow-icon"
+        [class.rotated]="isOpen && !openAbove"
+        [class.rotated-up]="isOpen && openAbove">
+      </i>
+    </div>
+  </div>
+
+  <!-- Panel -->
+  <div
+    *ngIf="isOpen"
+    #panelRef
+    class="lms-panel"
+    [class.open-above]="openAbove"
+    [ngStyle]="appendToBody ? panelPosition : {}">
+
+    <!-- Search -->
+    <div class="lms-search">
+      <i class="pi pi-search lms-search-icon"></i>
+      <input
+        #searchInput
+        type="text"
+        [(ngModel)]="searchText"
+        (input)="onSearch($event)"
+        (paste)="onPaste($event)"
+        placeholder="Search..."
+        class="lms-search-input"
+        (click)="$event.stopPropagation()">
+    </div>
+
+    <!-- Select All / Clear row -->
+    <div class="lms-bulk-actions" *ngIf="options.length">
+      <span class="lms-bulk-btn" (click)="clearAll($event)">Clear all</span>
+      <span class="lms-count-badge" *ngIf="selectedOptions.length">
+        {{ selectedOptions.length }} selected
+      </span>
+    </div>
+
+    <!-- Options list -->
+    <div class="lms-list" (scroll)="onScroll($event)">
+
+      <div
+        *ngFor="let option of options"
+        class="lms-item"
+        [class.selected]="isSelected(option)"
+        (click)="toggleOption(option)">
+        <span class="lms-checkbox">
+          <i class="pi" [class.pi-check-square]="isSelected(option)" [class.pi-stop]="!isSelected(option)"></i>
+        </span>
+        <span class="lms-item-label">{{ getLabel(option) }}</span>
+      </div>
+
+      <!-- Loading -->
+      <div *ngIf="isLoading" class="lms-loading">
+        <i class="pi pi-spin pi-spinner"></i> Loading...
+      </div>
+
+      <!-- No data -->
+      <div *ngIf="!isLoading && !options.length" class="lms-empty">
+        No records found
+      </div>
+
+      <!-- Scroll for more -->
+      <div *ngIf="!isLoading && hasMore && options.length" class="lms-load-more">
+        Scroll for more...
+      </div>
+
+    </div>
+  </div>
+
+</div>

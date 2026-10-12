@@ -1,0 +1,91 @@
+export interface MainParameter {
+  id?: string;
+  parameterCode?: string;
+  mainParameterId?: string;
+  mainParameter?: string;
+  subParameter?: string;
+  weightage?: number | null;
+  parameterTypeId?: string;
+  parameterType?: string;
+  parameterAssessment?: string;
+  lastDateAmendment?: string | Date | null;
+  hintForParameter?: string;
+  domainId?: string;
+  domain?: string;
+  countryId?: string;
+  country?: string;
+  stateId?: string;
+  state?: string;
+  mandatory?: 'Yes' | 'No' | boolean;
+  apiSourceId?: string;
+  apiSource?: string;
+  apiUrl?: string;
+  responseTypeId?: string;
+  responseType?: string;
+  serviceId?: string;
+  service?: string;
+  subServiceId?: string;
+  subService?: string;
+  auditTaskApplicable?: 'Yes' | 'No' | boolean;
+  dataAnalysisApplicable?: 'Yes' | 'No' | boolean;
+  complianceAmendments?: 'Yes' | 'No' | boolean;
+  sourceId?: string;
+  source?: string;
+  overallGroupingValueId?: string;
+  overallGroupingValue?: string;
+  transport?: 'Yes' | 'No' | boolean;
+  warehouse?: 'Yes' | 'No' | boolean;
+  accessDataFromApi?: 'Yes' | 'No' | 'N/A';
+  questions?: string;
+  standardMandatory?: 'Standard' | 'Mandatory';
+  specialCommodityValueId?: string;
+  specialCommodityValue?: string;
+  productCategoryId?: string;
+  productCategory?: string;
+  activeStatus?: string | null;
+  clientId?: number | string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MainParameterPayload {
+  parameterCode?: string;
+  mainParameterId?: string;
+  subParameter?: string;
+  weightage?: number | null;
+  parameterTypeId?: string;
+  parameterAssessment?: string;
+  lastDateAmendment?: string | Date | null;
+  hintForParameter?: string;
+  domainId?: string;
+  countryId?: string;
+  stateId?: string;
+  mandatory?: string | boolean;
+  apiSourceId?: string;
+  apiUrl?: string;
+  responseTypeId?: string;
+  serviceId?: string;
+  subServiceId?: string;
+  auditTaskApplicable?: string | boolean;
+  dataAnalysisApplicable?: string | boolean;
+  complianceAmendments?: string | boolean;
+  sourceId?: string;
+  overallGroupingValueId?: string;
+  transport?: string | boolean;
+  warehouse?: string | boolean;
+  accessDataFromApi?: string;
+  questions?: string;
+  standardMandatory?: string;
+  specialCommodityValueId?: string;
+  productCategoryId?: string;
+  activeStatus?: string | null;
+}
+
+export interface MainParameterFilterPayload {
+  page?: number;
+  limit?: number;
+  search?: any;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  filters?: Record<string, any>;
+}

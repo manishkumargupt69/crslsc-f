@@ -1,0 +1,380 @@
+<div [formGroup]="formGroup" class="flex flex-col gap-6">
+
+  <!-- ═══════════════════ SECTION 1: VENDOR / WORKSHOP ═══════════════════ -->
+  <div class="border border-gray-200 rounded-xl p-4">
+    <h5 class="font-bold text-base text-gray-700 mb-4 flex items-center gap-2">
+      <i class="pi pi-building text-primary-500"></i>
+      {{ t('group.vendorWorkshop', 'Vendor / Workshop') }}
+    </h5>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+
+      <!-- Vendor Dropdown -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVendorId" class="font-semibold text-sm">
+          {{ t('label.workshop', 'Workshop / Vendor') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="extVendorId" [disabled]="isReadOnly"
+          [endpoint]="vendorEndpoint" [payload]="vendorPayload"
+          [optionLabel]="'label'" [optionValue]="'value'" [labelField]="'nameCode'"
+          formControlName="vendorId" [selectedOptionData]="selectedVendorOption"
+          [responseTransform]="vendorResponseTransform"
+          [placeholder]="t('placeholder.selectVendor', 'Select Vendor')"
+          (optionSelect)="vendorSelect.emit($event)">
+        </app-lazy-dropdown>
+        <div class="error-message text-red-500 text-xs mt-1"
+          *ngIf="formGroup.get('vendorId')?.invalid && formGroup.get('vendorId')?.touched">
+          {{ t('errorMessages.vendorRequired', 'Vendor is required') }}
+        </div>
+      </div>
+
+      <!-- Vendor Name (pre-filled / editable) -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVendorName" class="font-semibold text-sm">{{ t('label.vendorName', 'Vendor Name') }}</label>
+        <input pInputText id="extVendorName" formControlName="vendor_name"
+          [placeholder]="t('placeholder.vendorName', 'Vendor name')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Vendor Address -->
+      <div class="form-field flex flex-col gap-1 sm:col-span-2">
+        <label for="extVendorAddress" class="font-semibold text-sm">{{ t('label.address', 'Address') }}</label>
+        <input pInputText id="extVendorAddress" formControlName="vendor_address"
+          [placeholder]="t('placeholder.enterAddress', 'Enter address')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Vendor Phone -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVendorPhone" class="font-semibold text-sm">{{ t('label.phone', 'Phone') }}</label>
+        <input pInputText id="extVendorPhone" formControlName="vendor_phone"
+          [placeholder]="t('placeholder.enterPhone', 'Phone number')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Vendor Email -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVendorEmail" class="font-semibold text-sm">{{ t('label.email', 'Email') }}</label>
+        <input pInputText id="extVendorEmail" formControlName="vendor_email"
+          [placeholder]="t('placeholder.enterEmail', 'Email address')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Vendor GSTIN -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVendorGstin" class="font-semibold text-sm">{{ t('label.gstin', 'GSTIN') }}</label>
+        <input pInputText id="extVendorGstin" formControlName="vendor_gstin"
+          [placeholder]="t('placeholder.enterGstin', 'GSTIN')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Vendor State -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVendorState" class="font-semibold text-sm">{{ t('label.state', 'State') }}</label>
+        <input pInputText id="extVendorState" formControlName="vendor_state"
+          [placeholder]="t('placeholder.enterState', 'State')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════ SECTION 2: VEHICLE ═══════════════════════════════ -->
+  <div class="border border-gray-200 rounded-xl p-4">
+    <h5 class="font-bold text-base text-gray-700 mb-4 flex items-center gap-2">
+      <i class="pi pi-car text-primary-500"></i>
+      {{ t('group.vehicleDetails', 'Vehicle Details') }}
+    </h5>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+
+      <!-- Vehicle Dropdown -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVehicleId" class="font-semibold text-sm">
+          {{ t('label.vehicle', 'Vehicle') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="extVehicleId" [disabled]="isReadOnly"
+          [endpoint]="vehicleEndpoint" [payload]="vehiclePayload"
+          [optionLabel]="'label'" [optionValue]="'value'" [labelField]="'vehicleNumber'"
+          formControlName="vehicleId" [selectedOptionData]="selectedVehicleOption"
+          [responseTransform]="vehicleResponseTransform"
+          [placeholder]="t('placeholder.selectVehicle', 'Select Vehicle')"
+          (optionSelect)="vehicleSelect.emit($event)">
+        </app-lazy-dropdown>
+        <div class="error-message text-red-500 text-xs mt-1"
+          *ngIf="formGroup.get('vehicleId')?.invalid && formGroup.get('vehicleId')?.touched">
+          {{ t('errorMessages.vehicleRequired', 'Vehicle is required') }}
+        </div>
+      </div>
+
+      <!-- Registration No -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVehicleRegNo" class="font-semibold text-sm">{{ t('label.registrationNo', 'Registration No.') }}</label>
+        <input pInputText id="extVehicleRegNo" formControlName="vehicle_registration_no"
+          [placeholder]="t('placeholder.enterRegNo', 'Registration number')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- VIN -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVehicleVin" class="font-semibold text-sm">{{ t('label.vin', 'VIN / Chassis No.') }}</label>
+        <input pInputText id="extVehicleVin" formControlName="vehicle_vin"
+          [placeholder]="t('placeholder.enterVin', 'VIN / Chassis')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Engine No -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVehicleEngineNo" class="font-semibold text-sm">{{ t('label.engineNo', 'Engine No.') }}</label>
+        <input pInputText id="extVehicleEngineNo" formControlName="vehicle_engine_no"
+          [placeholder]="t('placeholder.enterEngineNo', 'Engine number')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Vehicle Make -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVehicleMake" class="font-semibold text-sm">{{ t('label.make', 'Make') }}</label>
+        <input pInputText id="extVehicleMake" formControlName="vehicle_make"
+          [placeholder]="t('placeholder.make', 'Make')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Vehicle Model -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVehicleModel" class="font-semibold text-sm">{{ t('label.vehicleModel', 'Model') }}</label>
+        <input pInputText id="extVehicleModel" formControlName="vehicle_model"
+          [placeholder]="t('placeholder.model', 'Model')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Odometer KMs -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extOdometerKms" class="font-semibold text-sm">{{ t('label.currentKm', 'Current KM (Odometer)') }}</label>
+        <input pInputText type="number" id="extOdometerKms" formControlName="vehicle_odometer_kms"
+          [placeholder]="t('placeholder.enterCurrentKm', 'Enter KM reading')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Odometer Hours -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extOdometerHours" class="font-semibold text-sm">{{ t('label.odometerHours', 'Odometer Hours') }}</label>
+        <input pInputText type="number" id="extOdometerHours" formControlName="vehicle_odometer_hours"
+          [placeholder]="t('placeholder.enterHours', 'Enter hours')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Date of Sale -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVehicleDateOfSale" class="font-semibold text-sm">{{ t('label.dateOfSale', 'Date of Sale') }}</label>
+        <p-datepicker id="extVehicleDateOfSale" formControlName="vehicle_date_of_sale"
+          dateFormat="dd-M-yy" [showIcon]="true" [showOnFocus]="false"
+          [placeholder]="t('placeholder.selectDate', 'Select Date')"
+          appendTo="body" class="w-full" [disabled]="isReadOnly">
+        </p-datepicker>
+      </div>
+
+      <!-- Vehicle In Date -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extVehicleInDate" class="font-semibold text-sm">
+          {{ t('label.vehicleInDate', 'Vehicle In Date') }} <span class="text-red-500">*</span>
+        </label>
+        <p-datepicker id="extVehicleInDate" formControlName="vehicleInDate"
+          dateFormat="dd-M-yy" [showIcon]="true" [showOnFocus]="false"
+          [placeholder]="t('placeholder.selectDate', 'Select Date')"
+          appendTo="body" class="w-full" [disabled]="isReadOnly">
+        </p-datepicker>
+        <div class="error-message text-red-500 text-xs mt-1"
+          *ngIf="formGroup.get('vehicleInDate')?.invalid && formGroup.get('vehicleInDate')?.touched">
+          {{ t('errorMessages.vehicleInDateRequired', 'Vehicle In Date is required') }}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════ SECTION 3: CUSTOMER ══════════════════════════════ -->
+  <div class="border border-gray-200 rounded-xl p-4">
+    <h5 class="font-bold text-base text-gray-700 mb-4 flex items-center gap-2">
+      <i class="pi pi-user text-primary-500"></i>
+      {{ t('group.customerDetails', 'Customer Details') }}
+    </h5>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+
+      <!-- Customer Name -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extCustomerName" class="font-semibold text-sm">{{ t('label.customerName', 'Customer Name') }}</label>
+        <input pInputText id="extCustomerName" formControlName="customer_name"
+          [placeholder]="t('placeholder.enterCustomerName', 'Customer name')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Customer Mobile -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extCustomerMobile" class="font-semibold text-sm">{{ t('label.mobile', 'Mobile') }}</label>
+        <input pInputText id="extCustomerMobile" formControlName="customer_mobile"
+          [placeholder]="t('placeholder.enterMobile', 'Mobile number')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Customer Email -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extCustomerEmail" class="font-semibold text-sm">{{ t('label.email', 'Email') }}</label>
+        <input pInputText id="extCustomerEmail" formControlName="customer_email"
+          [placeholder]="t('placeholder.enterEmail', 'Email address')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Customer GSTIN -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extCustomerGstin" class="font-semibold text-sm">{{ t('label.gstin', 'GSTIN') }}</label>
+        <input pInputText id="extCustomerGstin" formControlName="customer_gstin"
+          [placeholder]="t('placeholder.enterGstin', 'GSTIN')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Customer Address -->
+      <div class="form-field flex flex-col gap-1 sm:col-span-2">
+        <label for="extCustomerAddress" class="font-semibold text-sm">{{ t('label.address', 'Address') }}</label>
+        <input pInputText id="extCustomerAddress" formControlName="customer_address"
+          [placeholder]="t('placeholder.enterAddress', 'Customer address')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Customer State -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extCustomerState" class="font-semibold text-sm">{{ t('label.state', 'State') }}</label>
+        <input pInputText id="extCustomerState" formControlName="customer_state"
+          [placeholder]="t('placeholder.enterState', 'State')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Customer State Code -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extCustomerStateCode" class="font-semibold text-sm">{{ t('label.stateCode', 'State Code') }}</label>
+        <input pInputText id="extCustomerStateCode" formControlName="customer_stateCode"
+          [placeholder]="t('placeholder.stateCode', 'State code')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════ SECTION 4: INVOICE / JOB CARD / SERVICE ══════════ -->
+  <div class="border border-gray-200 rounded-xl p-4">
+    <h5 class="font-bold text-base text-gray-700 mb-4 flex items-center gap-2">
+      <i class="pi pi-file-invoice text-primary-500"></i>
+      {{ t('group.invoiceServiceDetails', 'Invoice & Service Details') }}
+    </h5>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+
+      <!-- Service Type Dropdown -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extServiceTypeId" class="font-semibold text-sm">{{ t('label.jobSheetType', 'Service Type') }}</label>
+        <app-lazy-dropdown id="extServiceTypeId" [disabled]="isReadOnly"
+          [endpoint]="serviceTypeEndpoint" [payload]="serviceTypePayload"
+          [optionLabel]="'label'" [optionValue]="'value'" [labelField]="'codeValue'"
+          formControlName="serviceTypeId" [selectedOptionData]="selectedServiceTypeOption"
+          [responseTransform]="serviceTypeResponseTransform"
+          [placeholder]="t('placeholder.selectJobSheetType', 'Select Service Type')"
+          (optionSelect)="serviceTypeSelect.emit($event)">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- Service Type (text fallback / display) -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extServiceType" class="font-semibold text-sm">{{ t('label.serviceTypeText', 'Service Type (Text)') }}</label>
+        <input pInputText id="extServiceType" formControlName="serviceType"
+          [placeholder]="t('placeholder.serviceTypeFallback', 'Auto-filled from dropdown')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Invoice No -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extInvoiceNo" class="font-semibold text-sm">{{ t('label.invoiceNo', 'Invoice No.') }}</label>
+        <input pInputText id="extInvoiceNo" formControlName="invoice_no"
+          [placeholder]="t('placeholder.enterInvoiceNo', 'Invoice number')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Invoice Date -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extInvoiceDate" class="font-semibold text-sm">{{ t('label.invoiceDate', 'Invoice Date') }}</label>
+        <p-datepicker id="extInvoiceDate" formControlName="invoice_date"
+          dateFormat="dd-M-yy" [showIcon]="true" [showOnFocus]="false"
+          [placeholder]="t('placeholder.selectDate', 'Select Date')"
+          appendTo="body" class="w-full" [disabled]="isReadOnly">
+        </p-datepicker>
+      </div>
+
+      <!-- Job Card No -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extJobCardNo" class="font-semibold text-sm">{{ t('label.jobCardNo', 'Job Card No.') }}</label>
+        <input pInputText id="extJobCardNo" formControlName="job_card_no"
+          [placeholder]="t('placeholder.enterJobCardNo', 'Job card number')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Job Card Date -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extJobCardDate" class="font-semibold text-sm">{{ t('label.jobCardDate', 'Job Card Date') }}</label>
+        <p-datepicker id="extJobCardDate" formControlName="job_card_date"
+          dateFormat="dd-M-yy" [showIcon]="true" [showOnFocus]="false"
+          [placeholder]="t('placeholder.selectDate', 'Select Date')"
+          appendTo="body" class="w-full" [disabled]="isReadOnly">
+        </p-datepicker>
+      </div>
+
+      <!-- Remarks (full width) -->
+      <div class="form-field flex flex-col gap-1 sm:col-span-2 md:col-span-2">
+        <label for="extRemarks" class="font-semibold text-sm">{{ t('label.remarks', 'Remarks') }}</label>
+        <textarea pInputTextarea id="extRemarks" formControlName="remarks" rows="2"
+          [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')"
+          class="w-full" [readonly]="isReadOnly"></textarea>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════ SECTION 5: BANK DETAILS ═════════════════════════ -->
+  <div class="border border-gray-200 rounded-xl p-4">
+    <h5 class="font-bold text-base text-gray-700 mb-4 flex items-center gap-2">
+      <i class="pi pi-credit-card text-primary-500"></i>
+      {{ t('group.bankDetails', 'Bank Details') }}
+    </h5>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+
+      <!-- Bank Name -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extBankName" class="font-semibold text-sm">{{ t('label.bankName', 'Bank Name') }}</label>
+        <input pInputText id="extBankName" formControlName="bank_name"
+          [placeholder]="t('placeholder.enterBankName', 'Bank name')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Account Number -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extBankAccountNo" class="font-semibold text-sm">{{ t('label.accountNumber', 'Account Number') }}</label>
+        <input pInputText id="extBankAccountNo" formControlName="bank_account_no"
+          [placeholder]="t('placeholder.enterAccountNumber', 'Account number')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- IFSC Code -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extBankIfsc" class="font-semibold text-sm">{{ t('label.ifscCode', 'IFSC Code') }}</label>
+        <input pInputText id="extBankIfsc" formControlName="bank_ifsc_code"
+          [placeholder]="t('placeholder.enterIfsc', 'IFSC code')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Account Holder Name -->
+      <div class="form-field flex flex-col gap-1">
+        <label for="extBankHolder" class="font-semibold text-sm">{{ t('label.accountHolderName', 'Account Holder Name') }}</label>
+        <input pInputText id="extBankHolder" formControlName="bank_account_holders_name"
+          [placeholder]="t('placeholder.enterHolderName', 'Account holder name')"
+          class="w-full" [readonly]="isReadOnly" />
+      </div>
+
+    </div>
+  </div>
+
+</div>
+

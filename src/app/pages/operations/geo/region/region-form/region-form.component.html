@@ -1,0 +1,81 @@
+<form *ngIf="regionForm" [formGroup]="regionForm" (ngSubmit)="onSubmit()" class="region-form" autocomplete="off">
+  <div class="card w-full mt-1.5 p-8 region-form__card">
+    <div class="grid grid-cols-12 gap-4">
+      <!-- 1. Region Code -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="regionCode" class="form-label">
+          {{ t('label.code', 'Region Code') }} <span class="text-red-500">*</span>
+        </label>
+        <input id="regionCode" pInputText formControlName="code" (input)="onCodeInput($event)" class="w-full uppercase"
+          maxlength="2" [readonly]="isReadOnly"
+          [placeholder]="t('placeholder.regionCodeExample', 'e.g., DL for Delhi')" />
+        <div *ngIf="hasError('code', 'required')" class="form-error">
+          {{ t('errorMessages.regionCodeRequired', 'Region code is required.') }}
+        </div>
+        <div *ngIf="hasError('code', 'pattern')" class="form-error">
+          {{ t('errorMessages.regionCodePattern', 'Region code must be exactly 2 uppercase letters (e.g., DL).') }}
+        </div>
+      </div>
+
+      <!-- 2. Region Name -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="regionName" class="form-label">
+          {{ t('label.name', 'Region Name') }} <span class="text-red-500">*</span>
+        </label>
+        <input id="regionName" pInputText formControlName="name" class="w-full" [readonly]="isReadOnly"
+          [placeholder]="t('placeholder.enterRegionName', 'Enter Region Name')" />
+        <div *ngIf="hasError('name', 'required')" class="form-error">
+          {{ t('errorMessages.regionNameRequired', 'Region name is required.') }}
+        </div>
+      </div>
+
+      <!-- 3. Geo Type -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="geoType" class="form-label">
+          {{ t('label.geoType', 'Geo Type') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="geoType" formControlName="geoType" [endpoint]="geoService.quickCodeEndpoint"
+          [payload]="geoTypePayload" optionLabel="codeValue" optionValue="codeValue" labelField="codeValue"
+          [placeholder]="t('placeholder.selectGeoType', 'Select a Geo Type')"
+          [selectedOptionData]="selectedGeoTypeOption" [readonly]="isReadOnly" (optionSelect)="onGeoTypeSelect($event)"
+          class="w-full">
+        </app-lazy-dropdown>
+        <div *ngIf="hasError('geoType', 'required')" class="form-error">
+          {{ t('errorMessages.geoTypeRequired', 'Please select a geo type.') }}
+        </div>
+      </div>
+
+      <!-- 4. Geo Name (Multi-select) -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="geo" class="form-label">
+          {{ t('label.fromGeoName', 'Geo Name') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-multiselect-dropdown *ngIf="isGeoReady" id="geo" formControlName="geo" [endpoint]="geoEndpoint" [payload]="geoPayload"
+          [optionLabel]="geoOptionLabel" [optionValue]="geoOptionValue" [labelField]="geoLabelField"
+          [placeholder]="!regionForm.get('geoType')?.value ? t('placeholder.selectGeoTypeFirst', 'Select geo type first') : t('placeholder.selectGeoName', 'Select geo name')"
+          [selectedOptionsData]="selectedGeoOptions" [readonly]="isReadOnly"
+          [disabled]="isReadOnly || !regionForm.get('geoType')?.value" (optionSelect)="onGeoSelect($event)"
+          class="w-full">
+        </app-lazy-multiselect-dropdown>
+        <div *ngIf="hasError('geo', 'required')" class="form-error">
+          {{ t('errorMessages.geoNameRequired', 'Please select at least one geo name.') }}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div *ngIf="!isReadOnly"
+  class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+      class="p-button-primary"></button>
+    <button pButton type="button" (click)="onReset()" [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh"
+      class="p-button-primary"></button>
+  </div>
+  <div class="sticky-actions-right flex gap-2">
+    <button pButton type="button" (click)="onSubmit()"
+      [label]="addEditType === 'Save' ? (t('buttons.save', 'Save')) : (t('buttons.update', 'Update'))" icon="pi pi-save"
+      class="p-button-primary" [disabled]="loading"></button>
+  </div>
+</div>

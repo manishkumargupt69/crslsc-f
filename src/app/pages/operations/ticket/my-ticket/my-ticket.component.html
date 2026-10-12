@@ -1,0 +1,110 @@
+<div class="flex items-center gap-2 mb-3 min-w-0 w-full">
+  <div class="flex-1 min-w-0">
+    <app-quick-filter [options]="statusFilterOptions" [activeValue]="activeStatusFilter"
+      (filterChange)="onStatusFilterChange($event)">
+    </app-quick-filter>
+  </div>
+  <div class="inline-flex shrink-0 overflow-hidden rounded-xl border border-primary shadow-sm h-[25px]" role="group"
+    aria-label="View mode">
+    <button id="btn-list-view" type="button"
+      [class]="'flex items-center justify-center w-9 h-[24px] cursor-pointer border-none border-r border-primary transition-all duration-200 active:scale-95 ' + (viewMode() === 'list' ? 'bg-primary text-white hover:opacity-90' : 'bg-transparent text-primary hover:bg-primary/10')"
+      (click)="updateView('list')" aria-label="List view" pTooltip="List View" tooltipPosition="bottom">
+      <i class="pi pi-list text-[15px] pointer-events-none"></i>
+    </button>
+    <button id="btn-grid-view" type="button"
+      [class]="'flex items-center justify-center w-9 h-[24px] cursor-pointer border-none transition-all duration-200 active:scale-95 ' + (viewMode() === 'grid' ? 'bg-primary text-white hover:opacity-90' : 'bg-transparent text-primary hover:bg-primary/10')"
+      (click)="updateView('grid')" aria-label="Grid view" pTooltip="Grid View" tooltipPosition="bottom">
+      <i class="pi pi-th-large text-[15px] pointer-events-none"></i>
+    </button>
+  </div>
+</div>
+
+@if(viewMode() === 'list') {
+<app-master-list [tableKey]="'SUPPORT-TICKET'" [rowData]="rowData" [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
+  [limit]="lastPayload.limit" (view)="viewData($event)" [showActionToolbar]="true" [showGlobalSearch]="true"
+  [showExportButtons]="true" [showPagination]="true" [exportFn]="exportFn" (payloadChange)="onTablePayload($event)"
+  [showView]="showView" [showAdd]="false" [showEdit]="false" [showDelete]="false" [moduleName]="moduleName"
+  [componentName]="componentName" [button1Show]="showChatButton" [button1Label]="'Chat'"
+  [button1Icon]="'pi pi-comments'" [button1Tooltip]="'View Ticket Chat'" (button1Function)="openChatDialog($event)">
+</app-master-list>
+} @else {
+<div class="support-ticket-grid-shell">
+  <app-ticket-grid [tickets]="rowData" (payloadChange)="onTablePayload($event)"
+    (refresh)="getData(lastPayload)"
+    [showAdd]="false"
+    [showEdit]="false"
+    [showAssign]="false"
+    [showUpdateStatus]="false"
+    [showHistory]="true"
+    [showView]="showView"
+    [statusFilterOptions]="statusFilterOptions"
+    [activeStatusFilter]="activeStatusFilter"
+    (statusFilterChange)="onStatusFilterChange($event)"
+    pageType="my"
+    (viewClick)="viewData($event)" />
+</div>
+}
+
+<p-confirmDialog></p-confirmDialog>
+
+<!-- Chat Dialog -->
+<p-dialog [(visible)]="showChatDialog" [modal]="true" [closable]="true" [draggable]="true" [resizable]="false"
+  [style]="{ width: '650px' }" styleClass="ticket-chat-dialog" header="Ticket Chat">
+
+  <!-- Loading -->
+  <div *ngIf="chatLoading" class="chat-loader">
+    <i class="pi pi-spin pi-spinner"></i>
+    <span>Loading conversation...</span>
+  </div>
+
+  <!-- Chat Messages -->
+  <div *ngIf="!chatLoading" class="chat-container">
+
+    <div *ngIf="chatMessages.length === 0" class="empty-chat">
+      <i class="pi pi-comments"></i>
+      <p>No chat messages found.</p>
+    </div>
+
+    <div *ngFor="let msg of chatMessages; let i = index" class="chat-message-wrapper" [ngClass]="{
+        'my-message': i % 2 === 0,
+        'other-message': i % 2 !== 0
+      }">
+
+      <!-- Avatar -->
+      <div class="chat-avatar">
+        {{ (msg.sender || 'U').charAt(0) }}
+      </div>
+
+      <!-- Bubble -->
+      <div class="chat-bubble">
+
+        <div class="chat-header">
+          <span class="sender">
+            {{ msg.sender || 'Unknown User' }}
+          </span>
+
+          <span class="time">
+            {{ msg.changedAt | date: 'dd MMM yyyy, hh:mm a' }}
+          </span>
+        </div>
+
+        <div class="chat-text">
+          {{ msg.message || '—' }}
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end">
+      <button pButton type="button" label="Close" icon="pi pi-times" class="p-button-danger"
+        (click)="closeChatDialog()">
+      </button>
+    </div>
+  </ng-template>
+
+</p-dialog>

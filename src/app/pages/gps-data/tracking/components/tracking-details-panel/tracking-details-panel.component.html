@@ -1,0 +1,150 @@
+<div class="trk-detail">
+  <div class="trk-detail__header">
+    <div>
+      <div class="trk-detail__title">Journey Details <span>({{ vehicle.vehicleNo }})</span></div>
+    </div>
+
+    <div class="trk-detail__header-actions">
+      <button
+        pButton
+        type="button"
+        [icon]="isFilterSectionOpen() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+        class="p-button-outlined p-button-sm trk-detail__toggle"
+        [label]="isFilterSectionOpen() ? 'Hide Filters' : 'Show Filters'"
+        (click)="toggleFilterSection()">
+      </button>
+
+      <button
+        pButton
+        type="button"
+        icon="pi pi-times"
+        class="p-button-text trk-detail__close"
+        (click)="closed.emit()">
+      </button>
+    </div>
+  </div>
+
+  @if (isFilterSectionOpen()) {
+    <div class="trk-detail__filters">
+      <div class="trk-detail__filter-field">
+        <label>Time Filter</label>
+        <p-dropdown
+          [options]="rangeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="selectedRange()"
+          (ngModelChange)="selectRange($event)"
+          placeholder="Select Range"
+          appendTo="body">
+        </p-dropdown>
+      </div>
+    </div>
+
+    @if (selectedRange() === 'custom') {
+      <div class="trk-detail__custom-range">
+        <div class="trk-detail__calendar">
+          <label>From</label>
+          <p-calendar
+            [ngModel]="customFrom()"
+            (ngModelChange)="customFrom.set($event)"
+            [showTime]="true"
+            [hourFormat]="'12'"
+            [showIcon]="true"
+            [showOnFocus]="false"
+            appendTo="body"
+            dateFormat="dd-M-yy">
+          </p-calendar>
+        </div>
+
+        <div class="trk-detail__calendar">
+          <label>To</label>
+          <p-calendar
+            [ngModel]="customTo()"
+            (ngModelChange)="customTo.set($event)"
+            [showTime]="true"
+            [hourFormat]="'12'"
+            [showIcon]="true"
+            [showOnFocus]="false"
+            appendTo="body"
+            dateFormat="dd-M-yy">
+          </p-calendar>
+        </div>
+
+        <button
+          pButton
+          type="button"
+          label="Apply"
+          class="p-button-sm"
+          (click)="applyCustomRange()">
+        </button>
+      </div>
+    }
+  }
+
+  @if (details(); as panelDetails) {
+    <div class="trk-detail__summary">
+      <div class="trk-detail__summary-card">
+        <span>Running Time</span>
+        <strong>{{ panelDetails.summary.runningTime }}</strong>
+      </div>
+      <div class="trk-detail__summary-card">
+        <span>Total Distance</span>
+        <strong>{{ panelDetails.summary.totalDistance }}</strong>
+      </div>
+      <div class="trk-detail__summary-card">
+        <span>Stopped Time</span>
+        <strong>{{ panelDetails.summary.stoppedTime }}</strong>
+      </div>
+      <div class="trk-detail__summary-card">
+        <span>Alerts</span>
+        <strong>{{ panelDetails.summary.alertCount }}</strong>
+      </div>
+    </div>
+  }
+
+  <div class="trk-detail__tabs">
+    @for (tab of tabOptions; track tab.value) {
+      <button
+        type="button"
+        class="trk-detail__tab"
+        [class]="getTabClass(tab.value)"
+        [class.trk-detail__tab--active]="selectedTab() === tab.value"
+        (click)="selectTab(tab.value)">
+        {{ tab.label }}
+        <span class="trk-detail__tab-count">{{ tabCounts[tab.value] }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="trk-detail__body">
+    @if (isLoading()) {
+      <div class="trk-detail__empty">Loading activity details...</div>
+    } @else if (filteredItems().length === 0) {
+      <div class="trk-detail__empty">No itinerary records found for this range.</div>
+    } @else {
+      @for (item of filteredItems(); track item.id) {
+        <div class="trk-detail__event-card">
+          <div class="trk-detail__event-icon" [style.background]="getItemAccent(item)">
+            <i [class]="getItemIcon(item)"></i>
+          </div>
+          <div class="trk-detail__event-content">
+            <div class="trk-detail__event-head">
+              <div class="trk-detail__event-title-wrap">
+                <div class="trk-detail__event-title-row">
+                  <strong [style.color]="getItemAccent(item)">{{ item.title }}</strong>
+                  <span class="trk-detail__event-time">{{ item.timestamp }}</span>
+                </div>
+              </div>
+              @if (item.distance) {
+                <span class="trk-detail__pill">{{ item.distance }}</span>
+              } @else if (item.duration) {
+                <span class="trk-detail__pill">{{ item.duration }}</span>
+              }
+            </div>
+            <div class="trk-detail__event-sub">{{ item.subtitle }}</div>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>

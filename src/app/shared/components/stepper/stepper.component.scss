@@ -1,0 +1,263 @@
+$border-radius-sm: 4px;
+$border-radius-md: 8px;
+$border-radius-lg: 12px;
+$border-radius-xl: 16px;
+
+:host {
+  display: block;
+}
+
+
+.stepper-container {
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: -4px;
+  padding: 4px;
+  margin-bottom: 1rem;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.stepper {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: $border-radius-md;
+  padding: 0;
+  width: 100%;
+}
+
+// ----------------------------------------------------------------------------
+// Individual step card
+// ----------------------------------------------------------------------------
+.stepper__step {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  background-color: var(--p-surface-100);
+  border: 1px solid var(--p-surface-border);
+  border-radius: $border-radius-xl;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  font-family: inherit;
+  white-space: nowrap;
+  flex-shrink: 0;
+  flex-grow: 1;
+  justify-content: center;
+
+  &:hover {
+    color: var(--topbar-menu-button-text-color, var(--p-primary-600));
+    background-color: var(--topbar-menu-button-bg, var(--p-primary-50));
+    border-color: var(--p-primary-300);
+  }
+
+  // Active (current) step
+  &--active {
+    background: var(--p-primary-500, #6366f1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    color: #ffffff;
+    border-color: var(--p-primary-500, #6366f1);
+    font-weight: 600;
+
+    .stepper__number {
+      background: #ffffff;
+      color: var(--p-primary-500, #6366f1);
+    }
+
+    .stepper__label {
+      color: #ffffff;
+      font-weight: 600;
+    }
+  }
+
+  // Completed step (before the active step)
+  &--completed {
+    background-color: color-mix(in srgb, var(--topbar-bg, #3b82f6) 80%, white 40%);
+    color: var(--topbar-item-text-color, #ffffff);
+    border-color: var(--p-green-300);
+
+    .stepper__icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #10b981;
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .stepper__label {
+      color: var(--topbar-item-text-color, #ffffff);
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// Step number badge
+// ----------------------------------------------------------------------------
+.stepper__number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--p-surface-300);
+  color: var(--p-text-color-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+// ----------------------------------------------------------------------------
+// Step label
+// ----------------------------------------------------------------------------
+.stepper__label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--p-text-color);
+  transition: color 0.2s ease;
+}
+
+// ----------------------------------------------------------------------------
+// Progress bar section
+// ----------------------------------------------------------------------------
+::ng-deep p-progressBar {
+  position: relative;
+  overflow: hidden;
+  height: 0.6rem;
+  display: block;
+
+  .p-progressbar {
+    height: 0.6rem !important;
+    background: var(--p-surface-200) !important;
+    border-radius: 6px;
+  }
+
+  .p-progressbar-value {
+    background: linear-gradient(90deg, #b3c1ff 0%, #a953ff 100%) !important;
+    border-radius: 6px;
+    transition: width 0.5s ease;
+  }
+}
+
+.progress-section {
+  margin: 0.75rem 0 1rem;
+  padding: 0;
+}
+
+// ----------------------------------------------------------------------------
+// Responsive
+// ----------------------------------------------------------------------------
+@media (max-width: 1024px) {
+  .stepper__label {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 768px) {
+  .stepper {
+    gap: 0.25rem;
+    background: transparent;
+    padding: 0.25rem 0;
+  }
+
+  .stepper__step {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    flex-grow: 1;
+    flex-shrink: 0;
+    min-width: 65px;
+    max-width: 95px;
+    justify-content: flex-start;
+    overflow: visible;
+
+    &:hover {
+      background: transparent !important;
+      border-color: transparent !important;
+      color: inherit !important;
+    }
+
+    // Active (current) step
+    &--active {
+      .stepper__number {
+        background: var(--p-primary-500, #6366f1) !important;
+        color: #ffffff !important;
+        border-color: var(--p-primary-500, #6366f1) !important;
+      }
+      .stepper__label {
+        color: var(--p-primary-500, #6366f1) !important;
+        font-weight: 600 !important;
+      }
+    }
+
+    // Completed step
+    &--completed {
+      .stepper__icon {
+        background: #10b981 !important;
+        color: #ffffff !important;
+        border-color: #10b981 !important;
+      }
+      .stepper__label {
+        color: var(--p-text-color) !important;
+        font-weight: 500;
+      }
+    }
+  }
+
+  .stepper__number {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 12px !important;
+    border-radius: 50% !important;
+    background: var(--p-surface-200) !important;
+    color: var(--p-text-color-secondary) !important;
+    border: 2px solid var(--p-surface-300) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    transition: all 0.2s ease;
+  }
+
+  .stepper__icon {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 11px !important;
+    border-radius: 50% !important;
+    background: #10b981 !important;
+    color: #ffffff !important;
+    border: 2px solid #10b981 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    transition: all 0.2s ease;
+  }
+
+  .stepper__label {
+    display: block !important;
+    font-size: 9px !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    text-align: center !important;
+    max-width: 100% !important;
+    line-height: 1.2 !important;
+    padding: 0 0.15rem;
+  }
+}

@@ -1,0 +1,15 @@
+<div [formGroup]="formGroup" class="step-content-inner">
+  <div class="mb-4">
+    <h3 class="text-xl font-semibold">{{ t('label.documentAttachment', 'Document Attachment') }}</h3>
+  </div>
+  <app-file-upload
+    [config]="fileUploadConfig"
+    [documentTypeOptionsConfig]="docTypeOptionsConfig"
+    [existingFiles]="existingFiles"
+    [isReadOnly]="isReadOnly"
+    [disabled]="isReadOnly"
+    [isDocumentNumberRequired]="false"
+    docType="JobSheet"
+    (filesChange)="onFilesChange($event)"
+  ></app-file-upload>
+</div>

@@ -1,0 +1,338 @@
+// ================================================================
+// Tyre management page — toolbar, summary cards, dialogs
+// ================================================================
+
+.tyre-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.vehicle-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    align-items: flex-start;
+    margin-bottom: 8px;
+
+    @media (min-width: 576px) {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    @media (min-width: 768px) {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    @media (min-width: 1024px) {
+        grid-template-columns: repeat(5, 1fr);
+    }
+
+    @media (min-width: 1280px) {
+        grid-template-columns: repeat(6, 1fr);
+    }
+
+    .vehicle-field {
+        width: 100%;
+
+        label {
+            margin-bottom: 4px !important;
+            font-size: 12px;
+            color: #475569;
+        }
+    }
+}
+
+.layout-state {
+    align-items: center;
+    border: 1px dashed #dbe3ec;
+    border-radius: 10px;
+    color: #64748b;
+    display: flex;
+    font-size: 13px;
+    justify-content: center;
+    min-height: 140px;
+    padding: 12px;
+}
+
+/* ============================================================
+   VEHICLE SUMMARY HEADER BANNER
+============================================================ */
+.vehicle-summary-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 12px;
+    margin-bottom: 6px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.vehicle-main-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.card-icon {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+}
+
+.summary-truck-svg {
+    width: 24px;
+    height: 24px;
+    filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.1));
+}
+
+.card-details {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.vehicle-title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.vehicle-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: 0.03em;
+}
+
+.ownership-tag {
+    font-size: 9px;
+    font-weight: 700;
+    color: #0284c7;
+    background: #e0f2fe;
+    border: 1px solid #bae6fd;
+    padding: 0px 5px;
+    border-radius: 4px;
+    text-transform: uppercase;
+}
+
+.location-sub {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 500;
+}
+
+.summary-metrics-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.metric-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 4px 10px;
+    min-width: 85px;
+
+    .metric-label {
+        font-size: 9px;
+        color: #64748b;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    .metric-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .km-val {
+        color: #0284c7;
+    }
+
+    .count-green {
+        color: #16a34a;
+    }
+
+    .count-red {
+        color: #dc2626;
+    }
+}
+
+.status-card.installed {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+}
+
+.status-card.empty {
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+
+/* ============================================================
+   TRUCK PANEL SHELL & HEADER
+============================================================ */
+.truck-panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 8px 12px;
+}
+
+.truck-panel-header {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+    margin-bottom: 2px;
+    padding-bottom: 2px;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.legend-item {
+    align-items: center;
+    color: #64748b;
+    display: flex;
+    font-size: 12px;
+    gap: 6px;
+}
+
+.header-actions {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+}
+
+.dot {
+    border-radius: 50%;
+    display: inline-block;
+    height: 9px;
+    width: 9px;
+}
+
+/* ============================================================
+   PANEL BODY & DIAGRAM WRAPPER
+============================================================ */
+.truck-panel-body {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.truck-diagram-area {
+    flex: 1;
+    min-width: 0;
+}
+
+/* ============================================================
+   PENDING COUNT BADGE & ANIMATION
+============================================================ */
+@keyframes pulse-badge-glow {
+    0% {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+    50% {
+        transform: scale(1.08);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+}
+
+.pending-count-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #4f46e5;
+    background: #e0e7ff;
+    border: 1px solid #c7d2fe;
+    padding: 3px 10px;
+    border-radius: 16px;
+    box-shadow: 0 2px 6px rgba(99, 102, 241, 0.15);
+    animation: pulse-badge-glow 2s infinite ease-in-out;
+}
+
+/* ============================================================
+   DIALOG FORM STYLES
+============================================================ */
+.receipt-tyre-info {
+    background: #f8fafc;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+
+    .info-row {
+        display: flex;
+        font-size: 13px;
+        justify-content: space-between;
+        padding: 4px 0;
+
+        span {
+            color: #64748b;
+        }
+
+        strong {
+            color: #0f172a;
+        }
+    }
+}
+
+.receipt-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+
+        label {
+            color: #334155;
+            font-size: 12px;
+            font-weight: 600;
+        }
+    }
+}
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+@media (max-width: 768px) {
+    .truck-panel-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .truck-panel-body {
+        flex-direction: column;
+    }
+}

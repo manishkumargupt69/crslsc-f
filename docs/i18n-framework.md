@@ -1,155 +1,193 @@
-# Angular 22 i18n Multilingual Framework (Signals + IndexedDB)
+# Angular 19 i18n Framework (Signals + IndexedDB)
 
-This document defines the standardized multi-language implementation logic for CLSRC frontend, mirroring the proven architecture of `tms-frontend` under `src/app/core/i18n`.
+This project uses a centralized multilingual framework under `src/app/core/i18n`.
+It supports:
 
----
+- Signal-based reactive translations.
+- IndexedDB cache for dictionaries and sidebar menus.
+- Backend sync on language change.
+- Role-aware menu caching for correct sidebar language.
 
-## 1. Architecture Overview & Core Principles
+## Core Building Blocks
 
-The multilingual framework is designed for:
-1. **Zero Runtime Delay & 0 Network Calls on Render**: Dictionaries and role menus are cached in IndexedDB.
-2. **Signal-First Reactivity**: Language code and active merged dictionary reside in Angular Signals. Language switches update UI instantly without full page reloads.
-3. **Safe Merging with English Fallback**: Translations are merged over `DEFAULT_LANGUAGE`. Any missing translation key automatically retains its English baseline text.
-4. **Role-Aware Sidebar Menu Caching**: Menu translations vary by role and are strictly cached with composite keys (`menu_${roleId}_${langCode}`).
-5. **Cross-Tab Synchronization**: Language updates broadcast across open browser tabs.
+- `src/app/core/i18n/default-language.ts`
+- `src/app/core/i18n/deep-merge-language.util.ts`
+- `src/app/core/i18n/indexeddb-store.service.ts`
+- `src/app/core/i18n/app-state.store.ts`
+- `src/app/core/i18n/translation.service.ts`
+- `src/app/core/i18n/translate.directive.ts`
+- `src/app/core/i18n/placeholder.directive.ts`
+- `src/app/core/i18n/tooltip.directive.ts`
+- `src/app/core/i18n/title.directive.ts`
+- `src/app/core/i18n/notification.service.ts`
 
----
+## Current Runtime Flow (Updated)
 
-## 2. Core Building Blocks (`src/app/core/i18n/`)
+### 1) App startup
 
-| File | Purpose |
-| :--- | :--- |
-| `default-language.ts` | Defines the strongly typed English fallback dictionary (`DEFAULT_LANGUAGE`), nested root sections, and default language code (`'en'`). |
-| `deep-merge-language.util.ts` | Safely validates and merges backend translation payloads over `DEFAULT_LANGUAGE`. Sanitizes recognized root keys and normalizes flat or dot-notated server keys. |
-| `indexeddb-store.service.ts` | Manages offline IndexedDB storage across `languages`, `language_menus`, and `meta` stores. |
-| `translation.service.ts` | Central service resolving dot-separated keys (e.g. `buttons.save`), token interpolation (`{count}`, `{name}`), active dictionary signal, and language switching lifecycle. |
-| `translate.directive.ts` | Reactive directive `[appTranslate]` updating text in-place on signal change. |
-| `placeholder.directive.ts` | Companion directive `[appPlaceholder]` (or `[appTranslatePlaceholder]`) updating input placeholder attributes. |
-| `tooltip.directive.ts` | Companion directive `[appTooltipTranslate]` (or `[appTranslateTooltip]`) translating PrimeNG tooltip text. |
-| `title.directive.ts` | Companion directive `[appTitleTranslate]` (or `[appTranslateTitle]`) translating HTML title attributes. |
-| `notification.service.ts` | Wraps PrimeNG `MessageService` to automatically translate toast summaries and detail messages. |
+1. `TranslationService.initializeLanguage()` runs from app initializer (`src/app.config.ts`).
+2. Active language code is read from IndexedDB meta store.
+3. Language dictionary is loaded from IndexedDB and merged with `DEFAULT_LANGUAGE`.
+4. `AppStateStore` signal is updated before rendering.
 
----
+### 2) Login success
 
-## 3. Runtime Lifecycle & Flow
+1. Login response may include `uiLabels` and default role menu.
+2. Language dictionary is merged and saved with `applyBackendLanguage(...)`.
+3. Role menu is saved with `saveLanguageMenu(languageCode, menu, roleId)`.
+4. UI updates from signal state without page refresh.
 
-### A. App Startup & Pre-Bootstrap Hydration
-1. `provideAppInitializer` in `src/app.config.ts` executes `TranslationService.initLanguage()` before Angular mounts the root component.
-2. Active language code is read from IndexedDB `meta` store (falling back to `'en'`).
-3. Cached dictionary is loaded from IndexedDB `languages` store and deep-merged over `DEFAULT_LANGUAGE`.
-4. `TranslationService.dictionary` signal is initialized, ensuring 0 flickering of raw keys during page render.
+### 3) Language switch from topbar (new behavior)
 
-### B. Login Flow Hydration
-1. On successful login, backend returns user metadata including `defaultLanguage`, `languageData` (available languages), and optional `uiLabels`.
-2. Language dictionary is merged and stored in IndexedDB.
-3. Role-scoped menu is cached (`menu_${roleId}_${langCode}`).
-4. Signal state updates immediately without requiring a browser reload.
+1. Selected language is normalized (lowercase code).
+2. Cached dictionary/menu is applied immediately (fast UX).
+3. Language API is called on every language switch to keep server and cache synchronized.
+4. API `uiLabels` are persisted via `applyBackendLanguage(...)`.
+5. API menu is persisted via `saveLanguageMenu(languageCode, menu, roleId)`.
+6. Sidebar role object is updated in memory so menu labels change without full reload.
 
-### C. Topbar Language Switch
-1. User selects a language from the Topbar language dropdown (populated from `languageData`).
-2. Language code is normalized (e.g. lowercase `hi`, `en`).
-3. Cached dictionary and role menu are applied immediately for instantaneous UX response.
-4. Topbar calls the backend language switch API (`auth/change-language` with `{ langCode }`).
-5. Server response `uiLabels` is sanitized and deep-merged over `DEFAULT_LANGUAGE`, then persisted to IndexedDB.
-6. Server response translated menu is cached under `menu_${roleId}_${langCode}` and applied to `MenuService`.
-7. `TranslationService` broadcasts the language change across browser tabs.
+### 4) Browser refresh behavior (new behavior)
 
-### D. Browser Refresh & Persistence
-1. App initializer rehydrates the persisted language code from IndexedDB.
-2. Sidebar component rehydrates the role-scoped menu from IndexedDB.
-3. If menu cache is missing, it falls back to API and restores the cache.
+1. On topbar init, active language is rehydrated.
+2. Role-scoped menu is fetched from IndexedDB and applied.
+3. If menu cache is missing, API is used as fallback and cache is repaired.
+4. Result: topbar selected language and sidebar language remain consistent after refresh.
 
----
+## IndexedDB Data Contract
 
-## 4. IndexedDB Data Contract
+### Stores
 
-### Object Stores
-- `languages`: Language dictionaries keyed by language code (`en`, `hi`, etc.).
-- `language_menus`: Menu arrays keyed by plain language code (`en`) and role-scoped key (`menu_${roleId}_${langCode}`).
-- `meta`: Metadata store holding active language code (`activeLanguageKey`) and versioning info.
+- `languages`: language dictionaries by language code.
+- `language_menus`: menu arrays by code and code+role key.
+- `meta`: active language metadata.
 
-### Role Scoping Strategy
-Sidebar menus differ significantly across administrative and operational roles. Menu caching must always include the active role ID:
+### Menu key strategy
+
+- Plain key: `en`
+- Role-scoped key: `en::roleId`
+
+Role-scoped cache is preferred to avoid cross-role sidebar text mismatch.
+
+## Implementation Guide by Area
+
+### A) App bootstrap
+
+- Keep `provideAppInitializer(() => inject(TranslationService).initializeLanguage())` in `src/app.config.ts`.
+- Do not bypass this initializer in feature modules.
+
+### B) Auth/Login integration
+
+In login save flow (`src/app/pages/auth/auth.service.ts`):
+
+1. Resolve language code from `loginInfo.userData.defaultLanguage`.
+2. Save role menu if provided.
+3. Save `uiLabels` using `applyBackendLanguage(...)`.
+4. If no `uiLabels`, call `switchLanguage(languageCode)` to align active state.
+
+### C) Topbar language switch integration
+
+In `src/app/layout/components/app.topbar.ts`:
+
+1. Always normalize incoming language code.
+2. Apply cached language/menu first for responsiveness.
+3. Always call language API on switch.
+4. Persist API dictionary and menu in IndexedDB.
+5. Apply translated menu to active role object.
+6. Never trigger window reload for language switch.
+
+### D) Sidebar/menu consistency
+
+- Sidebar reads from active role object (`roleComponent`).
+- After receiving translated menu, update role object via role management service.
+- On refresh, hydrate and re-apply cached menu for active language and role.
+
+### E) Dynamic form and shared components
+
+For `src/app/shared/dynamic-form/dynamic-form.component.html` and similar reusable templates:
+
+- Use translated helpers (`translateKey`, `translateFieldLabel`, `translateFieldPlaceholder`, etc.) for all labels/placeholders/messages.
+- Keep validation messages translation-key driven.
+- Avoid hardcoded user-visible text in templates and TypeScript.
+- Continue using existing form directives and dynamic config fields (for example, field `label`, `placeholder`, and input transform settings) while resolving visible copy through translation service.
+
+### F) Notifications and dialogs
+
+- Use `NotificationService` or `TranslationService.translate(...)` with fallback for toast/dialog text.
+- Keep confirmation, error, and success content key-based.
+
+## TypeScript Usage Example
+
 ```ts
-const menuCacheKey = `menu_${roleId}_${langCode}`;
-```
-This guarantees an admin's Hindi menu is never mistakenly displayed to an operational clerk or driver role.
-
----
-
-## 5. Safe Merging Logic (`deep-merge-language.util.ts`)
-
-The backend API may return translation data in diverse formats:
-1. **Nested Section Objects**: `{ buttons: { save: "सहेजें" } }`
-2. **Dot-Notated Flat Keys**: `{ "buttons.save": "सहेजें" }`
-3. **Un-prefixed Flat Keys**: `{ "save": "सहेजें" }`
-
-`sanitizeLanguagePayload` normalizes all incoming shapes into recognized dictionary sections:
-- `buttons`, `label`, `placeholder`, `errorMessages`, `dialogs`, `tooltips`, `navbar`, `common`, `auth`, `info`, `tabs`, `group`.
-
-`deepMergeLanguage` strictly preserves translated non-empty values and ensures that un-translated keys retain English defaults from `default-language.ts`.
-
----
-
-## 6. Component & Template Implementation Rules
-
-### A. Strict Prohibition: Zero Hardcoded Strings
-- No user-visible strings (labels, button text, column headers, dialog text, tooltips, validation messages, empty states) may be hardcoded in HTML or TypeScript.
-- Every key used must exist in `default-language.ts` as a baseline fallback before being referenced in components.
-
-### B. Template Usage Examples
-
-```html
-<!-- Text translation -->
-<h2 [appTranslate]="'tabs.details'"></h2>
-
-<!-- Input placeholder -->
-<input pInputText [appPlaceholder]="'placeholder.enterName'" />
-
-<!-- Buttons with tooltip -->
-<button pButton [appTranslate]="'buttons.save'" [appTooltipTranslate]="'tooltips.refresh'"></button>
-
-<!-- Title attribute -->
-<span [appTitleTranslate]="'dialogs.confirmDelete'" [appTranslate]="'common.info'"></span>
-```
-
-### C. TypeScript Usage Examples
-
-```typescript
 import { inject } from '@angular/core';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { NotificationService } from '@/core/i18n/notification.service';
 
-export class FeatureComponent {
+export class ExampleComponent {
   private t = inject(TranslationService);
   private notify = inject(NotificationService);
 
-  // Dynamic translated lookup
-  saveLabel = this.t.button('save');
+  saveButton = this.t.button('save');
   customerName = this.t.label('customerName');
 
-  // Interpolation support
-  welcomeMessage = this.t.translate('common.welcome', undefined, { name: 'User' });
+  loadingMessage = this.t.translate(
+    'dialogs.loadingTab',
+    undefined,
+    { tabName: 'Customer' }
+  );
 
-  // Notifications via NotificationService
   onSuccess(): void {
-    this.notify.success('common.recordCreatedSuccessfully');
+    this.notify.success('common.userCreatedSuccessfully');
   }
 }
 ```
 
-### D. Master List Headers & Statuses
-- `<app-master-list>` reacts automatically to `translationService.dictionary()` signal changes.
-- Column headers dynamically resolve translation keys via `getTranslatedHeader(field, rawHeader)`.
-- Status badges automatically render translated labels (e.g. "Active"/"Inactive" -> "सक्रिय"/"निष्क्रिय").
+## Template Usage Example
 
----
+```html
+<h2 [appTranslate]="'tabs.details'"></h2>
 
-## 7. Verification Checklist for New Features
+<input
+  pInputText
+  [appPlaceholder]="'placeholder.enterName'"
+/>
 
-- [ ] All UI labels, placeholders, and buttons reference valid translation keys.
-- [ ] New translation keys are defined in `src/app/core/i18n/default-language.ts`.
-- [ ] No hardcoded strings in templates or TypeScript files.
-- [ ] Toasts and notification messages use `NotificationService` with translation keys.
-- [ ] Page functions seamlessly in offline/cached mode using IndexedDB.
-- [ ] Language changes instantly update active page UI without requiring a full page refresh.
+<button
+  pButton
+  [appTranslate]="'buttons.save'"
+  [appTooltipTranslate]="'tooltips.refresh'"
+></button>
+
+<span
+  [appTitleTranslate]="'dialogs.confirmDelete'"
+  [appTranslate]="'common.info'"
+></span>
+```
+
+## Rules to Follow for New Screens
+
+1. Add keys in `DEFAULT_LANGUAGE` first.
+2. Keep backend payload shape aligned with required root sections.
+3. Merge backend payload with `DEFAULT_LANGUAGE` before store update.
+4. Use `TranslationService` and translation directives; avoid direct dictionary access.
+5. Keep menu and dictionary cache updates in IndexedDB when language changes.
+6. Do not reload page for language changes.
+
+## Troubleshooting Checklist
+
+### Language is correct in topbar but wrong in sidebar after refresh
+
+- Verify topbar load hydration executes and applies cached role-scoped menu.
+- Verify menu key includes role scoping (`language::roleId`).
+- Verify active role object receives updated `roleComponent`.
+
+### Language switch updates labels but not menu
+
+- Check API response contains translated menu section.
+- Ensure `saveLanguageMenu(...)` is called for current role.
+- Ensure `applyLanguageMenu(...)` is called after API/cache fetch.
+
+### Missing text shows raw key
+
+- Confirm key exists in `default-language.ts`.
+- Confirm backend payload section type is object (not array).
+- Confirm key path is correct and nested path uses dot notation.

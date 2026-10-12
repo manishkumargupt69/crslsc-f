@@ -1,0 +1,19 @@
+<app-master-list [tableKey]="'TRIP'" [rowData]="rowData" [columnDefs]="columnDefs" [printConfig]="printConfig"
+  [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
+  [limit]="lastPayload.limit" [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true"
+  [showPagination]="true" [exportFn]="exportFn" (payloadChange)="onTablePayload($event)" [showAdd]="false"
+  [showEdit]="false" [showDelete]="false"
+  [button3Show]="showTripExecutionStatus" 
+  [button3Label]="t('buttons.status', 'View Status')"
+  [button3Icon]="'pi pi-stopwatch'" 
+  [button3Tooltip]="t('tooltips.status', 'View Status')"
+  (button3Function)="openTripExecutionStatusDialog($event)"
+  [showView]="false" [moduleName]="moduleName" [componentName]="componentName">
+</app-master-list>
+
+<app-trip-execution-status-dialog
+  [visible]="showTripStatusDialog()"
+  (visibleChange)="showTripStatusDialog.set($event)"
+  [routeSegments]="statusRouteSegments()"
+  [tripNumber]="statusTripNumber()"
+></app-trip-execution-status-dialog>

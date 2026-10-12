@@ -1,0 +1,253 @@
+<div class="tyre-page">
+
+  <div class="col-span-5 vehicle-row">
+    <div class="vehicle-field">
+      <label class="block mb-2 font-medium">Action</label>
+      <p-dropdown [options]="actionModes" optionLabel="option" optionValue="value" placeholder="Select Action"
+        [ngModel]="actionMode()" (ngModelChange)="onActionModeChange($event)" styleClass="w-full"
+        [style]="{'width':'100%'}" />
+    </div>
+    <div class="vehicle-field">
+      <label class="block mb-2 font-medium">Select Vehicle</label>
+      <app-lazy-dropdown [endpoint]="vehicleEndpoint" [payload]="vehiclePayload" optionLabel="vehicleNumber"
+        optionValue="id" labelField="vehicleNumber" placeholder="Select Vehicle" [value]="selectedVehicleId()"
+        [selectedOptionData]="selectedVehicle()" (optionSelect)="onVehicleSelect($event)">
+      </app-lazy-dropdown>
+    </div>
+    <div class="vehicle-field">
+      <label class="block mb-2 font-medium">Location</label>
+      <app-lazy-dropdown [endpoint]="locationEndpoint" [payload]="locationPayload" optionLabel="nameCode"
+        optionValue="id" labelField="nameCode" placeholder="Select Location" [value]="commonLocationId()"
+        [selectedOptionData]="commonLocationOption()" (optionSelect)="onCommonLocationSelect($event)">
+      </app-lazy-dropdown>
+    </div>
+    <div class="vehicle-field">
+      <label class="block mb-2 font-medium">Store</label>
+      <app-lazy-dropdown [endpoint]="storeEndpoint" [payload]="commonStorePayload()" optionLabel="storeName"
+        optionValue="id" labelField="storeName" placeholder="Select Store" [value]="commonStoreId()"
+        [selectedOptionData]="commonStoreOption()" (optionSelect)="onCommonStoreSelect($event)">
+      </app-lazy-dropdown>
+    </div>
+
+    @if (actionMode() === 'issue') {
+    <div class="vehicle-field">
+      <label class="block mb-2 font-medium">Issue Date</label>
+      <p-datepicker [ngModel]="commonIssueDate()" (ngModelChange)="commonIssueDate.set($event)" dateFormat="dd-M-yy"
+        appendTo="body" [showIcon]="true" [showTime]="false">
+      </p-datepicker>
+    </div>
+    }
+
+    @if (actionMode() === 'receipt') {
+    <div class="vehicle-field">
+      <label class="block mb-2 font-medium">Receipt Date</label>
+      <p-datepicker [ngModel]="commonReceiptDate()" (ngModelChange)="commonReceiptDate.set($event)" dateFormat="dd-M-yy"
+        appendTo="body" [showIcon]="true" [showTime]="false">
+      </p-datepicker>
+    </div>
+    }
+  </div>
+
+  <div class="truck-panel">
+    @if (selectedVehicleId() && vehicleDetail()) {
+    <div class="vehicle-summary-banner">
+      <div class="summary-card vehicle-main-card">
+        <div class="card-icon">
+          <svg class="summary-truck-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="5" width="14" height="11" rx="2" fill="#1E293B" stroke="#38BDF8" stroke-width="1.5" />
+            <path
+              d="M16 8H19.5858C19.851 8 20.1054 8.10536 20.2929 8.29289L21.7071 9.70711C21.8946 9.89464 22 10.149 22 10.4142V14C22 15.1046 21.1046 16 20 16H16V8Z"
+              fill="#3B82F6" />
+            <circle cx="6" cy="17" r="2.5" fill="#0F172A" stroke="#22C55E" stroke-width="1.5" />
+            <circle cx="17" cy="17" r="2.5" fill="#0F172A" stroke="#22C55E" stroke-width="1.5" />
+          </svg>
+        </div>
+        <div class="card-details">
+          <div class="vehicle-title-row">
+            <span class="vehicle-num">{{ summaryVehicleNumber() }}</span>
+            <span class="ownership-tag">{{ summaryOwnership() }}</span>
+          </div>
+          <span class="location-sub">{{ summaryLocation() }}</span>
+        </div>
+      </div>
+
+      <div class="summary-metrics-grid">
+        <div class="metric-card">
+          <span class="metric-label">Total Odometer</span>
+          <span class="metric-value km-val">{{ summaryTotalKm() }}</span>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-label">Total Capacity</span>
+          <span class="metric-value">{{ summaryTotalTyres() }} Tyres</span>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-label">Running / Stepney</span>
+          <span class="metric-value">{{ summaryRunningTyres() }} / {{ summaryStepneyTyres() }}</span>
+        </div>
+
+        <div class="metric-card status-card installed">
+          <span class="metric-label">Mounted Tyres</span>
+          <span class="metric-value count-green">{{ summaryInstalledTyres() }}</span>
+        </div>
+
+        <div class="metric-card status-card empty">
+          <span class="metric-label">Empty Positions</span>
+          <span class="metric-value count-red">{{ summaryEmptyTyres() }}</span>
+        </div>
+      </div>
+    </div>
+    }
+
+    <div class="truck-panel-header">
+      @if (selectedVehicleId()) {
+      <div class="legend">
+        @for (item of legendItems; track item.label) {
+        <span class="legend-item">
+          <span class="dot" [style.background]="item.legendColor"></span>
+          {{ item.label }}
+        </span>
+        }
+      </div>
+      <div class="header-actions">
+        @if(actionMode() === 'issue') {<button pButton type="button" label="Issue Tyre" class="p-button-primary"
+          [disabled]="!selectedVehicleId()" (click)="openGeneralIssueDialog()">
+        </button>}
+        @if (hasCommonPendingItems()) {
+        <span class="pending-count-badge">
+          <i class="pi pi-clock"></i>
+          {{ actionMode() === 'issue' ? pendingIssueItems().length : pendingReceiptItems().length }} Pending {{
+          actionMode() === 'issue' ? 'Issue' : 'Receipt' }}
+        </span>
+        <button pButton type="button" label="Submit" class="p-button-outlined p-button-secondary"
+          [loading]="actionMode() === 'issue' ? submittingIssue() : submittingReceipt()" (click)="onCommonSubmit()">
+        </button>
+        }
+      </div>
+      }
+    </div>
+
+    <div class="truck-panel-body">
+      <div class="truck-diagram-area">
+        @if (loading()) {
+        <div class="layout-state">Loading vehicle tyres...</div>
+        } @else if (!selectedVehicleId()) {
+        <div class="layout-state">Select a vehicle to view tyre layout.</div>
+        } @else if (configNotFound()) {
+        <div class="layout-state">
+          Configuration not defined for {{ vehicleDetail()?.noOfTyresWithoutStepney }} tyres.
+          Please contact admin to add this Vehicle Configuration.
+        </div>
+        } @else if (!steeringAxles().length && !dualAxles().length) {
+        <div class="layout-state">No tyre positions found for this vehicle.</div>
+        } @else {
+        <app-vehicle-tyre-diagram [stepneyColumns]="stepneyColumns()" [steeringAxles]="steeringAxlesForDiagram()"
+          [tractorDualAxles]="tractorDualAxles()" [trailerDualAxles]="trailerDualAxles()"
+          [nodeStatusClassFn]="getNodeStatusClass.bind(this)" [nodeLabelFn]="getNodeLabel.bind(this)"
+          [isClickableFn]="isPositionClickable.bind(this)" [isPendingFn]="isPending.bind(this)"
+          (tyreClick)="onDiagramTyreClick($event)">
+        </app-vehicle-tyre-diagram>
+        }
+      </div>
+    </div>
+  </div>
+
+  <p-dialog header="Receipt Tyre" [(visible)]="receiptDialogVisible" [modal]="true" [style]="{ width: '420px' }"
+    [closable]="!submittingReceipt()" (onHide)="closeReceiptDialog()">
+
+    @if (selectedTyreForReceipt(); as tyre) {
+    <div class="receipt-tyre-info">
+      <div class="info-row"><span>Tyre No.</span><strong>{{ tyre.tyreNumber }}</strong></div>
+      <div class="info-row"><span>Position</span><strong>{{ selectedTyrePositionLabel() }}</strong></div>
+      <div class="info-row"><span>Vehicle</span><strong>{{ selectedVehicle()?.vehicleNumber }}</strong></div>
+    </div>
+
+    <form [formGroup]="receiptForm" class="receipt-form">
+
+      <div class="field">
+        <label>Inventory Status <span class="text-red-500">*</span></label>
+        <app-lazy-dropdown [endpoint]="inventoryStatusEndpoint" [payload]="inventoryStatusPayload"
+          optionLabel="nameCode" optionValue="id" labelField="nameCode" placeholder="Select Inventory Status"
+          [value]="receiptForm.get('inventoryStatusId')?.value"
+          [selectedOptionData]="selectedReceiptInventoryStatusOption()"
+          (valueChange)="onReceiptInventoryStatusChange($event)"
+          (optionSelect)="onReceiptInventoryStatusSelect($event)">
+        </app-lazy-dropdown>
+      </div>
+
+      <div class="field">
+        <label>Current Depth (mm)</label>
+        <p-inputNumber formControlName="currentDepth" [min]="0" [maxFractionDigits]="2"
+          placeholder="e.g. 8.5"></p-inputNumber>
+      </div>
+    </form>
+    }
+
+    <ng-template pTemplate="footer">
+      <button pButton type="button" label="Cancel" class="p-button-text" (click)="closeReceiptDialog()"></button>
+      <button pButton type="button" label="Add to List" (click)="addReceiptToPending()"></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Issued Dialog -->
+  <p-dialog header="Issue Tyre" [(visible)]="issueDialogVisible" [modal]="true" [style]="{ width: '440px' }"
+    [closable]="!submittingIssue()" (onHide)="closeIssueDialog()">
+
+    <div class="receipt-tyre-info">
+      <div class="info-row"><span>Vehicle</span><strong>{{ selectedVehicle()?.vehicleNumber }}</strong></div>
+      @if (issueMode() === 'position') {
+      <div class="info-row"><span>Position</span><strong>{{ selectedPositionLabelForIssue() }}</strong></div>
+      }
+    </div>
+
+    <form [formGroup]="issueForm" class="receipt-form">
+      <div class="field">
+        <label>Tyre (Stock)</label>
+        @if (issueDropdownVisible()) {
+        <app-lazy-dropdown [endpoint]="tyreMasterEndpoint" [payload]="tyreMasterDropdownPayload()"
+          [responseTransform]="tyreMasterTransform" optionLabel="tyreNumber" optionValue="id" labelField="tyreNumber"
+          placeholder="Select Tyre" [value]="selectedTyreIdForIssue()" [selectedOptionData]="selectedTyreForIssue()"
+          (optionSelect)="onIssueTyreSelect($event)">
+        </app-lazy-dropdown>
+        }
+      </div>
+
+      @if (issueMode() === 'general') {
+      <div class="field">
+        <label>Wheel Position</label>
+        <app-lazy-dropdown [endpoint]="wheelPositionEndpoint" [payload]="wheelPositionPayload" optionLabel="codeValue"
+          optionValue="id" labelField="codeValue" placeholder="Select Wheel Position"
+          [value]="selectedWheelPositionId()" [selectedOptionData]="selectedWheelPositionOption()"
+          (optionSelect)="onIssueWheelPositionSelect($event)">
+        </app-lazy-dropdown>
+      </div>
+      }
+
+      <div class="field">
+        <label>Issue NSD (mm)</label>
+        <p-inputNumber formControlName="issueNsd" [min]="0" [maxFractionDigits]="2" [readonly]="true"
+          placeholder="e.g. 16.5"></p-inputNumber>
+      </div>
+    </form>
+
+    <ng-template pTemplate="footer">
+      <button pButton type="button" label="Cancel" class="p-button-text" (click)="closeIssueDialog()"
+        [disabled]="issueMode() === 'general' && submittingIssue()"></button>
+      <button pButton type="button" [label]="issueMode() === 'general' ? 'Issue Tyre' : 'Add to List'"
+        [loading]="issueMode() === 'general' ? submittingIssue() : false" (click)="onIssueDialogConfirm()"></button>
+    </ng-template>
+  </p-dialog>
+  <!-- remove confirm Dialog -->
+  <p-dialog header="Remove Tyre" [(visible)]="removeConfirmVisible" [modal]="true" [style]="{ width: '380px' }"
+    (onHide)="closeRemoveConfirm()">
+    <p>Are you sure you want to remove <strong>{{ removeConfirmTyreNumber() }}</strong> from the
+      {{ actionMode() === 'issue' ? 'issue' : 'receipt' }} list?</p>
+
+    <ng-template pTemplate="footer">
+      <button pButton type="button" label="Cancel" class="p-button-text" (click)="closeRemoveConfirm()"></button>
+      <button pButton type="button" label="Remove" class="p-button-danger"
+        (click)="confirmRemovePendingItem()"></button>
+    </ng-template>
+  </p-dialog>
+</div>

@@ -1,0 +1,153 @@
+<app-stepper [steps]="steps" [currentStep]="currentStep" [showStepper]="true" [showProgressBar]="true"
+  (stepChange)="onStepChange($event)"></app-stepper>
+
+<form *ngIf="form" [formGroup]="form" class="vehicle-form">
+  <!-- Basic Information -->
+  <section *ngIf="currentStep === 1" class="card w-full mt-4 p-6">
+    <h3 class="vehicle-form-section-title">{{ t('group.basicInformation', 'Basic Information') }}</h3>
+    <div class="grid grid-cols-12 gap-4">
+      <ng-container *ngFor="let field of basicFields">
+        <div
+          *ngIf="!(field.name === 'vendorId' && !['Dedicated', 'Market', 'Contracted'].includes(form.get('ownershipType')?.value || '')) && !(field.name === 'companyId' && !isOwn) && !(field.name === 'hythothecatedBank' && !form.get('hypothecated')?.value)"
+          class="col-span-12 md:col-span-3">
+          <ng-container [ngTemplateOutlet]="fieldInput" [ngTemplateOutletContext]="{ field: field }"></ng-container>
+        </div>
+      </ng-container>
+    </div>
+  </section>
+
+  <!-- Manufacturer & Dealer Information -->
+  <section *ngIf="currentStep === 2" class="card w-full mt-4 p-6">
+    <h3 class="vehicle-form-section-title">{{ t('group.manufacturerAndDealerInfo', 'Manufacturer & Dealer') }}</h3>
+    <div class="grid grid-cols-12 gap-4">
+      <div *ngFor="let field of manufacturerFields" class="col-span-12 md:col-span-3">
+        <ng-container [ngTemplateOutlet]="fieldInput" [ngTemplateOutletContext]="{ field: field }"></ng-container>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tyre Information -->
+  <section *ngIf="currentStep === 3" class="card w-full mt-4 p-6">
+    <ng-container *ngIf="isOwn; else tyreUnavailable"><ng-container [ngTemplateOutlet]="table"
+        [ngTemplateOutletContext]="{ name: 'currentTyres', columns: tyreColumns, title: 'label.tyres', fallback: 'Tyres' }"></ng-container></ng-container>
+    <ng-template #tyreUnavailable>
+      <p>{{ t('info.tyresAvailableForOwnVehicles', 'Tyres are available only for Own vehicles.') }}</p>
+    </ng-template>
+  </section>
+
+  <!-- Ownership History -->
+  <section *ngIf="currentStep === 4" class="card w-full mt-4 p-6"><ng-container [ngTemplateOutlet]="table"
+      [ngTemplateOutletContext]="{ name: 'ownershipHistories', columns: ownershipColumns, title: 'label.ownershipHistories', fallback: 'Ownership Histories' }"></ng-container>
+  </section>
+
+  <!-- GPS Devices -->
+  <section *ngIf="currentStep === 5" class="card w-full mt-4 p-6"><ng-container [ngTemplateOutlet]="table"
+      [ngTemplateOutletContext]="{ name: 'gpsDevices', columns: gpsColumns, title: 'label.gpsDevices', fallback: 'GPS Devices' }"></ng-container>
+  </section>
+
+  <!-- Insurance -->
+  <section *ngIf="currentStep === 6" class="card w-full mt-4 p-6"><ng-container [ngTemplateOutlet]="table"
+      [ngTemplateOutletContext]="{ name: 'insurances', columns: insuranceColumns, title: 'label.insurance', fallback: 'Insurance' }"></ng-container>
+  </section>
+
+  <!-- Preferred Customers -->
+  <section *ngIf="currentStep === 7" class="card w-full mt-4 p-6"><ng-container [ngTemplateOutlet]="table"
+      [ngTemplateOutletContext]="{ name: 'preferredCustomers', columns: preferredCustomerColumns, title: 'label.preferredCustomers', fallback: 'Preferred Customers' }"></ng-container>
+  </section>
+
+  <!-- Documents -->
+  <section *ngIf="currentStep === 8" class="card w-full mt-4 p-6">
+    <h3 class="vehicle-form-section-title">{{ t('group.documentUpload', 'Documents') }}</h3><app-file-upload
+      [config]="fileUploadConfig" [isReadOnly]="isView" [docType]="'Vehicle'"
+      [existingFiles]="vehicleId ? displayDocumentArray : uploadedFiles"
+      (filesChange)="onFilesChange($event)"></app-file-upload>
+  </section>
+
+  <ng-template #fieldInput let-field="field">
+    <label class="block mb-2" [for]="field.name">{{ t(field.label, field.fallback) }}<span *ngIf="field.required"
+        class="text-red-500"> *</span></label>
+    <app-lazy-dropdown *ngIf="field.type === 'select'" [formControlName]="field.name" [endpoint]="field.endpoint!"
+      [payload]="field.name === 'modelId' ? modelPayload : field.payload" [optionLabel]="field.optionLabel!"
+      [optionValue]="field.optionValue!" [selectedOptionData]="selectedOptions[field.name]"
+      [readonly]="isView || !!field.readonly" [placeholder]="t('placeholder.select', 'Select')"
+      (optionSelect)="onLazySelect(field, $event)"></app-lazy-dropdown>
+    <p-datepicker *ngIf="field.type === 'date'" [inputId]="field.name" [formControlName]="field.name"
+      dateFormat="dd-M-yy" appendTo="body" [showIcon]="true" [readonlyInput]="isView || !!field.readonly"
+      [placeholder]="t('placeholder.selectDate', 'Select Date')" styleClass="w-full"></p-datepicker>
+    <p-checkbox *ngIf="field.type === 'checkbox'" [inputId]="field.name" [formControlName]="field.name" [binary]="true"
+      [readonly]="isView"></p-checkbox>
+    <input *ngIf="field.type === 'text' || field.type === 'number'" pInputText class="w-full" [id]="field.name"
+      [type]="field.type" [formControlName]="field.name" [readonly]="isView || !!field.readonly"
+      [placeholder]="t(field.type === 'number' ? 'placeholder.enterValue' : 'placeholder.enterValue', field.type === 'number' ? 'Enter value' : 'Enter value')"
+      (input)="onTextInput(field.name, $event)" (blur)="onFieldBlur(field.name)" />
+    <small *ngIf="invalid(field.name)" class="text-red-500">{{ t('errorMessages.requiredField', 'This field is
+      required.') }}</small>
+  </ng-template>
+
+  <ng-template #table let-name="name" let-columns="columns" let-title="title" let-fallback="fallback">
+    <h3 class="vehicle-form-section-title">{{ t(title, fallback) }}</h3>
+    <div *ngIf="!isView" class="tabular-input-form mb-4 border p-4 rounded-md surface-border"
+      [formGroup]="tableDraft(name)">
+      <div class="grid grid-cols-12 gap-4">
+        <div *ngFor="let column of columns" class="col-span-12 md:col-span-3"><label class="block mb-2">{{
+            t(column.label, column.fallback) }}<span *ngIf="column.required" class="text-red-500">
+              *</span></label><app-lazy-dropdown *ngIf="column.type === 'select'" [formControlName]="column.name"
+            [endpoint]="column.endpoint!" [payload]="getFieldPayload(name, column)"
+            [responseTransform]="getResponseTransform(column)" [optionLabel]="column.optionLabel!"
+            [optionValue]="column.optionValue!"
+            [selectedOptionData]="tableSelectedOption(name, column.name, tableDraft(name).get(column.name)?.value)"
+            [placeholder]="t('placeholder.select', 'Select')"
+            (optionSelect)="onTableSelect(name, column, $event)"></app-lazy-dropdown><p-datepicker
+            *ngIf="column.type === 'date'" [formControlName]="column.name" dateFormat="dd-M-yy" appendTo="body"
+            [showIcon]="true" [placeholder]="t('placeholder.selectDate', 'Select Date')"></p-datepicker><input
+            *ngIf="column.type === 'text' || column.type === 'number'" pInputText class="w-full" [type]="column.type"
+            [formControlName]="column.name" [placeholder]="t('placeholder.enterValue', 'Enter value')" /></div>
+      </div>
+      <div class="mt-4 flex gap-2"><button pButton type="button"
+          [label]="t(isEditingTable(name) ? 'buttons.update' : 'buttons.add', isEditingTable(name) ? 'Update' : 'Add')"
+          (click)="saveTableRow(name)"></button><button *ngIf="isEditingTable(name)" pButton type="button"
+          class="p-button-secondary" [label]="t('buttons.cancel', 'Cancel')" (click)="cancelTableEdit(name)"></button>
+      </div>
+    </div>
+    <p-table [value]="formArray(name).getRawValue()" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50]"
+      responsiveLayout="scroll" styleClass="p-datatable-sm p-datatable-gridlines mt-4"><ng-template pTemplate="header">
+        <tr>
+          <th>#</th>
+          <th *ngFor="let column of columns">{{ t(column.label, column.fallback) }}</th>
+          <th *ngIf="!isView">{{ t('label.actions', 'Actions') }}</th>
+        </tr>
+      </ng-template><ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+        <tr>
+          <td>{{ rowIndex + 1 }}</td>
+          <td *ngFor="let column of columns">{{ displayTableValue(name, row, column) }}</td>
+          <td *ngIf="!isView">
+            <div class="flex items-center gap-2">
+              <button pButton type="button" icon="pi pi-pencil" class="p-button-text"
+                (click)="editRow(name, rowIndex)"></button>
+              <button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-danger"
+                (click)="removeRow(name, rowIndex)"></button>
+            </div>
+          </td>
+        </tr>
+      </ng-template><ng-template pTemplate="emptymessage">
+        <tr>
+          <td [attr.colspan]="columns.length + (isView ? 1 : 2)">{{ t('common.noDataFound', 'No data found') }}</td>
+        </tr>
+      </ng-template></p-table>
+  </ng-template>
+
+  <div
+    class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+    <div class="sticky-actions-left flex gap-2"><button pButton type="button" class="p-button-primary"
+        [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" (click)="cancel()"></button><button *ngIf="!isView"
+        pButton type="button" [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh" (click)="reset()"></button>
+    </div>
+    <div class="sticky-actions-right flex gap-2"><button *ngIf="currentStep > 1" pButton type="button"
+        [label]="t('buttons.previous', 'Previous')" icon="pi pi-arrow-left"
+        (click)="currentStep = currentStep - 1"></button><button *ngIf="currentStep < steps.length" pButton
+        type="button" [label]="t('buttons.next', 'Next')" icon="pi pi-arrow-right" iconPos="right"
+        (click)="currentStep = currentStep + 1"></button><button *ngIf="!isView" pButton type="button" icon="pi pi-save"
+        [label]="t(mode === 'edit' ? 'buttons.update' : 'buttons.save', mode === 'edit' ? 'Update' : 'Save')"
+        (click)="save()"></button></div>
+  </div>
+</form>

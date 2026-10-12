@@ -1,0 +1,23 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { PrTableComponent } from './pr-table.component';
+
+describe('PrTableComponent', () => {
+  let component: PrTableComponent;
+  let fixture: ComponentFixture<PrTableComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [PrTableComponent]
+    })
+    .compileComponents();
+
+    fixture = TestBed.createComponent(PrTableComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});

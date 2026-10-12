@@ -1,0 +1,405 @@
+{
+  "apiBaseUrl": "https://your-api-domain.com/api/v1",
+  "endpoints": {
+    "bookingRequest": {
+      "create": {
+        "url": "/booking-request/create",
+        "method": "POST",
+        "description": "Create a new booking request"
+      },
+      "update": {
+        "url": "/booking-request/{id}/update",
+        "method": "PUT",
+        "description": "Update an existing booking request"
+      },
+      "getById": {
+        "url": "/booking-request/{id}",
+        "method": "GET",
+        "description": "Get booking request by ID"
+      },
+      "list": {
+        "url": "/booking-request/list",
+        "method": "POST",
+        "description": "Get list of booking requests with filters"
+      },
+      "delete": {
+        "url": "/booking-request/{id}/delete",
+        "method": "DELETE",
+        "description": "Delete a booking request"
+      },
+      "saveDraft": {
+        "url": "/booking-request/save-draft",
+        "method": "POST",
+        "description": "Save booking request as draft"
+      },
+      "submit": {
+        "url": "/booking-request/{id}/submit",
+        "method": "POST",
+        "description": "Submit a draft booking request"
+      },
+      "changeStatus": {
+        "url": "/booking-request/{id}/change-status",
+        "method": "PUT",
+        "description": "Change booking request status"
+      }
+    },
+    "masterData": {
+      "customers": {
+        "url": "/master/customers/search",
+        "method": "POST",
+        "description": "Search customers for dropdown"
+      },
+      "serviceTypes": {
+        "url": "/master/service-types",
+        "method": "GET",
+        "description": "Get transportation service types"
+      },
+      "subServiceTypes": {
+        "url": "/master/sub-service-types",
+        "method": "GET",
+        "description": "Get sub service types"
+      },
+      "additionalServices": {
+        "url": "/master/additional-services",
+        "method": "GET",
+        "description": "Get additional services list"
+      },
+      "cities": {
+        "url": "/master/geo/cities/search",
+        "method": "POST",
+        "description": "Search cities for dropdown"
+      },
+      "states": {
+        "url": "/master/geo/states/search",
+        "method": "POST",
+        "description": "Search states for dropdown"
+      },
+      "postalCodes": {
+        "url": "/master/geo/postal-codes/search",
+        "method": "POST",
+        "description": "Search postal codes for dropdown"
+      },
+      "ghuCodes": {
+        "url": "/master/ghu-codes",
+        "method": "GET",
+        "description": "Get GHU codes list"
+      },
+      "instructions": {
+        "url": "/master/instructions",
+        "method": "GET",
+        "description": "Get instruction options"
+      },
+      "documentTypes": {
+        "url": "/master/document-types",
+        "method": "GET",
+        "description": "Get document type options"
+      },
+      "chargeTypes": {
+        "url": "/master/charge-types",
+        "method": "GET",
+        "description": "Get charge type options"
+      },
+      "riskCoverOptions": {
+        "url": "/master/risk-cover-options",
+        "method": "GET",
+        "description": "Get risk cover options"
+      },
+      "transportModes": {
+        "url": "/master/transport-modes",
+        "method": "GET",
+        "description": "Get transportation modes"
+      }
+    },
+    "validation": {
+      "validateCustomerRef": {
+        "url": "/validation/customer-reference",
+        "method": "POST",
+        "description": "Validate customer reference uniqueness"
+      },
+      "validateDates": {
+        "url": "/validation/delivery-dates",
+        "method": "POST",
+        "description": "Validate delivery dates"
+      }
+    }
+  },
+  "requestModels": {
+    "createBookingRequest": {
+      "basicInfo": {
+        "customerRef": "string (required, unique per customer)",
+        "brDate": "Date (required)",
+        "customerCode": "string (required)",
+        "serviceType": "string (required)",
+        "subServiceType": "string (required)",
+        "additionalServices": "string[] (optional)"
+      },
+      "consignorInfo": {
+        "consignorName": "string (required)",
+        "consignorAddress1": "string (required)",
+        "consignorAddress2": "string (optional)",
+        "consignorCity": "string (required)",
+        "consignorState": "string (required)",
+        "consignorPostalCode": "string (required)"
+      },
+      "consigneeInfo": {
+        "consigneeName": "string (required)",
+        "consigneeAddress1": "string (required)",
+        "consigneeAddress2": "string (optional)",
+        "consigneeCity": "string (required)",
+        "consigneeState": "string (required)",
+        "consigneePostalCode": "string (required)"
+      },
+      "goodsInfo": {
+        "ghuCode": "string (required)",
+        "material": "string (required)",
+        "quantity": "number (required, min: 1)",
+        "weight": "number (required, min: 0.1)",
+        "volume": "number (required, min: 0.1)",
+        "hsnCode": "string (optional)",
+        "goodsValue": "number (required, min: 0)",
+        "hazardous": "boolean (default: false)",
+        "fragile": "boolean (default: false)",
+        "instructions": "string (optional)"
+      },
+      "documents": [
+        {
+          "documentType": "string (required)",
+          "documentNumber": "string (required)",
+          "documentValue": "number (required, min: 0)",
+          "expiryDate": "Date (optional)"
+        }
+      ],
+      "charges": [
+        {
+          "chargeType": "string (required)",
+          "chargeRate": "number (required, min: 0)",
+          "chargeValue": "number (required, min: 0)"
+        }
+      ],
+      "otherInfo": {
+        "riskCover": "string (required)",
+        "rdd": "Date (required)",
+        "transportMode": "string (required)",
+        "shippingInstructions": "string (optional)"
+      }
+    },
+    "searchFilters": {
+      "brNumber": "string (optional)",
+      "customerCode": "string (optional)",
+      "serviceType": "string (optional)",
+      "status": "string (optional)",
+      "fromDate": "Date (optional)",
+      "toDate": "Date (optional)",
+      "origin": "string (optional)",
+      "destination": "string (optional)",
+      "page": "number (default: 1)",
+      "pageSize": "number (default: 20)"
+    }
+  },
+  "responseModels": {
+    "bookingRequest": {
+      "id": "string (UUID)",
+      "brNumber": "string (auto-generated)",
+      "customerRef": "string",
+      "brDate": "Date",
+      "customerCode": "string",
+      "customerName": "string",
+      "serviceType": "string",
+      "subServiceType": "string",
+      "additionalServices": "string[]",
+      "consignorInfo": "object",
+      "consigneeInfo": "object",
+      "goodsInfo": "object",
+      "documents": "array",
+      "charges": "array",
+      "otherInfo": "object",
+      "brStatus": "string (Draft|Confirmed|Cancelled|Planned|InTransit|Delivered|Billed)",
+      "edd": "Date (calculated)",
+      "rdd": "Date",
+      "totalWeight": "number",
+      "totalVolume": "number",
+      "totalCharges": "number",
+      "createdBy": "string",
+      "createdAt": "Date",
+      "updatedBy": "string",
+      "updatedAt": "Date"
+    },
+    "masterDataItem": {
+      "id": "string",
+      "code": "string",
+      "name": "string",
+      "description": "string (optional)",
+      "isActive": "boolean"
+    },
+    "apiResponse": {
+      "success": "boolean",
+      "message": "string",
+      "data": "object|array",
+      "errors": "array (optional)",
+      "pagination": {
+        "page": "number",
+        "pageSize": "number",
+        "totalRecords": "number",
+        "totalPages": "number"
+      }
+    }
+  },
+  "statuses": {
+    "bookingRequest": [
+      "Draft",
+      "Confirmed",
+      "Cancelled",
+      "Planned",
+      "InTransit",
+      "Stocked at Hub",
+      "InTransit to Hub",
+      "Out for Delivery",
+      "Failed Delivery",
+      "Return to Consignor",
+      "Disposed",
+      "Delivered",
+      "Billed"
+    ]
+  },
+  "errorCodes": {
+    "VALIDATION_ERROR": "400",
+    "UNAUTHORIZED": "401",
+    "FORBIDDEN": "403",
+    "NOT_FOUND": "404",
+    "CONFLICT": "409",
+    "INTERNAL_SERVER_ERROR": "500"
+  },
+  "sampleRequests": {
+    "createBookingRequest": {
+      "customerRef": "BR-2025-001",
+      "brDate": "2025-01-20T10:30:00.000Z",
+      "customerCode": "CUST001",
+      "serviceType": "FTL",
+      "subServiceType": "Door to Door",
+      "additionalServices": ["Packing", "Loading"],
+      "consignorInfo": {
+        "consignorName": "ABC Manufacturing Ltd",
+        "consignorAddress1": "Plot 123, Industrial Area",
+        "consignorAddress2": "Phase 1",
+        "consignorCity": "Mumbai",
+        "consignorState": "Maharashtra",
+        "consignorPostalCode": "400001"
+      },
+      "consigneeInfo": {
+        "consigneeName": "XYZ Distribution Center",
+        "consigneeAddress1": "Warehouse 456, Logistics Park",
+        "consigneeAddress2": "Block A",
+        "consigneeCity": "Delhi",
+        "consigneeState": "Delhi",
+        "consigneePostalCode": "110001"
+      },
+      "goodsInfo": {
+        "ghuCode": "GHU001",
+        "material": "Electronics Components",
+        "quantity": 100,
+        "weight": 500.5,
+        "volume": 25.8,
+        "hsnCode": "8517",
+        "goodsValue": 150000,
+        "hazardous": false,
+        "fragile": true,
+        "instructions": "Handle with Care"
+      },
+      "documents": [
+        {
+          "documentType": "Invoice",
+          "documentNumber": "INV-2025-001",
+          "documentValue": 150000,
+          "expiryDate": null
+        },
+        {
+          "documentType": "eWayBill",
+          "documentNumber": "EWB-2025-001",
+          "documentValue": 0,
+          "expiryDate": "2025-01-25T23:59:59.000Z"
+        }
+      ],
+      "charges": [
+        {
+          "chargeType": "Freight Charges",
+          "chargeRate": 2.5,
+          "chargeValue": 1250
+        },
+        {
+          "chargeType": "Handling Charges",
+          "chargeRate": 0.5,
+          "chargeValue": 250
+        }
+      ],
+      "otherInfo": {
+        "riskCover": "Carrier",
+        "rdd": "2025-01-25T18:00:00.000Z",
+        "transportMode": "Road",
+        "shippingInstructions": "Deliver during business hours only"
+      }
+    },
+    "searchRequest": {
+      "brNumber": "BR-2025-001",
+      "customerCode": "CUST001",
+      "serviceType": "FTL",
+      "status": "Confirmed",
+      "fromDate": "2025-01-01T00:00:00.000Z",
+      "toDate": "2025-01-31T23:59:59.000Z",
+      "page": 1,
+      "pageSize": 20
+    }
+  },
+  "sampleResponses": {
+    "createSuccess": {
+      "success": true,
+      "message": "Booking request created successfully",
+      "data": {
+        "id": "550e8400-e29b-41d4-a716-446655440000",
+        "brNumber": "BR-20250120-001",
+        "status": "Draft",
+        "createdAt": "2025-01-20T10:30:00.000Z"
+      }
+    },
+    "validationError": {
+      "success": false,
+      "message": "Validation failed",
+      "errors": [
+        {
+          "field": "customerRef",
+          "message": "Customer reference must be unique for this customer"
+        },
+        {
+          "field": "rdd",
+          "message": "Required delivery date cannot be earlier than estimated delivery date"
+        }
+      ]
+    },
+    "masterDataResponse": {
+      "success": true,
+      "data": [
+        {
+          "id": "1",
+          "code": "FTL",
+          "name": "Full Truck Load",
+          "description": "Complete truck load service",
+          "isActive": true
+        },
+        {
+          "id": "2",
+          "code": "PTL",
+          "name": "Partial Truck Load",
+          "description": "Partial truck load service",
+          "isActive": true
+        }
+      ]
+    }
+  },
+  "notes": {
+    "authentication": "All API calls require Bearer token in Authorization header",
+    "rateLimiting": "Maximum 100 requests per minute per user",
+    "pagination": "Default page size is 20, maximum is 100",
+    "dateFormat": "All dates should be in ISO 8601 format (YYYY-MM-DDTHH:mm:ss.sssZ)",
+    "validation": "Server-side validation is performed for all requests",
+    "errorHandling": "Always check the success field in response before processing data"
+  }
+}

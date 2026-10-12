@@ -1,0 +1,52 @@
+<form *ngIf="editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
+
+  <div class="card w-full mt-1.5 p-8">
+    <div class="grid grid-cols-12 gap-4">
+
+      <!-- Equipment Name -->
+      <div class="form-field col-span-6">
+        <label for="equipmentId" class="form-label">{{ t('label.equipment', 'Equipment')}}<span style="color: red">*</span></label>
+        <p-dropdown id="equipmentId" formControlName="equipmentId" [options]="equipmentOptions" optionLabel="label"
+          optionValue="value" placeholder="{{t('placeholder.selectEquipment', 'Select Equipment')}}" [showClear]="true" [filter]="true" [appendTo]="'body'"
+          styleClass="w-full" emptyMessage="{{t('placeholder.noEquipmentFound', 'No equipment found')}}" emptyFilterMessage="{{t('placeholder.noResultsMatch', 'No results match your search')}}"
+          [disabled]="isReadOnly" (onFilter)="onEquipmentSearch($event)" (onChange)="onEquipmentChange($event)">
+        </p-dropdown>
+        <small *ngIf="editForm.get('equipmentId')?.hasError('required') && editForm.get('equipmentId')?.touched"
+          class="p-error">
+          {{t('errorMessages.equipmentRequired', 'Equipment is required')}}
+        </small>
+      </div>
+
+      <!-- Serials -->
+      <div class="form-field col-span-6">
+        <label for="serials" class="form-label">
+          {{ t('label.serialNumbers', 'Serial Numbers')}} <span style="color: red">*</span>
+        </label>
+        <p-chips id="serials" formControlName="serials" placeholder="{{t('placeholder.enterSerial', 'Enter serial and press Enter or comma')}}"
+          [disabled]="isReadOnly" [allowDuplicate]="false" [addOnBlur]="true" separator="," styleClass="w-full"
+          (onAdd)="onSerialAdd($event)" (onRemove)="onSerialRemove($event)">
+        </p-chips>
+        <small *ngIf="editForm.get('serials')?.hasError('required') && editForm.get('serials')?.touched"
+          class="p-error">
+          {{t('errorMessages.serialsRequired', 'At least one serial number is required')}}
+        </small>
+      </div>
+
+    </div>
+  </div>
+
+</form>
+
+<!-- Action Buttons -->
+<div *ngIf="!isReadOnly" class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" label="{{t('buttons.cancel', 'Cancel')}}" icon="pi pi-times"
+      class="p-button-primary"></button>
+    <button pButton type="reset" (click)="onReset()" label="{{t('buttons.reset', 'Reset')}}" icon="pi pi-refresh"
+      class="p-button-primary"></button>
+  </div>
+  <div class="sticky-actions-right flex gap-2">
+    <button pButton type="button" (click)="onSubmit()" [label]="addEditType" icon="pi pi-save" class="p-button-primary"></button>
+  </div>
+</div>
+

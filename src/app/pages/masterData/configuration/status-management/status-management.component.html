@@ -1,0 +1,215 @@
+ <p-confirmDialog></p-confirmDialog>
+
+<app-master-list
+  [tableKey]="'STATUS'"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  (add)="addStatus()"
+  (edit)="editStatus($event)"
+  (view)="viewStatus($event)"
+  (delete)="confirmDelete($event)"
+  [showActionToolbar]="true"
+  [showGlobalSearch]="true"
+  [showExportButtons]="true"
+  [showPagination]="true"
+  [exportFn]="exportFn"
+  (payloadChange)="onTablePayload($event)"
+  [showAdd]="showAdd"
+  [showEdit]="showEdit"
+  [showDelete]="showDelete"
+  [showView]="showView"
+  [moduleName]="moduleName"
+  [componentName]="componentName"
+  [button1Show]="documentStatus"
+  button1Label="{{ t('buttons.documentStatus', 'Document Status') }}"
+  [button1Icon]="'pi pi-file'"
+  button1Tooltip="{{ t('tooltips.documentStatus', 'Document Status') }}"
+  [button1Enable]="true"
+  (button1Function)="openDoctypeStatus($event)"
+>
+</app-master-list>
+
+<!-- Document Status Dialog -->
+<p-dialog 
+  [(visible)]="showDocumentStatusDialog" 
+  [modal]="true" 
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{width: '450px'}"
+  header="Add Document Status"
+  (onHide)="closeDocumentStatusDialog()"
+>
+  <div class="document-status-form">
+
+    <!-- Document Type -->
+    <div class="field mt-4">
+      <label for="docTypeId" class="block mb-2">{{ t('label.documentType', 'Document Type') }}<span class="text-red-500">*</span></label>
+      <p-dropdown
+        id="docTypeId"
+        [(ngModel)]="documentStatusData.docTypeId"s
+        [options]="documentOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="{{ t('placeholder.selectDocumentType', 'Select Document Type') }}"
+        [filter]="true"
+        (onFilter)="onDocDropdownTypeahead($event)"
+        [showClear]="true"
+        class="w-full"
+        appendTo="body"
+      ></p-dropdown>
+    </div>
+
+    <!-- Status -->
+    <div class="field">
+      <label for="statusType" class="block mb-2">{{ t('label.status', 'Status') }}<span class="text-red-500">*</span></label>
+      <p-dropdown
+        id="statusType"
+        [(ngModel)]="documentStatusData.statusType"
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="{{ t('placeholder.selectStatus', 'Select Status') }}"
+        [filter]="true"
+        filterBy="label"
+        [showClear]="true"
+        class="w-full"
+        appendTo="body"
+      ></p-dropdown>
+    </div>
+
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-content-end gap-2">
+      <p-button 
+        label="{{ t('buttons.cancel', 'Cancel') }}" 
+        icon="pi pi-times" 
+        (onClick)="closeDocumentStatusDialog()"
+        [outlined]="true"
+        severity="secondary"
+      ></p-button>
+      <p-button 
+        label="{{ t('buttons.submit', 'Submit') }}" 
+        icon="pi pi-check" 
+        (onClick)="submitDocumentStatus()"
+        severity="primary"
+      ></p-button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Upsert Status Dialog -->
+<p-dialog 
+  [(visible)]="showUpsertStatusDialog" 
+  [modal]="true" 
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{width: '800px'}"
+  header="Upsert Status"
+  (onHide)="closeStatusDialog()"
+>
+  <div class="document-status-form">
+
+    <!-- All Fields in Responsive Row -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+      
+      <!-- Document Type -->
+      <div class="field">
+        <label for="docTypeId" class="block mb-2">{{ t('label.documentType', 'Document Type') }}<span class="text-red-500">*</span></label>
+        <p-dropdown
+          id="docTypeId"
+          [(ngModel)]="upsertStatusData.docTypeId"
+          [options]="documentOptions"
+          optionLabel="label"
+          optionValue="value"
+          (onChange)="onChangeDocumentType($event)"
+          placeholder="{{ t('placeholder.selectDocumentType', 'Select Document Type') }}"
+          [filter]="true"
+          [readonly]="readOnlyStatus"
+          [disabled]="readOnlyStatus"
+          (onFilter)="onDocDropdownTypeahead($event)"
+          [showClear]="!readOnlyStatus"
+          class="w-full"
+          appendTo="body"
+        ></p-dropdown>
+      </div>
+
+      <!-- Current Status -->
+      <div class="field">
+        <label for="currentStatusId" class="block mb-2">{{ t('label.currentStatus', 'Current Status') }}<span class="text-red-500">*</span></label>
+        <p-dropdown
+          id="currentStatusId"
+          [(ngModel)]="upsertStatusData.currentStatusId"
+          [options]="currentStatusOptions"
+          optionLabel="codeValue"
+          optionValue="id"
+          (onChange)="onCurrentstatusChanged($event)"
+          placeholder="{{ t('placeholder.selectStatus', 'Select Status') }}"
+          [filter]="true"
+          [readonly]="readOnlyStatus"
+          [disabled]="readOnlyStatus"
+          [showClear]="true"
+          class="w-full"
+          appendTo="body"
+        ></p-dropdown>
+      </div>
+
+      <!-- Next Status -->
+      <div class="field">
+        <label for="nextStatusIds" class="block mb-2">{{ t('label.nextStatus', 'Next Status') }}<span class="text-red-500">*</span></label>
+        <p-multi-select
+          id="nextStatusIds"
+          [(ngModel)]="upsertStatusData.nextStatusIds"
+          [options]="nextStatusOptions"
+          optionLabel="codeValue"
+          optionValue="id"
+          placeholder="{{ t('placeholder.selectNextStatus', 'Select Next Status') }}"
+          [filter]="true"
+          [readonly]="readOnlyStatus"
+          [disabled]="readOnlyStatus"
+          [showClear]="true"
+          class="w-full"
+          appendTo="body"
+        ></p-multi-select>
+      </div>
+
+      <!-- Edit Allowed -->
+      <div class="field flex items-center gap-2 mt-2">
+        <p-checkbox
+          inputId="editAllowed"
+          [(ngModel)]="upsertStatusData.editAllowed"
+          [binary]="true"
+          [disabled]="readOnlyStatus"
+        ></p-checkbox>
+        <label for="editAllowed" class="mb-0">Edit Allowed</label>
+      </div>
+    </div>
+
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-content-end gap-2">
+      <p-button 
+        label="{{ t('buttons.cancel', 'Cancel') }}" 
+        icon="pi pi-times" 
+        (onClick)="closeStatusDialog()"
+        [outlined]="true"
+        severity="secondary"
+      ></p-button>
+      <p-button 
+        label="{{ t('buttons.submit', 'Submit') }}" 
+        *ngIf="!readOnlyStatus"
+        icon="pi pi-check" 
+        (onClick)="submitStatus()"
+        severity="primary"
+      ></p-button>
+    </div>
+  </ng-template>
+</p-dialog>

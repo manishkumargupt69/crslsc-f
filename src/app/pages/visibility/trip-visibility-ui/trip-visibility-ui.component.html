@@ -1,0 +1,520 @@
+<div class="trip-tracking-page">
+    <!-- HEADER -->
+    <section class="trip-header card">
+        <div class="header-top">
+            <div class="header-title">
+                <div>
+                    <div class="page-label">Trip Visibility</div>
+                    <div class="trip-number">{{ tripData.trip.tripNumber }}</div>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <p-tag [value]="getStatusLabel(tripData.trip.status)" severity="info" styleClass="trip-status"></p-tag>
+            </div>
+        </div>
+
+        <div class="route-header">
+            <div class="route-location">
+                <span class="location-label"><span class="dot source"></span> FROM</span>
+                <span class="location-name">{{ tripData.trip.source }}</span>
+            </div>
+
+            <div class="route-line">
+                <div class="route-line-track"></div>
+                <i class="pi pi-truck route-truck"></i>
+            </div>
+
+            <div class="route-location destination">
+                <span class="location-label"><span class="dot destination"></span> TO</span>
+                <span class="location-name">{{ tripData.trip.destination }}</span>
+            </div>
+        </div>
+
+        <div class="trip-meta">
+            <div class="meta-item"><span class="meta-icon"><i class="pi pi-truck"></i></span>
+                <div><strong>{{ tripData.trip.vehicle.vehicleNumber }}</strong><span>Vehicle No.</span></div>
+            </div>
+            <div class="meta-item"><span class="meta-icon"><i class="pi pi-user"></i></span>
+                <div><strong>{{ tripData.trip.driver.name }}</strong><span>Driver Name</span></div>
+            </div>
+            <div class="meta-item"><span class="meta-icon"><i class="pi pi-directions"></i></span>
+                <div><strong>{{ tripData.trip.mode }}</strong><span>Mode</span></div>
+            </div>
+            <div class="meta-item"><span class="meta-icon"><i class="pi pi-box"></i></span>
+                <div><strong>{{ tripData.trip.vehicle.vehicleType }}</strong><span>Vehicle Type</span></div>
+            </div>
+            <div class="meta-item"><span class="meta-icon"><i class="pi pi-map"></i></span>
+                <div><strong>{{ tripData.trip.route.distance }} {{ tripData.trip.route.distanceUom
+                        }}</strong><span>Distance</span></div>
+            </div>
+            <div class="meta-item"><span class="meta-icon"><i class="pi pi-clock"></i></span>
+                <div><strong>{{ tripData.trip.route.eta }}</strong><span>ETA (Est.)</span></div>
+            </div>
+            <div class="meta-item"><span class="meta-icon"><i class="pi pi-briefcase"></i></span>
+                <div><strong>{{ tripData.trip.customer.name }}</strong><span>Customer</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- KPI SUMMARY -->
+    <section class="summary-grid">
+        <div class="summary-card card">
+            <div class="summary-icon booking"><i class="pi pi-file"></i></div>
+            <div class="summary-content">
+                <span class="summary-value">{{ tripData.summary.totalBookings }}</span>
+                <span class="summary-label">Bookings</span>
+            </div>
+        </div>
+
+        <div class="summary-card card">
+            <div class="summary-icon job"><i class="pi pi-list"></i></div>
+            <div class="summary-content">
+                <span class="summary-value">{{ tripData.summary.totalJobs }}</span>
+                <span class="summary-label">Jobs</span>
+            </div>
+        </div>
+
+        <div class="summary-card card">
+            <div class="summary-icon package"><i class="pi pi-box"></i></div>
+            <div class="summary-content">
+                <span class="summary-value">{{ tripData.summary.totalPackages }}</span>
+                <span class="summary-label">Packages</span>
+            </div>
+        </div>
+
+        <div class="summary-card card">
+            <div class="summary-icon weight"><i class="pi pi-chart-bar"></i></div>
+            <div class="summary-content">
+                <span class="summary-value">{{ formatNumber(tripData.summary.totalWeight) }} <small>{{
+                        tripData.summary.weightUom }}</small></span>
+                <span class="summary-label">Total Weight</span>
+            </div>
+        </div>
+
+        <div class="summary-card card">
+            <div class="summary-icon volume"><i class="pi pi-th-large"></i></div>
+            <div class="summary-content">
+                <span class="summary-value">{{ formatNumber(tripData.summary.totalVolume) }}</span>
+                <span class="summary-label">Total Volume</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB CONTENT: OVERVIEW -->
+    <section class="journey-extra" *ngIf="activeTab === 'OVERVIEW'">
+
+        <!-- LEFT: ROUTE OVERVIEW + LOAD UTILIZATION (stacked) -->
+        <div class="overview-main">
+
+            <div class="route-overview card">
+                <h4>Route Overview</h4>
+
+                <div class="route-overview-strip">
+                    <ng-container *ngFor="let stop of tripData.route.stops; let last = last">
+                        <div class="ro-stop" [ngClass]="getStopTypeClass(stop)">
+                            <span class="ro-dot" [class.current]="stop.status === 'CURRENT'"></span>
+                            <strong>{{ stop.name }}</strong>
+                            <span>{{ stop.type }}</span>
+                        </div>
+                        <div class="ro-line" *ngIf="!last"></div>
+                    </ng-container>
+                </div>
+
+                <div class="booking-movement-summary">
+                    <span class="tab-summary-item active"><b>{{ tripData.summary.activeBookings }}</b> In
+                        Transit</span>
+                    <span class="tab-summary-item positive"><b>{{ tripData.summary.deliveredBookings }}</b>
+                        Delivered</span>
+                    <span class="tab-summary-item pending"><b>{{ tripData.summary.pendingBookings }}</b>
+                        Pending</span>
+                    <a class="view-all-link" (click)="setActiveTab('BOOKINGS')">View All Bookings <i
+                            class="pi pi-arrow-right"></i></a>
+                </div>
+            </div>
+
+            <!-- LOAD UTILIZATION -->
+            <div class="load-utilization-card card">
+                <div class="load-utilization-header">
+                    <div class="load-title">
+                        <div class="load-icon"><i class="pi pi-chart-bar"></i></div>
+                        <div>
+                            <h3>Load Utilization</h3>
+                            <span>Vehicle capacity usage</span>
+                        </div>
+                    </div>
+                    <i class="pi pi-angle-right load-arrow"></i>
+                </div>
+
+                <div class="load-utilization-content">
+                    <div class="utilization-circle-item">
+                        <div class="utilization-circle" [style.--utilization]="getWeightUtilizationWidth()">
+                            <div class="circle-inner"><span>Weight</span><strong>{{ getWeightUtilizationLabel()
+                                    }}</strong></div>
+                        </div>
+                        <div class="utilization-value">
+                            <strong>{{ formatWeight(getLoadUtilization().loadedWeight) }} {{
+                                getLoadUtilization().weightUom }}</strong>
+                            <span>/ {{ formatWeight(getLoadUtilization().capacityWeight) }} {{
+                                getLoadUtilization().weightUom }}</span>
+                        </div>
+                    </div>
+
+                    <div class="utilization-circle-item">
+                        <div class="utilization-circle volume" [style.--utilization]="getVolumeUtilizationWidth()">
+                            <div class="circle-inner"><span>Volume</span><strong>{{ getVolumeUtilizationLabel()
+                                    }}</strong></div>
+                        </div>
+                        <div class="utilization-value">
+                            <strong>{{ formatWeight(getLoadUtilization().loadedVolume) }}</strong>
+                            <span>/ {{ getLoadUtilization().capacityVolume ?
+                                formatWeight(getLoadUtilization().capacityVolume!) : 'N/A' }}</span>
+                        </div>
+                    </div>
+
+                    <div class="package-utilization">
+                        <div class="package-utilization-icon"><i class="pi pi-box"></i></div>
+                        <span>Packages</span>
+                        <strong>{{ tripData.summary.totalPackages }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR: CURRENT MOVEMENT -->
+        <aside class="movement-card card">
+            <div class="movement-header">
+                <div>
+                    <span class="section-label">CURRENT MOVEMENT</span>
+                    <h3>{{ getStatusLabel(tripData.currentMovement.status) }}</h3>
+                </div>
+                <p-tag [value]="getStatusLabel(tripData.currentMovement.status)" severity="info"
+                    styleClass="trip-status"></p-tag>
+            </div>
+
+            <div class="movement-route">
+                <div class="movement-location"><span>From</span><strong>{{ tripData.currentMovement.from }}</strong>
+                </div>
+                <i class="pi pi-arrow-right"></i>
+                <div class="movement-location"><span>To</span><strong>{{ tripData.currentMovement.to }}</strong>
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <div class="progress-heading">
+                    <span>Distance Covered</span>
+                    <strong>{{ tripData.currentMovement.progress }}%</strong>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-value" [style.width.%]="tripData.currentMovement.progress"></div>
+                </div>
+            </div>
+
+            <div class="movement-info">
+                <div class="info-row">
+                    <span><i class="pi pi-user"></i> Driver</span>
+                    <strong>{{ tripData.currentMovement.driver.name }}</strong>
+                </div>
+                <div class="info-row">
+                    <span><i class="pi pi-clock"></i> Last Updated</span>
+                    <strong>{{ tripData.currentMovement.lastUpdated | date:'dd MMM, HH:mm' }}</strong>
+                </div>
+                <div class="info-row">
+                    <span><i class="pi pi-calendar"></i> ETA</span>
+                    <strong>{{ tripData.currentMovement.eta }}</strong>
+                </div>
+            </div>
+
+            <button pButton type="button" icon="pi pi-phone" label="Contact Driver"
+                class="contact-driver p-button-outlined" (click)="callDriver()"></button>
+        </aside>
+    </section>
+
+    <!-- TAB CONTENT: JOURNEY -->
+    <section class="journey-layout journey-only" *ngIf="activeTab === 'JOURNEY'">
+
+        <div class="journey-card card">
+            <div class="card-header">
+                <div>
+                    <h3>Trip Journey</h3>
+                    <span>{{ tripData.route.routeName }}</span>
+                </div>
+
+                <div class="stop-legend">
+                    <span><i class="dot source"></i> Source</span>
+                    <span><i class="dot via"></i> Via</span>
+                    <span><i class="dot destination"></i> Destination</span>
+                </div>
+            </div>
+
+            <div class="journey-timeline">
+                <div class="journey-stop" *ngFor="let stop of tripData.route.stops; let last = last"
+                    [ngClass]="[getStopTypeClass(stop), getStopClass(stop)]">
+
+                    <div class="timeline-column">
+                        <div class="stop-marker"><i [class]="getStopIcon(stop)"></i></div>
+                        <div class="timeline-line" *ngIf="!last"></div>
+                    </div>
+
+                    <div class="stop-content">
+                        <div class="stop-main">
+                            <div>
+                                <div class="stop-name-row">
+                                    <span class="stop-name">{{ stop.name }}</span>
+                                    <span class="stop-type" [ngClass]="getStopTypeClass(stop)">{{ stop.type
+                                        }}</span>
+                                </div>
+
+                                <div class="stop-status">
+                                    <i *ngIf="stop.status === 'COMPLETED'"
+                                        class="pi pi-check-circle completed-text"></i>
+                                    <span *ngIf="stop.status === 'COMPLETED'" class="completed-text">Completed</span>
+
+                                    <i *ngIf="stop.status === 'CURRENT'" class="pi pi-refresh current-text"></i>
+                                    <span *ngIf="stop.status === 'CURRENT'" class="current-text">In Transit</span>
+
+                                    <i *ngIf="stop.status === 'PENDING'" class="pi pi-clock pending-text"></i>
+                                    <span *ngIf="stop.status === 'PENDING'" class="pending-text">Upcoming</span>
+                                </div>
+                            </div>
+
+                            <div class="stop-time">
+                                <ng-container *ngIf="stop.status !== 'PENDING'; else etaBlock">
+                                    <span>Arrived {{ stop.actualArrival ? (stop.actualArrival | date:'dd MMM,
+                                        HH:mm') :
+                                        '-' }}</span>
+                                    <span>Departed {{ stop.actualDeparture ? (stop.actualDeparture | date:'dd MMM,
+                                        HH:mm') : '-' }}</span>
+                                </ng-container>
+                                <ng-template #etaBlock>
+                                    <span>ETA (Est.)</span>
+                                    <span>{{ stop.plannedArrival | date:'dd MMM, HH:mm' }}</span>
+                                </ng-template>
+                            </div>
+                        </div>
+
+                        <div class="stop-operations">
+                            <span *ngIf="stop.operations.pickup > 0"><i class="pi pi-arrow-down"></i> Pickup {{
+                                stop.operations.pickup }}</span>
+                            <span *ngIf="stop.operations.delivery > 0"><i class="pi pi-arrow-up"></i> Delivery {{
+                                stop.operations.delivery }}</span>
+                            <span *ngIf="stop.operations.loading > 0"><i class="pi pi-box"></i> Load {{
+                                stop.operations.loading }}</span>
+                            <span *ngIf="stop.operations.unloading > 0"><i class="pi pi-box"></i> Unload {{
+                                stop.operations.unloading }}</span>
+                            <span><i class="pi pi-list"></i> {{ stop.operations.jobs }} Jobs</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB CONTENT: BOOKINGS -->
+    <section class="bookings-card card" *ngIf="activeTab === 'BOOKINGS'">
+
+        <div class="card-list-header">
+            <div>
+                <h3>Bookings</h3>
+                <span>{{ tripData.summary.totalBookings }} bookings assigned to this trip</span>
+            </div>
+            <div class="tab-summary">
+                <span class="tab-summary-item active"><b>{{ tripData.summary.activeBookings }}</b> In Transit</span>
+                <span class="tab-summary-item positive"><b>{{ tripData.summary.deliveredBookings }}</b>
+                    Delivered</span>
+                <span class="tab-summary-item pending"><b>{{ tripData.summary.pendingBookings }}</b> Pending</span>
+            </div>
+        </div>
+
+        <div class="list-toolbar">
+            <div class="list-search">
+                <i class="pi pi-search"></i>
+                <input type="text" placeholder="Search booking, source or destination..." [(ngModel)]="bookingSearch">
+            </div>
+
+            <div class="list-filters">
+                <button type="button" [class.active]="bookingFilter === 'ALL'"
+                    (click)="setBookingFilter('ALL')">All</button>
+                <button type="button" [class.active]="bookingFilter === 'IN_TRANSIT'"
+                    (click)="setBookingFilter('IN_TRANSIT')">In Transit</button>
+                <button type="button" [class.active]="bookingFilter === 'DELIVERED'"
+                    (click)="setBookingFilter('DELIVERED')">Delivered</button>
+                <button type="button" [class.active]="bookingFilter === 'PENDING'"
+                    (click)="setBookingFilter('PENDING')">Pending</button>
+            </div>
+        </div>
+
+        <div class="booking-list scroll-area">
+            <div class="booking-row" *ngFor="let booking of filteredBookings" (click)="openBooking(booking)">
+
+                <div class="booking-number">
+                    <div class="booking-icon"><i class="pi pi-file"></i></div>
+                    <div>
+                        <strong>{{ booking.bookingNumber }}</strong>
+                        <span>{{ booking.packages }} packages</span>
+                    </div>
+                </div>
+
+                <div class="booking-movement">
+                    <div class="booking-location">{{ booking.from }}</div>
+                    <div class="booking-arrow"><i class="pi pi-arrow-right"></i></div>
+                    <div class="booking-location">{{ booking.to }}</div>
+                </div>
+
+                <div class="booking-load">
+                    <span>{{ booking.weight }} KG</span>
+                    <small>{{ booking.volume }} Vol.</small>
+                </div>
+
+                <div class="booking-status status-tag" [ngClass]="getBookingStatusClass(booking.status)">
+                    <span class="status-dot"></span>
+                    <span>{{ getBookingStatusLabel(booking.status) }}</span>
+                </div>
+
+                <div class="booking-action"><i class="pi pi-chevron-right"></i></div>
+            </div>
+
+            <div class="empty-state" *ngIf="filteredBookings.length === 0">
+                <i class="pi pi-search"></i>
+                <span>No bookings found</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB CONTENT: JOBS -->
+    <section class="jobs-card card" *ngIf="activeTab === 'JOBS'">
+
+        <div class="card-list-header">
+            <div>
+                <h3>Jobs</h3>
+                <span>Operational activities for this trip</span>
+            </div>
+            <div class="tab-summary">
+                <span class="tab-summary-item positive"><b>{{ tripData.summary.completedJobs }}</b> Completed</span>
+                <span class="tab-summary-item active"><b>{{ tripData.summary.activeJobs }}</b> In Progress</span>
+                <span class="tab-summary-item pending"><b>{{ tripData.summary.pendingJobs }}</b> Pending</span>
+            </div>
+        </div>
+
+        <div class="list-toolbar">
+            <div class="list-search">
+                <i class="pi pi-search"></i>
+                <input type="text" placeholder="Search job, activity or location..." [(ngModel)]="jobSearch">
+            </div>
+
+            <div class="list-filters">
+                <button type="button" [class.active]="jobFilter === 'ALL'" (click)="setJobFilter('ALL')">All</button>
+                <button type="button" [class.active]="jobFilter === 'COMPLETED'"
+                    (click)="setJobFilter('COMPLETED')">Completed</button>
+                <button type="button" [class.active]="jobFilter === 'IN_PROGRESS'"
+                    (click)="setJobFilter('IN_PROGRESS')">In Progress</button>
+                <button type="button" [class.active]="jobFilter === 'PENDING'"
+                    (click)="setJobFilter('PENDING')">Pending</button>
+            </div>
+        </div>
+
+        <div class="jobs-table-wrapper scroll-area">
+            <table class="jobs-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Job</th>
+                        <th>Activity</th>
+                        <th>Location</th>
+                        <th>Leg</th>
+                        <th>Bookings</th>
+                        <th>Mandatory</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr *ngFor="let job of filteredJobs">
+                        <td><span class="job-sequence">{{ job.sequence }}</span></td>
+
+                        <td>
+                            <div class="job-number">
+                                <div class="job-icon" [ngClass]="getJobStatusClass(job.status)"><i
+                                        [class]="getJobIcon(job.name)"></i></div>
+                                <div>
+                                    <strong>{{ job.jobNumber }}</strong>
+                                    <span>{{ job.type }}</span>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td>
+                            <div class="job-activity">
+                                <strong>{{ job.name }}</strong>
+                                <span>{{ job.description }}</span>
+                            </div>
+                        </td>
+
+                        <td>
+                            <div class="job-location"><i class="pi pi-map-marker"></i><span>{{ job.location
+                                    }}</span>
+                            </div>
+                        </td>
+
+                        <td><span class="leg-badge">{{ job.legBehavior }}</span></td>
+
+                        <td>
+                            <div class="job-bookings">
+                                <span *ngFor="let bookingId of job.bookingIds.slice(0, 2)" class="booking-chip">{{
+                                    bookingId }}</span>
+                                <span class="more-bookings" *ngIf="job.bookingIds.length > 2">+{{
+                                    job.bookingIds.length
+                                    - 2 }}</span>
+                            </div>
+                        </td>
+
+                        <td>
+                            <span class="mandatory-badge" [class.required]="job.mandatory">
+                                <i [class]="job.mandatory ? 'pi pi-check' : 'pi pi-minus'"></i>
+                                {{ job.mandatory ? 'Yes' : 'No' }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="job-status" [ngClass]="getJobStatusClass(job.status)">
+                                <span class="job-status-dot" [ngClass]="getJobStatusClass(job.status)"></span>
+                                <span>{{ getJobStatusLabel(job.status) }}</span>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr *ngIf="filteredJobs.length === 0">
+                        <td colspan="8">
+                            <div class="empty-state">
+                                <i class="pi pi-search"></i>
+                                <span>No jobs found</span>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- FLOATING TABS (sticky bottom, centered) -->
+    <div class="visibility-tabs">
+        <button type="button" [class.active]="activeTab === 'OVERVIEW'" (click)="setActiveTab('OVERVIEW')">
+            <i class="pi pi-home"></i> Overview
+        </button>
+
+        <button type="button" [class.active]="activeTab === 'JOURNEY'" (click)="setActiveTab('JOURNEY')">
+            <i class="pi pi-map"></i> Journey
+        </button>
+
+        <button type="button" [class.active]="activeTab === 'BOOKINGS'" (click)="setActiveTab('BOOKINGS')">
+            <i class="pi pi-file"></i> Bookings
+            <span class="tab-count">{{ tripData.summary.totalBookings }}</span>
+        </button>
+
+        <button type="button" [class.active]="activeTab === 'JOBS'" (click)="setActiveTab('JOBS')">
+            <i class="pi pi-list"></i> Jobs
+            <span class="tab-count">{{ tripData.summary.totalJobs }}</span>
+        </button>
+    </div>
+</div>

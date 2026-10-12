@@ -1,0 +1,246 @@
+<div class="jivonex-dashboard-container">
+
+  <!-- Row 1: Cross-Functional Core KPI Scorecards -->
+  <div *ngIf="dashboardData() as data" class="kpi-grid">
+    <!-- 1. Operations & Fleet Card -->
+    <div
+      class="kpi-card cursor-pointer"
+      [style.--card-accent]="data.kpiCards.operations.accentColor"
+      (click)="navigate(data.kpiCards.operations.routeLink)">
+      <div class="kpi-top">
+        <span class="kpi-title" [title]="data.kpiCards.operations.title">
+          {{ t('label.operationsFleet', data.kpiCards.operations.title) }}
+        </span>
+        <div class="icon-box bg-teal-50 text-teal-700">
+          <i [class]="data.kpiCards.operations.icon"></i>
+        </div>
+      </div>
+      <div class="kpi-value-row">
+        <span class="kpi-main-val">{{ data.kpiCards.operations.mainValue }}</span>
+        <p-tag [value]="data.kpiCards.operations.highlightBadge" severity="success"></p-tag>
+      </div>
+      <div class="kpi-footer-note" [title]="data.kpiCards.operations.trendText">
+        <i class="pi pi-arrow-up-right text-emerald-600"></i>
+        <span>{{ data.kpiCards.operations.trendText }}</span>
+      </div>
+    </div>
+
+    <!-- 2. Booking & Consignments Card -->
+    <div
+      class="kpi-card cursor-pointer"
+      [style.--card-accent]="data.kpiCards.bookings.accentColor"
+      (click)="navigate(data.kpiCards.bookings.routeLink)">
+      <div class="kpi-top">
+        <span class="kpi-title" [title]="data.kpiCards.bookings.title">
+          {{ t('label.bookingConsignments', data.kpiCards.bookings.title) }}
+        </span>
+        <div class="icon-box bg-blue-50 text-blue-900">
+          <i [class]="data.kpiCards.bookings.icon"></i>
+        </div>
+      </div>
+      <div class="kpi-value-row">
+        <span class="kpi-main-val">{{ data.kpiCards.bookings.mainValue }}</span>
+        <p-tag [value]="data.kpiCards.bookings.highlightBadge" severity="info"></p-tag>
+      </div>
+      <div class="kpi-footer-note" [title]="data.kpiCards.bookings.trendText">
+        <i class="pi pi-chart-bar text-blue-700"></i>
+        <span>{{ data.kpiCards.bookings.trendText }}</span>
+      </div>
+    </div>
+
+    <!-- 3. Fleet Maintenance & Job Sheets Card -->
+    <div
+      class="kpi-card cursor-pointer"
+      [style.--card-accent]="data.kpiCards.jobSheets.accentColor"
+      (click)="navigate(data.kpiCards.jobSheets.routeLink)">
+      <div class="kpi-top">
+        <span class="kpi-title" [title]="data.kpiCards.jobSheets.title">
+          {{ t('label.fleetMaintenanceJobSheets', data.kpiCards.jobSheets.title) }}
+        </span>
+        <div class="icon-box bg-amber-50 text-amber-700">
+          <i [class]="data.kpiCards.jobSheets.icon"></i>
+        </div>
+      </div>
+      <div class="kpi-value-row">
+        <span class="kpi-main-val">{{ data.kpiCards.jobSheets.mainValue }}</span>
+        <p-tag [value]="data.kpiCards.jobSheets.highlightBadge" severity="danger"></p-tag>
+      </div>
+      <div class="kpi-footer-note" [title]="data.kpiCards.jobSheets.trendText">
+        <i class="pi pi-clock text-amber-600"></i>
+        <span>{{ data.kpiCards.jobSheets.trendText }}</span>
+      </div>
+    </div>
+
+    <!-- 4. Procurement & Inward Flow Card -->
+    <div
+      class="kpi-card cursor-pointer"
+      [style.--card-accent]="data.kpiCards.procurement.accentColor"
+      (click)="navigate(data.kpiCards.procurement.routeLink)">
+      <div class="kpi-top">
+        <span class="kpi-title" [title]="data.kpiCards.procurement.title">
+          {{ t('label.procurementInwardFlow', data.kpiCards.procurement.title) }}
+        </span>
+        <div class="icon-box bg-indigo-50 text-indigo-700">
+          <i [class]="data.kpiCards.procurement.icon"></i>
+        </div>
+      </div>
+      <div class="kpi-value-row">
+        <span class="kpi-main-val">{{ data.kpiCards.procurement.mainValue }}</span>
+        <p-tag [value]="data.kpiCards.procurement.highlightBadge" severity="warn"></p-tag>
+      </div>
+      <div class="kpi-footer-note" [title]="data.kpiCards.procurement.trendText">
+        <i class="pi pi-check-circle text-indigo-600"></i>
+        <span>{{ data.kpiCards.procurement.trendText }}</span>
+      </div>
+    </div>
+
+    <!-- 5. Trip Financials & Control Card -->
+    <div
+      class="kpi-card cursor-pointer"
+      [style.--card-accent]="data.kpiCards.financials.accentColor"
+      (click)="navigate(data.kpiCards.financials.routeLink)">
+      <div class="kpi-top">
+        <span class="kpi-title" [title]="data.kpiCards.financials.title">
+          {{ t('label.tripFinancialsControl', data.kpiCards.financials.title) }}
+        </span>
+        <div class="icon-box bg-emerald-50 text-emerald-700">
+          <i [class]="data.kpiCards.financials.icon"></i>
+        </div>
+      </div>
+      <div class="kpi-value-row">
+        <span class="kpi-main-val">{{ data.kpiCards.financials.mainValue }}</span>
+        <p-tag [value]="data.kpiCards.financials.highlightBadge" severity="warn"></p-tag>
+      </div>
+      <div class="kpi-footer-note" [title]="data.kpiCards.financials.trendText">
+        <i class="pi pi-filter text-emerald-600"></i>
+        <span>{{ data.kpiCards.financials.trendText }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Skeletons when fetching -->
+  <div *ngIf="isLoading() && !dashboardData()" class="kpi-grid">
+    <p-skeleton *ngFor="let i of [1, 2, 3, 4, 5]" height="100px" borderRadius="10px"></p-skeleton>
+  </div>
+
+  <!-- Row 2: Operations Funnel & Workshop Severity -->
+  <div *ngIf="dashboardData() as data" class="grid grid-cols-12 gap-6">
+    <!-- Trip Execution Pipeline Funnel -->
+    <div class="col-span-12 lg:col-span-8">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="title-group">
+            <div class="chart-main-title flex items-center gap-2">
+              <i class="pi pi-sliders-h text-teal-600"></i>
+              {{ t('label.tripExecutionPipeline', 'Trip Execution Pipeline & Lifecycle') }}
+            </div>
+            <div class="chart-subtitle">
+              {{ t('info.tripLifecycleSub', 'Live shipment volume across Booking, Dispatched, In-Transit, Hub Delivery & Financial Settlement') }}
+            </div>
+          </div>
+          <p-tag value="Real-Time" severity="info" styleClass="text-xs"></p-tag>
+        </div>
+        <div class="chart-body">
+          <p-chart type="bar" [data]="data.charts.tripFunnel" [options]="barChartOptions" height="280px"></p-chart>
+        </div>
+      </div>
+    </div>
+
+    <!-- Workshop Job Sheets Severity Donut -->
+    <div class="col-span-12 lg:col-span-4">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="title-group">
+            <div class="chart-main-title flex items-center gap-2">
+              <i class="pi pi-cog text-amber-600"></i>
+              {{ t('label.workshopSeverity', 'Workshop Job Sheets by Severity') }}
+            </div>
+            <div class="chart-subtitle">
+              {{ t('info.workshopSub', 'Preventive ORM vs Breakdown Critical vs Scheduled Service') }}
+            </div>
+          </div>
+          <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-1 rounded">18 Active Bays</span>
+        </div>
+        <div class="chart-body flex items-center justify-center">
+          <p-chart type="doughnut" [data]="data.charts.workshopSeverity" [options]="doughnutOptions" height="260px"></p-chart>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Booking Capacity & Procurement Velocity -->
+  <div *ngIf="dashboardData() as data" class="grid grid-cols-12 gap-6">
+    <!-- Booking vs Capacity -->
+    <div class="col-span-12 lg:col-span-6">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="title-group">
+            <div class="chart-main-title flex items-center gap-2">
+              <i class="pi pi-chart-line text-[#0c3155]"></i>
+              {{ t('label.bookingVsCapacity', 'Booking Volume vs. Fleet Capacity Ratio') }}
+            </div>
+            <div class="chart-subtitle">
+              {{ t('info.bookingCapacitySub', 'Daily cargo tonnage booked vs actual fleet dispatched & capacity threshold') }}
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">Avg 88.4% Load</span>
+        </div>
+        <div class="chart-body">
+          <p-chart type="bar" [data]="data.charts.bookingCapacity" [options]="lineBarChartOptions" height="280px"></p-chart>
+        </div>
+      </div>
+    </div>
+
+    <!-- Procurement Velocity Flow -->
+    <div class="col-span-12 lg:col-span-6">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="title-group">
+            <div class="chart-main-title flex items-center gap-2">
+              <i class="pi pi-sync text-indigo-600"></i>
+              {{ t('label.procurementVelocity', 'Procurement & Material Flow Velocity') }}
+            </div>
+            <div class="chart-subtitle">
+              {{ t('info.procurementSub', 'PR Requisitions ➔ RFQ Bids ➔ PO Approved ➔ Vendor Dispatched ➔ GSRN Inward') }}
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-1 rounded">Avg TAT: 4.2 Days</span>
+        </div>
+        <div class="chart-body">
+          <p-chart type="bar" [data]="data.charts.procurementVelocity" [options]="barChartOptions" height="280px"></p-chart>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 4: Trip Advance Budget vs Actual Disbursed -->
+  <div *ngIf="dashboardData() as data" class="grid grid-cols-12 gap-6">
+    <div class="col-span-12">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="title-group">
+            <div class="chart-main-title flex items-center gap-2">
+              <i class="pi pi-dollar text-emerald-600"></i>
+              {{ t('label.tripFinancialVariance', 'Trip Advance Budget vs. Disbursed Variance by Cost Head') }}
+            </div>
+            <div class="chart-subtitle">
+              {{ t('info.financialVarianceSub', 'Comparison of matrix budgeted advance vs actual funds disbursed across Cash, Happay Fuel, Toll and Maintenance') }}
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded">
+              Budget: ₹ 56.5 L
+            </span>
+            <span class="text-xs font-bold text-teal-800 bg-teal-50 px-2 py-1 rounded">
+              Disbursed: ₹ 54.2 L (-4.0%)
+            </span>
+          </div>
+        </div>
+        <div class="chart-body">
+          <p-chart type="bar" [data]="data.charts.financialVariance" [options]="lineBarChartOptions" height="240px"></p-chart>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

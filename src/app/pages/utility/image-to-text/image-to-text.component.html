@@ -1,0 +1,208 @@
+<div class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 py-2 px-1">
+  <div class="w-full mx-auto">
+    <!-- Toast for notifications -->
+    <p-toast></p-toast>
+
+    <!-- Image Preview Dialog -->
+    <p-dialog [(visible)]="showImageDialog" [modal]="true" [draggable]="false" [resizable]="false"
+      [style]="{width: '90vw', maxWidth: '800px'}" styleClass="image-preview-dialog">
+      <ng-template pTemplate="header">
+        <span class="text-base font-semibold text-gray-800">
+          <i class="pi pi-image mr-2"></i>
+          Image Preview
+        </span>
+      </ng-template>
+
+      <div class="flex justify-center items-center bg-gray-100 rounded-lg p-3">
+        <img [src]="imagePreview" alt="Full Preview"
+          class="max-w-full max-h-[70vh] rounded-lg shadow-lg object-contain" />
+      </div>
+    </p-dialog>
+
+    <!-- Main Card -->
+    <p-card class="shadow-xl">
+      <ng-template pTemplate="header">
+        <div class="heading px-1 py-1 rounded-t-lg">
+          <h2 class="text-base font-bold flex items-center">
+            <i class="pi pi-file-import mr-2 text-sm"></i>
+            Document Text Extraction
+          </h2>
+        </div>
+      </ng-template>
+
+      <div class="p-3">
+        <!-- Document Type and Upload Section - Side by Side -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+          <!-- Left Column: Document Type + Thumbnail Preview -->
+          <div class="flex flex-col gap-3">
+            <!-- Document Type Selection -->
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                <i class="pi pi-tags mr-1 text-xs"></i>
+                Document Type <span class="text-red-500">*</span>
+              </label>
+              <app-lazy-dropdown [(ngModel)]="selectedDocType" [endpoint]="quickCodeUrl" [payload]="docTypePayload"
+                optionLabel="codeValue" optionValue="codeValue" placeholder="Select type" [showClear]="true"
+                (onChange)="onDocTypeChange()">
+              </app-lazy-dropdown>
+            </div>
+
+            <div *ngIf="isDuplicateImageCheck">
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                <i class="pi pi-folder mr-1 text-xs"></i>
+                Folder Name <span class="text-red-500">*</span>
+              </label>
+              <app-lazy-dropdown [(ngModel)]="selectedDuplicateFolder" [endpoint]="aiSubDocumentTypeUrl"
+                [payload]="duplicateFolderPayload" optionLabel="nameCode" optionValue="nameCode"
+                placeholder="Select folder" [showClear]="true">
+              </app-lazy-dropdown>
+            </div>
+
+            <div *ngIf="isDocumentClassificationCheck" class="flex flex-col gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                  <i class="pi pi-tags mr-1 text-xs"></i>
+                  Category <span class="text-red-500">*</span>
+                </label>
+                <app-lazy-dropdown [(ngModel)]="selectedClassifyCategory" [endpoint]="aiDocumentTypeUrl"
+                  [payload]="classifyCategoryPayload" optionLabel="nameCode" optionValue="name"
+                  placeholder="Select category" [showClear]="true" (optionSelect)="onClassifyCategoryChange($event)">
+                </app-lazy-dropdown>
+              </div>
+
+              <div *ngIf="isDocumentClassificationCheck && selectedClassifyCategory">
+                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                  <i class="pi pi-list mr-1 text-xs"></i>
+                  Type <span class="text-red-500">*</span>
+                </label>
+                <app-lazy-dropdown [(ngModel)]="selectedClassifySubType" [endpoint]="aiSubDocumentTypeUrl"
+                  [payload]="classifySubTypePayload" optionLabel="nameCode" optionValue="name"
+                  placeholder="Select type" [showClear]="true">
+                </app-lazy-dropdown>
+              </div>
+            </div>
+
+            <!-- Image Thumbnail Preview -->
+            <div *ngIf="imagePreview || selectedFile"
+              class="p-2.5 bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg border border-gray-200">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div *ngIf="imagePreview && !isPdfFile" class="relative cursor-pointer group"
+                    (click)="openImageDialog()">
+                    <img [src]="imagePreview" alt="Thumbnail"
+                      class="w-12 h-12 rounded-lg object-cover border-2 border-indigo-300 shadow-md group-hover:border-indigo-500 transition-all" />
+                    <div
+                      class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 rounded-lg transition-all flex items-center justify-center">
+                      <i
+                        class="pi pi-search-plus text-white opacity-0 group-hover:opacity-100 transition-all text-sm"></i>
+                    </div>
+                  </div>
+                  <div *ngIf="isPdfFile"
+                    class="w-12 h-12 rounded-lg border-2 border-red-300 shadow-md bg-red-50 flex items-center justify-center">
+                    <i class="pi pi-file-pdf text-red-500 text-2xl"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-semibold text-gray-700">{{isPdfFile ? 'PDF Ready' : 'Image Ready'}}</p>
+                    <p class="text-xs text-gray-500">{{selectedFile?.name}}</p>
+                  </div>
+                </div>
+                <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="danger" (onClick)="clearAll()"
+                  [disabled]="isLoading" styleClass="p-button-sm"></p-button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: File Upload with Drag & Drop -->
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+              <i class="pi pi-cloud-upload mr-1 text-xs"></i>
+              Upload Image <span class="text-red-500">* (Max: 10MB • Formats: JPG, PNG, GIF, PDF)</span>
+            </label>
+
+            <!-- Drag and Drop Zone -->
+            <div class="drag-drop-zone" [class.drag-over]="isDragging" [class.disabled]="!selectedDocType"
+              (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+              <div class="text-center py-4">
+                <i class="pi pi-cloud-upload text-2xl mb-2" [class.text-indigo-400]="!selectedDocType"
+                  [class.text-indigo-600]="selectedDocType && !isDragging" [class.text-indigo-700]="isDragging"></i>
+                <p class="text-xs font-medium mb-1" [class.text-gray-400]="!selectedDocType"
+                  [class.text-gray-700]="selectedDocType">
+                  {{ selectedDocType ? 'Drag & drop here' : 'Select type first' }}
+                </p>
+                <p class="text-xs text-gray-400 mb-2">or</p>
+                <p-fileUpload mode="basic" chooseLabel="Browse" accept="image/*,.pdf" [maxFileSize]="10485760"
+                  [auto]="false" [chooseIcon]="'pi pi-folder-open'" (onSelect)="onFileSelect($event)"
+                  (onClear)="onUploadClear()" [customUpload]="true" [disabled]="!selectedDocType"></p-fileUpload>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div *ngIf="false && isLoading" class="flex justify-center items-center py-6">
+          <div class="text-center">
+            <p-progressSpinner styleClass="w-12 h-12" strokeWidth="4" fill="transparent"
+              animationDuration="1s"></p-progressSpinner>
+            <p class="mt-2 text-gray-600 text-xs font-medium">Processing...</p>
+          </div>
+        </div>
+
+        <div class="dynamic-form-sticky-actions transport-route-form-sticky-actions mt-2 flex justify-end gap-2">
+          <div class="flex justify-end gap-2">
+            <button *ngIf="true" pButton type="button" icon="pi pi-send" label="Process" (click)="processImage()"
+              class="p-button p-button-primary" [disabled]="!isProcessButtonEnabled()">
+            </button>
+            <button *ngIf="true" icon="pi pi-refresh" label="Clear" pButton type="button"
+              class="p-button p-button-primary" [disabled]="isLoading" (click)="clearAll()">
+            </button>
+          </div>
+        </div>
+
+        <!-- Response Section -->
+        <div *ngIf="ocrResponse && !isLoading">
+          <div class="heading px-1 py-1 rounded-t-lg flex items-center justify-between">
+            <h3 class="text-sm font-semibold flex items-center">
+              <i class="pi pi-check-circle mr-1.5 text-xs"></i>
+              Result
+            </h3>
+            <button class="text-white hover:bg-white hover:bg-opacity-20 rounded-full p-1.5 transition-all"
+              (click)="copyToClipboard()" title="Copy JSON">
+              <i class="pi pi-copy text-xs"></i>
+            </button>
+          </div>
+
+          <!-- Formatted Display -->
+          <div class="p-3 bg-white rounded-b-lg border border-gray-200 shadow-sm">
+            <div class="space-y-1.5 max-h-80 overflow-y-auto">
+              <div *ngFor="let key of objectKeys(ocrResponse)"
+                class="flex gap-2 py-1.5 border-b border-gray-100 last:border-b-0">
+                <span class="font-semibold text-gray-700 min-w-[120px] text-xs">{{ key }}:</span>
+                <span class="text-gray-600 flex-1 text-xs break-words">{{ formatValue(ocrResponse[key]) }}</span>
+              </div>
+            </div>
+
+            <!-- JSON View (Collapsible) -->
+            <p-accordion class="mt-3">
+              <p-accordionTab header="Raw JSON">
+                <div class="bg-gray-900 rounded-lg overflow-hidden">
+                  <pre
+                    class="p-3 overflow-x-auto text-xs"><code class="text-green-400 font-mono">{{ getFormattedJson(ocrResponse) }}</code></pre>
+                </div>
+              </p-accordionTab>
+            </p-accordion>
+          </div>
+        </div>
+      </div>
+    </p-card>
+
+    <!-- Empty State -->
+    <div *ngIf="!imagePreview && !isLoading && !ocrResponse" class="text-center py-8">
+      <div
+        class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 mb-2">
+        <i class="pi pi-cloud-upload text-3xl text-indigo-600"></i>
+      </div>
+      <h3 class="text-base font-semibold text-gray-700 mb-1">Ready to Extract</h3>
+      <p class="text-gray-500 text-xs">Select type and upload image</p>
+    </div>
+  </div>
+</div>

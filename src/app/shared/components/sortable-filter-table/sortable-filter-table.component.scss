@@ -14,7 +14,7 @@
   min-height: 0;
 }
 
-/* ── Toolbar (icon-only buttons, right-aligned above table) ──────────────── */
+/* ── Toolbar (icon-only buttons, right-aligned above table) ────────────────── */
 .sft-toolbar {
   flex-shrink: 0;
   display: flex;
@@ -31,10 +31,7 @@
   height: 1.75rem;
   padding: 0;
 
-  &:enabled:hover {
-    color: #0f172a;
-    background: rgba(0, 0, 0, 0.06);
-  }
+  &:enabled:hover { color: #0f172a; background: rgba(0,0,0,0.06); }
 
   .p-button-icon {
     font-size: 0.75rem;
@@ -42,9 +39,9 @@
 }
 
 :host ::ng-deep .sft-download-btn.p-button {
-  background: var(--topbar-menu-button-bg, var(--primary-color, #1565C0));
-  border: 1px solid var(--topbar-menu-button-bg, var(--primary-color, #1565C0));
-  color: var(--topbar-menu-button-text-color, #ffffff);
+  background: var(--topbar-menu-button-bg);
+  border: 1px solid var(--topbar-menu-button-bg);
+  color: var(--topbar-menu-button-text-color);
   font-size: 12px;
   font-weight: 500;
   min-width: 2rem;
@@ -58,9 +55,9 @@
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 
   &:enabled:hover {
-    background: var(--topbar-menu-button-hover-bg, var(--primary-hover, #0d47a1));
-    border-color: var(--topbar-menu-button-hover-bg, var(--primary-hover, #0d47a1));
-    color: var(--topbar-menu-button-text-color, #ffffff);
+    background: var(--topbar-menu-button-hover-bg);
+    border-color: var(--topbar-menu-button-hover-bg);
+    color: var(--topbar-menu-button-text-color);
   }
 
   &:disabled {
@@ -81,41 +78,42 @@
   overflow-y: auto;
 }
 
-/* ── Table ───────────────────────────────────────────────────────────────── */
+/* ── Table ─────────────────────────────────────────────────────────────────── */
 .sft-table {
   width: 100%;
   /*
    * IMPORTANT: border-collapse:collapse breaks position:sticky on td/th in Firefox
-   * and causes subtle issues in other browsers too. Use separate+spacing:0 instead
-   * and simulate collapsed borders manually - visually identical.
+   * and causes subtle issues in other browsers too.  Use separate+spacing:0 instead
+   * and simulate collapsed borders manually — visually identical.
    */
   border-collapse: separate;
   border-spacing: 0;
   font-size: 0.8rem;
-  background: #ffffff;
+  background: #fff;
 
   thead tr {
-    background: var(--topbar-bg, var(--primary-color, #1565C0));
+    background: var(--topbar-bg, #1565C0);
   }
 
-  /* Sticky header - stays fixed while body rows scroll underneath */
+  /* Sticky header — stays fixed while body rows scroll underneath */
   thead th {
     position: sticky;
     top: 0;
     z-index: 20;
-    background-color: var(--topbar-bg, var(--primary-color, #1565C0)) !important;
+    background-color: var(--topbar-bg, #1565C0) !important; /* must be opaque so scrolling rows don't bleed through */
     color: var(--topbar-item-text-color, #ffffff) !important;
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12); /* keeps the bottom border visible when stuck */
   }
 
   th {
     padding: 0.35rem 0.45rem;
+    /* Simulate collapsed borders: right+bottom only; left only on first cell */
     border-top: 1px solid rgba(0, 0, 0, 0.12);
     border-right: 1px solid rgba(0, 0, 0, 0.12);
     border-bottom: 1px solid rgba(0, 0, 0, 0.12);
     border-left: none;
     font-weight: 600;
-    background-color: var(--topbar-bg, var(--primary-color, #1565C0)) !important;
+    background-color: var(--topbar-bg, #1565C0) !important;
     color: var(--topbar-item-text-color, #ffffff) !important;
     vertical-align: middle;
     white-space: nowrap;
@@ -126,10 +124,11 @@
     user-select: none;
 
     &:hover {
-      background-color: var(--topbar-hover-bg, var(--primary-hover, #1a56a4)) !important;
+      background-color: var(--topbar-hover-bg, #1a56a4) !important;
     }
   }
 
+  /* First th in every header row gets the left border */
   thead tr th:first-child {
     border-left: 1px solid rgba(0, 0, 0, 0.12);
   }
@@ -146,11 +145,13 @@
   }
 
   .sft-cell-content {
+    /* Make text scrollable horizontally without visible scrollbar */
     white-space: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
-    max-width: 150px;
+    max-width: 150px; /* needed for overflow to work */
 
+    /* Hide scrollbar */
     &::-webkit-scrollbar {
       display: none;
     }
@@ -158,19 +159,16 @@
     scrollbar-width: none;
   }
 
+  /* First td in every body row gets the left border */
   tbody tr td:first-child {
     border-left: 1px solid #e5e7eb;
   }
 
-  tbody tr:nth-child(even) {
-    background: #f9fafb;
-  }
-  tbody tr:hover {
-    background: #eff6ff;
-  }
+  tbody tr:nth-child(even) { background: #f9fafb; }
+  tbody tr:hover            { background: #eff6ff; }
 }
 
-/* ── Column header inner row ─────────────────────────────────────────────── */
+/* ── Column header inner row ───────────────────────────────────────────────── */
 .sft-th-inner {
   display: flex;
   align-items: center;
@@ -185,12 +183,10 @@
   min-width: 0;
   user-select: none;
 
-  &.sft-th-label--sortable {
-    cursor: pointer;
-  }
+  &.sft-th-label--sortable { cursor: pointer; }
 }
 
-/* ── Icon buttons (sort + filter) ────────────────────────────────────────── */
+/* ── Icon buttons (sort + filter) — match AG Grid custom header style ─────── */
 .sft-icon-btn {
   position: relative;
   flex-shrink: 0;
@@ -238,46 +234,35 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
+/* Sort icon states — same color regardless of sort direction */
 .sft-icon--neutral,
-.sft-icon--active {
-  color: var(--topbar-item-text-color, #ffffff) !important;
-}
+.sft-icon--active { color: var(--topbar-item-text-color, #ffffff) !important; }
 
-/* ── Alignment ───────────────────────────────────────────────────────────── */
-.sft-th--center,
-.sft-td--center {
-  text-align: center;
-}
-.sft-th--right,
-.sft-td--right {
-  text-align: right;
-}
-.sft-th--action,
-.sft-td--action {
-  text-align: center;
-  white-space: nowrap;
-}
-.sft-td--nowrap {
-  white-space: nowrap !important;
-  word-break: normal !important;
-  overflow-wrap: normal !important;
-}
+/* ── Alignment ─────────────────────────────────────────────────────────────── */
+.sft-th--center, .sft-td--center { text-align: center; }
+.sft-th--right,  .sft-td--right  { text-align: right; }
+.sft-th--action, .sft-td--action { text-align: center; white-space: nowrap; }
+/* Opt-out: explicit nowrap on a per-column basis via wrap: false */
+.sft-td--nowrap { white-space: nowrap !important; word-break: normal !important; overflow-wrap: normal !important; }
 
 /* ── Frozen (sticky) action column ───────────────────────────────────────── */
+
+/* Right-frozen action column — sticks to the right edge */
 .sft-th--frozen-right,
 .sft-td--frozen-right {
   position: sticky;
   right: 0;
   z-index: 10;
-  background: #ffffff;
+  background: #fff;
 }
 
 thead th.sft-th--frozen-right {
   z-index: 30;
-  background-color: var(--topbar-bg, var(--primary-color, #1565C0)) !important;
+  background-color: var(--topbar-bg, #1565C0) !important;
   color: var(--topbar-item-text-color, #ffffff) !important;
 }
 
+/* Even-row + hover must explicitly re-paint frozen-right cells */
 .sft-table tbody tr:nth-child(even) td.sft-td--frozen-right {
   background: #f9fafb;
 }
@@ -285,6 +270,7 @@ thead th.sft-th--frozen-right {
   background: #eff6ff;
 }
 
+/* Shadow cast by right-frozen columns onto scrollable body */
 .sft-th--frozen-right,
 .sft-td--frozen-right {
   &::before {
@@ -299,7 +285,9 @@ thead th.sft-th--frozen-right {
   }
 }
 
-/* ── Empty state ─────────────────────────────────────────────────────────── */
+
+
+/* ── Empty state ───────────────────────────────────────────────────────────── */
 .sft-empty {
   text-align: center;
   padding: 1.25rem;
@@ -308,7 +296,7 @@ thead th.sft-th--frozen-right {
   font-size: 0.8rem;
 }
 
-/* ── Filter popup ────────────────────────────────────────────────────────── */
+/* ── Filter popup (global, appended to body) ────────────────────────────────── */
 :global(.sft-filter-popover .p-popover-content) {
   padding: 0 !important;
 }
@@ -348,7 +336,7 @@ thead th.sft-th--frozen-right {
   height: 2rem;
 }
 
-/* ── Paginator styling ───────────────────────────────────────────────────── */
+/* ── Paginator styling ─────────────────────────────────────────────────────── */
 .sft-paginator-wrapper {
   flex-shrink: 0;
   margin-top: 0.25rem;
@@ -374,3 +362,6 @@ thead th.sft-th--frozen-right {
     }
   }
 }
+
+
+

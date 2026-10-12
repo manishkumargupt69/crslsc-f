@@ -1,0 +1,115 @@
+<div class="card w-full mt-1.5 p-8">
+
+  <form [formGroup]="searchForm" class="mb-4">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4">
+    <div class="flex flex-col w-full">
+      <label for="items" class="mb-2 text-sm font-medium text-gray-700">
+        {{ t('label.itemGroup', 'Item Group') }}<span class="text-red-500 ml-0.5">*</span>
+      </label>
+      <p-select 
+        id="items" 
+        [options]="itemGroupOptions" 
+        formControlName="items"
+        [placeholder]="t('placeholder.selectItemGroup', 'Select Item Group')"
+        class="w-full"
+        [showClear]="true"
+        [filter]="true"
+        (onFilter)="onItemGroupFilter($event)"
+      ></p-select>
+    </div>
+
+    <!-- Search Button (Icon Only - No Label) -->
+    <div class="flex items-end w-full">
+      <button 
+        type="button" 
+        pButton 
+        icon="pi pi-search"
+        class="p-button-primary p-button-sm w-[38px] h-[38px]"
+        [pTooltip]="t('tooltips.search', 'Search')"
+        tooltipPosition="top"
+        (click)="onSearchPR()"
+        [disabled]="false"
+      ></button>
+    </div>
+  </div>
+</form>
+
+  <div class="tabular-table-container">
+      <p-table
+        [value]="tableData"
+        [(selection)]="selectedRows"
+        [paginator]="true"
+        [rows]="10"
+        [paginatorDropdownAppendTo]="'body'"
+        [showCurrentPageReport]="true"
+        responsiveLayout="scroll"
+        currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
+        [rowsPerPageOptions]="[5,10,25,50]"
+        styleClass="p-datatable-sm"
+        dataKey="itemCode"
+      >
+        <!-- Header Template -->
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="background-color: #3b82f6; color: #fff; width: 50px;">
+              <p-tableHeaderCheckbox></p-tableHeaderCheckbox>
+            </th>
+            <th style="background-color: #3b82f6; color: #fff;">#</th>
+            <th style="background-color: #3b82f6; color: #fff;">{{ t('label.itemCode', 'Item Code') }}</th>
+            <th style="background-color: #3b82f6; color: #fff;">{{ t('label.itemName', 'Item Name') }}</th>
+            <th style="background-color: #3b82f6; color: #fff;">{{ t('label.itemGroup', 'Item Group') }}</th>
+            <th style="background-color: #3b82f6; color: #fff;">{{ t('label.itemSubGroup', 'Item Sub Group') }}</th>
+            <th style="background-color: #3b82f6; color: #fff;">{{ t('label.prNumbers', 'PR Numbers') }}</th>
+            <th style="background-color: #3b82f6; color: #fff;">{{ t('label.uom', 'UOM') }}</th>
+            <th style="background-color: #3b82f6; color: #fff;">{{ t('label.prQty', 'PR Qty') }}</th>
+            <th style="background-color: #3b82f6; color: #fff;">{{ t('label.specifications', 'Specifications') }}</th>
+          </tr>
+        </ng-template>
+
+        <!-- Body Template -->
+        <ng-template pTemplate="body" let-row let-i="rowIndex">
+          <tr [pSelectableRow]="row">
+            <td>
+              <p-tableCheckbox [value]="row"></p-tableCheckbox>
+            </td>
+            <td>{{ i + 1 }}</td>
+            <td>{{ row.itemCode }}</td>
+            <td>{{ row.item?.nameCode }}</td>
+            <td>{{ row.itemGroup?.nameCode }}</td>
+            <td>{{ row.itemSubGroup?.nameCode }}</td>
+            <td>{{ row.prNo }}</td>
+            <td>{{ row.uom }}</td>
+            <td style="border:1px solid #e0e0e0; padding:4px 8px;">
+              <input type="number" [(ngModel)]="row.quantity" min="0"
+                  step="1"
+                  class="p-inputtext p-component" style="width:100%;" min="0"
+                  [placeholder]="t('placeholder.enterQty', 'Enter Qty.')"/>
+            </td>
+            <td>{{ row.specifications }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+  </div>
+  <div class="navigation-footer">
+      <div class="footer-content">
+        <div class="footer-left">
+
+        </div>
+        
+        <div class="footer-center">
+        
+        </div>
+
+        <div class="footer-right">
+          <button 
+            [disabled]="!selectedRows || selectedRows.length === 0" 
+            type="button" 
+            pButton 
+            class="p-button-primary shadow-lg"
+            (click)="onSubmit()">
+            {{ t('buttons.createRfq', 'Create RFQ') }}
+        </button>
+        </div>
+      </div>
+  </div>
+</div>

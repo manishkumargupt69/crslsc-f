@@ -1,0 +1,173 @@
+<div class="card w-full mt-1.5 p-8">
+	<form *ngIf="form" [formGroup]="form" (ngSubmit)="onSubmit()">
+		<div class="grid grid-cols-12 gap-4">
+
+			<!-- Component Type -->
+			<div class="form-field col-span-12 md:col-span-3">
+				<label for="componentType">
+					{{ t('label.componentType', 'Component Type') }} *
+				</label>
+				<app-lazy-dropdown id="componentType" formControlName="componentType" [endpoint]="componentTypeEndpoint"
+					[payload]="componentTypePayload" optionLabel="codeValue" labelField="codeValue"
+					optionValue="codeValue" [selectedOptionData]="selectedComponentTypeOption"
+					[value]="form.get('componentType')?.value"
+					(valueChange)="form.get('componentType')?.setValue($event)"
+					(optionSelect)="onComponentTypeSelected($event)"
+					[placeholder]="t('placeholder.selectComponentType', 'Select a component type')"
+					[disabled]="isReadOnly" class="w-full" />
+
+				<small *ngIf="form.get('componentType')?.touched && form.get('componentType')?.invalid" class="p-error">
+					{{t('errorMessages.componentTypeRequired','Component type is required.')}}
+				</small>
+			</div>
+
+			<!-- Module Name -->
+			<div class="form-field col-span-12 md:col-span-3">
+				<label for="moduleName">
+					{{ t('label.moduleName', 'Module Name') }} *
+				</label>
+				<app-lazy-dropdown id="moduleName" formControlName="moduleName" [endpoint]="componentTypeEndpoint"
+					[payload]="modulePayload" optionLabel="codeValue" labelField="codeValue" optionValue="codeValue"
+					[selectedOptionData]="selectedModuleOption" [value]="form.get('moduleName')?.value"
+					(valueChange)="form.get('moduleName')?.setValue($event)" (optionSelect)="onModuleSelected($event)"
+					[placeholder]="t('placeholder.selectModule', 'Select Module')"
+					[disabled]="!componentType || isReadOnly" class="w-full" />
+			</div>
+
+			<!-- Component Name -->
+			<div class="form-field col-span-12 md:col-span-3">
+				<label for="componentName">
+					{{ t('label.componentName', 'Component Name') }} *
+				</label>
+				<app-lazy-dropdown id="componentName" formControlName="componentName" [endpoint]="componentTypeEndpoint"
+					[payload]="componentPayload" optionLabel="codeValue" labelField="codeValue" optionValue="codeValue"
+					[selectedOptionData]="selectedComponentOption" [value]="form.get('componentName')?.value"
+					(valueChange)="form.get('componentName')?.setValue($event)"
+					(optionSelect)="onComponentSelected($event)"
+					[placeholder]="t('placeholder.selectComponent','Select a component')"
+					[disabled]="!componentType || isReadOnly" class="w-full" />
+			</div>
+
+			<!-- Order Number -->
+			<div class="form-field col-span-12 md:col-span-3">
+				<label for="orderNo">
+					{{ t('label.orderNumber', 'Order Number') }} *
+				</label>
+				<input pInputText id="orderNo" type="number" formControlName="orderNo"
+					placeholder="{{ t( 'placeholder.orderNumber', 'Enter order number') }}" class="w-full"
+					[readonly]="isReadOnly" />
+			</div>
+
+			<!-- Parent -->
+			<div *ngIf="hasParent" class="form-field col-span-12 md:col-span-3">
+				<label for="parentId">
+					{{ t('label.parentId', 'Parent') }} *
+				</label>
+				<app-lazy-dropdown id="parentId" formControlName="parentId" [endpoint]="componentEndpoint"
+					[payload]="parentPayload" optionLabel="componentName" labelField="componentName" optionValue="id"
+					[selectedOptionData]="selectedParentOption" [value]="form.get('parentId')?.value"
+					(valueChange)="form.get('parentId')?.setValue($event)" (optionSelect)="onParentSelected($event)"
+					[placeholder]="t( 'placeholder.selectParent','Select a parent' )" [disabled]="isReadOnly"
+					class="w-full" />
+			</div>
+
+			<!-- Router Path -->
+			<div *ngIf="hasRoute" class="form-field col-span-12 md:col-span-3">
+				<label for="routeLink">
+					{{ t('label.routerPath', 'Router Path') }} *
+				</label>
+				<input pInputText id="routeLink" formControlName="routeLink"
+					placeholder="{{ t('placeholder.routerPath','Enter router path') }}" class="w-full"
+					[readonly]="isReadOnly" />
+			</div>
+
+			<!-- Icon Class -->
+			<div class="form-field col-span-12 md:col-span-3">
+				<label for="icon">
+					{{ t('label.iconClass', 'Icon Class') }} *
+				</label>
+				<input pInputText id="icon" formControlName="icon"
+					placeholder="{{ t('placeholder.iconClass','Enter icon class') }}" class="w-full"
+					[readonly]="isReadOnly" />
+			</div>
+
+			<!-- Description -->
+			<div class="form-field col-span-12 md:col-span-3">
+				<label for="description">
+					{{ t('label.description', 'Description') }} *
+				</label>
+				<input pInputText id="description" formControlName="description"
+					placeholder="{{ t('placeholder.description','Enter description') }}" class="w-full"
+					[readonly]="isReadOnly" />
+			</div>
+
+			<!-- Mobile Icon -->
+			<div *ngIf="form.get('mobile')?.value" class="form-field col-span-12 md:col-span-3">
+				<label for="mobileIcon">
+					{{ t('label.mobileIconClass', 'Mobile Icon Class') }} *
+				</label>
+				<input pInputText id="mobileIcon" placeholder="{{ t('placeholder.iconClass','Enter icon class') }}"
+					formControlName="mobileIcon" class="w-full" [readonly]="isReadOnly" />
+			</div>
+
+			<!-- Mobile Router Path -->
+			<div *ngIf="form.get('mobile')?.value && hasRoute" class="form-field col-span-12 md:col-span-3">
+				<label for="mobileRouteLink">
+					{{ t( 'label.mobileRouterPath','Mobile Router Path') }} *
+				</label>
+				<input pInputText id="mobileRouteLink" formControlName="mobileRouteLink" class="w-full"
+					[readonly]="isReadOnly" placeholder="{{ t('placeholder.routerPath','Enter router path') }}" />
+			</div>
+
+			<div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field checkbox-field">
+				<label for="mobile" class="form-label">
+					{{ t('label.mobile', 'Mobile') }}
+				</label>
+
+				<p-checkbox id="mobile" [disabled]="isReadOnly" [readonly]="isReadOnly" formControlName="mobile"
+					binary="true"></p-checkbox>
+			</div>
+
+			<div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field checkbox-field">
+				<label for="web" class="form-label">
+					{{ t('label.web', 'Web') }}
+				</label>
+
+				<p-checkbox id="web" [disabled]="isReadOnly" [readonly]="isReadOnly" formControlName="web"
+					binary="true"></p-checkbox>
+			</div>
+
+			<div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field checkbox-field">
+				<label for="bulkUpload" class="form-label">
+					{{ t('label.bulkUpload', 'Bulk Upload') }}
+				</label>
+
+				<p-checkbox id="bulkUpload" [disabled]="isReadOnly" [readonly]="isReadOnly" formControlName="bulkUpload"
+					binary="true"></p-checkbox>
+			</div>
+
+		</div>
+	</form>
+</div>
+
+<!-- Sticky Actions -->
+<div *ngIf="!isReadOnly"
+	class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+	<!-- Left Actions -->
+	<div class="sticky-actions-left flex gap-2">
+		<button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+			class="p-button-primary"></button>
+
+		<button pButton type="button" (click)="resetForm()" [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh"
+			class="p-button-primary"></button>
+	</div>
+
+	<!-- Right Actions -->
+	<div class="sticky-actions-right flex gap-2">
+		<button pButton type="button" (click)="onSubmit()" [label]="
+                addEditType === 'Save'
+                    ? t('buttons.save', 'Save')
+                    : t('buttons.update', 'Update')
+            " icon="pi pi-save" class="p-button-primary" [disabled]="!form.valid"></button>
+	</div>
+</div>

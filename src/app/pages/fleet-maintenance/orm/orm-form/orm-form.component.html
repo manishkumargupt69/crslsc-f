@@ -1,0 +1,1250 @@
+<div class="orm-form-container">
+
+  <!-- Loading overlay -->
+  <div *ngIf="isLoading || isConfigLoading" class="flex align-items-center justify-content-center p-4">
+    <i class="pi pi-spin pi-spinner text-4xl text-primary"></i>
+    <span class="ml-2">{{ t('info.loadingDetails', 'Loading details...') }}</span>
+  </div>
+
+  <form *ngIf="!isLoading && !isConfigLoading" [formGroup]="form" (ngSubmit)="onSubmit()" autocomplete="off">
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         SECTION 1 – VEHICLE & TRIP INFORMATION
+    ══════════════════════════════════════════════════════════════════ -->
+    <p-panel [toggleable]="false" styleClass="mb-4 form-section">
+      <ng-template pTemplate="header">
+        <div class="flex items-center gap-2">
+          <i class="pi pi-car text-primary"></i>
+          <span class="font-semibold text-base">{{ t('group.vehicleTripInformation', 'Vehicle & Trip Information') }}</span>
+        </div>
+      </ng-template>
+
+      <div class="grid grid-cols-12 gap-4 p-2">
+
+        <!-- Vehicle (TripSheet mode) -->
+        <div class="col-span-12 md:col-span-3" *ngIf="ORM_TRIPSHEET_REQUIRED">
+          <label class="form-field-label">
+            {{ t('label.vehicle', 'Vehicle') }}
+            <span class="required-star">*</span>
+          </label>
+          <app-lazy-dropdown
+            [endpoint]="ENDPOINTS.tripSheet"
+            [payload]="tripSheetPayload"
+            optionLabel="vehicleNumber"
+            optionValue="id"
+            labelField="vehicle.vehicleNumber"
+            [placeholder]="t('placeholder.selectVehicle', 'Select Vehicle')"
+            [responseTransform]="tripSheetTransform"
+            [disabled]="isViewMode"
+            [value]="form.get('tripSheetId')?.value"
+            [selectedOptionData]="tripSheetSelectedData"
+            (optionSelect)="onTripSheetSelect($event)"
+            (valueChange)="form.get('tripSheetId')?.setValue($event)"
+            class="full-width"
+          ></app-lazy-dropdown>
+          <small class="field-error" *ngIf="isFieldInvalid('tripSheetId')">
+            {{ t('errorMessages.vehicleRequired', 'Vehicle is required') }}
+          </small>
+        </div>
+
+        <!-- Vehicle (direct vehicle mode) -->
+        <div class="col-span-12 md:col-span-3" *ngIf="!ORM_TRIPSHEET_REQUIRED">
+          <label class="form-field-label">
+            {{ t('label.vehicle', 'Vehicle') }}
+            <span class="required-star">*</span>
+          </label>
+          <app-lazy-dropdown
+            [endpoint]="ENDPOINTS.vehicle"
+            [payload]="vehiclePayload"
+            optionLabel="vehicleNumber"
+            optionValue="id"
+            labelField="vehicleNumber"
+            [placeholder]="t('placeholder.selectVehicle', 'Select Vehicle')"
+            [disabled]="isViewMode"
+            [value]="form.get('vehicleId')?.value"
+            [selectedOptionData]="vehicleSelectedData"
+            (optionSelect)="onVehicleSelect($event)"
+            (valueChange)="form.get('vehicleId')?.setValue($event)"
+            class="full-width"
+          ></app-lazy-dropdown>
+          <small class="field-error" *ngIf="isFieldInvalid('vehicleId')">
+            {{ t('errorMessages.vehicleRequired', 'Vehicle is required') }}
+          </small>
+        </div>
+
+        <!-- Trip Sheet No (read-only, trip mode only) -->
+        <div class="col-span-12 md:col-span-3" *ngIf="ORM_TRIPSHEET_REQUIRED">
+          <label class="form-field-label">
+            {{ t('label.tripsheetNo', 'Trip Sheet No.') }}
+          </label>
+          <input
+            pInputText
+            formControlName="tripsheetNo"
+            class="full-width"
+            [placeholder]="t('placeholder.autofilledFromTripSheet', 'Auto-filled from Trip Sheet')"
+            readonly
+          />
+        </div>
+
+        <!-- Trip Number (read-only, trip mode only) -->
+        <div class="col-span-12 md:col-span-3" *ngIf="ORM_TRIPSHEET_REQUIRED">
+          <label class="form-field-label">
+            {{ t('label.trip', 'Trip Number') }}
+          </label>
+          <input
+            pInputText
+            formControlName="tripNumber"
+            class="full-width"
+            [placeholder]="t('placeholder.autofilledFromTripSheet', 'Auto-filled from Trip Sheet')"
+            readonly
+          />
+        </div>
+
+        <!-- Trip Status (read-only, trip mode only) -->
+        <div class="col-span-12 md:col-span-3" *ngIf="ORM_TRIPSHEET_REQUIRED">
+          <label class="form-field-label">
+            {{ t('label.tripStatus', 'Trip Status') }}
+          </label>
+          <input
+            pInputText
+            formControlName="tripStatus"
+            class="full-width"
+            [placeholder]="t('placeholder.autofilledFromTripSheet', 'Auto-filled from Trip Sheet')"
+            readonly
+          />
+        </div>
+
+        <!-- Current GPS Location (read-only) -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.currentGPSLocation', 'Current GPS Location') }}
+          </label>
+          <input
+            pInputText
+            formControlName="currentGPSLocation"
+            class="full-width"
+            [placeholder]="ORM_TRIPSHEET_REQUIRED ? t('placeholder.autofilledFromTripSheet', 'Auto-filled from Trip Sheet') : t('placeholder.autofilledFromVehicle', 'Auto-filled from Vehicle')"
+            readonly
+          />
+        </div>
+
+      </div>
+    </p-panel>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         SECTION 2 – DRIVER & FLEET INFORMATION (auto-filled, read-only)
+    ══════════════════════════════════════════════════════════════════ -->
+    <p-panel [toggleable]="true" [collapsed]="false" styleClass="mb-4 form-section">
+      <ng-template pTemplate="header">
+        <div class="flex items-center gap-2">
+          <i class="pi pi-user text-primary"></i>
+          <span class="font-semibold text-base">{{ t('group.driverFleetInformation', 'Driver & Fleet Information') }}</span>
+          <span class="text-xs text-color-secondary ml-2 font-normal">({{ t('info.autoFilled', 'Auto-filled') }})</span>
+        </div>
+      </ng-template>
+
+      <div class="grid grid-cols-12 gap-4 p-2">
+
+        <!-- Driver Name -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.driverName', 'Driver Name') }}
+          </label>
+          <input
+            pInputText
+            formControlName="driverName"
+            class="full-width"
+            [placeholder]="ORM_TRIPSHEET_REQUIRED ? t('placeholder.autofilledFromTripSheet', 'Auto-filled from Trip Sheet') : t('placeholder.autofilledFromVehicle', 'Auto-filled from Vehicle')"
+            readonly
+          />
+        </div>
+
+        <!-- Driver Mobile -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.driverMobile', 'Driver Mobile') }}
+          </label>
+          <input
+            pInputText
+            formControlName="driverMobile"
+            class="full-width"
+            [placeholder]="ORM_TRIPSHEET_REQUIRED ? t('placeholder.autofilledFromTripSheet', 'Auto-filled from Trip Sheet') : t('placeholder.autofilledFromVehicle', 'Auto-filled from Vehicle')"
+            readonly
+          />
+        </div>
+
+        <!-- Fleet Traffic Name -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.fleetTraffic', 'Fleet Traffic') }}
+          </label>
+          <input
+            pInputText
+            formControlName="fleetTrafficName"
+            class="full-width"
+            [placeholder]="ORM_TRIPSHEET_REQUIRED ? t('placeholder.autofilledFromTripSheet', 'Auto-filled from Trip Sheet') : t('placeholder.autofilledFromVehicle', 'Auto-filled from Vehicle')"
+            readonly
+          />
+        </div>
+
+        <!-- Fleet Supervisor Name -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.fleetSupervisor', 'Fleet Supervisor') }}
+          </label>
+          <input
+            pInputText
+            formControlName="fleetSupervisorName"
+            class="full-width"
+            [placeholder]="t('placeholder.autofilledFromMaintenanceSupervisor', 'Auto-filled')"
+            readonly
+          />
+        </div>
+
+      </div>
+    </p-panel>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         SECTION 3 – ORM DETAILS
+    ══════════════════════════════════════════════════════════════════ -->
+    <p-panel [toggleable]="false" styleClass="mb-4 form-section">
+      <ng-template pTemplate="header">
+        <div class="flex items-center gap-2">
+          <i class="pi pi-file-edit text-primary"></i>
+          <span class="font-semibold text-base">{{ t('group.ormDetails', 'ORM Details') }}</span>
+        </div>
+      </ng-template>
+
+      <div class="grid grid-cols-12 gap-4 p-2">
+
+        <!-- ORM Date -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.ORMDate', 'ORM Date') }}
+            <span class="required-star">*</span>
+          </label>
+          <p-datepicker
+            formControlName="ormDate"
+            [showIcon]="true"
+            [showOnFocus]="false"
+            dateFormat="dd-M-yy"
+            [placeholder]="t('placeholder.selectDate', 'Select Date')"
+            [disabled]="isViewMode"
+            styleClass="full-width"
+          ></p-datepicker>
+          <small class="field-error" *ngIf="isFieldInvalid('ormDate')">
+            {{ t('errorMessages.ormDateRequired', 'ORM Date is required') }}
+          </small>
+        </div>
+
+        <!-- ORM Type -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.ORMType', 'ORM Type') }}
+            <span class="required-star">*</span>
+          </label>
+          <app-lazy-dropdown
+            [endpoint]="ENDPOINTS.ormType"
+            [payload]="ormTypePayload"
+            optionLabel="codeValue"
+            optionValue="id"
+            labelField="codeValue"
+            [placeholder]="t('placeholder.selectORMType', 'Select ORM Type')"
+            [disabled]="isViewMode"
+            [value]="form.get('ormTypeId')?.value"
+            [selectedOptionData]="ormTypeSelectedData"
+            (valueChange)="form.get('ormTypeId')?.setValue($event)"
+            class="full-width"
+          ></app-lazy-dropdown>
+          <small class="field-error" *ngIf="isFieldInvalid('ormTypeId')">
+            {{ t('errorMessages.ormTypeRequired', 'ORM Type is required') }}
+          </small>
+        </div>
+
+        <!-- ORM Nature -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.ORMNature', 'ORM Nature') }}
+            <span class="required-star">*</span>
+          </label>
+          <app-lazy-dropdown
+            [endpoint]="ENDPOINTS.ormNature"
+            [payload]="ormNaturePayload"
+            optionLabel="codeValue"
+            optionValue="id"
+            labelField="codeValue"
+            [placeholder]="t('placeholder.selectORMNature', 'Select ORM Nature')"
+            [disabled]="isViewMode"
+            [value]="form.get('ormNatureId')?.value"
+            [selectedOptionData]="ormNatureSelectedData"
+            (valueChange)="form.get('ormNatureId')?.setValue($event)"
+            class="full-width"
+          ></app-lazy-dropdown>
+          <small class="field-error" *ngIf="isFieldInvalid('ormNatureId')">
+            {{ t('errorMessages.ormNatureRequired', 'ORM Nature is required') }}
+          </small>
+        </div>
+
+        <!-- ORM Location -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.ormPlace', 'ORM Location') }}
+            <span class="required-star">*</span>
+          </label>
+          <span class="p-input-icon-right w-full" style="position:relative; display:block;">
+            <i *ngIf="isLocationSearching" class="pi pi-spin pi-spinner"
+              style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);z-index:1;"></i>
+            <p-autocomplete
+              formControlName="ormPlace"
+              [suggestions]="locationSuggestions"
+              field="formattedAddress"
+              (completeMethod)="searchLocation($event)"
+              (onSelect)="selectLocation($event)"
+              [placeholder]="t('placeholder.searchOrmPlace', 'Enter ORM place / location')"
+              [minLength]="2"
+              [delay]="0"
+              appendTo="body"
+              [disabled]="isViewMode"
+              styleClass="full-width"
+              inputStyleClass="full-width"
+            >
+              <ng-template #item let-loc>
+                <div class="flex flex-column">
+                  <span class="font-medium">{{ loc.formattedAddress }}</span>
+                  <small class="text-color-secondary" *ngIf="loc.city || loc.state">
+                    {{ loc.city }}{{ loc.city && loc.state ? ', ' : '' }}{{ loc.state }}
+                  </small>
+                </div>
+              </ng-template>
+            </p-autocomplete>
+          </span>
+          <small class="field-error" *ngIf="isFieldInvalid('ormPlace')">
+            {{ t('errorMessages.ormPlaceRequired', 'ORM Place is required') }}
+          </small>
+        </div>
+
+        <!-- Nearest City -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.nearestCity', 'Nearest City') }}
+          </label>
+          <app-lazy-dropdown
+            [endpoint]="ENDPOINTS.nearestCity"
+            [payload]="nearestCityPayload"
+            optionLabel="name"
+            optionValue="id"
+            labelField="name"
+            [placeholder]="t('placeholder.selectNearestCity', 'Select Nearest City')"
+            [disabled]="isViewMode"
+            [value]="form.get('nearestCityId')?.value"
+            [selectedOptionData]="nearestCitySelectedData"
+            (optionSelect)="onNearestCitySelect($event)"
+            (valueChange)="form.get('nearestCityId')?.setValue($event)"
+            class="full-width"
+          ></app-lazy-dropdown>
+        </div>
+
+        <!-- Nearest Branch (auto-filled from Nearest City) -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.nearestBranch', 'Nearest Branch') }}
+          </label>
+          <input
+            pInputText
+            formControlName="nearestBranch"
+            class="full-width"
+            [placeholder]="t('placeholder.autofilledFromNearestCity', 'Auto-filled from Nearest City')"
+            readonly
+          />
+        </div>
+
+        <!-- Work Group -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.workGroup', 'Work Group') }}
+            <span class="required-star">*</span>
+          </label>
+          <app-lazy-dropdown
+            [endpoint]="ENDPOINTS.workGroup"
+            [payload]="workGroupPayload"
+            optionLabel="codeValue"
+            optionValue="id"
+            labelField="itemWorkSubGroup.codeValue"
+            [placeholder]="t('placeholder.selectWorkGroup', 'Select Work Group')"
+            [responseTransform]="workGroupTransform"
+            [disabled]="isViewMode"
+            [value]="form.get('workGroupId')?.value"
+            [selectedOptionData]="workGroupSelectedData"
+            (optionSelect)="onWorkGroupSelect($event)"
+            (valueChange)="form.get('workGroupId')?.setValue($event)"
+            class="full-width"
+          ></app-lazy-dropdown>
+          <small class="field-error" *ngIf="isFieldInvalid('workGroupId')">
+            {{ t('errorMessages.workGroupRequired', 'Work Group is required') }}
+          </small>
+        </div>
+
+        <!-- Work Item (dependent on Work Group) -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.workItem', 'Work Item') }}
+          </label>
+          <app-lazy-dropdown
+            [endpoint]="ENDPOINTS.workItem"
+            [payload]="workItemPayload"
+            optionLabel="nameCode"
+            optionValue="id"
+            labelField="nameCode"
+            [placeholder]="t('placeholder.selectWorkItem', 'Select Work Item')"
+            [disabled]="isViewMode || !form.get('workGroupId')?.value"
+            [value]="form.get('workItemId')?.value"
+            [selectedOptionData]="workItemSelectedData"
+            (valueChange)="form.get('workItemId')?.setValue($event)"
+            class="full-width"
+          ></app-lazy-dropdown>
+        </div>
+
+      </div>
+    </p-panel>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         SECTION 4 – SUPERVISOR & PAYMENT INFORMATION
+    ══════════════════════════════════════════════════════════════════ -->
+    <p-panel [toggleable]="false" styleClass="mb-4 form-section">
+      <ng-template pTemplate="header">
+        <div class="flex items-center gap-2">
+          <i class="pi pi-credit-card text-primary"></i>
+          <span class="font-semibold text-base">{{ t('group.paymentInformation', 'Payment Information') }}</span>
+        </div>
+      </ng-template>
+
+      <div class="grid grid-cols-12 gap-4 p-2">
+
+        <!-- Maintenance Supervisor -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.maintenanceSupervisor', 'Maintenance Supervisor') }}
+            <span class="required-star">*</span>
+          </label>
+          <app-lazy-dropdown
+            [endpoint]="ENDPOINTS.supervisor"
+            [payload]="supervisorPayload"
+            optionLabel="nameCode"
+            optionValue="id"
+            labelField="nameCode"
+            [placeholder]="t('placeholder.selectMaintenanceSupervisor', 'Select Maintenance Supervisor')"
+            [disabled]="isViewMode"
+            [value]="form.get('maintenanceSupervisorId')?.value"
+            [selectedOptionData]="supervisorSelectedData"
+            (optionSelect)="onSupervisorSelect($event)"
+            (valueChange)="form.get('maintenanceSupervisorId')?.setValue($event)"
+            class="full-width"
+          ></app-lazy-dropdown>
+          <small class="field-error" *ngIf="isFieldInvalid('maintenanceSupervisorId')">
+            {{ t('errorMessages.maintenanceSupervisorRequired', 'Maintenance Supervisor is required') }}
+          </small>
+        </div>
+
+        <!-- Requested Amount -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.requestedAmount', 'Requested Amount') }}
+            <span class="required-star">*</span>
+          </label>
+          <p-inputnumber
+            formControlName="approxAmount"
+            [placeholder]="t('placeholder.approxAmount', 'Enter approximate amount')"
+            [disabled]="isViewMode"
+            [useGrouping]="true"
+            [minFractionDigits]="0"
+            [maxFractionDigits]="2"
+            styleClass="full-width"
+          ></p-inputnumber>
+          <small class="field-error" *ngIf="isFieldInvalid('approxAmount')">
+            {{ t('errorMessages.approxAmountRequired', 'Approx Amount is required') }}
+          </small>
+        </div>
+
+        <!-- Approved Amount (read-only) -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.approvedAmount', 'Approved Amount') }}
+          </label>
+          <p-inputnumber
+            formControlName="approvedAmount"
+            [placeholder]="t('placeholder.approvedAmount', 'Approved Amount')"
+            [disabled]="true"
+            [useGrouping]="true"
+            [minFractionDigits]="0"
+            [maxFractionDigits]="2"
+            styleClass="full-width"
+          ></p-inputnumber>
+        </div>
+
+        <!-- Paid by Driver -->
+        <div class="col-span-12 md:col-span-3">
+          <label class="form-field-label">
+            {{ t('label.paidByDriver', 'Paid by Driver') }}
+            <span class="required-star">*</span>
+          </label>
+          <p-select
+            formControlName="paidByDriver"
+            [options]="yesNoOptions"
+            optionLabel="label"
+            optionValue="value"
+            [placeholder]="t('placeholder.selectPaidByDriver', 'Select Paid by Driver')"
+            [disabled]="isViewMode"
+            styleClass="full-width"
+            (onChange)="onPaidByDriverChange($event.value)"
+          ></p-select>
+          <small class="field-error" *ngIf="isFieldInvalid('paidByDriver')">
+            {{ t('errorMessages.paidByDriverRequired', 'Paid by Driver selection is required') }}
+          </small>
+        </div>
+
+        <!-- Vendor Registered (only if paidByDriver = false) -->
+        <div class="col-span-12 md:col-span-3" *ngIf="form.get('paidByDriver')?.value === false">
+          <label class="form-field-label">
+            {{ t('label.registeredVendor', 'Vendor Registered') }}
+            <span class="required-star">*</span>
+          </label>
+          <p-select
+            formControlName="registeredVendor"
+            [options]="yesNoOptions"
+            optionLabel="label"
+            optionValue="value"
+            [placeholder]="t('placeholder.selectVendorRegister', 'Select Vendor Registered')"
+            [disabled]="isViewMode"
+            styleClass="full-width"
+            (onChange)="onVendorRegisterChange($event.value)"
+          ></p-select>
+        </div>
+
+        <!-- Select Vendor (registered vendor = yes) -->
+        <div class="col-span-12 md:col-span-3" *ngIf="form.get('paidByDriver')?.value === false && form.get('registeredVendor')?.value === true">
+          <label class="form-field-label">
+            {{ t('label.vendor', 'Vendor') }}
+            <span class="required-star">*</span>
+          </label>
+          <app-lazy-dropdown
+            [endpoint]="ENDPOINTS.vendor"
+            [payload]="vendorPayload"
+            optionLabel="nameCode"
+            optionValue="id"
+            labelField="nameCode"
+            [placeholder]="t('placeholder.selectVendor', 'Select Vendor')"
+            [disabled]="isViewMode"
+            [value]="form.get('paidToVendorId')?.value"
+            [selectedOptionData]="paidToVendorSelectedData"
+            (optionSelect)="onVendorSelect($event)"
+            (valueChange)="form.get('paidToVendorId')?.setValue($event)"
+            class="full-width"
+          ></app-lazy-dropdown>
+          <small class="field-error" *ngIf="isFieldInvalid('paidToVendorId')">
+            {{ t('errorMessages.vendorRequired', 'Vendor is required') }}
+          </small>
+        </div>
+
+        <!-- Vendor Name (unregistered vendor) -->
+        <div class="col-span-12 md:col-span-3" *ngIf="form.get('paidByDriver')?.value === false && form.get('registeredVendor')?.value === false">
+          <label class="form-field-label">
+            {{ t('label.vendorName', 'Vendor Name') }}
+            <span class="required-star">*</span>
+          </label>
+          <input
+            pInputText
+            formControlName="vendorName"
+            class="full-width"
+            [placeholder]="t('placeholder.enterVendorName', 'Enter Vendor Name')"
+            [disabled]="isViewMode"
+          />
+          <small class="field-error" *ngIf="isFieldInvalid('vendorName')">
+            {{ t('errorMessages.vendorNameRequired', 'Vendor Name is required') }}
+          </small>
+        </div>
+
+        <!-- Vendor Address (unregistered vendor) -->
+        <div class="col-span-12 md:col-span-3" *ngIf="form.get('paidByDriver')?.value === false && form.get('registeredVendor')?.value === false">
+          <label class="form-field-label">
+            {{ t('label.vendorAddress', 'Vendor Address') }}
+            <span class="required-star">*</span>
+          </label>
+          <input
+            pInputText
+            formControlName="vendorAddress"
+            class="full-width"
+            [placeholder]="t('placeholder.enterVendorAddress', 'Enter Vendor Address')"
+            [disabled]="isViewMode"
+          />
+          <small class="field-error" *ngIf="isFieldInvalid('vendorAddress')">
+            {{ t('errorMessages.vendorAddressRequired', 'Vendor Address is required') }}
+          </small>
+        </div>
+
+        <!-- Vendor Contact No (unregistered vendor) -->
+        <div class="col-span-12 md:col-span-3" *ngIf="form.get('paidByDriver')?.value === false && form.get('registeredVendor')?.value === false">
+          <label class="form-field-label">
+            {{ t('label.vendorContactNo', 'Vendor Contact No') }}
+            <span class="required-star">*</span>
+          </label>
+          <input
+            pInputText
+            formControlName="vendorContactNo"
+            class="full-width"
+            [placeholder]="t('placeholder.enterVendorContactNo', 'Enter Vendor Contact No')"
+            [disabled]="isViewMode"
+          />
+          <small class="field-error" *ngIf="isFieldInvalid('vendorContactNo')">
+            {{ t('errorMessages.vendorContactNoRequired', 'Vendor Contact No is required') }}
+          </small>
+        </div>
+
+        <!-- Vendor Email (unregistered vendor, optional) -->
+        <div class="col-span-12 md:col-span-3" *ngIf="form.get('paidByDriver')?.value === false && form.get('registeredVendor')?.value === false">
+          <label class="form-field-label">
+            {{ t('label.vendorEmail', 'Vendor Email') }}
+          </label>
+          <input
+            pInputText
+            formControlName="vendorEmail"
+            class="full-width"
+            [placeholder]="t('placeholder.enterVendorEmail', 'Enter Vendor Email')"
+            [disabled]="isViewMode"
+          />
+        </div>
+
+        <!-- Amount Paid (only if paidByDriver = false) -->
+        <div class="col-span-12 md:col-span-3" *ngIf="form.get('paidByDriver')?.value === false">
+          <label class="form-field-label">
+            {{ t('label.paidAmount', 'Amount Paid') }}
+            <span class="required-star">*</span>
+          </label>
+          <p-inputnumber
+            formControlName="paidAmount"
+            [placeholder]="t('placeholder.enterPaidAmount', 'Enter Amount Paid')"
+            [disabled]="isViewMode"
+            [useGrouping]="true"
+            [minFractionDigits]="0"
+            [maxFractionDigits]="2"
+            styleClass="full-width"
+          ></p-inputnumber>
+          <small class="field-error" *ngIf="isFieldInvalid('paidAmount')">
+            {{ t('errorMessages.paidAmountRequired', 'Paid Amount is required') }}
+          </small>
+        </div>
+
+      </div>
+    </p-panel>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         SECTION 5 – REMARKS & COMMENTS
+    ══════════════════════════════════════════════════════════════════ -->
+    <p-panel [toggleable]="true" [collapsed]="false" styleClass="mb-4 form-section">
+      <ng-template pTemplate="header">
+        <div class="flex items-center gap-2">
+          <i class="pi pi-comment text-primary"></i>
+          <span class="font-semibold text-base">{{ t('group.remarksAndComments', 'Remarks & Comments') }}</span>
+        </div>
+      </ng-template>
+
+      <div class="grid grid-cols-12 gap-4 p-2">
+
+        <!-- Driver Comments -->
+        <div class="col-span-12 md:col-span-4">
+          <label class="form-field-label">
+            {{ t('label.driverComments', 'Driver Comments') }}
+          </label>
+          <input
+            pInputText
+            formControlName="driverComments"
+            class="full-width"
+            [placeholder]="t('placeholder.driverComments', 'Enter driver comments')"
+          />
+        </div>
+
+        <!-- Fleet Supervisor Remarks -->
+        <div class="col-span-12 md:col-span-4">
+          <label class="form-field-label">
+            {{ t('label.fleetSupervisorRemarks', 'Fleet Supervisor Remarks') }}
+          </label>
+          <input
+            pInputText
+            formControlName="fleetSupervisorRemarks"
+            class="full-width"
+            [placeholder]="t('placeholder.fleetSupervisorRemarks', 'Enter fleet supervisor remarks')"
+          />
+        </div>
+
+        <!-- Maintenance Supervisor Remarks -->
+        <div class="col-span-12 md:col-span-4">
+          <label class="form-field-label">
+            {{ t('label.maintenanceSupervisorRemarks', 'Maintenance Supervisor Remarks') }}
+          </label>
+          <input
+            pInputText
+            formControlName="maintenanceSupervisorRemarks"
+            class="full-width"
+            [placeholder]="t('placeholder.maintenanceSupervisorRemarks', 'Enter maintenance supervisor remarks')"
+          />
+        </div>
+
+        <!-- General Remarks -->
+        <div class="col-span-12">
+          <label class="form-field-label">
+            {{ t('label.remarks', 'Remarks') }}
+          </label>
+          <textarea
+            pTextarea
+            formControlName="remark"
+            rows="3"
+            class="full-width"
+            [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')"
+          ></textarea>
+        </div>
+
+      </div>
+    </p-panel>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         SECTION 6 – ATTACHMENTS
+    ══════════════════════════════════════════════════════════════════ -->
+    <p-panel [toggleable]="true" [collapsed]="false" styleClass="mb-4 form-section">
+      <ng-template pTemplate="header">
+        <div class="flex items-center gap-2">
+          <i class="pi pi-paperclip text-primary"></i>
+          <span class="font-semibold text-base">{{ t('label.attachments', 'Attachments') }}</span>
+        </div>
+      </ng-template>
+
+      <div class="p-2">
+        <app-file-upload
+          [config]="fileUploadConfig"
+          [documentTypeOptionsConfig]="docTypeOptionsConfig"
+          [existingFiles]="existingFiles"
+          [isReadOnly]="isViewMode"
+          [disabled]="isViewMode"
+          [isDocumentNumberRequired]="false"
+          docType="ORM"
+          (filesChange)="onFilesChange($event)"
+        ></app-file-upload>
+      </div>
+    </p-panel>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         SECTION 7 – PARTS LIST
+    ══════════════════════════════════════════════════════════════════ -->
+    <p-panel [toggleable]="true" [collapsed]="false" styleClass="mb-20 form-section">
+      <ng-template pTemplate="header">
+        <div class="flex items-center gap-2">
+          <i class="pi pi-list text-primary"></i>
+          <span class="font-semibold text-base">{{ t('label.partsList', 'Parts List') }}</span>
+          <span *ngIf="partsArray.length > 0" class="text-xs px-2 py-0.5 rounded bg-primary-100 text-primary font-medium ml-1">
+            {{ partsArray.length }}
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- Part Entry Form (Add / Edit Part) – collapsed by default -->
+      <p-panel
+        *ngIf="!isViewMode"
+        [toggleable]="true"
+        [(collapsed)]="isPartFormCollapsed"
+        toggler="header"
+        styleClass="mb-4"
+      >
+        <ng-template pTemplate="header">
+          <div class="flex items-center gap-2">
+            <i [class]="editingPartIndex !== null ? 'pi pi-pencil text-primary' : 'pi pi-plus-circle text-primary'"></i>
+            <span class="font-semibold text-sm">
+              {{ editingPartIndex !== null ? t('buttons.updatePart', 'Update Part') : t('buttons.addPart', 'Add Part') }}
+            </span>
+            <span *ngIf="editingPartIndex !== null" class="text-xs px-2 py-0.5 rounded bg-primary-100 text-primary font-medium">
+              #{{ editingPartIndex + 1 }}
+            </span>
+          </div>
+        </ng-template>
+
+        <div [formGroup]="partForm">
+          <!-- ─── Row 1: Common Fields ──────────────────────────────────── -->
+          <div class="grid grid-cols-12 gap-3 items-end mb-3">
+            <!-- Source Type -->
+            <div class="col-span-12 md:col-span-3">
+              <label class="form-field-label">
+                {{ t('label.sourceType', 'Source Type') }}
+                <span class="required-star">*</span>
+              </label>
+              <p-select
+                formControlName="sourceType"
+                [options]="sourceTypeOptions"
+                optionLabel="label"
+                optionValue="value"
+                [placeholder]="t('placeholder.selectSourceType', 'Select Source Type')"
+                (onChange)="onSourceTypeChange($event.value)"
+                styleClass="full-width"
+              ></p-select>
+            </div>
+
+            <!-- Item Sub Group (Common, dependent on Item Group) -->
+            <div class="col-span-12 md:col-span-3">
+              <label class="form-field-label">
+                {{ t('label.itemSubGroup', 'Item Sub Group') }}
+              </label>
+              <app-lazy-dropdown
+                [endpoint]="ENDPOINTS.itemSubGroup"
+                [payload]="partItemSubGroupPayload"
+                optionLabel="nameCode"
+                optionValue="id"
+                labelField="nameCode"
+                [placeholder]="t('placeholder.selectItemSubGroup', 'Select Item Sub Group')"
+                [disabled]="isViewMode"
+                [value]="partForm.get('itemSubGroupId')?.value"
+                [selectedOptionData]="partForm.get('itemSubGroupOption')?.value"
+                (optionSelect)="onPartItemSubGroupSelect($event)"
+                (valueChange)="partForm.get('itemSubGroupId')?.setValue($event)"
+                class="full-width"
+              ></app-lazy-dropdown>
+            </div>
+
+            <!-- Item (Common, dependent on Item Sub Group) -->
+            <div class="col-span-12 md:col-span-3">
+              <label class="form-field-label">
+                {{ t('label.item', 'Item') }}
+                <span class="required-star">*</span>
+              </label>
+              <app-lazy-dropdown
+                [endpoint]="ENDPOINTS.item"
+                [payload]="partItemPayload"
+                optionLabel="nameCode"
+                optionValue="id"
+                labelField="nameCode"
+                [placeholder]="t('placeholder.selectItem', 'Select Item')"
+                [disabled]="isViewMode || !partForm.get('itemSubGroupId')?.value"
+                [value]="partForm.get('itemId')?.value"
+                [selectedOptionData]="partForm.get('itemOption')?.value"
+                (optionSelect)="onPartItemSelect($event)"
+                (valueChange)="partForm.get('itemId')?.setValue($event)"
+                class="full-width"
+              ></app-lazy-dropdown>
+              <small class="field-error" *ngIf="partForm.get('itemId')?.invalid && partForm.get('itemId')?.touched">
+                {{ t('errorMessages.itemRequired', 'Item is required') }}
+              </small>
+            </div>
+
+            <!-- Location (STORE only — 4th field in Row 1) -->
+            <div class="col-span-12 md:col-span-3" *ngIf="partForm.get('sourceType')?.value === 'STORE'">
+              <label class="form-field-label">
+                {{ t('label.location', 'Location') }}
+                <span class="required-star">*</span>
+              </label>
+              <app-lazy-dropdown
+                [endpoint]="ENDPOINTS.location"
+                [payload]="locationPayload"
+                optionLabel="nameCode"
+                optionValue="id"
+                labelField="nameCode"
+                [placeholder]="t('placeholder.selectLocation', 'Select Location')"
+                [disabled]="isViewMode"
+                [value]="partForm.get('locationId')?.value"
+                [selectedOptionData]="partForm.get('locationOption')?.value"
+                (optionSelect)="onPartLocationSelect($event)"
+                (valueChange)="partForm.get('locationId')?.setValue($event)"
+                class="full-width"
+              ></app-lazy-dropdown>
+              <small class="field-error" *ngIf="partForm.get('locationId')?.invalid && partForm.get('locationId')?.touched">
+                {{ t('errorMessages.locationRequired', 'Location is required') }}
+              </small>
+            </div>
+
+            <!-- Equipment Qty (MARKET only — 4th field in Row 1) -->
+            <div class="col-span-12 md:col-span-3" *ngIf="partForm.get('sourceType')?.value === 'MARKET'">
+              <label class="form-field-label">
+                {{ t('label.equipmentQty', 'Equipment Qty') }}
+                <span class="required-star">*</span>
+              </label>
+              <p-inputnumber
+                formControlName="qty"
+                [placeholder]="t('placeholder.qtyPlaceholder', 'Qty')"
+                [min]="1"
+                [useGrouping]="false"
+                styleClass="full-width"
+              ></p-inputnumber>
+              <small class="field-error" *ngIf="partForm.get('qty')?.invalid && partForm.get('qty')?.touched">
+                {{ t('errorMessages.qtyRequired', 'Qty is required') }}
+              </small>
+            </div>
+          </div>
+
+
+          <!-- ─── STORE Specific Fields ─────────────────────────────────── -->
+          <ng-container *ngIf="partForm.get('sourceType')?.value === 'STORE'">
+            <!-- Row 2: Store, Stock Status, Inventory Status, Available Qty -->
+            <div class="grid grid-cols-12 gap-3 items-end mb-3">
+              <!-- Store (dependent on Location) -->
+              <div class="col-span-12 md:col-span-3">
+                <label class="form-field-label">
+                  {{ t('label.store', 'Store') }}
+                  <span class="required-star">*</span>
+                </label>
+                <app-lazy-dropdown
+                  [endpoint]="ENDPOINTS.store"
+                  [payload]="partStorePayload"
+                  optionLabel="storeName"
+                  optionValue="id"
+                  labelField="storeName"
+                  [placeholder]="t('placeholder.selectStore', 'Select Store')"
+                  [disabled]="isViewMode || !partForm.get('locationId')?.value"
+                  [value]="partForm.get('storeId')?.value"
+                  [selectedOptionData]="partForm.get('storeOption')?.value"
+                  (optionSelect)="onPartStoreSelect($event)"
+                  (valueChange)="partForm.get('storeId')?.setValue($event)"
+                  class="full-width"
+                ></app-lazy-dropdown>
+                <small class="field-error" *ngIf="partForm.get('storeId')?.invalid && partForm.get('storeId')?.touched">
+                  {{ t('errorMessages.storeRequired', 'Store is required') }}
+                </small>
+              </div>
+
+              <!-- Stock Status (dependent on Location) -->
+              <div class="col-span-12 md:col-span-3">
+                <label class="form-field-label">
+                  {{ t('label.stockStatus', 'Stock Status') }}
+                  <span class="required-star">*</span>
+                </label>
+                <app-lazy-dropdown
+                  [endpoint]="ENDPOINTS.stockStatus"
+                  [payload]="stockStatusPayload"
+                  optionLabel="nameCode"
+                  optionValue="id"
+                  labelField="nameCode"
+                  [placeholder]="t('placeholder.selectStockStatus', 'Select Stock Status')"
+                  [disabled]="isViewMode || !partForm.get('locationId')?.value"
+                  [value]="partForm.get('stockStatusId')?.value"
+                  [selectedOptionData]="partForm.get('stockStatusOption')?.value"
+                  (optionSelect)="onPartStockStatusSelect($event)"
+                  (valueChange)="partForm.get('stockStatusId')?.setValue($event)"
+                  class="full-width"
+                ></app-lazy-dropdown>
+                <small class="field-error" *ngIf="partForm.get('stockStatusId')?.invalid && partForm.get('stockStatusId')?.touched">
+                  {{ t('errorMessages.stockStatusRequired', 'Stock Status is required') }}
+                </small>
+              </div>
+
+              <!-- Inventory Status (dependent on Location) -->
+              <div class="col-span-12 md:col-span-3">
+                <label class="form-field-label">
+                  {{ t('label.inventoryStatus', 'Inventory Status') }}
+                  <span class="required-star">*</span>
+                </label>
+                <app-lazy-dropdown
+                  [endpoint]="ENDPOINTS.inventoryStatus"
+                  [payload]="inventoryStatusPayload"
+                  optionLabel="nameCode"
+                  optionValue="id"
+                  labelField="nameCode"
+                  [placeholder]="t('placeholder.selectInventoryStatus', 'Select Inventory Status')"
+                  [disabled]="isViewMode || !partForm.get('locationId')?.value"
+                  [value]="partForm.get('inventoryStatusId')?.value"
+                  [selectedOptionData]="partForm.get('inventoryStatusOption')?.value"
+                  (optionSelect)="onPartInventoryStatusSelect($event)"
+                  (valueChange)="partForm.get('inventoryStatusId')?.setValue($event)"
+                  class="full-width"
+                ></app-lazy-dropdown>
+                <small class="field-error" *ngIf="partForm.get('inventoryStatusId')?.invalid && partForm.get('inventoryStatusId')?.touched">
+                  {{ t('errorMessages.inventoryStatusRequired', 'Inventory Status is required') }}
+                </small>
+              </div>
+
+              <!-- Available Qty (read-only, prefilled from onHandInventory API) -->
+              <div class="col-span-12 md:col-span-3">
+                <label class="form-field-label">
+                  {{ t('label.availableQty', 'Available Qty') }}
+                </label>
+                <p-inputnumber
+                  formControlName="availableQty"
+                  [readonly]="true"
+                  [useGrouping]="false"
+                  styleClass="full-width"
+                ></p-inputnumber>
+              </div>
+            </div>
+
+            <!-- Row 3: Qty, Old Parts Required -->
+            <div class="grid grid-cols-12 gap-3 items-end mb-3">
+              <!-- Qty -->
+              <div class="col-span-12 md:col-span-3">
+                <label class="form-field-label">
+                  {{ t('label.quantity', 'Qty') }}
+                  <span class="required-star">*</span>
+                </label>
+                <p-inputnumber
+                  formControlName="qty"
+                  [placeholder]="t('placeholder.qtyPlaceholder', 'Qty')"
+                  [min]="1"
+                  [useGrouping]="false"
+                  styleClass="full-width"
+                ></p-inputnumber>
+                <small class="field-error" *ngIf="partForm.get('qty')?.invalid && partForm.get('qty')?.touched">
+                  {{ t('errorMessages.qtyRequired', 'Qty is required') }}
+                </small>
+              </div>
+
+              <!-- Old Parts Required -->
+              <div class="col-span-12 md:col-span-3">
+                <label class="form-field-label">
+                  {{ t('label.oldPartsRequired', 'Old Parts Required') }}
+                </label>
+                <p-select
+                  formControlName="oldPartsReturnRequired"
+                  [options]="yesNoOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  [placeholder]="t('placeholder.selectOldPartsRequired', 'Select Old Parts Required')"
+                  [disabled]="isViewMode"
+                  styleClass="full-width"
+                ></p-select>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- ─── MARKET Specific Fields ─────────────────────────────────── -->
+          <ng-container *ngIf="partForm.get('sourceType')?.value === 'MARKET'">
+            <!-- Row: Unit Rate, Taxable Amount, GST %, GST Amount, Total Amount, Old Parts Required -->
+            <div class="grid grid-cols-12 gap-3 items-end mb-3">
+              <!-- Unit Rate -->
+              <div class="col-span-12 md:col-span-2">
+                <label class="form-field-label">
+                  {{ t('label.unitRate', 'Unit Rate') }}
+                </label>
+                <p-inputnumber
+                  formControlName="unitRate"
+                  [placeholder]="t('placeholder.unitRatePlaceholder', 'e.g. 0')"
+                  [min]="0"
+                  [minFractionDigits]="0"
+                  [maxFractionDigits]="2"
+                  [useGrouping]="false"
+                  styleClass="full-width"
+                ></p-inputnumber>
+              </div>
+
+              <!-- Taxable Amount (read-only, computed) -->
+              <div class="col-span-12 md:col-span-2">
+                <label class="form-field-label">
+                  {{ t('label.taxableAmount', 'Taxable Amount') }}
+                </label>
+                <p-inputnumber
+                  formControlName="taxableAmount"
+                  [readonly]="true"
+                  [minFractionDigits]="2"
+                  [maxFractionDigits]="2"
+                  [useGrouping]="false"
+                  styleClass="full-width"
+                ></p-inputnumber>
+              </div>
+
+              <!-- GST % -->
+              <div class="col-span-12 md:col-span-2">
+                <label class="form-field-label">
+                  {{ t('label.gstPercentage', 'GST (%)') }}
+                </label>
+                <p-inputnumber
+                  formControlName="gstPercentage"
+                  [placeholder]="t('placeholder.gstPercentagePlaceholder', 'e.g. 18')"
+                  [min]="0"
+                  [max]="100"
+                  [minFractionDigits]="0"
+                  [maxFractionDigits]="2"
+                  [useGrouping]="false"
+                  styleClass="full-width"
+                ></p-inputnumber>
+              </div>
+
+              <!-- GST Amount (read-only, computed) -->
+              <div class="col-span-12 md:col-span-2">
+                <label class="form-field-label">
+                  {{ t('label.gstAmount', 'GST Amount') }}
+                </label>
+                <p-inputnumber
+                  formControlName="gstAmount"
+                  [readonly]="true"
+                  [minFractionDigits]="2"
+                  [maxFractionDigits]="2"
+                  [useGrouping]="false"
+                  styleClass="full-width"
+                ></p-inputnumber>
+              </div>
+
+              <!-- Total Amount (read-only, computed) -->
+              <div class="col-span-12 md:col-span-2">
+                <label class="form-field-label">
+                  {{ t('label.totalAmount', 'Total Amount') }}
+                </label>
+                <p-inputnumber
+                  formControlName="totalAmount"
+                  [readonly]="true"
+                  [minFractionDigits]="2"
+                  [maxFractionDigits]="2"
+                  [useGrouping]="false"
+                  styleClass="full-width"
+                ></p-inputnumber>
+              </div>
+
+              <!-- Old Parts Required -->
+              <div class="col-span-12 md:col-span-2">
+                <label class="form-field-label">
+                  {{ t('label.oldPartsRequired', 'Old Parts Required') }}
+                </label>
+                <p-select
+                  formControlName="oldPartsReturnRequired"
+                  [options]="yesNoOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  [placeholder]="t('placeholder.selectOldPartsRequired', 'Select Old Parts Required')"
+                  [disabled]="isViewMode"
+                  styleClass="full-width"
+                ></p-select>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- Form Actions -->
+          <div class="flex justify-end items-center gap-2 mt-2 pt-2 border-t border-surface-200">
+            <button
+              type="button"
+              pButton
+              icon="pi pi-refresh"
+              [label]="t('buttons.clear', 'Clear')"
+              class="p-button-outlined p-button-secondary p-button-sm"
+              (click)="clearPartForm()"
+            ></button>
+            <button
+              *ngIf="editingPartIndex !== null"
+              type="button"
+              pButton
+              icon="pi pi-times"
+              [label]="t('buttons.cancel', 'Cancel')"
+              class="p-button-outlined p-button-secondary p-button-sm"
+              (click)="cancelPartEdit()"
+            ></button>
+            <button
+              type="button"
+              pButton
+              [icon]="editingPartIndex !== null ? 'pi pi-check' : 'pi pi-plus'"
+              [label]="editingPartIndex !== null ? t('buttons.update', 'Update') : t('buttons.add', 'Add')"
+              class="p-button p-button-sm"
+              (click)="savePart()"
+            ></button>
+          </div>
+        </div>
+      </p-panel>
+
+      <!-- Parts Table -->
+      <div class="parts-table-wrapper">
+        <app-sortable-filter-table
+          [data]="partsTableData"
+          [columns]="partsTableColumns"
+          [cellTemplates]="{ oldPartsReturnRequired: oldPartsReturnTpl }"
+          [actionTemplate]="!isViewMode ? partActionTemplate : null"
+          [actionHeader]="t('label.actions', 'Actions')"
+          [emptyMessage]="t('common.noDataFound', 'No parts added yet.')"
+          [frozenActionColumn]="true"
+        ></app-sortable-filter-table>
+      </div>
+
+      <!-- Template: Old Parts Return Required Column -->
+      <ng-template #oldPartsReturnTpl let-row>
+        <span class="inline-flex items-center justify-center">
+          <span
+            [class]="(row.get ? row.get('oldPartsReturnRequired')?.value : row.oldPartsReturnRequired) ? 'text-green-600 font-semibold' : 'text-color-secondary'"
+          >
+            {{ (row.get ? row.get('oldPartsReturnRequired')?.value : row.oldPartsReturnRequired) ? t('common.yes', 'Yes') : t('common.no', 'No') }}
+          </span>
+        </span>
+      </ng-template>
+
+      <!-- Template: Action Column (Edit / Delete) -->
+      <ng-template #partActionTemplate let-row let-origIdx="origIdx">
+        <div class="flex justify-center items-center gap-1">
+          <button
+            type="button"
+            pButton
+            icon="pi pi-pencil"
+            class="p-button-rounded p-button-info p-button-text p-button-sm"
+            [pTooltip]="t('buttons.edit', 'Edit')"
+            (click)="editPart(origIdx)"
+          ></button>
+          <button
+            type="button"
+            pButton
+            icon="pi pi-trash"
+            class="p-button-rounded p-button-danger p-button-text p-button-sm"
+            [pTooltip]="t('buttons.delete', 'Delete')"
+            (click)="removePart(origIdx)"
+          ></button>
+        </div>
+      </ng-template>
+    </p-panel>
+
+  </form>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       STICKY ACTION BAR
+  ══════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="!isViewMode" class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+    <div class="sticky-actions-left flex gap-2 flex-grow justify-start">
+      <button
+        type="button"
+        pButton
+        [label]="t('buttons.cancel', 'Cancel')"
+        icon="pi pi-times"
+        class="p-button"
+        (click)="onCancel()"
+      ></button>
+    </div>
+
+    <div class="sticky-actions-right flex gap-2 justify-end">
+      <button
+        type="button"
+        pButton
+        [label]="isEditMode ? t('buttons.update', 'Update') : t('buttons.save', 'Save')"
+        [icon]="isSubmitting ? 'pi pi-spin pi-spinner' : 'pi pi-save'"
+        [disabled]="isSubmitting"
+        class="p-button-outlined"
+        (click)="onSubmit(false)"
+      ></button>
+      <button
+        type="button"
+        pButton
+        [label]="t('buttons.submit', 'Submit')"
+        [icon]="isSubmitting ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
+        [disabled]="isSubmitting"
+        class="p-button"
+        (click)="onSubmit(true)"
+      ></button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       FLOATING ACTION CHAT WIDGET
+  ══════════════════════════════════════════════════════════════════ -->
+  <app-chat
+    *ngIf="isDetailLoaded && (recordId || ormId)"
+    [floating]="true"
+    position="bottom-right"
+    [messages]="chatMessages"
+    [currentUser]="chatCurrentUser"
+    [recipientUser]="chatRecipient"
+    [title]="t('label.chat', 'ORM Chat')"
+    [isOpen]="isChatOpen"
+    [unreadCount]="chatUnreadCount"
+    [isTyping]="isChatTyping"
+    [allowPhotos]="true"
+    [allowVideos]="true"
+    [allowVoiceNotes]="true"
+    [allowFiles]="true"
+    [allowDelete]="false"
+    (sendMessage)="onChatSendMessage($event)"
+    (retryMessage)="onChatRetryMessage($event)"
+    (isOpenChange)="onChatOpenChange($event)"
+  ></app-chat>
+</div>
+

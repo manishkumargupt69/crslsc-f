@@ -1,0 +1,692 @@
+// src/app/pages/tracking/tracking.component.scss
+
+// ─── Global dark text ────────────────────────────────────────────────────────
+
+:host {
+  --trk-text:        #111827;
+  --trk-text-sub:    #374151;
+  --trk-text-muted:  #6b7280;
+  --trk-border:      var(--surface-border, #d1d5db);
+  --trk-surface:     var(--surface-card, #fff);
+  --trk-ground:      var(--surface-ground, #f9fafb);
+}
+
+// ─── Page Root ───────────────────────────────────────────────────────────────
+
+.trk-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--trk-ground);
+  font-size: 0.9rem;
+  color: var(--trk-text);
+}
+
+// ─── Filter Bar ───────────────────────────────────────────────────────────────
+
+.trk-filter-bar {
+  background: var(--trk-surface);
+  border-bottom: 1px solid var(--trk-border);
+  padding: 0.45rem 0.35rem 0.2rem;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  z-index: 30;
+}
+
+.trk-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: flex-end;
+
+  &--secondary {
+    padding-top: 0.22rem;
+    border-top: 1px dashed var(--trk-border);
+  }
+}
+
+.trk-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  flex: 1;
+  min-width: 130px;
+  max-width: 215px;
+
+  &--btns {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 0.35rem;
+    max-width: none;
+    flex: 0 0 auto;
+  }
+}
+
+// ── Filter labels: bigger, bolder, darker ────────────────────────────────────
+.trk-filter-lbl {
+  font-size: 0.8rem;        // bigger
+  font-weight: 700;         // bolder
+  color: var(--trk-text);   // darker
+  white-space: nowrap;
+  letter-spacing: 0.1px;
+}
+
+::ng-deep {
+  .trk-filter-input.p-inputtext {
+    font-size: 0.82rem !important;
+    font-weight: 500 !important;
+    color: #111827 !important;
+    padding: 0.26rem 0.52rem !important;
+    height: 1.95rem !important;
+    border-radius: 4px !important;
+    width: 100% !important;
+  }
+
+  .trk-filter-dd.p-dropdown {
+    height: 1.95rem !important;
+    border-radius: 4px !important;
+    width: 100% !important;
+    min-width: 110px !important;
+
+    .p-dropdown-label {
+      font-size: 0.82rem !important;
+      font-weight: 500 !important;
+      color: #111827 !important;
+      padding: 0.26rem 0.45rem !important;
+      line-height: 1.3 !important;
+    }
+
+    .p-dropdown-trigger { width: 1.75rem !important; }
+    .p-dropdown-trigger-icon { font-size: 0.68rem !important; }
+  }
+
+  .trk-filter-cal .p-calendar {
+    width: 100% !important;
+    .p-inputtext {
+      font-size: 0.82rem !important;
+      padding: 0.26rem 0.45rem !important;
+      height: 1.95rem !important;
+      border-radius: 4px !important;
+    }
+    .p-datepicker-trigger {
+      height: 1.95rem !important;
+      width: 1.95rem !important;
+      border-radius: 0 4px 4px 0 !important;
+      .p-button-icon { font-size: 0.74rem !important; }
+    }
+  }
+}
+
+.trk-apply-btn.p-button, .trk-clear-btn.p-button {
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  padding: 0.26rem 0.75rem !important;
+  height: 1.95rem !important;
+  white-space: nowrap;
+}
+
+// ─── Filter Actions Row ───────────────────────────────────────────────────────
+
+.trk-filter-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+}
+
+.trk-filter-actions-left {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.trk-more-btn.p-button {
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  padding: 0.12rem 0.45rem !important;
+  .p-button-icon, .p-button-label { font-size: 0.78rem !important; }
+}
+
+// ─── Summary Bar ─────────────────────────────────────────────────────────────
+
+.trk-summary-bar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-shrink: 0;
+  overflow-x: auto;
+  background: var(--trk-ground);
+  border: 1px solid var(--trk-border);
+  border-radius: 5px;
+  padding: 0.08rem 0.2rem;   // thinner padding
+  height: 2.2rem;             // explicit thin height
+
+  &::-webkit-scrollbar { height: 0; }
+}
+
+.trk-summary-tile {
+  display: inline-flex;
+  flex-direction: row;         // horizontal: icon + count + label
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0 0.4rem;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s;
+  height: 100%;
+
+  &:hover { background: var(--surface-hover, #f3f4f6); }
+
+  &--active {
+    background: var(--primary-50, #eff6ff);
+  }
+
+  .pi {
+    font-size: 0.82rem;
+  }
+}
+
+.trk-sum-val {
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.trk-sum-lbl {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--trk-text-sub);
+  line-height: 1;
+}
+
+.trk-sum-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--trk-border);
+  flex-shrink: 0;
+  margin: 0 0.05rem;
+}
+
+// ─── Body ─────────────────────────────────────────────────────────────────────
+
+.trk-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+  min-height: 0;
+}
+
+// ─── Left Panel ───────────────────────────────────────────────────────────────
+
+.trk-left {
+  display: flex;
+  flex-direction: column;
+  background: var(--trk-surface);
+  border-right: 2px solid var(--primary-color);
+  box-shadow: 3px 0 14px rgba(0,0,0,0.18);
+  overflow: hidden;
+  transition: width 0.25s ease, min-width 0.25s ease;
+  z-index: 10;
+  position: relative;
+  flex-shrink: 0;
+
+  &--collapsed { border-right: none; }
+  &--details-open { background: var(--trk-ground); }
+}
+
+.trk-left-layout {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.trk-left-list-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  background: var(--trk-surface);
+}
+
+.trk-left-layout--details .trk-left-list-pane {
+  flex: 0 0 360px;
+  border-right: 1px solid var(--trk-border);
+}
+
+.trk-detail-pane {
+  flex: 1;
+  min-width: 340px;
+  background: var(--trk-surface);
+}
+
+// Collapse button — VERTICALLY CENTERED using position absolute + transform
+.trk-collapse-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;                       // mid of panel
+  transform: translateY(-50%);    // perfectly centered
+  width: 14px;
+  height: 36px;
+  border: 1px solid var(--trk-border);
+  border-right: none;
+  background: var(--trk-surface);
+  border-radius: 4px 0 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--trk-text-muted);
+  padding: 0;
+  z-index: 5;
+  transition: all 0.12s;
+
+  .pi { font-size: 0.55rem; }
+  &:hover { background: var(--surface-hover, #f3f4f6); color: var(--primary-color); }
+}
+
+.trk-expand-btn {
+  width: 16px;
+  height: 44px;
+  border: 1px solid var(--trk-border);
+  border-left: none;
+  background: var(--trk-surface);
+  border-radius: 0 4px 4px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--trk-text-muted);
+  padding: 0;
+  flex-shrink: 0;
+  align-self: center;
+  z-index: 10;
+  transition: all 0.12s;
+
+  .pi { font-size: 0.55rem; }
+  &:hover { background: var(--surface-hover, #f3f4f6); color: var(--primary-color); }
+}
+
+// ─── Drag Resize ─────────────────────────────────────────────────────────────
+
+.trk-resize-handle {
+  width: 5px;
+  background: transparent;
+  cursor: col-resize;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 15;
+  transition: background 0.15s;
+
+  &:hover, &--dragging { background: var(--primary-100, #dbeafe); }
+}
+
+.trk-resize-grip {
+  width: 2px;
+  height: 32px;
+  background: var(--trk-border);
+  border-radius: 1px;
+  pointer-events: none;
+
+  .trk-resize-handle:hover &,
+  .trk-resize-handle--dragging & { background: var(--primary-color); }
+}
+
+// ─── Status Tabs ─────────────────────────────────────────────────────────────
+
+.trk-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 0.3rem 0.4rem 0.2rem;
+  border-bottom: 1px solid var(--trk-border);
+  background: var(--trk-ground);
+  gap: 0.2rem;
+  flex-shrink: 0;
+
+  &::-webkit-scrollbar { height: 3px; }
+  &::-webkit-scrollbar-thumb { background: var(--trk-border); border-radius: 2px; }
+}
+
+.trk-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--trk-text-sub);
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.12s;
+
+  .pi { font-size: 0.75rem; }
+
+  &:hover { background: var(--surface-hover, #f3f4f6); color: var(--trk-text); }
+
+  &--active {
+    background: var(--tab-color);
+    border-color: var(--tab-color);
+    color: #fff;
+  }
+}
+
+.trk-tab-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.3);
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 4px;
+  line-height: 1;
+}
+
+.trk-tab:not(.trk-tab--active) .trk-tab-cnt {
+  background: var(--surface-200, #e5e7eb);
+  color: var(--trk-text-sub);
+}
+
+// ─── List Header ─────────────────────────────────────────────────────────────
+
+.trk-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.28rem 0.6rem;
+  border-bottom: 1px solid var(--trk-border);
+  flex-shrink: 0;
+}
+
+.trk-list-count {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--trk-text);
+
+  strong { color: var(--primary-color); }
+}
+
+.trk-list-total { font-size: 0.77rem; color: var(--trk-text-muted); }
+
+.trk-list-search {
+  flex: 1;
+  margin-right: 0.6rem;
+  
+  .p-inputtext {
+    width: 100%;
+    height: 1.85rem;
+    font-size: 0.75rem;
+  }
+}
+
+.trk-list-actions { display: flex; align-items: center; gap: 0.1rem; }
+
+.trk-live-btn.p-button {
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  padding: 0.14rem 0.45rem !important;
+  height: 1.7rem !important;
+  .p-button-label { font-size: 0.74rem !important; }
+}
+
+.trk-hdr-btn.p-button {
+  width: 1.7rem !important;
+  height: 1.7rem !important;
+  padding: 0 !important;
+  .p-button-icon { font-size: 0.8rem; }
+}
+
+// ─── Vehicle List ─────────────────────────────────────────────────────────────
+
+// Container: flex column, fills remaining left-panel height
+.trk-list {
+  flex: 1;
+  min-height: 0;       // required for flex children to scroll correctly
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  // Loading / empty states need their own scroll/overflow
+  &--state {
+    overflow: auto;
+  }
+
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-thumb { background: var(--trk-border); border-radius: 2px; }
+}
+
+// CDK virtual scroll viewport fills the container
+.trk-vscroll {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0.2rem 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-thumb { background: var(--trk-border); border-radius: 2px; }
+}
+
+// Ensure each virtual-scroll item (the host element) has exact height
+.trk-vscroll app-vehicle-card {
+  display: block;
+  height: 320px;
+  box-sizing: border-box;
+  contain: layout style;  // CSS containment: prevent style/layout bleed between items
+}
+
+.trk-loading, .trk-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1rem;
+  gap: 0.6rem;
+  color: var(--trk-text-muted);
+  font-size: 0.88rem;
+  font-weight: 500;
+  .pi { font-size: 2rem; opacity: 0.4; }
+}
+
+::ng-deep .trk-spinner { width: 28px !important; height: 28px !important; }
+
+// ─── Map Panel ───────────────────────────────────────────────────────────────
+
+.trk-map-panel {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.trk-map { width: 100%; height: 100%; z-index: 1; }
+
+// ─── Map Overlay Controls ─────────────────────────────────────────────────────
+
+.trk-map-overlay-tr {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 500;
+  pointer-events: none;
+  > * { pointer-events: all; }
+}
+
+.trk-map-type {
+  display: flex;
+  background: #fff;
+  border: 1px solid var(--trk-border);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+}
+
+.trk-mtype-btn {
+  padding: 0.24rem 0.7rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  color: var(--trk-text-sub);
+  cursor: pointer;
+  transition: all 0.12s;
+
+  &:hover { background: #f3f4f6; }
+  &--active { background: var(--primary-color); color: #fff; }
+}
+
+// ─── Selected Vehicle Chip — TOP CENTER ───────────────────────────────────────
+
+.trk-sel-chip {
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);     // centered horizontally
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  background: #fff;
+  border: 1px solid var(--trk-border);
+  border-radius: 5px;
+  padding: 0.24rem 0.45rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  font-size: 0.84rem;
+  white-space: nowrap;
+
+  &--center {
+    // already centered via left:50% + transform
+  }
+}
+
+.trk-sel-vno {
+  font-weight: 700;
+  color: var(--trk-text);
+  font-family: monospace;
+  letter-spacing: 0.4px;
+  font-size: 0.88rem;
+}
+
+.trk-sel-status {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.05rem 0.34rem;
+  border-radius: 3px;
+}
+
+.trk-ss--running  { background: rgba(22,163,74,.15);  color: #15803d; }
+.trk-ss--idle     { background: rgba(217,119,6,.15);  color: #b45309; }
+.trk-ss--stopped  { background: rgba(220,38,38,.15);  color: #b91c1c; }
+.trk-ss--offline  { background: rgba(75,85,99,.15);   color: #374151; }
+.trk-ss--maintenance { background: rgba(124,58,237,.15); color: #6d28d9; }
+
+.trk-sel-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 19px; height: 19px;
+  border: none; background: transparent;
+  color: var(--trk-text-muted); cursor: pointer;
+  border-radius: 3px; padding: 0;
+  transition: color 0.12s, background 0.12s;
+
+  .pi { font-size: 0.68rem; }
+  &:hover { background: #f3f4f6; color: var(--primary-color); }
+}
+
+// ─── Playback Loading ─────────────────────────────────────────────────────────
+
+.trk-pb-loading {
+  position: absolute;
+  bottom: 90px; left: 50%; transform: translateX(-50%);
+  z-index: 900;
+  background: #fff;
+  border: 1px solid var(--trk-border);
+  border-radius: 5px;
+  padding: 0.4rem 0.8rem;
+  display: flex; align-items: center; gap: 0.4rem;
+  font-size: 0.82rem; font-weight: 500;
+  color: var(--trk-text-sub);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+}
+
+::ng-deep .trk-spinner-sm { width: 18px !important; height: 18px !important; }
+
+// ─── Leaflet Popup ────────────────────────────────────────────────────────────
+
+::ng-deep {
+  .trk-popup .leaflet-popup-content-wrapper {
+    border-radius: 5px; padding: 0;
+    font-family: var(--font-family);
+    box-shadow: 0 3px 12px rgba(0,0,0,0.22);
+    border: 1px solid var(--trk-border);
+  }
+
+  .trk-popup .leaflet-popup-content { margin: 0; font-size: 0.82rem; }
+
+  .trk-popup-inner {
+    padding: 0.42rem 0.58rem;
+    display: flex; flex-direction: column; gap: 0.22rem;
+    color: #111827;
+  }
+
+  .trk-popup-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 0.12rem; padding-bottom: 0.18rem;
+    border-bottom: 1px solid #e5e7eb;
+    padding-right: 1.5rem; /* give space for the leaflet close button */
+  }
+
+  .trk-popup-vno {
+    font-size: 0.92rem; font-weight: 700;
+    font-family: monospace; color: #111827;
+  }
+
+  .trk-popup-status { font-size: 0.74rem; }
+
+  .trk-popup-row {
+    display: flex; align-items: flex-start; gap: 0.3rem;
+    font-size: 0.78rem; color: #1f2937; line-height: 1.45;
+    font-weight: 500;
+  }
+
+  .trk-pi { font-size: 0.72rem; flex-shrink: 0; margin-top: 0.05rem; }
+
+  .veh-div-icon, .cluster-div-icon, .playback-div-icon, .route-arrow-icon {
+    background: transparent !important; border: none !important;
+  }
+}
+
+@media (max-width: 960px) {
+  .trk-left-layout {
+    flex-direction: column;
+  }
+
+  .trk-left-layout--details .trk-left-list-pane {
+    flex-basis: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--trk-border);
+  }
+
+  .trk-detail-pane {
+    min-width: 0;
+    min-height: 360px;
+  }
+}

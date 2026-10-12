@@ -1,0 +1,750 @@
+<div class="p-card trip-planning-page">
+
+  <form [formGroup]="hubLoadingForm" class="p-2">
+    <!-- Collapsible Planning Parameters Card -->
+    <div class="card mb-2 p-2.5">
+      <!-- Collapsed State Header -->
+      <div *ngIf="planningParamsCollapsed" class="flex items-center justify-between px-2 py-1">
+        <button pButton type="button" [pTooltip]="t('buttons.expand', 'Expand')" icon="pi pi-angle-down"
+          class="p-button-sm p-button-outlined p-button-secondary" (click)="planningParamsCollapsed = false">Show Filters</button>
+      </div>
+
+      <!-- Expanded State Inputs and Inline Toggle -->
+      <div *ngIf="!planningParamsCollapsed"
+        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-1">
+
+        <div class="form-field">
+          <label for="mode">{{ t('label.transportMode', 'Transport Mode') }}<span class="required">*</span></label>
+          <app-lazy-dropdown [endpoint]="quickCodeEndpoint" [payload]="modePayload" [optionLabel]="'codeValue'"
+            [optionValue]="'codeValue'" [labelField]="'codeValue'" [value]="hubLoadingForm.get('mode')?.value"
+            [selectedOptionData]="selectedTransportModeOption"
+            [placeholder]="t('placeholder.selectMode', 'Select Mode')"
+            (optionSelect)="onTransportModeOptionSelect($event)"
+            (valueChange)="hubLoadingForm.get('mode')?.setValue($event); hubLoadingForm.get('vehicleType')?.reset(); onModeChange({ value: $event })">
+          </app-lazy-dropdown>
+          <div class="error-message" *ngIf="hubLoadingForm.get('mode')?.invalid && hubLoadingForm.get('mode')?.touched">
+            {{ t('errorMessages.transportModeRequired', 'Transport Mode is required') }}
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="legBehavior">{{ t('label.legBehaviour', 'Leg Behaviour') }}<span class="required">*</span></label>
+          <p-multiselect id="legBehavior" [options]="legBehaviourOptions" formControlName="legBehavior"
+            [placeholder]="t('placeholder.selectLegBehaviour', 'Select Leg Behaviour')" class="w-full" appendTo="body"
+            optionLabel="label" [showClear]="true" optionValue="label"></p-multiselect>
+          <div class="error-message"
+            *ngIf="hubLoadingForm.get('legBehavior')?.invalid && hubLoadingForm.get('legBehavior')?.touched">
+            {{ t('errorMessages.legBehaviourRequired', 'Leg Behaviour is required') }}
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="from">{{ t('label.source', 'Source') }}<span class="required">*</span></label>
+          <app-lazy-dropdown [endpoint]="locationEndpoint" [payload]="locationPayload" [optionLabel]="'branchName'"
+            [optionValue]="'branchName'" [labelField]="'branchName'" [value]="hubLoadingForm.get('from')?.value"
+            [placeholder]="t('placeholder.selectFromLocation', 'Select Source')"
+            (optionSelect)="onSourceOptionSelect($event)"
+            (valueChange)="hubLoadingForm.get('from')?.setValue($event); onSourceChange({ value: $event })">
+          </app-lazy-dropdown>
+          <div class="error-message"
+            *ngIf="hubLoadingForm.get('from')?.value===null && hubLoadingForm.get('from')?.touched">
+            {{ t('errorMessages.sourceRequired', 'Source is required') }}
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="destination">{{ t('label.destination', 'Destination') }}<span class="required">*</span></label>
+          <app-lazy-dropdown [endpoint]="locationEndpoint" [payload]="locationPayload" [optionLabel]="'branchName'"
+            [optionValue]="'branchName'" [labelField]="'branchName'" [value]="hubLoadingForm.get('destination')?.value"
+            [placeholder]="t('placeholder.selectToLocation', 'Select Destination')"
+            (optionSelect)="onDestinationOptionSelect($event)"
+            (valueChange)="hubLoadingForm.get('destination')?.setValue($event); onDestinationChange({ value: $event })">
+          </app-lazy-dropdown>
+          <div class="error-message"
+            *ngIf="hubLoadingForm.get('destination')?.invalid && hubLoadingForm.get('destination')?.touched">
+            {{ t('errorMessages.destinationRequired', 'Destination is required') }}
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="to">{{ t('label.via', 'Via') }}</label>
+          <p-multiselect id="to" [options]="viaOptions" formControlName="to" appendTo="body"
+            [placeholder]="t('placeholder.selectVia', 'Select Via')" class="w-full" optionLabel="label"
+            optionValue="value" [showClear]="true" [filter]="true" [optionDisabled]="'disabled'"
+            (onFilter)="onViaFilter($event)" (onChange)="onViaChange($event)">
+          </p-multiselect>
+        </div>
+
+        <div class="form-field">
+          <label for="ownershipType">{{ t('label.ownershipType', 'Ownership Type') }}</label>
+          <app-lazy-dropdown [endpoint]="quickCodeEndpoint" [payload]="ownershipPayload" [optionLabel]="'codeValue'"
+            [optionValue]="'id'" [labelField]="'codeValue'" [value]="hubLoadingForm.get('ownershipType')?.value"
+            [selectedOptionData]="selectedOwnershipOption"
+            [placeholder]="t('placeholder.selectOwnershipType', 'Select Ownership Type')"
+            (optionSelect)="onOwnershipTypeOptionSelect($event)"
+            (valueChange)="hubLoadingForm.get('ownershipType')?.setValue($event)">
+          </app-lazy-dropdown>
+        </div>
+
+        <div *ngIf="showVehicleFields" class="form-field">
+          <label for="vehicleId">{{ t('label.vehicle', 'Vehicle') }}</label>
+          <app-lazy-dropdown [endpoint]="vehicleDropdownEndpoint" [payload]="vehicleDropdownPayload"
+            [optionLabel]="vehicleDropdownOptionLabel" [optionValue]="vehicleDropdownOptionValue"
+            [labelField]="vehicleDropdownLabelField" [value]="hubLoadingForm.get('vehicleId')?.value"
+            [selectedOptionData]="selectedVehicleOption" (onResponse)="onVehicleResponse($event)"
+            [placeholder]="t('placeholder.selectVehicle', 'Select Vehicle')"
+            (optionSelect)="onVehicleOptionSelect($event)"
+            (valueChange)="hubLoadingForm.get('vehicleId')?.setValue($event); onVehicleChange({ value: $event })">
+          </app-lazy-dropdown>
+        </div>
+
+        <div *ngIf="showVehicleFields && driverOptions.length" class="form-field">
+          <label for="driverId">{{ t('label.driver', 'Driver') }}</label>
+          <app-lazy-dropdown [endpoint]="vehicleEndpoint" [payload]="vehiclePayload" [optionLabel]="'label'"
+            [optionValue]="'value'" [labelField]="'label'" [value]="hubLoadingForm.get('driverId')?.value"
+            [selectedOptionData]="selectedDriverOption" [placeholder]="t('placeholder.selectDriver', 'Driver')"
+            [disabled]="true" [showClear]="false" (valueChange)="hubLoadingForm.get('driverId')?.setValue($event)">
+          </app-lazy-dropdown>
+        </div>
+
+        <div *ngIf="hubLoadingForm.get('mode')?.value==='Road'" class="form-field">
+          <label for="vehicleType">{{ t('label.vehicleType', 'Vehicle Type') }}<span class="required">*</span></label>
+          <app-lazy-dropdown [endpoint]="vehicleTypeEndpoint" [payload]="vehicleTypePayload"
+            [optionLabel]="'vehicleType'" [optionValue]="'id'" [labelField]="'vehicleType'" (onResponse)="onVehicleTypeResponse($event)"
+            [value]="hubLoadingForm.get('vehicleType')?.value" [selectedOptionData]="selectedVehicleTypeOption"
+            [placeholder]="t('placeholder.selectVehicleType', 'Select Vehicle Type')" [disabled]="!selectedMode"
+            (optionSelect)="onVehicleTypeOptionSelect($event)"
+            (valueChange)="hubLoadingForm.get('vehicleType')?.setValue($event); onVehicleTypeChange({ value: $event })">
+          </app-lazy-dropdown>
+          <div class="error-message"
+            *ngIf="hubLoadingForm.get('vehicleType')?.invalid && hubLoadingForm.get('vehicleType')?.touched">
+            {{ t('errorMessages.vehicleTypeRequired', 'Vehicle Type is required') }}
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="tripPlanStartDate">{{ t('label.tripPlannedStartDate', 'Trip Planned Start Date') }}</label>
+          <p-datepicker id="tripPlanStartDate" formControlName="tripPlanStartDate" [showTime]="true" [hourFormat]="'12'"
+            [showIcon]="true" [showOnFocus]="false" dateFormat="dd-M-yy" appendTo="body" class="w-full"
+            [placeholder]="t('placeholder.selectTripPlannedStartDate', 'Select Trip Planned Start Date')">
+          </p-datepicker>
+        </div>
+
+        <!-- Inline Toggle Button aligned to the far right on the last row -->
+        <div class="flex items-end justify-end pb-1 pr-1 md:col-start-2 lg:col-start-3 xl:col-start-4">
+          <button pButton type="button" [pTooltip]="t('buttons.collapse', 'Collapse')" icon="pi pi-angle-up"
+            class="p-button-sm p-button-outlined p-button-secondary" (click)="planningParamsCollapsed = true"></button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Workspace Tables & Route Planning - Tab / List View -->
+    <div class="card mt-2 p-0 overflow-hidden border border-gray-200 rounded-lg bg-white shadow-sm mb-2">
+
+      <!-- Layout toggle bar with single dynamic button -->
+      <div class="view-toggle-bar flex justify-end items-center px-2 py-1 border-b border-gray-100 bg-gray-50/30 gap-1">
+        <button pButton type="button"
+          [pTooltip]="layoutMode === 'tabs' ? t('tooltips.listView', 'List View') : t('tooltips.tabView', 'Tab View')"
+          [icon]="layoutMode === 'tabs' ? 'pi pi-list' : 'pi pi-clone'"
+          [label]="layoutMode === 'tabs' ? t('buttons.list', 'List') : t('buttons.tab', 'Tab')"
+          class="p-button-sm p-button-outlined p-button-secondary min-w-[65px] justify-center"
+          (click)="toggleLayoutMode()"></button>
+      </div>
+
+      <!-- ── TAB VIEW ─────────────────────────────────────────────────────────── -->
+      <p-tabs *ngIf="layoutMode === 'tabs'" [(value)]="activeTab">
+        <p-tablist class="border-b border-gray-200 bg-gray-50/50 flex flex-wrap items-center justify-between w-full p-1 gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <p-tab value="0" class="flex items-center gap-1.5 px-3 py-2 font-semibold text-xs transition-all">
+              <i class="pi pi-briefcase text-blue-600"></i>
+              <span>{{ t('label.jobs', 'Jobs') }}</span>
+            </p-tab>
+            <p-tab value="1" class="flex items-center gap-1.5 px-3 py-2 font-semibold text-xs transition-all">
+              <i class="pi pi-map text-emerald-600"></i>
+              <span>{{ t('label.routePlanning', 'Route Planning') }}</span>
+            </p-tab>
+
+            <!-- Search controls shown only on Jobs tab -->
+            <ng-container *ngIf="activeTab === '0'">
+              <ng-container [ngTemplateOutlet]="tplSearchControls"></ng-container>
+            </ng-container>
+          </div>
+
+          <!-- Right-aligned action buttons positioned inline via flexbox -->
+          <div class="tab-header-right-actions flex flex-wrap items-center gap-2 ml-auto py-0.5 px-1">
+            <ng-container *ngIf="activeTab === '0'">
+              <ng-container [ngTemplateOutlet]="tplJobActions"></ng-container>
+            </ng-container>
+            <ng-container *ngIf="activeTab === '1'">
+              <ng-container [ngTemplateOutlet]="tplRouteActions"></ng-container>
+            </ng-container>
+          </div>
+        </p-tablist>
+
+
+        <p-tabpanels class="p-1">
+          <p-tabpanel value="0">
+            <ng-container [ngTemplateOutlet]="tplJobsContent"></ng-container>
+          </p-tabpanel>
+          <p-tabpanel value="1">
+            <ng-container [ngTemplateOutlet]="tplRoutePlanningContent"></ng-container>
+          </p-tabpanel>
+        </p-tabpanels>
+      </p-tabs>
+
+      <!-- ── LIST VIEW ───────────────────────────────────────────────────────── -->
+      <div *ngIf="layoutMode === 'list'">
+
+        <!-- Jobs Section -->
+        <div class="border-b border-gray-200">
+          <div class="bg-gray-50/50 border-b border-gray-200 flex flex-wrap items-center w-full">
+            <div class="flex items-center gap-1.5 px-3 py-2 font-semibold text-xs">
+              <i class="pi pi-briefcase text-blue-600"></i>
+              <span>{{ t('label.jobs', 'Jobs') }}</span>
+            </div>
+            <ng-container [ngTemplateOutlet]="tplSearchControls"></ng-container>
+            <div class="flex items-center gap-2 ml-auto px-2 py-1">
+              <ng-container [ngTemplateOutlet]="tplJobActions"></ng-container>
+            </div>
+          </div>
+          <div class="p-1">
+            <ng-container [ngTemplateOutlet]="tplJobsContent"></ng-container>
+          </div>
+        </div>
+
+        <!-- Route Planning Section -->
+        <div>
+          <div class="bg-gray-50/50 border-b border-gray-200 flex flex-wrap items-center justify-between w-full">
+            <div class="flex items-center gap-1.5 px-3 py-2 font-semibold text-xs">
+              <i class="pi pi-map text-emerald-600"></i>
+              <span>{{ t('label.routePlanning', 'Route Planning') }}</span>
+            </div>
+            <div class="flex items-center gap-2 px-2 py-1">
+              <ng-container [ngTemplateOutlet]="tplRouteActions"></ng-container>
+            </div>
+          </div>
+          <div class="p-1">
+            <ng-container [ngTemplateOutlet]="tplRoutePlanningContent"></ng-container>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+<!-- ─────────────────────────── Shared ng-templates ──────────────────────────── -->
+
+<!-- Search Controls Template -->
+<ng-template #tplSearchControls>
+  <div class="flex flex-wrap items-center gap-1.5 pl-2 sm:pl-4 py-1">
+    <span class="trip-search-input relative w-full sm:w-[170px]">
+      <input pInputText type="text" class="w-full p-inputtext-sm" [(ngModel)]="searchText"
+        [ngModelOptions]="{standalone: true}" (keydown.enter)="triggerTransportationSearch()"
+        [placeholder]="t('placeholder.searchGcBrCnJob', 'Search')" />
+    </span>
+    <div class="flex items-center gap-1">
+      <button pButton type="button" label="" [pTooltip]="t('buttons.search', 'Search')" icon="pi pi-search"
+        class="p-button-primary p-button-sm" [disabled]="!canSearchTransportationJobs"
+        (click)="triggerTransportationSearch()"></button>
+      <button pButton type="button" label="" [pTooltip]="t('tooltips.advanceFilters', 'Advance filters')"
+        icon="pi pi-filter" class="p-button-outlined p-button-secondary p-button-sm"
+        (click)="openAdvancedFilters()"></button>
+      <button pButton type="button" label="" [pTooltip]="t('buttons.clearFilter', 'Clear Filters')"
+        icon="pi pi-times" class="p-button-outlined p-button-secondary p-button-sm"
+        (click)="clearFormFilters()"></button>
+      <button *ngIf="!isEditMode" pButton type="button" label="" [pTooltip]="t('buttons.reset', 'Reset Form')"
+        icon="pi pi-refresh" class="p-button-outlined p-button-danger p-button-sm"
+        (click)="clearPlanning()"></button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- Job Actions Template (Plan, Un Plan, View Switches) -->
+<ng-template #tplJobActions>
+  <div class="flex flex-wrap items-center gap-1.5">
+    <!-- Table Action buttons -->
+    <div class="trip-action-group flex items-center gap-1.5">
+      <button *ngIf="tableViewMode === 'side' || (tableViewMode === 'focus' && focusedTable === 'eligible')"
+        pButton type="button" [label]="t('buttons.plan', 'Plan')" icon="pi pi-arrow-right"
+        class="p-button-success p-button-sm" (click)="onScanSelected(selectedJobs)"
+        [disabled]="!selectedJobs.length"></button>
+      <button *ngIf="tableViewMode === 'side' || (tableViewMode === 'focus' && focusedTable === 'planned')"
+        pButton type="button" [label]="t('buttons.unPlan', 'Un Plan')" icon="pi pi-undo"
+        class="p-button-outlined p-button-secondary p-button-sm"
+        (click)="onUndoScanSelected(selectedPlannedJobs)" [disabled]="!selectedPlannedJobs.length"></button>
+    </div>
+    <!-- Vertical Separator line -->
+    <div class="hidden sm:block h-6 w-px bg-gray-300"></div>
+    <!-- View switch and Collapse toggles -->
+    <div class="view-switch flex items-center gap-1">
+      <button pButton type="button"
+        [pTooltip]="tablesCollapsed ? (t('tooltips.showTables', 'Show Tables')) : (t('tooltips.hideTables', 'Hide Tables'))"
+        class="p-button-sm p-button-outlined p-button-secondary"
+        (click)="tablesCollapsed = !tablesCollapsed"
+        [icon]="tablesCollapsed ? 'pi pi-chevron-down' : 'pi pi-chevron-up'"></button>
+      <button pButton type="button"
+        [pTooltip]="tableViewMode === 'side' ? t('tooltips.focusView', 'Focus View') : t('tooltips.sideView', 'Side View')"
+        [icon]="tableViewMode === 'side' ? 'pi pi-table' : 'pi pi-th-large'"
+        [label]="tableViewMode === 'side' ? t('buttons.focus', 'Focus') : t('buttons.side', 'Side')"
+        class="p-button-sm p-button-outlined p-button-secondary min-w-[70px] justify-center"
+        (click)="toggleTableViewMode()" [disabled]="tablesCollapsed"></button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- Route Planning Actions Template (Map, Reshuffle) -->
+<ng-template #tplRouteActions>
+  <button pButton type="button" [pTooltip]="t('buttons.viewMap', 'View Map')" icon="pi pi-map"
+    class="p-button-sm p-button-outlined p-button-secondary" [disabled]="!routeSegments.length"
+    (click)="onOpenRouteMap()"></button>
+  <button pButton type="button" [pTooltip]="t('buttons.reshuffle', 'Reshuffle')" icon="pi pi-refresh"
+    class="p-button-sm p-button-outlined p-button-secondary"
+    [disabled]="isRouteLoading || !plannedJobs.length" (click)="onReshuffleRoute()"></button>
+</ng-template>
+
+<!-- Jobs Content Template (Eligible + Scanned Jobs Tables) -->
+<ng-template #tplJobsContent>
+  <div class="trip-table-layout flex flex-col xl:flex-row gap-2" *ngIf="!tablesCollapsed">
+
+    <!-- Table A: Eligible Jobs Panel -->
+    <div [ngClass]="getTablePanelClass('eligible')"
+      class="bg-white border border-gray-200 rounded-md shadow-sm overflow-hidden flex flex-col flex-1">
+      <div>
+        <button *ngIf="expandedTable === 'planned'" pButton type="button" icon="pi pi-angle-double-right"
+          class="p-button-text p-button-secondary p-button-sm hidden-table-restore hidden-table-restore--eligible"
+          (click)="toggleTableExpansion('planned')"
+          [title]="t('tooltips.showSideBySide', 'Show side by side')"></button>
+        <div
+          class="trip-table-header bg-gray-50 px-3 py-1.5 border-b border-gray-200 flex flex-wrap justify-between items-center gap-2">
+          <div class="trip-table-title">
+            <h3 class="text-xs font-bold text-gray-700 m-0">{{ t('label.eligibleJobs', 'Eligible Jobs') }}
+              ({{filteredEligibleJobs.length || 0}})</h3>
+          </div>
+          <div class="table-header-summary text-[11px] text-gray-500 flex flex-wrap gap-1.5">
+            <span class="bg-gray-100 px-1.5 py-0.5 rounded">{{ eligibleTotalWeight | number:'1.3-3' }} {{ weightUomLabel }}</span>
+            <span class="bg-gray-100 px-1.5 py-0.5 rounded">{{ eligibleTotalVolume | number:'1.3-3' }} {{ volumeUomLabel }}</span>
+            <span class="bg-gray-100 px-1.5 py-0.5 rounded">{{ eligibleTotalDistance | number:'1.3-3' }} Km</span>
+          </div>
+          <div class="table-header-actions flex gap-1 ml-auto sm:ml-0">
+            <button pButton type="button"
+              [icon]="expandedTable === 'eligible' ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
+              class="p-button-text p-button-secondary p-button-sm"
+              (click)="toggleTableExpansion('eligible')"></button>
+          </div>
+        </div>
+        <div class="overflow-x-auto w-full p-1">
+          <p-table [value]="filteredEligibleJobs" dataKey="id"
+            styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped" [selection]="selectedJobs"
+            (onHeaderCheckboxToggle)="onSelectAllEligible($event)">
+            <ng-template pTemplate="header">
+              <tr>
+                <th class="w-10 text-center"><p-tableHeaderCheckbox></p-tableHeaderCheckbox></th>
+                <th class="min-w-[120px]">Job Name</th>
+                <th class="min-w-[90px]">BR #</th>
+                <th class="min-w-[90px]">CN #</th>
+                <th class="min-w-[80px]">CN Type</th>
+                <th class="min-w-[85px] text-right">Weight (Ton)</th>
+                <th class="min-w-[85px] text-right">Volume (CFT)</th>
+                <th class="min-w-[80px] text-center">Mode</th>
+                <th class="min-w-[130px]">Source</th>
+                <th class="min-w-[130px]">Destination</th>
+                <th class="min-w-[140px]">Consignee</th>
+                <th class="min-w-[65px] text-center">Ageing</th>
+                <th class="min-w-[90px] text-center">Exp. Delivery</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-row>
+              <tr [ngClass]="{'bg-blue-50/50': row.selected}"
+                class="hover:bg-gray-50/80 transition-colors text-xs text-gray-700">
+                <td class="text-center"><p-checkbox (onChange)="onRowSelect($event, row)" [binary]="true"
+                    [(ngModel)]="row.selected" [ngModelOptions]="{standalone: true}"></p-checkbox></td>
+                <td class="font-medium text-gray-800">{{ row.jobName }}</td>
+                <td><span
+                    class="text-blue-600 font-medium hover:text-blue-800 hover:underline cursor-pointer transition-colors"
+                    (click)="onOpenBookingDialog($event, row.bookingRequest)">{{ row.bookingRequest?.bookingNo
+                    }}</span></td>
+                <td><span
+                    class="text-blue-600 font-medium hover:text-blue-800 hover:underline cursor-pointer transition-colors"
+                    (click)="onOpenGcDialog($event, row)">{{ row.cnNumber || row.bookingRequest?.gcNumber
+                    }}</span>
+                </td>
+                <td>{{ resolveJobCnType(row) }}</td>
+                <td class="font-semibold text-right">{{ row.totalWeight | number:'1.3-3' }}</td>
+                <td class="font-semibold text-right">{{ row.totalVolume | number:'1.3-3' }}</td>
+                <td class="text-center"><span
+                    class="px-1.5 py-0.5 rounded text-[10px] border border-gray-300 bg-gray-50 text-gray-600 font-medium">{{
+                    row.mode }}</span></td>
+                <td class="w-[140px] min-w-[140px]">
+                  <div class="route-cell-content max-w-[140px]" [pTooltip]="row.from" tooltipPosition="top">{{ row.from }}</div>
+                </td>
+                <td class="w-[140px] min-w-[140px]">
+                  <div class="route-cell-content max-w-[140px]" [pTooltip]="row.to" tooltipPosition="top">{{ row.to }}</div>
+                </td>
+                <td class="w-[140px] min-w-[140px]">
+                  <div class="route-cell-content max-w-[140px]" [pTooltip]="row.bookingRequest?.consigneeName" tooltipPosition="top">{{ row.bookingRequest?.consigneeName }}</div>
+                </td>
+                <td class="text-center"><span
+                    [ngClass]="row.ageingDays > 5 ? 'text-red-600 font-bold' : 'text-gray-700'">{{
+                    row.ageingDays
+                    }}</span></td>
+                <td class="text-center">{{ row.expectedDeliveryDate ? (row.expectedDeliveryDate | date:
+                  'dd-MMM-yy') :
+                  '-' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="13" class="text-center p-4 text-gray-500 italic text-xs">{{
+                  t('messages.noEligibleJobsFound', 'No eligible jobs found.') }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table B: Scanned/Planned Jobs Panel -->
+    <div [ngClass]="getTablePanelClass('planned')"
+      class="bg-white border border-gray-200 rounded-md shadow-sm overflow-hidden flex flex-col flex-1">
+      <div>
+        <button *ngIf="expandedTable === 'eligible'" pButton type="button" icon="pi pi-angle-double-right"
+          class="p-button-text p-button-secondary p-button-sm hidden-table-restore hidden-table-restore--planned"
+          (click)="toggleTableExpansion('eligible')"
+          [title]="t('tooltips.showSideBySide', 'Show side by side')"></button>
+        <div
+          class="trip-table-header bg-gray-50 px-3 py-1.5 border-b border-gray-200 flex flex-wrap justify-between items-center gap-2">
+          <div class="trip-table-title">
+            <h3 class="text-xs font-bold text-gray-700 m-0">{{ t('label.scannedJobs', 'Scanned Jobs') }}
+              ({{plannedJobs.length || 0}})</h3>
+          </div>
+          <div class="table-header-summary text-[11px] text-gray-500 flex flex-wrap gap-1.5">
+            <span class="bg-gray-100 px-1.5 py-0.5 rounded">Max Load: {{ maxWeight | number:'1.3-3' }} {{ weightUomLabel }}</span>
+            <span class="bg-gray-100 px-1.5 py-0.5 rounded">{{ totalVolume | number:'1.3-3' }} {{ volumeUomLabel }}</span>
+            <span class="bg-gray-100 px-1.5 py-0.5 rounded">{{ plannedTotalDistance | number:'1.3-3' }} Km</span>
+          </div>
+          <div class="table-header-actions flex gap-1 ml-auto sm:ml-0">
+            <button pButton type="button"
+              [icon]="expandedTable === 'planned' ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
+              class="p-button-text p-button-secondary p-button-sm"
+              (click)="toggleTableExpansion('planned')"></button>
+          </div>
+        </div>
+        <div class="overflow-x-auto w-full p-1">
+          <p-table [value]="plannedJobs" dataKey="id"
+            styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped"
+            [selection]="selectedPlannedJobs" (onHeaderCheckboxToggle)="onSelectAllScanned($event)">
+            <ng-template pTemplate="header">
+              <tr>
+                <th class="w-10 text-center"><p-tableHeaderCheckbox></p-tableHeaderCheckbox></th>
+                <th class="min-w-[120px]">Job Name</th>
+                <th class="min-w-[90px]">BR #</th>
+                <th class="min-w-[90px]">CN #</th>
+                <th class="min-w-[80px]">CN Type</th>
+                <th class="min-w-[85px] text-right">Weight (Ton)</th>
+                <th class="min-w-[85px] text-right">Volume (CFT)</th>
+                <th class="min-w-[80px] text-center">Mode</th>
+                <th class="min-w-[130px]">Source</th>
+                <th class="min-w-[130px]">Destination</th>
+                <th class="min-w-[140px]">Consignee</th>
+                <th class="min-w-[65px] text-center">Ageing</th>
+                <th class="min-w-[90px] text-center">Exp. Delivery</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-row>
+              <tr [ngClass]="{'bg-green-50/50': row.selected}"
+                class="hover:bg-gray-50/80 transition-colors text-xs text-gray-700">
+                <td class="text-center"><p-checkbox (onChange)="onRowSelectScanned($event, row)"
+                    [binary]="true" [(ngModel)]="row.selected"
+                    [ngModelOptions]="{standalone: true}"></p-checkbox></td>
+                <td class="font-medium text-gray-800">{{ row.jobName }}</td>
+                <td><span
+                    class="text-blue-600 font-medium hover:text-blue-800 hover:underline cursor-pointer transition-colors"
+                    (click)="onOpenBookingDialog($event, row.bookingRequest)">{{ row.bookingRequest?.bookingNo
+                    }}</span></td>
+                <td><span
+                    class="text-blue-600 font-medium hover:text-blue-800 hover:underline cursor-pointer transition-colors"
+                    (click)="onOpenGcDialog($event, row)">{{ row.cnNumber || row.bookingRequest?.gcNumber
+                    }}</span>
+                </td>
+                <td>{{ resolveJobCnType(row) }}</td>
+                <td class="font-semibold text-right">{{ row.totalWeight | number:'1.3-3' }}</td>
+                <td class="font-semibold text-right">{{ row.totalVolume | number:'1.3-3' }}</td>
+                <td class="text-center"><span
+                    class="px-1.5 py-0.5 rounded text-[10px] border border-gray-300 bg-gray-50 text-gray-600 font-medium">{{
+                    row.mode }}</span></td>
+                <td class="w-[140px] min-w-[140px]">
+                  <div class="route-cell-content max-w-[140px]" [pTooltip]="row.from" tooltipPosition="top">{{ row.from }}</div>
+                </td>
+                <td class="w-[140px] min-w-[140px]">
+                  <div class="route-cell-content max-w-[140px]" [pTooltip]="row.to" tooltipPosition="top">{{ row.to }}</div>
+                </td>
+                <td class="w-[140px] min-w-[140px]">
+                  <div class="route-cell-content max-w-[140px]" [pTooltip]="row.bookingRequest?.consigneeName" tooltipPosition="top">{{ row.bookingRequest?.consigneeName }}</div>
+                </td>
+                <td class="text-center">{{ row.ageingDays }}</td>
+                <td class="text-center">{{ row.expectedDeliveryDate ? (row.expectedDeliveryDate | date:
+                  'dd-MMM-yy') :
+                  '-' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="13" class="text-center p-4 text-gray-500 italic text-xs">{{
+                  t('messages.noScannedJobsFound', 'No scanned jobs found.') }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</ng-template>
+
+<!-- Route Planning Content Template -->
+<ng-template #tplRoutePlanningContent>
+  <!-- OLA Route Planner timeline stop display -->
+  <div class="bg-white border border-gray-200 rounded-md shadow-sm overflow-hidden flex flex-col flex-1"
+    *ngIf="hubLoadingForm.get('from')?.value && hubLoadingForm.get('destination')?.value && plannedJobs.length; else noRouteTemplate">
+    <div class="trip-table-header bg-gray-50 px-3 py-1.5 border-b border-gray-200 flex justify-between items-center gap-2">
+      <div class="flex items-center gap-2 max-w-[calc(100%-3rem)] min-w-0 flex-wrap">
+        <div class="flex items-center flex-wrap gap-1.5 py-0.5">
+          <ng-container *ngFor="let seg of routeSegmentView(); let last = last">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold border shadow-2xs transition-all"
+              [ngClass]="{
+                'bg-emerald-50 text-emerald-950 border-emerald-300': seg.sequenceCode === 'S',
+                'bg-rose-50 text-rose-950 border-rose-300': seg.sequenceCode === 'D',
+                'bg-slate-50 text-slate-900 border-slate-200': seg.sequenceCode !== 'S' && seg.sequenceCode !== 'D'
+              }">
+              <span class="w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 shadow-2xs"
+                [ngClass]="{
+                  'bg-emerald-600 text-white': seg.sequenceCode === 'S',
+                  'bg-rose-600 text-white': seg.sequenceCode === 'D',
+                  'bg-sky-500 text-white': seg.sequenceCode !== 'S' && seg.sequenceCode !== 'D'
+                }">
+                {{ seg.sequenceCode }}
+              </span>
+              <div class="route-cell-content max-w-[280px]" [pTooltip]="seg.location" tooltipPosition="top">{{ seg.location }}</div>
+            </span>
+            <i *ngIf="!last" class="pi pi-arrow-right text-slate-400 text-[10px] font-bold mx-0.5 shrink-0"></i>
+          </ng-container>
+          <span *ngIf="!routeSegmentView().length" class="text-xs font-bold text-gray-400">-</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button pButton type="button"
+          [pTooltip]="routeSegmentCollapsed ? (t('buttons.expand', 'Expand')) : (t('buttons.collapse', 'Collapse'))"
+          [icon]="routeSegmentCollapsed ? 'pi pi-angle-down' : 'pi pi-angle-up'"
+          class="p-button-text p-button-secondary p-button-sm"
+          (click)="routeSegmentCollapsed = !routeSegmentCollapsed"></button>
+      </div>
+    </div>
+
+    <div *ngIf="!routeSegmentCollapsed && isRouteLoading"
+      class="p-3 text-center text-xs text-blue-600 font-medium bg-blue-50/50">
+      {{ t('common.optimizingRoute', 'Optimizing route...') }}
+    </div>
+
+    <div class="overflow-x-auto w-full p-1 max-w-full"
+      *ngIf="!routeSegmentCollapsed && !isRouteLoading && hasOptimizedRoute">
+      <p-table [value]="routeSegmentView()" dataKey="rowKey"
+        styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped table-auto min-w-[950px]"
+        (onRowReorder)="onRouteLocationsReorder($event)">
+        <ng-template pTemplate="header">
+          <tr>
+            <th class="route-col-reorder text-center w-10 min-w-[40px]">#</th>
+            <th class="text-left route-col-location min-w-[200px]">Location</th>
+            <th class="text-right route-col-weight min-w-[90px]">ETA (Km)</th>
+            <th class="text-center route-col-weight min-w-[110px] font-semibold text-emerald-600">Load Wt. ({{ weightUomLabel }})</th>
+            <th class="text-center route-col-cns min-w-[110px]">Load CNs</th>
+            <th class="text-center route-col-weight min-w-[110px] font-semibold text-rose-600">Unload Wt. ({{ weightUomLabel }})</th>
+            <th class="text-center route-col-cns min-w-[110px]">Unload CNs</th>
+            <th class="text-right route-col-balance min-w-[110px] pr-3 font-bold">Balance Wt. ({{ weightUomLabel }})</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row let-index="rowIndex">
+          <tr [pReorderableRow]="index" class="text-xs text-gray-700">
+            <td class="route-col-reorder text-center min-w-[40px]">
+              <div class="route-flow-wrap flex items-center justify-center gap-1">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold shadow-sm"
+                  [ngClass]="{
+                    'bg-emerald-100 text-emerald-700 border border-emerald-300': row.sequenceCode === 'S',
+                    'bg-rose-100 text-rose-700 border border-rose-300': row.sequenceCode === 'D',
+                    'bg-sky-100 text-sky-700 border border-sky-300': row.sequenceCode !== 'S' && row.sequenceCode !== 'D'
+                  }">
+                  {{ row.sequenceCode }}
+                </span>
+                <span *ngIf="index === 0 || index === routeSegments.length - 1"
+                  class="pi pi-lock text-gray-400"></span>
+                <span *ngIf="index !== 0 && index !== routeSegments.length - 1"
+                  class="pi pi-bars scanned-row-drag-handle text-gray-400 cursor-grab active:cursor-grabbing"
+                  pReorderableRowHandle></span>
+              </div>
+            </td>
+            <td class="text-left route-col-location min-w-[200px]">
+              <div class="route-cell-content font-medium" [pTooltip]="row.location" tooltipPosition="top">{{ row.location }}</div>
+            </td>
+            <td class="text-right route-col-weight min-w-[90px]">
+              <div class="route-cell-content route-cell-content--right" [pTooltip]="row.etaKmText" tooltipPosition="top">{{ row.etaKmText }}</div>
+            </td>
+            <td class="text-right route-col-weight min-w-[110px] font-semibold text-emerald-600">
+              <div class="route-cell-content route-cell-content--right" [pTooltip]="(row.pickupWeight | number:'1.3-3') + ' ' + weightUomLabel" tooltipPosition="top">{{ row.pickupWeight | number:'1.3-3' }}</div>
+            </td>
+            <td class="text-left route-col-cns min-w-[110px]">
+              <div class="route-cell-content text-gray-500" [pTooltip]="row.loadCnsText" tooltipPosition="top">{{ row.loadCnsText }}</div>
+            </td>
+            <td class="text-right route-col-weight min-w-[110px] font-semibold text-rose-600">
+              <div class="route-cell-content route-cell-content--right" [pTooltip]="(row.deliveryWeight | number:'1.3-3') + ' ' + weightUomLabel" tooltipPosition="top">{{ row.deliveryWeight | number:'1.3-3' }}</div>
+            </td>
+            <td class="text-left route-col-cns min-w-[110px]">
+              <div class="route-cell-content text-gray-500" [pTooltip]="row.unloadCnsText" tooltipPosition="top">{{ row.unloadCnsText }}</div>
+            </td>
+            <td class="text-right route-col-balance min-w-[110px] pr-3 font-bold"
+              [class.route-max-load-cell]="row.isMaxBalanceWeight">
+              <div class="route-cell-content route-cell-content--right" [pTooltip]="row.balanceWeightText" tooltipPosition="top">{{ row.balanceWeightText }}</div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+  <ng-template #noRouteTemplate>
+    <div
+      class="flex flex-col items-center justify-center p-6 text-center bg-gray-50 rounded-lg border border-dashed border-gray-300">
+      <i class="pi pi-map-marker text-3xl text-gray-400 mb-2"></i>
+      <h4 class="text-sm font-semibold text-gray-700 mb-1">{{ t('messages.routePlanningNotAvailable', 'Route
+        Planning Not Available') }}</h4>
+      <p class="text-xs text-gray-500 max-w-md">
+        {{ t('messages.selectSourceDestPlannedJobs', 'Select a Source, a Destination, and plan/scan at least
+        one job to generate and optimize the route.') }}
+      </p>
+    </div>
+  </ng-template>
+</ng-template>
+
+
+
+
+
+    <!-- Navigation Footer (Sticky Action Bar aligned with guidelines) -->
+    <div
+      class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-3 flex flex-col md:flex-row items-center justify-between gap-2 md:gap-3 py-1.5 px-3">
+      <div class="flex items-center gap-2 w-full md:w-auto justify-between md:justify-start">
+        <span *ngIf="plannedJobs.length"
+          class="flex items-center gap-1.5 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-xs font-semibold border border-emerald-100">
+          <i class="pi pi-check-circle"></i>
+          <span>{{ plannedJobs.length }} {{ t('label.jobsPlanned', 'jobs planned') }}</span>
+        </span>
+      </div>
+
+      <!-- Middle: kg, km, eta and max load stats -->
+      <div class="planning-inline-stats flex flex-wrap items-center justify-center gap-1.5 text-xs text-gray-600 font-medium">
+        <span class="bg-gray-100 px-2 py-0.5 rounded flex items-center gap-1 cursor-pointer"
+          [pTooltip]="t('label.vehicleCapacity', 'Vehicle Capacity')" tooltipPosition="top">
+          <i class="pi pi-truck text-blue-600"></i>
+          <strong class="text-gray-800">{{ (vehicleCapacityKg || 0) | number:'1.3-3' }} {{ weightUomLabel }}</strong>
+        </span>
+        <span class="bg-gray-100 px-2 py-0.5 rounded flex items-center gap-1 cursor-pointer"
+          [pTooltip]="t('label.routeKm', 'Route Km')" tooltipPosition="top">
+          <i class="pi pi-map-marker text-emerald-600"></i>
+          <strong class="text-gray-800">{{ routeKmLabel }} Km</strong>
+        </span>
+        <span class="bg-gray-100 px-2 py-0.5 rounded flex items-center gap-1 cursor-pointer"
+          [pTooltip]="t('label.eta', 'ETA')" tooltipPosition="top">
+          <i class="pi pi-clock text-orange-600"></i>
+          <strong class="text-gray-800">{{ routeEtaLabel }}</strong>
+        </span>
+        <span
+          class="flex items-center gap-1 text-purple-700 bg-purple-50 px-2 py-0.5 rounded text-xs font-semibold border border-purple-100 cursor-pointer"
+          [pTooltip]="'Max Load'" tooltipPosition="top">
+          <i class="pi pi-info-circle text-purple-600"></i>
+          <strong>Max Load: {{ maxWeight | number:'1.3-3' }} {{ weightUomLabel }}</strong>
+        </span>
+      </div>
+
+      <!-- Right side: Save button -->
+      <div class="flex items-center justify-end w-full md:w-auto gap-2">
+        <button pButton type="button"
+          [disabled]="hubLoadingForm.invalid || !plannedJobs.length || isRouteLoading || !routeSegments.length"
+          (click)="onFormSubmit()"
+          [label]="isEditMode ? (t('buttons.updatePlanning', 'Update planning')) : (t('buttons.savePlanning', 'Save planning'))"
+          icon="pi pi-save" class="p-button-primary p-button-sm w-full md:w-auto justify-center"></button>
+      </div>
+    </div>
+
+  </form>
+</div>
+
+<!-- Dialogs remain unmodified for business logic -->
+<app-dynamic-map-viewer [(visible)]="routeMapVisible" [title]="t('dialogs.routeMap', 'Route Map')"
+  [routeName]="routeSummaryText" [routeKm]="routeKm" [routeEta]="routeEtaLabel" [mode]="'route'"
+  [points]="routeMapPoints" (pointsReordered)="onRouteMapPointsReordered($event)"
+  (reorderError)="onRouteReorderError($event)">
+</app-dynamic-map-viewer>
+
+<p-confirmDialog [style]="{width: '450px'}" appendTo="body"></p-confirmDialog>
+
+<p-dialog [header]="t('dialogs.advancedFilters', 'Advanced Filters')" [(visible)]="isAdvancedFilterVisible"
+  [modal]="true" [style]="{width: '72vw'}" [draggable]="false" [resizable]="false" styleClass="trip-filter-dialog">
+  <form [formGroup]="filterForm">
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="jobName">{{ t('label.jobName', 'Job Name') }}</label>
+        <app-lazy-dropdown [endpoint]="bookingJobEndpoint" [payload]="jobNamePayload" [optionLabel]="'jobName'"
+          [optionValue]="'id'" [labelField]="'jobName'" [value]="filterForm.get('jobName')?.value"
+          [placeholder]="t('placeholder.selectJobName', 'Select Job Name')"
+          (valueChange)="filterForm.get('jobName')?.setValue($event)">
+        </app-lazy-dropdown>
+      </div>
+      <div class="form-field">
+        <label for="br">{{ t('label.bookingNumber', 'BR #') }}</label>
+        <p-multiselect id="br" [options]="brOptions" formControlName="br"
+          [placeholder]="t('placeholder.selectBr', 'Select BR')" [showClear]="true" appendTo="body" class="w-full"
+          optionLabel="label" optionValue="value" [filter]="true" (onFilter)="onBrFilter($event)"></p-multiselect>
+      </div>
+      <div class="form-field">
+        <label for="cn">{{ t('label.cnNumber', 'CN #') }}</label>
+        <p-multiselect id="cn" [options]="cnOptions" formControlName="cn"
+          [placeholder]="t('placeholder.selectCn', 'Select CN')" [showClear]="true" appendTo="body" class="w-full"
+          optionLabel="label" optionValue="value" [filter]="true" (onFilter)="onCnFilter($event)"></p-multiselect>
+      </div>
+      <div class="form-field">
+        <label for="customer">{{ t('label.customerName', 'Customer Name') }}</label>
+        <app-lazy-dropdown [endpoint]="customerEndpoint" [payload]="customerPayload" [optionLabel]="'nameCode'"
+          [optionValue]="'id'" [labelField]="'nameCode'" [value]="filterForm.get('customer')?.value"
+          [placeholder]="t('placeholder.selectCustomer', 'Select Customer Name')"
+          (valueChange)="filterForm.get('customer')?.setValue($event)">
+        </app-lazy-dropdown>
+      </div>
+      <div class="form-field">
+        <label for="consignee">{{ t('label.consignee', 'Consignee Name') }}</label>
+        <app-lazy-dropdown [endpoint]="consigneeEndpoint" [payload]="consigneePayload" [optionLabel]="'nameCode'"
+          [optionValue]="'id'" [labelField]="'nameCode'" [value]="filterForm.get('consignee')?.value"
+          [placeholder]="t('placeholder.selectConsignee', 'Select Consignee')"
+          (valueChange)="filterForm.get('consignee')?.setValue($event)">
+        </app-lazy-dropdown>
+      </div>
+    </div>
+  </form>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" [label]="t('buttons.clearFilter', 'Clear')" icon="pi pi-times"
+      class="p-button-outlined p-button-secondary" (click)="clearFilters()"></button>
+    <button pButton type="button" [label]="t('buttons.apply', 'Apply')" icon="pi pi-check" class="p-button-primary"
+      [disabled]="!canSearchTransportationJobs" (click)="applyAdvancedFilters()"></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog *ngIf="openBookingDialog"
+  [header]="fromPage + (t('label.details', ' Details')) + ' - ' + (fromPage==='CN' ? (selectedBookingRequest?.cnNumber || selectedBookingRequest?.gcNumber) : selectedBookingRequest?.bookingNo)"
+  [(visible)]="openBookingDialog" [modal]="true" [style]="{width: '100vw', height: '100vh'}" [draggable]="true"
+  [resizable]="true" [maximizable]="true" styleClass="booking-dialog">
+  <div class="dialog-body" *ngIf="selectedBookingRequest">
+    <app-booking-request-create [selectedData]="selectedBookingRequest" [fromPage]="fromPage" [isViewMode]="true">
+    </app-booking-request-create>
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button [label]="t('buttons.close', 'Close')" icon="pi pi-times" (onClick)="closeDialog()"
+      styleClass="p-button-primary"></p-button>
+  </ng-template>
+</p-dialog>

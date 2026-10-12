@@ -1,0 +1,357 @@
+<div class="file-upload-container">
+  <!-- Document Details Form -->
+  <div class="flex items-center justify-start px-0.5 py-1.5 cursor-pointer"
+    (click)="toggleTabularVisibility('documentDetails')">
+    <div class="flex items-center m-0 p-0 gap-1 text-gray-800 font-semibold">
+      <i class="pi" [ngClass]="tabularVisibility['documentDetails'] ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
+      <span>{{t('group.uploadDocumentDetails')}}</span>
+      <i *ngIf="true" class="pi" [ngClass]="tabularVisibility['documentDetails'] ? 'pi-eye-slash' : 'pi-eye'"></i>
+    </div>
+  </div>
+  <div *ngIf="config.groupByDocumentType" class="document-form-section mb-4">
+    <form *ngIf="!isReadOnly && tabularVisibility['documentDetails']" [formGroup]="documentForm">
+      <div *ngIf="!isReadOnly" class="form-row">
+        <div class="form-field">
+          <label>
+            {{ t('label.documentType') }} <span class="required">*</span>
+          </label>
+          <p-select formControlName="documentType" [options]="documentTypeOptions" placeholder="Select document type"
+            class="w-full">
+          </p-select>
+          <div class="error-message"
+            *ngIf="documentForm.get('documentType')?.invalid && documentForm.get('documentType')?.touched">
+            Document type is required
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>
+           {{ t('label.documentNumber') }}<span class="required" *ngIf="isDocumentNumberRequired">*</span>
+          </label>
+          <input pInputText formControlName="documentNumber" placeholder="Enter document number" class="w-full" />
+          <div class="error-message"
+            *ngIf="isDocumentNumberRequired && documentForm.get('documentNumber')?.invalid && documentForm.get('documentNumber')?.touched">
+            Document number is required
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>{{ t('label.description') }}</label>
+          <div class="description-input-group">
+            <input pInputText formControlName="description" placeholder="Enter description (optional)" class="w-full" />
+
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <!-- File Upload Area -->
+          <div class="file-input-area" (click)="fileInput.click()" (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)" (drop)="onDrop($event)"
+            [class.disabled]="disabled || !documentForm.get('documentType')?.value || (isDocumentNumberRequired && !documentForm.get('documentNumber')?.value)"
+            [class.requires-document-details]="!documentForm.get('documentType')?.value || (isDocumentNumberRequired && !documentForm.get('documentNumber')?.value)">
+            <input #fileInput type="file" [multiple]="config.multipleFiles"
+              [accept]="config.allowedFileTypes?.join(',')" (change)="onFileSelect($event)" style="display: none;"
+              [disabled]="disabled || !documentForm.get('documentType')?.value || (isDocumentNumberRequired && !documentForm.get('documentNumber')?.value)">
+
+            <div class="file-input-content">
+              <div class="file-input-icon">
+                <i class="pi pi-plus text-xl text-primary"></i>
+              </div>
+              <div class="file-input-text">
+                <h6 class="text-sm font-semibold mb-1">Upload Files</h6>
+                <p class="text-xs text-surface-600"
+                  *ngIf="documentForm.get('documentType')?.value && (!isDocumentNumberRequired || documentForm.get('documentNumber')?.value)">Click or
+                  drag & drop</p>
+                <p class="text-xs text-orange-600"
+                  *ngIf="!documentForm.get('documentType')?.value || (isDocumentNumberRequired && !documentForm.get('documentNumber')?.value)">
+                  <span *ngIf="!documentForm.get('documentType')?.value">Select document type first</span>
+                  <span *ngIf="documentForm.get('documentType')?.value && isDocumentNumberRequired && !documentForm.get('documentNumber')?.value">Select document type and number first</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button pButton type="button" icon="pi pi-times"
+          class="p-button-rounded p-button-text p-button-sm clear-form-btn" (click)="clearDocumentForm()"
+          pTooltip="Clear form">
+        </button>
+      </div>
+    </form>
+  </div>
+  <!-- View Mode Toggle -->
+  <div *ngIf="config.viewMode === 'both'" class="view-mode-toggle mb-4">
+    <div class="flex items-center justify-between">
+      <h5 class="font-semibold">{{ t('group.uploadedFiles') }}</h5>
+      <div class="view-toggle-buttons">
+        <button pButton type="button" icon="pi pi-th-large"
+          [class]="currentViewMode === 'grid' ? 'p-button-primary' : 'p-button-outlined'" (click)="setViewMode('grid')"
+          pTooltip="Grid View">
+        </button>
+        <button pButton type="button" icon="pi pi-list"
+          [class]="currentViewMode === 'list' ? 'p-button-primary' : 'p-button-outlined'" (click)="setViewMode('list')"
+          pTooltip="List View">
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="config.viewMode !== 'both'">
+    <h5 class="text-lg font-semibold mb-3">{{ t('group.uploadedFiles') }}</h5>
+  </div>
+
+  <!-- Save Actions (appears after files are uploaded) -->
+
+
+  <!-- Files Display -->
+  <div *ngIf="selectedFiles.length > 0" class="files-display-section">
+    <!-- Grid View -->
+    <div *ngIf="currentViewMode === 'grid'" class="files-grid-view">
+      <div *ngFor="let group of getGroupedFiles() | keyvalue; trackBy: trackByKey" class="document-type-group mb-6">
+        <!-- Document Type Header -->
+        <div class="document-type-header">
+          <div class="document-type-info">
+            <h6 class="document-type-title">
+              <i class="pi pi-folder text-white mr-2"></i>
+              {{ getDocumentTypeLabel(group.key) }}
+            </h6>
+            <span class="file-count">{{ group.value.length }} {{ t('label.files') }}</span>
+          </div>
+          <div *ngIf="!isReadOnly && false" class="document-type-actions">
+            <button pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text"
+              (click)="removeDocumentType(group.key)" pTooltip="Remove all files of this type">
+            </button>
+          </div>
+        </div>
+
+        <!-- Files Carousel -->
+        <div class="files-carousel">
+          <div class="carousel-container">
+            <div class="carousel-track" [style.transform]="'translateX(' + getCarouselTransform(group.key) + 'px)'">
+              <div *ngFor="let file of group.value; let i = index; trackBy: trackByFileId" class="file-preview-card"
+                (click)="previewFile(file)">
+
+                <!-- File Preview -->
+                <div class="file-preview">
+                  <!-- Image Preview -->
+                  <ng-container *ngIf="file.signedUrl || file.objectURL; else noPreviewUrlList">
+                    <img *ngIf="isImageFile(file)" [src]="file.signedUrl || file.objectURL" [alt]="file.name"
+                      class="preview-image">
+                    <!-- PDF Preview -->
+                    <div *ngIf="isPdfFile(file)" class="pdf-preview">
+                      <i class="pi pi-file-pdf text-4xl text-red-500"></i>
+                      <span class="pdf-text">PDF</span>
+                      <div class="pdf-preview-overlay">
+                        <i class="pi pi-eye text-white"></i>
+                        <span class="text-white text-xs">Click to preview</span>
+                      </div>
+                    </div>
+                    <!-- Other Files -->
+                    <div *ngIf="!isImageFile(file) && !isPdfFile(file)" class="other-file-preview">
+                      <i [class]="getFileIcon(file.type)" class="text-4xl text-primary"></i>
+                      <div class="file-preview-overlay">
+                        <i class="pi pi-eye text-white"></i>
+                        <span class="text-white text-xs">Click to preview</span>
+                      </div>
+                    </div>
+                  </ng-container>
+                  <ng-template #noPreviewUrlList>
+                    <div class="text-red-600 text-xs mt-2">Preview not available: missing file URL.</div>
+                  </ng-template>
+
+                  <!-- Download Button (on hover) -->
+                  <button type="button" *ngIf="config?.showDownload !== false" class="download-file-btn"
+                    (click)="downloadFile(file); $event.preventDefault(); $event.stopPropagation()" pTooltip="Download file">
+                    <i class="pi pi-download"></i>
+                  </button>
+
+                  <!-- Delete Button -->
+                  <button type="button" *ngIf="config.showDelete && !isReadOnly" class="delete-file-btn"
+                    (click)="removeFile(file.id, $event); $event.preventDefault(); $event.stopPropagation()" pTooltip="Remove file">
+                    <i class="pi pi-times"></i>
+                  </button>
+                </div>
+
+                <!-- File Info -->
+                <div class="file-info">
+                  <div class="file-details">
+                    <span class="file-name" [title]="file.name">{{ file.name }}</span>
+                    <span class="file-size">• {{ formatFileSize(file.size) }}</span>
+                    <span *ngIf="file.documentNumber" class="file-document-number">• Doc: {{ file.documentNumber }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Carousel Navigation -->
+            <div *ngIf="group.value.length > 3" class="carousel-navigation">
+              <button pButton type="button" icon="pi pi-chevron-left"
+                class="p-button-rounded p-button-text carousel-btn" (click)="previousSlide(group.key)"
+                [disabled]="getCarouselIndex(group.key) === 0">
+              </button>
+              <span class="carousel-indicator">{{ getCarouselIndex(group.key) + 1 }} / {{
+                getTotalSlides(group.value.length) }}</span>
+              <button pButton type="button" icon="pi pi-chevron-right"
+                class="p-button-rounded p-button-text carousel-btn" (click)="nextSlide(group.key)"
+                [disabled]="getCarouselIndex(group.key) >= getTotalSlides(group.value.length) - 1">
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- List View -->
+    <div *ngIf="currentViewMode === 'list'" class="files-list-view">
+      <div *ngFor="let group of getGroupedFiles() | keyvalue; trackBy: trackByKey" class="document-type-group mb-6">
+        <!-- Document Type Header -->
+        <div class="document-type-header">
+          <div class="document-type-info">
+            <h6 class="document-type-title">
+              <i class="pi pi-folder text-primary mr-2"></i>
+              {{ getDocumentTypeLabel(group.key) }}
+            </h6>
+            <span class="file-count">{{ group.value.length }} file(s)</span>
+          </div>
+          <div *ngIf="!isReadOnly && false" class="document-type-actions">
+            <button pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text"
+              (click)="removeDocumentType(group.key)" pTooltip="Remove all files of this type">
+            </button>
+          </div>
+        </div>
+
+        <!-- Files Table -->
+        <p-table [value]="group.value" [scrollable]="true" scrollHeight="300px">
+          <ng-template pTemplate="header" class="header">
+            <tr class="header">
+              <th>Preview</th>
+              <th>File Name</th>
+              <th>File Size</th>
+              <th>Document Number</th>
+              <th>Description</th>
+              <th>Actions</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-file>
+            <tr>
+              <td>
+                <div class="file-preview-thumbnail" (click)="previewFile(file)">
+
+                  <ng-container *ngIf="file.signedUrl || file.objectURL; else noPreviewUrlThumb">
+                    <img *ngIf="isImageFile(file)" [src]="file.signedUrl || file.objectURL" [alt]="file.name"
+                      class="thumbnail-image">
+                    <div *ngIf="isPdfFile(file)" class="thumbnail-pdf">
+                      <i class="pi pi-file-pdf text-red-500"></i>
+                    </div>
+                    <div *ngIf="!isImageFile(file) && !isPdfFile(file)" class="thumbnail-other">
+                      <i [class]="getFileIcon(file.type)"></i>
+                    </div>
+                  </ng-container>
+                  <ng-template #noPreviewUrlThumb>
+                    <div class="text-red-600 text-xs mt-1">No preview URL</div>
+                  </ng-template>
+                </div>
+              </td>
+              <td>{{ file.name }}</td>
+              <td>{{ formatFileSize(file.size) }}</td>
+              <td>{{ file.documentNumber || '-' }}</td>
+              <td>{{ file.description || '-' }}</td>
+              <td>
+                <div class="file-actions">
+                  <button *ngIf="config.showDownload" pButton type="button" icon="pi pi-download"
+                    class="p-button-rounded p-button-success p-button-text p-button-sm" (click)="downloadFile(file)"
+                    pTooltip="Download">
+                  </button>
+                  <button *ngIf="config.showDelete && !isReadOnly" pButton type="button" icon="pi pi-trash"
+                    class="p-button-rounded p-button-danger p-button-text p-button-sm" (click)="removeFile(file.id)"
+                    pTooltip="Delete">
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+
+    <!-- Clear All Button -->
+    <div *ngIf="!isReadOnly && false" class="files-actions mt-4">
+      <button pButton type="button" label="Clear All Files" icon="pi pi-trash" class="p-button-outlined p-button-danger"
+        (click)="clearAllFiles()">
+      </button>
+    </div>
+  </div>
+
+  <!-- File Preview Modal -->
+  <p-dialog [(visible)]="filePreviewVisible" [modal]="true" [style]="{width: '80vw', height: '80vh'}"
+    [maximizable]="true" header="File Preview">
+
+    <div class="file-preview-container" *ngIf="currentPreviewFile"
+      style="padding: 24px 16px; display: flex; flex-direction: column; gap: 0;">
+      <div
+        style="background: #f8fafc; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); padding: 16px 20px; margin-bottom: 22px; display: flex; flex-wrap: wrap; gap: 24px 32px; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 1.05rem; color: #222;">
+          <span style="font-weight: 600; color: #222;">File Name:</span>
+          <span style="font-weight: 400; color: #333;">{{ currentPreviewFile.name }}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 1.02rem; color: #444;">
+          <span style="font-weight: 600; color: #444;">Type:</span>
+          <span style="font-weight: 400; color: #2196f3;">{{ getDocumentTypeLabel(currentPreviewFile.documentType || '')
+            || currentPreviewFile.documentType }}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 1.02rem; color: #444;">
+          <span style="font-weight: 600; color: #444;">Number:</span>
+          <span style="font-weight: 400; color: #333;">{{ currentPreviewFile.documentNumber }}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 1.01rem; color: #666;">
+          <span style="font-weight: 600; color: #666;">Size:</span>
+          <span style="font-weight: 400; color: #333;">{{ formatFileSize(currentPreviewFile.size) }}</span>
+        </div>
+        <div *ngIf="currentPreviewFile.description"
+          style="display: flex; align-items: center; gap: 6px; font-size: 1.01rem; color: #888;">
+          <span style="font-weight: 600; color: #888;">Description:</span>
+          <span style="font-weight: 400; color: #333;">{{ currentPreviewFile.description }}</span>
+        </div>
+      </div>
+      <div
+        style="padding: 16px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 300px;">
+        <ng-container *ngIf="currentPreviewFile.signedUrl || currentPreviewFile.objectURL || currentPreviewFile.attachmentUrl; else noPreviewUrl">
+          <!-- Image Preview -->
+          <div *ngIf="isImageFile(currentPreviewFile)"
+            style="margin-bottom: 16px; display: flex; justify-content: center; align-items: center; width: 100%;">
+            <img [src]="currentPreviewFile.signedUrl || currentPreviewFile.objectURL || currentPreviewFile.attachmentUrl" [alt]="currentPreviewFile.name"
+              style="max-width: 100%; max-height: 60vh; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+          </div>
+          <!-- PDF Preview -->
+          <div *ngIf="isPdfFile(currentPreviewFile)" style="width: 100%; margin-bottom: 16px;">
+            <iframe [src]="currentPreviewSafeUrl" width="100%" height="500px"
+              style="border: none; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+            </iframe>
+          </div>
+          <!-- Other Files Preview (DOC, Excel, PPT, etc.) -->
+          <div *ngIf="!isImageFile(currentPreviewFile) && !isPdfFile(currentPreviewFile)"
+            style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 500px; margin: 20px auto; background: #f8fafc; border: 2px dashed #cbd5e1; padding: 40px 24px; border-radius: 12px; text-align: center;">
+            <div style="margin-bottom: 16px;">
+              <i [class]="getFileIcon(currentPreviewFile.type)" style="font-size: 4rem; color: #2563eb;"></i>
+            </div>
+            <h5 style="margin: 0 0 6px 0; font-size: 1.2rem; font-weight: 600; color: #1e293b;">{{ currentPreviewFile.name }}</h5>
+            <p style="margin: 0 0 20px 0; color: #64748b; font-size: 0.95rem;">File Size: {{ formatFileSize(currentPreviewFile.size) }}</p>
+            <button pButton type="button" label="Download Document" icon="pi pi-download" class="p-button-primary p-button-lg"
+              (click)="downloadFile(currentPreviewFile)">
+            </button>
+          </div>
+        </ng-container>
+        <ng-template #noPreviewUrl>
+          <div style="color: #c00; font-size: 0.95rem; margin-top: 24px;">Preview not available: missing file URL.</div>
+        </ng-template>
+      </div>
+      <div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px;">
+        <button *ngIf="currentPreviewFile" pButton type="button" label="Download"
+          icon="pi pi-download" class="p-button-outlined p-button-success" (click)="downloadFile(currentPreviewFile)">
+        </button>
+        <button pButton type="button" label="Close" icon="pi pi-times" class="p-button-secondary"
+          (click)="closeFilePreview()">
+        </button>
+      </div>
+    </div>
+  </p-dialog>
+</div>

@@ -6,7 +6,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function deepMergeObjects(
   base: Record<string, unknown>,
-  override: Record<string, unknown>,
+  override: Record<string, unknown>
 ): Record<string, unknown> {
   const result: Record<string, unknown> = { ...base };
 
@@ -19,12 +19,23 @@ function deepMergeObjects(
       continue;
     }
 
-    if (typeof overrideValue === 'string' && overrideValue.trim().length > 0) {
+    if (typeof overrideValue === 'string') {
       result[key] = overrideValue;
     }
   }
 
   return result;
+}
+
+export function isValidLanguagePayload(payload: unknown): payload is Partial<LanguageDictionary> {
+  if (!isRecord(payload)) {
+    return false;
+  }
+
+  return LANGUAGE_ROOT_KEYS.every((rootKey) => {
+    const section = payload[rootKey];
+    return section == null || isRecord(section);
+  });
 }
 
 export function sanitizeLanguagePayload(payload: unknown): Partial<LanguageDictionary> {
@@ -34,62 +45,27 @@ export function sanitizeLanguagePayload(payload: unknown): Partial<LanguageDicti
 
   const sanitized: Partial<LanguageDictionary> = {};
 
-  // 1. Process recognized nested sections (e.g. payload.buttons = { save: '...' })
   for (const rootKey of LANGUAGE_ROOT_KEYS) {
     const section = payload[rootKey];
     if (isRecord(section)) {
-      sanitized[rootKey] = { ...(section as Record<string, string>) };
-    }
-  }
-
-  // 2. Process flat and dot-notated entries from payload (e.g. payload['buttons.save'] or payload['save'])
-  for (const [key, val] of Object.entries(payload)) {
-    if (typeof val !== 'string' || !val.trim()) continue;
-
-    if (key.includes('.')) {
-      const parts = key.split('.');
-      const root = parts[0] as keyof LanguageDictionary;
-      const subKey = parts.slice(1).join('.');
-      if (LANGUAGE_ROOT_KEYS.includes(root)) {
-        if (!sanitized[root]) {
-          sanitized[root] = {};
-        }
-        (sanitized[root] as Record<string, string>)[subKey] = val;
-      }
-    } else if (!LANGUAGE_ROOT_KEYS.includes(key as any)) {
-      // Flat key: find matching section in DEFAULT_LANGUAGE
-      for (const rootKey of LANGUAGE_ROOT_KEYS) {
-        const defaultSection = DEFAULT_LANGUAGE[rootKey];
-        if (defaultSection && typeof defaultSection === 'object' && key in defaultSection) {
-          if (!sanitized[rootKey]) {
-            sanitized[rootKey] = {};
-          }
-          (sanitized[rootKey] as Record<string, string>)[key] = val;
-        }
-      }
+      sanitized[rootKey] = section as Record<string, string>;
     }
   }
 
   return sanitized;
 }
 
-/**
- * Deep-merges a remote or localized language payload with a fallback dictionary.
- */
 export function deepMergeLanguage(
   fallback: LanguageDictionary,
-  payload: unknown,
+  payload: unknown
 ): LanguageDictionary {
   const safePayload = sanitizeLanguagePayload(payload);
   return deepMergeObjects(
     fallback as unknown as Record<string, unknown>,
-    safePayload as Record<string, unknown>,
+    safePayload as Record<string, unknown>
   ) as unknown as LanguageDictionary;
 }
 
-/**
- * Convenience helper to merge an incoming payload directly onto the default English dictionary.
- */
 export function mergeWithDefaultLanguage(payload: unknown): LanguageDictionary {
   return deepMergeLanguage(DEFAULT_LANGUAGE, payload);
 }

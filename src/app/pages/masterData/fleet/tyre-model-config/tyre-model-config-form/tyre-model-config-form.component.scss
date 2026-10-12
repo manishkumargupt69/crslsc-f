@@ -1,0 +1,101 @@
+:host {
+  display: block;
+}
+
+.diagram-wrapper {
+  min-height: 320px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+  overflow-x: auto;
+
+  ::ng-deep {
+
+    /* Crisp Chassis & Truck */
+    .truck-diagram {
+      padding: 16px 0 !important;
+    }
+
+    .truck-diagram-inner {
+      min-height: 320px !important;
+      padding: 12px 10px !important;
+    }
+
+    /* Compact Axle Section Width */
+    .axle-section {
+      flex: 0 0 98px !important;
+      padding: 12px 2px !important;
+    }
+
+    .axle-columns {
+      height: 240px !important;
+    }
+
+    /* Naturally Compact 3D Rubber Tyre Nodes */
+    .tyre-container {
+      width: 84px !important;
+      height: 44px !important;
+      border-radius: 12px !important;
+    }
+
+    .tyre-tread-rib {
+      height: 5px !important;
+    }
+
+    .alloy-wheel-hub {
+      height: 28px !important;
+      padding: 0 4px !important;
+      border-radius: 6px !important;
+    }
+
+    .tyre-code {
+      font-size: 9px !important;
+      font-weight: 700 !important;
+      line-height: 1 !important;
+    }
+
+    .health-tag {
+      font-size: 8px !important;
+      padding: 0 2px !important;
+    }
+
+    .pending-tag {
+      font-size: 8px !important;
+      padding: 1px 4px !important;
+    }
+
+    /* Custom Selection State Styling for Compact Nodes */
+    .tyre-node {
+      &.status-mounted {
+        .tyre-container {
+          border-color: #10b981 !important;
+          box-shadow: 0 0 10px rgba(16, 185, 129, 0.4) !important;
+
+          .tyre-body {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+          }
+
+          .alloy-wheel-hub {
+            background: #ffffff !important;
+            border-color: #047857 !important;
+
+            .tyre-code {
+              color: #065f46 !important;
+              font-weight: 800 !important;
+            }
+          }
+        }
+      }
+
+      &.status-empty {
+        opacity: 0.75;
+
+        &:hover {
+          opacity: 1;
+          transform: translateY(-2px) scale(1.05);
+        }
+      }
+    }
+  }
+}

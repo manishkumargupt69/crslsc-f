@@ -1,0 +1,178 @@
+<app-master-list [tableKey]="'QUESTIONARY-CONFIG'" [rowData]="rowData" [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
+  [limit]="lastPayload.limit" [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true"
+  [exportFn]="exportFn" [showPagination]="true" [showAdd]="showAdd" [showEdit]="showEdit" [showDelete]="showDelete"
+  [showView]="showView" [moduleName]="moduleName" [componentName]="componentName" [button1Show]="showFormPreview"
+  [button1Label]="t('buttons.showForm', 'Show Form')" [button1Icon]="'pi pi-eye'" [button1Tooltip]="t('tooltips.previewInspectionForm', 'Preview Inspection Form')"
+  (button1Function)="openFormPreview($event)" (add)="addData()" (edit)="editData($event)" (view)="viewData($event)"
+  (delete)="confirmDelete($event)" [button2Show]="false" [button3Show]="showLaunch" [button3Label]="t('buttons.launch', 'Launch')"
+  [button3Icon]="'pi pi-megaphone'" [button3Tooltip]="t('tooltips.launchForm', 'Launch Form')" [button3Enable]="button3Enable"
+  (button3Function)="launchForm($event)" (payloadChange)="onTablePayload($event)"
+  (selectionChange)="onSelectionChange($event)" (hyperLinkClicked)="openRenderLink($any($event))">
+</app-master-list>
+
+<p-confirmDialog></p-confirmDialog>
+
+<p-dialog [(visible)]="showPreviewDialog" [modal]="true" [draggable]="false" [resizable]="false" [maximizable]="true"
+  [showHeader]="false" [style]="{ width: 'min(1100px, 96vw)' }" (onHide)="closeFormPreview()">
+  <app-form-config-render *ngIf="previewConfig" [renderConfig]="previewConfig" [previewMode]="true"
+    [embeddedMode]="true" (closeRequested)="closeFormPreview()">
+  </app-form-config-render>
+</p-dialog>
+
+<p-dialog [(visible)]="showLaunchDialog" *ngIf="showLaunchDialog" [modal]="true" [draggable]="false" [resizable]="false"
+  [style]="{ width: 'min(1400px, 98vw)' }" [header]="t('dialogs.launchForm', 'Launch Form') + (selectedConfig?.heading ? ' (' + selectedConfig?.heading + ')' : '')">
+
+  <form [formGroup]="launchFormGroup" (ngSubmit)="submitLaunch()" class="p-fluid">
+    <div class="flex justify-between items-center mb-4">
+      <h5 class="text-900 font-bold m-0">{{ t('label.personDetails', 'Person Details') }}</h5>
+    </div>
+
+    <div class="overflow-x-auto border border-round surface-border mb-4" style="max-height: 450px;">
+      <table class="w-full border-collapse" style="min-width: 1200px;">
+        <thead>
+          <tr class="surface-100 border-bottom-1 surface-border">
+            <th class="p-3 text-left font-bold text-700 text-sm" style="width: 160px;">
+              {{ t('label.launchType', 'Launch Type') }} <span class="text-red-500">*</span>
+            </th>
+            <th class="p-3 text-left font-bold text-700 text-sm" style="width: 200px;">
+              {{ t('label.entity', 'Entity') }}
+            </th>
+            <th class="p-3 text-left font-bold text-700 text-sm" style="width: 180px;">
+              {{ t('label.name', 'Name') }} <span class="text-red-500">*</span>
+            </th>
+            <th class="p-3 text-left font-bold text-700 text-sm" style="width: 200px;">
+              {{ t('label.email', 'Email') }} <span class="text-red-500">*</span>
+            </th>
+            <th class="p-3 text-left font-bold text-700 text-sm" style="width: 150px;">
+              {{ t('label.phoneNumber', 'Phone Number') }} <span class="text-red-500">*</span>
+            </th>
+            <th class="p-3 text-left font-bold text-700 text-sm" style="width: 140px;">
+              {{ t('label.sendVia', 'Send Via') }} <span class="text-red-500">*</span>
+            </th>
+            <th class="p-3 text-left font-bold text-700 text-sm" style="width: 220px;">
+              {{ t('label.lastResponseDate', 'Last Response Date & Time') }} <span class="text-red-500">*</span>
+            </th>
+            <th class="p-3 text-center font-bold text-700 text-sm" style="width: 100px;">
+              {{ t('label.action', 'Action') }}
+            </th>
+          </tr>
+        </thead>
+        <tbody formArrayName="launchRows">
+          <tr *ngFor="let row of launchRows.controls; let i = index" [formGroupName]="i"
+            class="border-bottom-1 surface-border hover:surface-50 transition-colors">
+
+            <!-- Launch Type -->
+            <td class="p-2 align-top">
+              <p-dropdown formControlName="launchType" [options]="launchTypes" optionLabel="label" optionValue="value"
+                [placeholder]="t('placeholder.selectLaunchType', 'Select Launch Type')" (onChange)="onTypeChange(i)"
+                [appendTo]="'body'" class="w-full">
+              </p-dropdown>
+              <small class="text-red-500 block mt-1"
+                *ngIf="row.get('launchType')?.touched && row.get('launchType')?.errors?.['required']">
+                {{ t('errorMessages.fieldRequired', 'Field is required') }}
+              </small>
+            </td>
+
+            <!-- Entity Selector (Lazy Dropdown) -->
+            <td class="p-2 align-top">
+              <ng-container *ngIf="row.get('launchType')?.value; else selectTypeFirst">
+                <app-lazy-dropdown [endpoint]="getEndpoint(row)" [payload]="getPayload(row)"
+                  [optionLabel]="getOptionLabel(row)" [optionValue]="'id'" [appendToBody]="true"
+                  [labelField]="getOptionLabel(row)" [value]="row.get('entityId')?.value"
+                  (valueChange)="row.get('entityId')?.setValue($event)" (optionSelect)="onEntitySelect($event, i)"
+                  [placeholder]="t('placeholder.selectEntity', 'Select Entity')">
+                </app-lazy-dropdown>
+              </ng-container>
+              <ng-template #selectTypeFirst>
+                <div class="p-3 text-xs text-500 italic surface-200 border-round">
+                  {{ t('info.selectLaunchTypeFirst', 'Select Launch Type first') }}
+                </div>
+              </ng-template>
+            </td>
+
+            <!-- Name -->
+            <td class="p-2 align-top">
+              <input pInputText formControlName="name" class="w-full"
+                [placeholder]="t('placeholder.enterName', 'Enter Name')" />
+              <small class="text-red-500 block mt-1"
+                *ngIf="row.get('name')?.touched && row.get('name')?.errors?.['required']">
+                {{ t('errorMessages.fieldRequired', 'Field is required') }}
+              </small>
+            </td>
+
+            <!-- Email -->
+            <td class="p-2 align-top">
+              <input pInputText formControlName="email" class="w-full"
+                [placeholder]="t('placeholder.enterEmail', 'Enter Email')" />
+              <small class="text-red-500 block mt-1"
+                *ngIf="row.get('email')?.touched && row.get('email')?.errors?.['required']">
+                {{ t('errorMessages.fieldRequired', 'Field is required') }}
+              </small>
+              <small class="text-red-500 block mt-1"
+                *ngIf="row.get('email')?.touched && row.get('email')?.errors?.['email']">
+                {{ t('errorMessages.invalidEmail', 'Invalid email address') }}
+              </small>
+            </td>
+
+            <!-- Phone Number -->
+            <td class="p-2 align-top">
+              <input pInputText formControlName="contactNo" class="w-full"
+                [placeholder]="t('placeholder.enterMobile', 'Enter mobile number')" />
+              <small class="text-red-500 block mt-1"
+                *ngIf="row.get('contactNo')?.touched && row.get('contactNo')?.errors?.['required']">
+                {{ t('errorMessages.fieldRequired', 'Field is required') }}
+              </small>
+            </td>
+
+            <!-- Send Via -->
+            <td class="p-2 align-top">
+              <p-dropdown formControlName="sendVia" [options]="sendViaOptions" optionLabel="label" optionValue="value"
+                [placeholder]="t('placeholder.selectSendVia', 'Select Send Via')" [appendTo]="'body'" class="w-full">
+              </p-dropdown>
+              <small class="text-red-500 block mt-1"
+                *ngIf="row.get('sendVia')?.touched && row.get('sendVia')?.errors?.['required']">
+                {{ t('errorMessages.fieldRequired', 'Field is required') }}
+              </small>
+            </td>
+
+            <!-- Last Response Date & Time -->
+            <td class="p-2 align-top">
+              <p-datepicker formControlName="lastResponseDate" [showTime]="true" [showIcon]="true" [showOnFocus]="false" [hourFormat]="'12'"
+                [appendTo]="'body'" placeholder="dd-M-yy HH:mm" dateFormat="dd-M-yy" class="w-full">
+              </p-datepicker>
+              <small class="text-red-500 block mt-1"
+                *ngIf="row.get('lastResponseDate')?.touched && row.get('lastResponseDate')?.errors?.['required']">
+                {{ t('errorMessages.fieldRequired', 'Field is required') }}
+              </small>
+            </td>
+
+            <!-- Action: Delete & Add -->
+            <td class="p-2 align-middle text-center">
+              <div class="flex items-center justify-center gap-1">
+                <button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm"
+                  [disabled]="launchRows.controls.length === 1" (click)="removeLaunchRow(i)"
+                  [pTooltip]="t('tooltips.removeRow', 'Remove Row')">
+                </button>
+                <button pButton type="button" icon="pi pi-plus" class="p-button-text p-button-primary p-button-sm"
+                  *ngIf="i === launchRows.controls.length - 1" (click)="addLaunchRow()"
+                  [pTooltip]="t('buttons.addRow', 'Add Row')">
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-end gap-2">
+      <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" class="p-button-text"
+        (click)="showLaunchDialog = false">
+      </button>
+      <button pButton type="submit" [label]="t('buttons.launch', 'Launch')" icon="pi pi-rocket"
+        class="p-button-primary">
+      </button>
+    </div>
+  </form>
+</p-dialog>

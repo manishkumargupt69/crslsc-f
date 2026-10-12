@@ -1,0 +1,131 @@
+.job-form-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+  background: #F1F5F9;
+  /* Light background for contrast */
+  padding: 0rem;
+  /* Add left and right padding */
+
+  button,
+  p-button {
+    margin-left: 0.25rem;
+    margin-right: 0.25rem;
+  }
+}
+
+.form-group {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  width: 100%;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.p-dropdown, .form-field input {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-group label {
+  font-weight: 500;
+  min-width: 0;
+  align-self: flex-start;
+  margin-bottom: 0.5rem;
+}
+
+/* Equipment Details Section - Full Width Below Grid */
+.equipment-details-section {
+  width: 100%;
+  margin-top: 2rem;
+  margin-bottom: 1.5rem;
+  grid-column: 1 / -1; /* Spans all columns if accidentally placed in grid */
+}
+
+/* Custom Scrollbar Styling */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* For Firefox */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f1f5f9;
+}
+
+/* Table Responsiveness */
+.equipment-details-section table {
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.equipment-details-section td,
+.equipment-details-section th {
+  white-space: nowrap;
+}
+
+/* Ensure dropdowns inside table cells work properly */
+.equipment-details-section .p-dropdown {
+  min-width: 200px;
+}
+
+/* Input fields in table */
+.equipment-details-section input[type="text"] {
+  min-width: 150px;
+}
+
+@media (max-width: 900px) {
+  .form-group {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  
+  .form-field {
+    width: 100%;
+  }
+
+  .equipment-details-section {
+    margin-top: 1.5rem;
+  }
+
+  /* Stack table on mobile if needed */
+  .equipment-details-section .p-dropdown {
+    min-width: 150px;
+  }
+
+  .equipment-details-section input[type="text"] {
+    min-width: 120px;
+  }
+}
+
+/* Error text styling */
+.error-text {
+  color: #ef4444;
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}

@@ -1,0 +1,40 @@
+<app-master-list [tableKey]="'TRIP-ADVANCE-REQUEST'" [rowData]="rowData" [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef" [gridOptions]="gridOptions"
+  [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit" (add)="addData()"
+  (edit)="editData($event)" (view)="viewData($event)" [showActionToolbar]="true" [showGlobalSearch]="true"
+  [showExportButtons]="true" [showPagination]="true" [exportFn]="exportFn" (payloadChange)="onTablePayload($event)"
+  (selectionChange)="onSelectionChange($event)" [showAdd]="showAdd" [showEdit]="showEdit" [showDelete]="false"
+  [showView]="showView" [moduleName]="moduleName" [componentName]="componentName" [button1Show]="showCancel"
+  [button1Label]="t('buttons.cancelRequest', 'Cancel Request')" button1Icon="pi pi-ban" [button1Enable]="true"
+  (button1Function)="onCancelRequest($event)">
+</app-master-list>
+
+<!-- PrimeNG Modal Dialog for Cancel Request -->
+<p-dialog [(visible)]="showCancelDialog" [header]="t('dialogs.cancelTripAdvance', 'Cancel Trip Advance Request')"
+  [modal]="true" [style]="{width: '420px'}">
+  <div class="flex flex-col gap-3 pt-1">
+    <p class="text-xs text-slate-600 font-medium">
+      {{ t('dialogs.confirmCancelRequest', 'Are you sure you want to cancel the selected trip advance request?') }}
+    </p>
+    <div class="flex flex-col gap-1">
+      <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+        {{ t('label.remarks', 'Remarks') }} <span class="text-red-500">*</span>
+      </label>
+      <textarea pTextarea [(ngModel)]="cancelRemarks"
+        [placeholder]="t('placeholder.enterRemarks', 'Enter cancellation remarks...')" rows="3"
+        class="w-full text-xs p-2 border rounded-md"></textarea>
+      <small class="text-red-500 text-[10px]" *ngIf="cancelRemarksSubmitted && !cancelRemarks.trim()">
+        {{ t('errorMessages.remarksRequired', 'Remarks are required for cancellation') }}
+      </small>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+        class="p-button-text p-button-sm" (click)="showCancelDialog = false"></button>
+      <button pButton type="button" [label]="t('buttons.confirmCancel', 'Confirm Cancel')" icon="pi pi-check"
+        class="p-button-danger p-button-sm font-bold" [loading]="isCancelling"
+        (click)="confirmCancelRequest()"></button>
+    </div>
+  </ng-template>
+</p-dialog>

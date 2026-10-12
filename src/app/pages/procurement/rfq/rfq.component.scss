@@ -1,0 +1,505 @@
+// ===================================
+// RFQ PO Dialog - Compact Enhanced UI
+// ===================================
+
+::ng-deep .po-dialog {
+  width: 1300px;
+  min-width: 850px;
+  max-width: 98vw;
+  
+  .p-dialog-header {
+    background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    padding: 0.6rem 0.9rem;
+    border-bottom: 2px solid #1976d2;
+  }
+}
+
+.po-dialog-content {
+  padding: 0.8rem;
+  background: #fff;
+  border-radius: 6px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+// ===================================
+// RFQ Header Information Section
+// ===================================
+.po-rfq-info {
+  margin-bottom: 0.6rem;
+  background: linear-gradient(135deg, #f8fafb 0%, #f2f5f9 100%);
+  border: 1px solid #d4dce6;
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.6rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.po-rfq-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  
+  &:hover {
+    .po-rfq-label {
+      color: #1565c0;
+    }
+  }
+}
+
+.po-rfq-label {
+  color: #1976d2;
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  opacity: 0.85;
+}
+
+.po-rfq-value {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1a237e;
+  letter-spacing: 0.2px;
+  word-break: break-word;
+  line-height: 1.3;
+}
+
+// ===================================
+// Instruction Text
+// ===================================
+.po-instruction-text {
+  margin-bottom: 0.6rem;
+  color: #c62828;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: #ffebee;
+  padding: 0.4rem 0.6rem;
+  border-left: 3px solid #d32f2f;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  
+  &::before {
+    content: '⚠';
+    font-size: 0.95rem;
+    flex-shrink: 0;
+  }
+}
+
+// ===================================
+// Table Wrapper & Structure
+// ===================================
+.po-table-wrapper {
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 45vh;
+  border: 1px solid #d4dce6;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: #fff;
+  
+  // Scrollbar styling
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: #f5f5f5;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: #bbb;
+    border-radius: 3px;
+    
+    &:hover {
+      background: #999;
+    }
+  }
+}
+
+.po-vendor-table {
+  min-width: 1250px;
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  
+  th, td {
+    border: 1px solid #e8eef7;
+    padding: 0.5rem 0.6rem;
+    text-align: left;
+    font-size: 0.9rem;
+  }
+  
+  th {
+    background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    color: #fff;
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+    z-index: 12;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    font-size: 0.8rem;
+    padding: 0.6rem 0.6rem;
+    line-height: 1.2;
+  }
+  
+  tbody tr {
+    transition: all 0.2s ease;
+    height: auto;
+    
+    &:hover:not(.po-row-locked) {
+      background: #f0f7ff;
+      box-shadow: inset 0 0 8px rgba(25, 118, 210, 0.05);
+    }
+    
+    &:not(:last-child) td {
+      border-bottom: 1px solid #e8eef7;
+    }
+  }
+}
+
+// ===================================
+// Item Column Styling
+// ===================================
+
+.po-lock-icon {
+  color: #1976d2;
+  font-size: 0.8rem;
+  transition: color 0.2s ease;
+  flex-shrink: 0;
+  
+  i {
+    display: inline-block;
+  }
+}
+
+ 
+
+// ===================================
+// Vendor Info Card (Price, Rank, Rating)
+// ===================================
+.po-td-vendor {
+  padding: 0.4rem !important;
+  min-width: 190px;
+}
+
+.po-vendor-info-card {
+  background: #f8f9fa; border-radius: 8px; padding: 0.2rem;
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 0.8em;
+}
+
+.po-price-badge, .po-rank-badge, .po-rating-badge {
+  color: #174ea6; background: #e3eafd; font-size: 0.95em; font-weight: 700;
+  border-radius: 5px; padding: 0.25em 0.8em; white-space: nowrap;
+}
+
+.po-price-badge {
+  background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 100%);
+  color: #1b5e20;
+  border-color: #81c784;
+  
+  &:hover {
+    background: linear-gradient(135deg, #b2dfdb 0%, #80cbc4 100%);
+    border-color: #26a69a;
+  }
+}
+
+.po-rank-badge {
+  background: linear-gradient(135deg, #ffe0b2 0%, #ffcc80 100%);
+  color: #e65100;
+  border-color: #ffb74d;
+  
+  &:hover {
+    background: linear-gradient(135deg, #ffd699 0%, #ffca28 100%);
+    border-color: #ffa726;
+  }
+}
+
+.po-rating-badge {
+  background: linear-gradient(135deg, #f0f4c3 0%, #dcedc1 100%);
+  color: #33691e;
+  border-color: #c5e1a5;
+  
+  &:hover {
+    background: linear-gradient(135deg, #e6f5d0 0%, #d4f1d0 100%);
+    border-color: #aed581;
+  }
+}
+
+// ===================================
+// Vendor Selection Radio Button
+// ===================================
+.po-vendor-select-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  gap: 0.35rem;
+  background: linear-gradient(135deg, #fff 0%, #f9fafb 100%);
+  border: 1px solid #d4dce6;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  font-weight: 600;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  margin-top: 0.3rem;
+  
+  &:hover:not(.po-vendor-select-locked) {
+    background: #fff;
+    border-color: #1976d2;
+    box-shadow: 0 2px 5px rgba(25, 118, 210, 0.1);
+    transform: translateY(-1px);
+  }
+  
+  &:has(input:checked) {
+    background: linear-gradient(135deg, #e3eafd 0%, #dce4f7 100%);
+    border-color: #1976d2;
+    color: #1565c0;
+    box-shadow: 0 2px 6px rgba(25, 118, 210, 0.15);
+  }
+  
+  &:has(input:disabled) {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+}
+
+.po-vendor-select-locked {
+  background: linear-gradient(135deg, #e8f0fe 0%, #e0e8fc 100%);
+  border-color: #aac4f5;
+  cursor: not-allowed !important;
+  
+  &:hover {
+    border-color: #aac4f5;
+    box-shadow: 0 1px 3px rgba(25, 118, 210, 0.06);
+    transform: none;
+  }
+  
+  .po-select-text {
+    color: #5c85d6;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+  }
+}
+
+.po-vendor-radio {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #1976d2;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+  
+  &:hover {
+    transform: scale(1.08);
+  }
+  
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.po-select-text {
+  font-size: 0.8rem;
+  color: #1976d2;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+// ===================================
+// No Data Message
+// ===================================
+.po-no-vendors {
+  text-align: center;
+  padding: 1.2rem 0.8rem;
+  color: #666;
+  font-size: 0.9rem;
+  background: #f8f9fa;
+  border-radius: 5px;
+  border: 1px solid #e8eef7;
+  font-weight: 500;
+  
+  &::before {
+    content: '📭 ';
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 1.5rem;
+  }
+}
+
+// ===================================
+// Dialog Actions (Buttons)
+// ===================================
+.po-dialog-actions {
+  text-align: right;
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #e8eef7;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.po-btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  min-width: 100px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+  }
+  
+  &:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+  
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+.po-btn-cancel {
+  background: linear-gradient(135deg, #eceff1 0%, #cfd8dc 100%);
+  color: #455a64;
+  border: 1px solid #b0bec5;
+  
+  &:hover:not(:disabled) {
+    background: linear-gradient(135deg, #d4dfe3 0%, #b0bec5 100%);
+    color: #263238;
+  }
+}
+
+.po-btn-save {
+  background: linear-gradient(135deg, #1976d2 0%, #1565c0 100%);
+  color: #fff;
+  border: 1px solid #1565c0;
+  
+  &:hover:not(:disabled) {
+    background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
+    box-shadow: 0 3px 8px rgba(25, 118, 210, 0.25);
+  }
+  
+  &:disabled {
+    background: linear-gradient(135deg, #b3d3f7 0%, #90caf9 100%);
+    color: rgba(255, 255, 255, 0.75);
+    border-color: #90caf9;
+  }
+}
+
+// ===================================
+// Responsive Design
+// ===================================
+@media (max-width: 1400px) {
+  .po-table-wrapper {
+    max-height: 40vh;
+  }
+  
+  .po-vendor-table th, 
+  .po-vendor-table td {
+    padding: 0.45rem 0.5rem;
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 1024px) {
+  ::ng-deep .po-dialog {
+    width: 95vw;
+  }
+  
+  .po-rfq-info {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+    padding: 0.5rem 0.6rem;
+  }
+  
+  .po-table-wrapper {
+    max-height: 35vh;
+  }
+  
+  .po-vendor-table th, 
+  .po-vendor-table td {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 768px) {
+  ::ng-deep .po-dialog {
+    width: 100vw;
+    max-width: 100vw;
+  }
+  
+  .po-dialog-content {
+    padding: 0.6rem;
+  }
+  
+  .po-rfq-info {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+    padding: 0.4rem 0.5rem;
+  }
+  
+  .po-table-wrapper {
+    max-height: 30vh;
+  }
+  
+  .po-vendor-table th,
+  .po-vendor-table td {
+    padding: 0.35rem 0.4rem;
+    font-size: 0.75rem;
+  }
+  
+  .po-btn {
+    min-width: 80px;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.75rem;
+  }
+  
+  .po-vendor-info-card {
+    min-height: 70px;
+    padding: 0.3rem;
+    gap: 0.2rem;
+  }
+}
+
+// ===================================
+// Animation & Transition Effects
+// ===================================
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.po-vendor-info-card {
+  animation: slideIn 0.2s ease;
+}
+
+.po-btn {
+  animation: slideIn 0.2s ease;
+}

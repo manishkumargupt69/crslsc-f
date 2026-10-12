@@ -1,0 +1,25 @@
+<app-master-list
+  [tableKey]="'GPS-DATA'"
+
+[rowData]="rowData"
+[columnDefs]="columnDefs"
+[defaultColDef]="defaultColDef"
+[gridOptions]="gridOptions"
+[totalItems]="totalItems"
+[page]="lastPayload.page"
+[limit]="lastPayload.limit"
+(view)="viewData($event)"
+[showAdd]="false"
+[showEdit]="false"
+[showDelete]="false"
+[showActionToolbar]="true"
+[showGlobalSearch]="true"
+[showExportButtons]="true"
+[showPagination]="true"
+[exportFn]="exportFn"
+(payloadChange)="onTablePayload($event)"
+[showView]="showView"
+[moduleName]="moduleName"
+[componentName]="componentName">
+</app-master-list>
+<p-confirmDialog></p-confirmDialog>

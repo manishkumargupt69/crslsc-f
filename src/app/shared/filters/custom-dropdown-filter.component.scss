@@ -1,0 +1,35 @@
+:host ::ng-deep .p-dropdown-panel {
+  min-width: 220px !important;
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+
+// PrimeNG p-dropdown custom styles
+:host ::ng-deep .p-dropdown {
+  background: #f5f7fa;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  border: none;
+}
+
+:host ::ng-deep .p-dropdown-label {
+  color: #222e3c;
+  font-weight: 500;
+}
+
+:host ::ng-deep .p-dropdown-panel {
+  box-shadow: 0 4px 16px rgba(0,0,0,0.18) !important;
+  border: none !important;
+  border-radius: 6px !important;
+  margin-top: 4px !important;
+}
+
+:host ::ng-deep .p-dropdown-item {
+  color: #222e3c;
+}
+
+:host ::ng-deep .p-dropdown-item.p-highlight, :host ::ng-deep .p-dropdown-item:hover {
+  background: #eaf1fb !important;
+  color: #222e3c !important;
+}

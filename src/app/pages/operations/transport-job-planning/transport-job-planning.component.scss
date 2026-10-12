@@ -1,0 +1,406 @@
+// Compliant Aura-Ultima style variables and alignments for Transport Job Planning
+
+.trip-planning-page {
+  width: 100%;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.95rem;
+
+  label {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #4b5563;
+    margin-bottom: 0.15rem;
+
+    .required {
+      color: #e74c3c;
+      font-weight: bold;
+      margin-left: 0.25rem;
+    }
+  }
+
+  .error-message {
+    color: #e74c3c;
+    font-size: 0.8rem;
+    font-weight: 500;
+    margin-top: 0.25rem;
+    padding: 0.35rem;
+    background: #fdf2f2;
+    border: 1px solid #fecaca;
+    border-radius: 4px;
+  }
+}
+
+// OLA Route Segment Display styling
+.route-flow-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.scanned-row-drag-handle {
+  cursor: move;
+  color: #9ca3af;
+
+  &:hover {
+    color: #4b5563;
+  }
+}
+
+.route-max-load-cell {
+  background-color: #ecfdf5 !important;
+  color: #065f46 !important;
+  font-weight: bold;
+}
+
+.route-cell-content {
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+  overflow-x: auto;
+  /* Hide scrollbar for Chrome, Safari and Opera */
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  /* Hide scrollbar for IE, Edge and Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &--right {
+    text-align: right;
+  }
+}
+
+// Commands & stats metrics toolbar styling
+.trip-command-bar {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+
+  .view-switch {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0.25rem !important;
+  }
+}
+
+.trip-search-input {
+  width: 220px;
+}
+
+.planning-inline-stats span {
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+// Focus Switch segment selector layout
+.focus-segment-selector {
+  button {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
+}
+
+// Structural layout classes (preserving TS width parameters)
+.trip-table-layout {
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+  width: 100%;
+  position: relative;
+  overflow: visible;
+
+  &.trip-table-layout--focus {
+    flex-direction: column;
+  }
+}
+
+.trip-table-panel {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+  transition: flex-basis 0.2s ease, flex-grow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+
+  &.trip-table-panel--balanced {
+    flex: 1 1 0;
+
+    @media (max-width: 1279px) {
+      flex: 1 1 auto !important;
+      width: 100% !important;
+    }
+  }
+
+  &.trip-table-panel--expanded {
+    flex: 1 1 calc(100% - 1.75rem);
+    margin-left: 1.75rem;
+    z-index: 2;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+
+    @media (max-width: 1279px) {
+      flex: 1 1 auto !important;
+      width: 100% !important;
+      margin-left: 0 !important;
+    }
+  }
+
+  &.trip-table-panel--hidden {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    flex: 0 0 0;
+    width: 2.25rem;
+    min-width: 2.25rem;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-right: 0;
+    border-radius: 6px 0 0 6px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    z-index: 1;
+
+    > :not(.hidden-table-restore) {
+      display: none;
+    }
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0.45rem 0.35rem 0.45rem 0.45rem;
+      border: 1px solid #e5e7eb;
+      border-right: 0;
+      border-radius: 4px 0 0 4px;
+      background: #f9fafb;
+      pointer-events: none;
+    }
+  }
+
+  &.trip-table-panel--full {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+
+  &.trip-table-panel--focus-hidden {
+    display: none;
+  }
+}
+
+.hidden-table-restore {
+  position: absolute;
+  left: 0.28rem;
+  top: 0.75rem;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background: #f3f4f6;
+    border-color: #94a3b8;
+  }
+
+  ::ng-deep .p-button-icon {
+    font-size: 0.75rem;
+  }
+}
+
+// Scoped checkbox size constraints and theme overrides
+:host ::ng-deep {
+  .form-field {
+
+    .p-select,
+    .p-multiselect,
+    .p-inputtext,
+    app-lazy-dropdown {
+      width: 100% !important;
+    }
+  }
+
+  .trip-table-panel .p-datatable .p-datatable-thead>tr>th:first-child,
+  .trip-table-panel .p-datatable .p-datatable-tbody>tr>td:first-child {
+    width: 3rem;
+    min-width: 3rem;
+    max-width: 3rem;
+    padding: 0.25rem 0.45rem !important;
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  .trip-table-panel .p-datatable .p-checkbox {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    vertical-align: middle;
+  }
+
+  .trip-table-panel .p-datatable .p-checkbox .p-checkbox-box {
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 4px;
+  }
+
+  .trip-table-panel .p-datatable .p-checkbox .p-checkbox-icon {
+    font-size: 0.7rem;
+  }
+
+  .p-datatable .p-datatable-thead>tr>th {
+    padding: 0.35rem 0.35rem !important;
+    white-space: nowrap;
+    font-size: 0.75rem;
+  }
+
+  .p-datatable .p-datatable-tbody>tr>td {
+    white-space: nowrap;
+    padding: 0.3rem 0.45rem !important;
+    font-size: 0.75rem;
+  }
+}
+
+// custom scrollbar
+.overflow-x-auto {
+  scrollbar-width: thin;
+
+  &::-webkit-scrollbar {
+    height: 5px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: #f1f1f1;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+
+    &:hover {
+      background: #94a3b8;
+    }
+  }
+}
+
+.transport-route-form-sticky-actions {
+  justify-content: space-between !important;
+  padding: 0.5rem 0.75rem !important;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+// Tab view custom layout spacing & responsiveness
+:host ::ng-deep {
+  .trip-planning-page {
+    .p-tabs {
+      background: transparent;
+      position: relative;
+    }
+
+    .tab-header-right-actions {
+      position: static;
+      transform: none;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    
+    p-tablist,
+    .p-tablist {
+      display: flex !important;
+      align-items: center !important;
+      background: #f9fafb !important;
+      border-bottom: 1px solid #e5e7eb !important;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+      padding: 0 0.35rem;
+      width: 100% !important;
+      flex-wrap: wrap;
+      
+      .p-tab {
+        border-bottom: 2px solid transparent !important;
+        padding: 0.5rem 0.85rem !important;
+        color: #4b5563;
+        font-weight: 600;
+        font-size: 0.8rem;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        
+        &:hover {
+          color: #1f2937;
+          background: rgba(0, 0, 0, 0.02);
+        }
+        
+        &.p-tab-active {
+          color: #3b82f6 !important;
+          border-bottom-color: #3b82f6 !important;
+        }
+      }
+    }
+    
+    .p-tabpanels {
+      background: #ffffff;
+      padding: 0.25rem !important;
+      border-bottom-left-radius: 8px;
+      border-bottom-right-radius: 8px;
+    }
+
+    .trip-table-header {
+      padding: 0.4rem 0.65rem !important;
+    }
+
+    .trip-table-panel {
+      .overflow-x-auto {
+        padding: 0.25rem !important;
+      }
+    }
+  }
+
+  .trip-filter-dialog {
+    @media (max-width: 768px) {
+      width: 95vw !important;
+      margin: 0.5rem;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .planning-inline-stats {
+    width: 100%;
+    justify-content: center;
+
+    span {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.4rem;
+    }
+  }
+
+  .transport-route-form-sticky-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem !important;
+  }
+}

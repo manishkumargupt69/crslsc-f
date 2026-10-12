@@ -1,0 +1,235 @@
+<div class="card w-full mt-1 p-4 sm:p-5">
+
+  <div class="surface-card p-3 border-round shadow-1">
+    <div class="text-sm font-semibold text-900 mb-2">
+      Vehicle Tools
+    </div>
+    <div style="width: 280px;">
+      <app-lazy-dropdown [endpoint]="vehicleEndpoint" [payload]="vehiclePayload" optionLabel="vehicleNumber"
+        optionValue="vehicleNumber" labelField="vehicleNumber" placeholder="Select Vehicle Number"
+        [ngModel]="selectedVehicleNumber()" (ngModelChange)="onVehicleSelected($event)"
+        (optionSelect)="onVehicleOptionSelect($event)">
+      </app-lazy-dropdown>
+    </div>
+
+  </div>
+  <!-- Loading State -->
+  @if (isLoading()) {
+  <div class="surface-card p-4 border-round shadow-1">
+    <p-skeleton width="100%" height="16rem"></p-skeleton>
+  </div>
+  } @else if (!selectedVehicleNumber()) {
+
+  }@else {
+
+  <div class="vehicle-card">
+    <!-- Vehicle Header -->
+    <div class="vehicle-header">
+      <div class="vehicle-main">
+        <div class="vehicle-icon">
+          <i class="pi pi-truck"></i>
+        </div>
+        <div>
+          <div class="vehicle-number">
+            {{ vehicleData()?.vehicleNumber || selectedVehicleNumber() }}
+          </div>
+          <div class="vehicle-basic">
+            {{ vehicleData()?.make || '-' }}
+            <span>•</span>
+            {{ vehicleData()?.model || '-' }}
+            <span>•</span>
+            {{ vehicleData()?.vehicleType || '-' }}
+          </div>
+        </div>
+      </div>
+      <div class="vehicle-status">
+        @if (vehicleData()?.ownershipType) {
+        <p-tag [value]="vehicleData()?.ownershipType || 'Own'" severity="info">
+        </p-tag>
+        }
+        <div class="tool-count">
+          <strong>{{ totalCount() }}</strong>
+          <span>Tools</span>
+        </div>
+      </div>
+    </div>
+    <!-- Compact Vehicle Details -->
+    <div class="vehicle-details">
+      <div class="detail">
+        <span><i class="pi pi-truck text-xs"></i> Vehicle Type</span>
+        <strong>{{ vehicleData()?.vehicleType || '-' }}</strong>
+      </div>
+      <div class="detail">
+        <span><i class="pi pi-building text-xs"></i> Make</span>
+        <strong>{{ vehicleData()?.make || '-' }}</strong>
+      </div>
+      <div class="detail">
+        <span><i class="pi pi-cog text-xs"></i> Model</span>
+        <strong>{{ vehicleData()?.model || '-' }}</strong>
+      </div>
+      <div class="detail">
+        <span><i class="pi pi-id-card text-xs"></i> Ownership</span>
+        <strong>{{ vehicleData()?.ownershipType || '-' }}</strong>
+      </div>
+      <div class="detail">
+        <span><i class="pi pi-file-edit text-xs"></i> Description</span>
+        <strong>{{ vehicleData()?.vehicleTypeDesc || '-' }}</strong>
+      </div>
+    </div>
+
+    <!-- Tool Summary -->
+    <div class="tools-summary">
+      <div class="summary-title">
+        <i class="pi pi-box"></i>
+        <span>Tools & Equipment</span>
+      </div>
+      <div class="summary-stats">
+        <div class="summary-stat">
+          <span class="dot active-dot"></span>
+          <span>Active</span>
+          <strong>{{ activeCount() }}</strong>
+        </div>
+        <div class="summary-stat">
+          <span class="dot missing-dot"></span>
+          <span>Missing</span>
+          <strong>{{ missingCount() }}</strong>
+        </div>
+        <div class="summary-stat">
+          <span class="dot total-dot"></span>
+          <span>Total</span>
+          <strong>{{ totalCount() }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tools Table -->
+    <div class="tools-table">
+      <p-table [value]="toolsList()" [scrollable]="true" scrollHeight="400px" responsiveLayout="scroll"
+        styleClass="p-datatable-sm p-datatable-striped">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 3rem">#</th>
+            <th>Tool Details</th>
+            <th>Serial No.</th>
+            <th>Group / Sub-Group</th>
+            <th class="text-center">Qty</th>
+            <th>Issued Date</th>
+            <th>MR Number</th>
+            <th class="text-center">Status</th>
+            <th class="text-center" style="width: 4rem">History</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-tool let-i="rowIndex">
+          <tr>
+            <td class="text-500"> {{ i + 1 }} </td>
+            <td>
+              <div class="tool-name">
+                {{ tool.item?.itemName || tool.item?.itemCode || '-' }}
+              </div>
+              <div class="tool-meta">
+                Code: {{ tool.item?.itemCode || '-' }} @if (tool.item?.partModel) {
+                <span> • Model: {{ tool.item.partModel }}</span>
+                }
+              </div>
+            </td>
+            <td>
+              @if (tool.serialNo) {
+              <span class="serial-number">
+                {{ tool.serialNo }}
+              </span>
+              } @else {
+              <span class="text-400">N/A</span>
+              }
+            </td>
+            <td>
+              <div class="group-name">
+                {{ tool.itemGroup?.itemGroupName || '-' }}
+              </div>
+              <div class="group-sub">
+                {{ tool.itemSubGroup?.itemSubGroupName || '-' }}
+              </div>
+            </td>
+            <td class="text-center">
+              <strong>{{ tool.quantity }}</strong>
+              <span class="uom">{{ tool.uom }}</span>
+            </td>
+            <td>
+              <span class="date-value">
+                {{ tool.issuedDate | date:'dd/MM/yyyy HH:mm' }}
+              </span>
+            </td>
+            <td>
+              @if (tool.materialRequest?.mrNumber) {
+              <span class="mr-number">
+                {{ tool.materialRequest.mrNumber }}
+              </span>
+              } @else {
+              <span class="text-400">-</span>
+              }
+            </td>
+            <td class="text-center">
+              <p-tag [value]="tool.status" [severity]="getStatusSeverity(tool.status)">
+              </p-tag>
+            </td>
+            <td class="text-center">
+              @if (tool.verificationHistories?.length) {
+              <button pButton type="button" icon="pi pi-history" class="p-button-text p-button-sm p-button-rounded"
+                pTooltip="View Verification History" tooltipPosition="top" (click)="openHistoryDialog(tool)">
+              </button>
+              } @else {
+              <span class="text-400">-</span>
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="9" class="empty-state">
+              <i class="pi pi-inbox"></i>
+              No tools assigned to this vehicle.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+  }
+  <!-- Verification History Dialog -->
+  <p-dialog [header]="'Verification History'" [(visible)]="showHistoryDialog" [modal]="true"
+    [style]="{ width: '40rem' }" [draggable]="false" [resizable]="false" (onHide)="closeHistoryDialog()">
+    @if (selectedToolForHistory(); as tool) {
+    <div class="mb-3 p-3 bg-gray-50 border-round text-sm">
+      <div class="font-bold text-900 mb-1">{{ tool.item.itemName }}</div>
+      <div class="text-500 text-xs">
+        Serial: <strong>{{ tool.serialNo || 'N/A' }}</strong> | Qty: <strong>{{ tool.quantity }} {{ tool.uom }}</strong>
+      </div>
+    </div>
+
+    <p-table [value]="tool.verificationHistories" styleClass="p-datatable-sm p-datatable-gridlines">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Status</th>
+          <th>Verified By</th>
+          <th>Date & Time</th>
+          <th>Remarks</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-history>
+        <tr>
+          <td>
+            <p-tag [value]="history.verificationStatus"
+              [severity]="getStatusSeverity(history.verificationStatus)"></p-tag>
+          </td>
+          <td class="font-medium text-900 text-xs">{{ history.verifiedBy }}</td>
+          <td class="text-xs text-700">{{ history.verifiedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td class="text-xs text-600">{{ history.remarks || '-' }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+    }
+    <ng-template pTemplate="footer">
+      <button pButton type="button" label="Close" icon="pi pi-times" class="p-button-text"
+        (click)="closeHistoryDialog()"></button>
+    </ng-template>
+  </p-dialog>
+</div>

@@ -1,0 +1,43 @@
+.layout-preloader-container {
+  width: 100vw;
+  height: 100vh;
+  background: rgba(255,255,255,0.5); // <-- This is a light, semi-transparent white
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bubbles-spinner {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  animation: spin 1.2s linear infinite;
+}
+
+.bubble {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  margin: -8px 0 0 -8px;
+  opacity: 0.8;
+}
+
+.bubble1 { background: #f142f4; transform: rotate(0deg)   translate(28px); }
+.bubble2 { background: #DE3E35; transform: rotate(45deg)  translate(28px); }
+.bubble3 { background: #F7C223; transform: rotate(90deg)  translate(28px); }
+.bubble4 { background: #1B9A59; transform: rotate(135deg) translate(28px); }
+.bubble5 { background: #4285F4; transform: rotate(180deg) translate(28px); }
+.bubble6 { background: #8f35dee8; transform: rotate(225deg) translate(28px); }
+.bubble7 { background: #f12c00; transform: rotate(270deg) translate(28px); }
+.bubble8 { background: #4bf41c; transform: rotate(315deg) translate(28px); }
+
+@keyframes spin {
+  100% { transform: rotate(360deg); }
+}
