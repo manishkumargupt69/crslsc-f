@@ -24,7 +24,7 @@ interface TableSettingRecord {
   updatedAt: number;
 }
 
-const DB_NAME = 'tms_db';
+const DB_NAME = 'csrlsc_db';
 const DB_VERSION = 4;
 const LANGUAGE_STORE = 'languages';
 const MENU_STORE = 'language_menus';
@@ -266,34 +266,70 @@ export class IndexedDbStoreService {
 
     if (!this.dbPromise) {
       this.dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
-        const openRequest = indexedDB.open(DB_NAME, DB_VERSION);
-
-        openRequest.onupgradeneeded = () => {
-          const db = openRequest.result;
-
-          if (!db.objectStoreNames.contains(LANGUAGE_STORE)) {
-            db.createObjectStore(LANGUAGE_STORE, { keyPath: 'code' });
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            reject(new Error('IndexedDB open timed out after 2.5s'));
           }
+        }, 2500);
 
-          if (!db.objectStoreNames.contains(MENU_STORE)) {
-            db.createObjectStore(MENU_STORE, { keyPath: 'code' });
+        try {
+          const openRequest = indexedDB.open(DB_NAME, DB_VERSION);
+
+          openRequest.onupgradeneeded = () => {
+            const db = openRequest.result;
+
+            if (!db.objectStoreNames.contains(LANGUAGE_STORE)) {
+              db.createObjectStore(LANGUAGE_STORE, { keyPath: 'code' });
+            }
+
+            if (!db.objectStoreNames.contains(MENU_STORE)) {
+              db.createObjectStore(MENU_STORE, { keyPath: 'code' });
+            }
+
+            if (!db.objectStoreNames.contains(META_STORE)) {
+              db.createObjectStore(META_STORE, { keyPath: 'key' });
+            }
+
+            if (!db.objectStoreNames.contains(TABLE_SETTINGS_STORE)) {
+              db.createObjectStore(TABLE_SETTINGS_STORE, { keyPath: 'key' });
+            }
+
+            if (!db.objectStoreNames.contains(CHAT_CONVERSATIONS_STORE)) {
+              db.createObjectStore(CHAT_CONVERSATIONS_STORE, { keyPath: 'id' });
+            }
+          };
+
+          openRequest.onsuccess = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve(openRequest.result);
+            }
+          };
+          openRequest.onerror = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              reject(openRequest.error ?? new Error('Failed to open IndexedDB database'));
+            }
+          };
+          openRequest.onblocked = () => {
+            console.warn('IndexedDB upgrade blocked by another tab');
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              reject(new Error('IndexedDB upgrade blocked by another tab'));
+            }
+          };
+        } catch (err) {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            reject(err);
           }
-
-          if (!db.objectStoreNames.contains(META_STORE)) {
-            db.createObjectStore(META_STORE, { keyPath: 'key' });
-          }
-
-          if (!db.objectStoreNames.contains(TABLE_SETTINGS_STORE)) {
-            db.createObjectStore(TABLE_SETTINGS_STORE, { keyPath: 'key' });
-          }
-
-          if (!db.objectStoreNames.contains(CHAT_CONVERSATIONS_STORE)) {
-            db.createObjectStore(CHAT_CONVERSATIONS_STORE, { keyPath: 'id' });
-          }
-        };
-
-        openRequest.onsuccess = () => resolve(openRequest.result);
-        openRequest.onerror = () => reject(openRequest.error ?? new Error('Failed to open IndexedDB database'));
+        }
       });
     }
 
@@ -344,32 +380,36 @@ export class IndexedDbStoreService {
       db: IDBDatabase
     ) => void
   ): Promise<T> {
-    const db = await this.getDb();
-    const storeNames = storeName === META_STORE ? [META_STORE] : [storeName, META_STORE];
+    try {
+      const db = await this.getDb();
+      const storeNames = storeName === META_STORE ? [META_STORE] : [storeName, META_STORE];
 
-    return new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(storeNames, mode);
-      const store = tx.objectStore(storeName);
+      return await new Promise<T>((resolve, reject) => {
+        const tx = db.transaction(storeNames, mode);
+        const store = tx.objectStore(storeName);
 
-      let settled = false;
-      const safeResolve = (value: T | PromiseLike<T>) => {
-        settled = true;
-        resolve(value);
-      };
-      const safeReject = (reason?: unknown) => {
-        settled = true;
-        reject(reason);
-      };
+        let settled = false;
+        const safeResolve = (value: T | PromiseLike<T>) => {
+          settled = true;
+          resolve(value);
+        };
+        const safeReject = (reason?: unknown) => {
+          settled = true;
+          reject(reason);
+        };
 
-      tx.oncomplete = () => {
-        if (!settled) {
-          safeResolve(undefined as T);
-        }
-      };
-      tx.onerror = () => safeReject(tx.error ?? new Error(`IndexedDB transaction failed for ${storeName}`));
-      tx.onabort = () => safeReject(tx.error ?? new Error(`IndexedDB transaction aborted for ${storeName}`));
+        tx.oncomplete = () => {
+          if (!settled) {
+            safeResolve(undefined as T);
+          }
+        };
+        tx.onerror = () => safeReject(tx.error ?? new Error(`IndexedDB transaction failed for ${storeName}`));
+        tx.onabort = () => safeReject(tx.error ?? new Error(`IndexedDB transaction aborted for ${storeName}`));
 
-      callback(store, safeResolve, safeReject, tx, db);
-    });
+        callback(store, safeResolve, safeReject, tx, db);
+      });
+    } catch {
+      return null as T;
+    }
   }
 }

@@ -246,9 +246,19 @@ export const appConfig: ApplicationConfig = {
     providers: [
         MessageService,
         provideAppInitializer(() => {
-            inject(AuthSyncService).init();
+            try {
+                inject(AuthSyncService).init();
+            } catch (err) {
+                console.warn('AuthSyncService init failed:', err);
+            }
         }),
-        provideAppInitializer(() => inject(TranslationService).initializeLanguage()),
+        provideAppInitializer(async () => {
+            try {
+                await inject(TranslationService).initializeLanguage();
+            } catch (err) {
+                console.warn('TranslationService init failed:', err);
+            }
+        }),
         provideRouter(
             appRoutes,
             withInMemoryScrolling({
