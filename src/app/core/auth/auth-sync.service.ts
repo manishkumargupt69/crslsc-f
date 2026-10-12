@@ -20,8 +20,8 @@ import {
   CtxThemePayload,
 } from '@/core/session/session-context.service';
 
-const CHANNEL_NAME = 'tms.auth.sync.v1';
-const IDLE_HEARTBEAT_KEY = 'tms.auth.idle.heartbeat';
+const CHANNEL_NAME = 'csrlsc.auth.sync.v1';
+const IDLE_HEARTBEAT_KEY = 'csrlsc.auth.idle.heartbeat';
 const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 
 /** Routes that are fully public and must never receive auth sync logic. */
