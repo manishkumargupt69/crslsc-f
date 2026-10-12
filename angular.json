@@ -17,7 +17,7 @@
                 "build": {
                     "builder": "@angular-devkit/build-angular:application",
                     "options": {
-                        "outputPath": "dist/tms",
+                        "outputPath": "dist/CLSRC",
                         "index": "src/index.html",
                         "browser": "src/main.ts",
                         "polyfills": [
@@ -125,7 +125,8 @@
                                     "replace": "src/environment/environment.ts",
                                     "with": "src/environment/environment.prod.ts"
                                 }
-                            ]
+                            ],
+                            "baseHref": "/csrlsc/"
                         },
                         "staging": {
                             "budgets": [
@@ -156,7 +157,8 @@
                                     "replace": "src/environment/environment.ts",
                                     "with": "src/environment/environment.test.ts"
                                 }
-                            ]
+                            ],
+                            "baseHref": "/csrlsc/"
                         },
                         "development": {
                             "budgets": [
@@ -181,7 +183,8 @@
                                     "replace": "src/environment/environment.ts",
                                     "with": "src/environment/environment.dev.ts"
                                 }
-                            ]
+                            ],
+                            "baseHref": "/csrlsc/"
                         },
                         "local": {
                             "budgets": [
