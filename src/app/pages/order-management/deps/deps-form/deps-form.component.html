@@ -1,0 +1,403 @@
+<div class="deps-form-container card w-full mt-1.5 p-6">
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="grid grid-cols-12 gap-5">
+      <div [ngClass]="showDetails && selectedCnData ? 'col-span-12 lg:col-span-7' : 'col-span-12'"
+        class="flex flex-col transition-all duration-300">
+        <!-- CN Selection -->
+        <div
+          class="bg-surface-50 dark:bg-surface-800 p-4 rounded-lg border border-surface-200 dark:border-surface-700 mb-6">
+          <div class="grid grid-cols-12 gap-5">
+            <!-- CN Dropdown -->
+            <div class="col-span-3 form-field">
+              <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                {{ t('label.cnNumber', 'Select CN') }} <span class="text-red-500">*</span>
+              </label>
+              <app-lazy-dropdown formControlName="cnId" [endpoint]="cnEndpoint" [payload]="cnPayload"
+                optionLabel="gcNumber" optionValue="id" labelField="gcNumber"
+                [placeholder]="t('placeholder.selectCn', 'Select Consignment Note')"
+                [selectedOptionData]="selectedCnData" (optionSelect)="onCnSelect($event)" [readonly]="isReadOnly">
+              </app-lazy-dropdown>
+              <small class="p-error block mt-1" *ngIf="form.controls['cnId'].touched && form.controls['cnId'].invalid">
+                {{ t('errorMessages.cnRequired', 'Consignment Note is required') }}
+              </small>
+            </div>
+
+            <!-- remark -->
+            <div class="col-span-3 form-field">
+              <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                {{ t('label.remarks', 'Case Remarks') }}
+              </label>
+              <input pInputText formControlName="remarks" [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')"
+                class="w-full" />
+            </div>
+            <div class="col-span-4 flex items-center justify-end">
+              <button *ngIf="selectedCnData" pButton type="button" class="p-button-primary"
+                [icon]="showDetails ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                [label]="showDetails ? t('buttons.hideDetails', 'Hide Details') : t('buttons.showDetails', 'Show Details')"
+                (click)="toggleDetails()">
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Middle Section: Incidents Accordion Card Header -->
+        <div class="mb-6">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <h3 class="text-lg font-bold text-surface-900 dark:text-surface-0 m-0">
+                {{ t('label.incidents', 'Incidents') }}
+              </h3>
+              <span
+                class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-800 dark:bg-primary-900/30 dark:text-primary-300">
+                {{ incidents.length }}
+              </span>
+            </div>
+            <button *ngIf="!isReadOnly" pButton type="button" icon="pi pi-plus" class="p-button-success p-button-sm"
+              (click)="addIncident()" [label]="t('buttons.addIncident', 'Add Incident')">
+            </button>
+          </div>
+
+          <!-- Collapsible Incidents List -->
+          <div formArrayName="incidents" class="flex flex-col gap-4">
+            <div *ngFor="let incidentGroup of incidents.controls; let i = index" [formGroupName]="i"
+              class="border border-surface-200 dark:border-surface-700 rounded-lg overflow-hidden bg-surface-0 dark:bg-surface-900 shadow-xs">
+
+              <!-- Incident Header Bar (Collapsible) -->
+              <div
+                class="flex items-center justify-between p-4 bg-surface-100 dark:bg-surface-800 cursor-pointer select-none border-b border-surface-200 dark:border-surface-700"
+                (click)="toggleCollapse(i)">
+                <div class="flex items-center gap-3">
+                  <i class="pi"
+                    [ngClass]="incidentGroup.get('collapsed')?.value ? 'pi-chevron-right' : 'pi-chevron-down'"></i>
+                  <span class="font-bold text-surface-900 dark:text-surface-0">
+                    Incident #{{ i + 1 }}
+                  </span>
+                  <p-tag *ngIf="incidentGroup.get('depsType')?.value" [value]="incidentGroup.get('depsType')?.value"
+                    severity="danger"></p-tag>
+                </div>
+
+                <div class="flex items-center gap-2" (click)="$event.stopPropagation()">
+                  <button *ngIf="!isReadOnly && incidents.length > 1" pButton type="button" icon="pi pi-trash"
+                    class="p-button-text p-button-danger p-button-sm p-button-icon-only"
+                    [pTooltip]="t('buttons.removeIncident', 'Remove Incident')" (click)="removeIncident(i, $event)">
+                  </button>
+                  <button pButton type="button"
+                    [icon]="incidentGroup.get('collapsed')?.value ? 'pi pi-chevron-down' : 'pi pi-chevron-up'"
+                    class="p-button-text p-button-secondary p-button-sm p-button-icon-only"
+                    (click)="toggleCollapse(i, $event)">
+                  </button>
+                </div>
+              </div>
+
+              <!-- Incident Body Content -->
+              <div *ngIf="!incidentGroup.get('collapsed')?.value"
+                class="p-4 border-t border-surface-100 dark:border-surface-800">
+                <div class="grid grid-cols-12 gap-4">
+                  <!-- DEPS Type -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.depsType', 'DEPS Type') }} <span class="text-red-500">*</span>
+                    </label>
+                    <p-dropdown formControlName="depsType" [options]="depsTypeOptions" optionLabel="label"
+                      optionValue="value" [placeholder]="t('placeholder.selectDepsType', 'Select DEPS Type')"
+                      class="w-full" [disabled]="isReadOnly" (onChange)="onDepsTypeSelect($event.value, i)">
+                    </p-dropdown>
+                    <small class="p-error block mt-1"
+                      *ngIf="incidentGroup.get('depsType')?.touched && incidentGroup.get('depsType')?.invalid">
+                      {{ t('errorMessages.depsTypeRequired', 'DEPS Type is required') }}
+                    </small>
+                  </div>
+
+                  <!-- DEPS Reason -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.depsReason', 'DEPS Reason') }}
+                    </label>
+                    <app-lazy-dropdown formControlName="depsReasonId" [endpoint]="quickCodeEndpoint"
+                      [payload]="depsReasonPayload" optionLabel="codeValue" optionValue="id" labelField="codeValue"
+                      [placeholder]="t('placeholder.selectDepsReason', 'Select DEPS Reason')"
+                      [selectedOptionData]="incidentGroup.get('depsReasonOption')?.value"
+                      (optionSelect)="incidentGroup.get('depsReasonOption')?.setValue($event)" [readonly]="isReadOnly">
+                    </app-lazy-dropdown>
+                  </div>
+
+                  <!-- Incident Location -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.incidentLocation', 'Incident Location') }}
+                    </label>
+                    <app-lazy-dropdown formControlName="incidentLocation" [endpoint]="quickCodeEndpoint"
+                      [payload]="incidentLocationPayload" optionLabel="codeValue" optionValue="codeValue"
+                      labelField="codeValue" [placeholder]="t('placeholder.selectLocation', 'Select Location')"
+                      [selectedOptionData]="incidentGroup.get('incidentLocationOption')?.value"
+                      (optionSelect)="incidentGroup.get('incidentLocationOption')?.setValue($event)"
+                      [readonly]="isReadOnly">
+                    </app-lazy-dropdown>
+                  </div>
+
+                  <!-- Incident Event -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.incidentEvent', 'Incident Event') }}
+                    </label>
+                    <app-lazy-dropdown formControlName="incidentEvent" [endpoint]="quickCodeEndpoint"
+                      [payload]="incidentEventPayload" optionLabel="codeValue" optionValue="codeValue"
+                      labelField="codeValue" [placeholder]="t('placeholder.selectEvent', 'Select Event')"
+                      [selectedOptionData]="incidentGroup.get('incidentEventOption')?.value"
+                      (optionSelect)="incidentGroup.get('incidentEventOption')?.setValue($event)"
+                      [readonly]="isReadOnly">
+                    </app-lazy-dropdown>
+                  </div>
+
+                  <!-- Incident Date & Time -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.incidentDateTime', 'Incident Date & Time') }} <span class="text-red-500">*</span>
+                    </label>
+                    <p-datepicker formControlName="incidentDateTime" [showTime]="true" hourFormat="12"
+                      [placeholder]="t('placeholder.selectDateTime', 'Select Date & Time')" appendTo="body"
+                      class="w-full" [readonlyInput]="isReadOnly">
+                    </p-datepicker>
+                    <small class="p-error block mt-1"
+                      *ngIf="incidentGroup.get('incidentDateTime')?.touched && incidentGroup.get('incidentDateTime')?.invalid">
+                      {{ t('errorMessages.required', 'Required') }}
+                    </small>
+                  </div>
+
+                  <!-- Reporting Date & Time -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.incidentReportingDateTime', 'Reporting Date & Time') }}
+                    </label>
+                    <p-datepicker formControlName="incidentReportingDateTime" [showTime]="true" hourFormat="12"
+                      [placeholder]="t('placeholder.selectDateTime', 'Select Date & Time')" appendTo="body"
+                      class="w-full" [readonlyInput]="isReadOnly">
+                    </p-datepicker>
+                  </div>
+
+                  <!-- Reported By -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.incidentReportedBy', 'Reported By') }}
+                    </label>
+                    <p-dropdown formControlName="incidentReportedBy" [options]="reportedByOptions" optionLabel="label"
+                      optionValue="value" [placeholder]="t('placeholder.selectReportedBy', 'Select Reported By')"
+                      class="w-full" [disabled]="isReadOnly">
+                    </p-dropdown>
+                  </div>
+
+                  <!-- Customer Ref No (Conditional) -->
+                  <div *ngIf="incidentGroup.get('incidentReportedBy')?.value === 'Customer'"
+                    class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.customerRefNo', 'Customer Ref No') }}
+                    </label>
+                    <input pInputText formControlName="customerRefNo"
+                      [placeholder]="t('placeholder.enterRefNo', 'Enter Customer Ref No')" class="w-full" />
+                  </div>
+
+                  <!-- Incident Claim Amount -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.incidentClaimAmount', 'Claim Amount (₹)') }}
+                    </label>
+                    <p-inputNumber formControlName="incidentClaimAmount" mode="decimal" [minFractionDigits]="0"
+                      [maxFractionDigits]="2" [placeholder]="'0.00'" [min]="0" class="w-full" [disabled]="isReadOnly">
+                    </p-inputNumber>
+                  </div>
+
+                  <!-- Incident Package Qty -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.incidentPkgQty', 'Incident Pkg Qty') }}
+                    </label>
+                    <p-inputNumber formControlName="incidentPkgQty" [min]="0" [placeholder]="'0'" class="w-full"
+                      [disabled]="isReadOnly">
+                    </p-inputNumber>
+                  </div>
+
+                  <!-- Package Numbers -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-6 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.packageNumbers', 'Package Numbers') }}
+                    </label>
+                    <p-multiSelect *ngIf="isShipmentBasedIncident(i); else excessPackageNumbers"
+                      formControlName="packageNumbers" [options]="shipmentDetailsOptions" optionLabel="ghuName"
+                      optionValue="ghuName" [placeholder]="t('placeholder.selectPackageNo', 'Select Package Numbers')"
+                      [filter]="true" [showClear]="true" display="chip" styleClass="w-full" [disabled]="isReadOnly">
+                    </p-multiSelect>
+                    <ng-template #excessPackageNumbers>
+                      <p-chips formControlName="packageNumbers"
+                        [placeholder]="t('placeholder.addPackageNo', 'Enter Barcode/Pkg No')" class="w-full"
+                        [disabled]="isReadOnly">
+                      </p-chips>
+                    </ng-template>
+                  </div>
+
+                  <!-- CN Invoice Qty -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.cnInvoiceQty', 'CN Invoice Qty') }}
+                    </label>
+                    <p-inputNumber formControlName="cnInvoiceQty" [min]="0" [placeholder]="'0'" class="w-full"
+                      [disabled]="isReadOnly">
+                    </p-inputNumber>
+                  </div>
+
+                  <!-- CN Invoice Value -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.cnInvoiceValue', 'CN Invoice Value (₹)') }}
+                    </label>
+                    <p-inputNumber formControlName="cnInvoiceValue" mode="decimal" [minFractionDigits]="0"
+                      [maxFractionDigits]="2" [placeholder]="'0.00'" [min]="0" class="w-full" [disabled]="isReadOnly">
+                    </p-inputNumber>
+                  </div>
+
+                  <!-- Seal Status -->
+                  <div class="col-span-12 md:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.sealStatus', 'Seal Status') }}
+                    </label>
+                    <input pInputText formControlName="sealStatus"
+                      [placeholder]="t('placeholder.enterSealStatus', 'Enter Seal Status')" class="w-full" />
+                  </div>
+
+                  <!-- Incident Description -->
+                  <div class="col-span-12 form-field">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-1">
+                      {{ t('label.incidentDescription', 'Incident Description') }}
+                    </label>
+                    <textarea pTextarea formControlName="incidentDescription" rows="3"
+                      [placeholder]="t('placeholder.enterDescription', 'Enter detailed incident description...')"
+                      class="w-full"></textarea>
+                  </div>
+
+                  <!-- Multi Document Upload -->
+                  <div class="col-span-12 form-field mt-2">
+                    <label class="form-label font-medium text-surface-700 dark:text-surface-200 block mb-2">
+                      {{ t('label.attachments', 'Incident Attachments (Photos/Videos/Docs)') }}
+                    </label>
+                    <app-file-upload [existingFiles]="incidentGroup.get('files')?.value || []" [config]="uploadConfig"
+                      [documentTypeOptionsConfig]="documentTypeOptionsConfig" [isDocumentNumberRequired]="false"
+                      [isReadOnly]="isReadOnly" [disabled]="isReadOnly"
+                      (filesChange)="onIncidentFilesChange($event, i)">
+                    </app-file-upload>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-span-12 lg:col-span-5 transition-all duration-300" *ngIf="showDetails && selectedCnData">
+        <div
+          class="deps-cn-details bg-surface-50 dark:bg-surface-800 border border-surface-200 dark:border-surface-700 rounded-xl p-4 h-full flex flex-col gap-4">
+          <div class="flex items-center justify-between border-b border-surface-200 dark:border-surface-700 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="cn-details-icon"><i class="pi pi-file"></i></span>
+              <div>
+                <h3 class="m-0 text-base font-bold">{{ t('label.cnDetails', 'CN Details') }}</h3>
+                <span class="text-xs text-surface-500">{{ selectedCnData.gcNumber || '-' }}</span>
+              </div>
+            </div>
+            <p-tag *ngIf="selectedCnData.gcStatus?.codeValue" [value]="selectedCnData.gcStatus.codeValue"
+              severity="success"></p-tag>
+          </div>
+
+          <section>
+            <h4 class="cn-section-title"><i class="pi pi-compass"></i>{{ t('group.cnRouteDetails', 'CN & Route Details')
+              }}</h4>
+            <div class="grid grid-cols-2 gap-x-4 gap-y-3">
+              <div class="cn-detail-item"><span>{{ t('label.cnDate', 'CN Date') }}</span><strong>{{
+                  selectedCnData.gcDate || '-' }}</strong></div>
+              <div class="cn-detail-item"><span>{{ t('label.cnType', 'CN Type') }}</span><strong>{{
+                  selectedCnData.gcType?.codeValue || '-' }}</strong></div>
+              <div class="cn-detail-item"><span>{{ t('label.bookingNo', 'Booking No') }}</span><strong>{{
+                  selectedCnData.booking?.bookingNo || selectedCnData.bookingNo || '-' }}</strong></div>
+              <div class="cn-detail-item"><span>{{ t('label.rdd', 'RDD') }}</span><strong>{{ selectedCnData.rdd || '-'
+                  }}</strong></div>
+              <div class="cn-detail-item"><span>{{ t('label.edd', 'EDD') }}</span><strong>{{ selectedCnData.edd || '-'
+                  }}</strong></div>
+              <div class="cn-detail-item"><span>{{ t('label.pickupDateTime', 'Pickup') }}</span><strong>{{
+                  selectedCnData.pickupDateTime || '-' }}</strong></div>
+              <div class="cn-detail-item"><span>{{ t('label.bookingBranch', 'Booking Branch') }}</span><strong>{{
+                  selectedCnData.bookingBranch?.nameCode || '-' }}</strong></div>
+              <div class="cn-detail-item"><span>{{ t('label.deliveryBranch', 'Delivery Branch') }}</span><strong>{{
+                  selectedCnData.deliveryBranch?.nameCode || '-' }}</strong></div>
+            </div>
+          </section>
+
+          <section>
+            <h4 class="cn-section-title"><i class="pi pi-users"></i>{{ t('label.parties', 'Parties') }}</h4>
+            <div class="flex flex-col gap-2">
+              <div class="cn-detail-row"><span>{{ t('label.customerName', 'Customer') }}</span><strong>
+                  {{selectedCnData.customer?.nameCode || '-' }}</strong></div>
+              <div class="cn-detail-row"><span>{{ t('label.consignorName', 'Consignor') }}</span><strong>
+                  {{selectedCnData.consignorName || '-' }}</strong></div>
+              <div class="cn-detail-row"><span>{{ t('label.consigneeName', 'Consignee') }}</span><strong>
+                  {{selectedCnData.consigneeName || '-' }}</strong></div>
+              <div class="cn-detail-row"><span>{{ t('label.billingParty', 'Billing Party') }}</span><strong>
+                  {{selectedCnData.billingParty?.nameCode || '-' }}</strong></div>
+            </div>
+          </section>
+
+          <section>
+            <h4 class="cn-section-title"><i class="pi pi-box"></i>{{ t('label.shipmentSummary', 'Shipment Summary') }}
+            </h4>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="cn-metric"><strong>{{ selectedCnData.totalPackages || 0 }}</strong><span>{{
+                  t('label.packages', 'Packages') }}</span></div>
+              <div class="cn-metric"><strong>{{ selectedCnData.totalWeight || 0 }}</strong><span>{{ t('label.weight',
+                  'Weight') }} {{ selectedCnData.loadWeightUom || '' }}</span></div>
+              <div class="cn-metric"><strong>{{ selectedCnData.totalVolume || 0 }}</strong><span>{{ t('label.volume',
+                  'Volume') }}</span></div>
+            </div>
+            <div *ngIf="selectedCnData.shipmentDetails?.length" class="cn-items-list mt-3">
+              <div *ngFor="let item of selectedCnData.shipmentDetails" class="cn-detail-row">
+                <span>{{ item.ghuName }}</span><strong>{{ item.quantity }}</strong>
+              </div>
+            </div>
+          </section>
+
+          <section
+            *ngIf="selectedCnData.serviceNetwork?.name || selectedCnData.riskCover?.codeValue || selectedCnData.transportServiceType">
+            <h4 class="cn-section-title"><i class="pi pi-truck"></i>{{ t('label.serviceDetails', 'Service Details') }}
+            </h4>
+            <div class="flex flex-col gap-2">
+              <div class="cn-detail-row" *ngIf="selectedCnData.serviceNetwork?.name"><span>{{ t('label.serviceNetwork',
+                  'Service Network') }}</span><strong>{{ selectedCnData.serviceNetwork.name }}</strong></div>
+              <div class="cn-detail-row" *ngIf="selectedCnData.transportServiceType"><span>{{
+                  t('label.transportService', 'Transport Service') }}</span><strong>{{
+                  selectedCnData.transportServiceType.serviceName?.nameCode || '-' }}</strong></div>
+              <div class="cn-detail-row" *ngIf="selectedCnData.riskCover?.codeValue"><span>{{ t('label.riskCover', 'Risk
+                  Cover') }}</span><strong>{{ selectedCnData.riskCover.codeValue }}</strong></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Sticky Bottom Actions Bar -->
+<div
+  class="dynamic-form-sticky-actions split-actions mt-6 flex justify-between gap-2 p-4 bg-surface-0 dark:bg-surface-900 border-t border-surface-200 dark:border-surface-700">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" class="p-button-primary" (click)="goBack()">
+      <i class="pi pi-times mr-1"></i> {{ t('buttons.cancel', 'Cancel') }}
+    </button>
+    <button *ngIf="!isReadOnly" pButton type="button" class="p-button-primary" (click)="onReset()">
+      <i class="pi pi-refresh mr-1"></i> {{ t('buttons.reset', 'Reset') }}
+    </button>
+  </div>
+
+  <div class="sticky-actions-right flex gap-2">
+    <button *ngIf="!isReadOnly" pButton type="button" class="p-button-primary" (click)="onSubmit()">
+      <i class="pi pi-save mr-1"></i> {{ editId ? t('buttons.update', 'Update') : t('buttons.save', 'Save Incidents') }}
+    </button>
+  </div>
+</div>

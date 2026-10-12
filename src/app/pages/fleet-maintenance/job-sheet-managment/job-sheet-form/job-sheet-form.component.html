@@ -1,0 +1,206 @@
+<div class="booking-request-create-container">
+  <div class="form-container p-2">
+    <p-card styleClass="form-card">
+      <!-- Stepper Progress -->
+      <app-stepper [steps]="steps" [currentStep]="currentStep" [showProgressBar]="true"
+        (stepChange)="onStepChange($event)">
+      </app-stepper>
+
+      <!-- Common Summary Header Section -->
+      @if(currentStep !== 9) {
+        <app-job-sheet-summary-header
+          [jobSheetNumber]="jobSheetNumberHeader"
+          [jobSheetStatus]="jobSheetStatusHeader"
+          [location]="locationHeaderName"
+          [jobSheetType]="jobSheetTypeHeaderName"
+          [store]="storeHeaderName"
+          [vehicleNumber]="vehicleNumberHeader"
+          [currentKm]="store.currentKm"
+          [kmRun]="store.kmRun"
+          [driverName]="driverNameHeader"
+          [tripSheetNumber]="tripSheetNumberHeader"
+          [tripSheetStatus]="tripSheetStatusHeader"
+          [supervisor]="supervisorHeaderName"
+          [tyreSupervisor]="tyreSupervisorHeaderName"
+          [canPrint]="!!store.jobSheetId()"
+          (printJobSheet)="openPrintPreview()">
+        </app-job-sheet-summary-header>
+      }
+      <div class="step-content">
+        <form [formGroup]="jobSheetForm" (ngSubmit)="onSubmit()">
+
+          <!-- Step 1: Vehicle & Job Details -->
+          <div *ngIf="currentStep === 1" class="step-panel" formGroupName="basic_info">
+            <app-step1-basic-info [formGroup]="$any(jobSheetForm.get('basic_info'))"
+              [locationOptions]="locationOptions" [jobSheetTypeOptions]="jobSheetTypeOptions" [vehicleOptions]="vehicleOptions"
+              [workshopTypeOptions]="workshopTypeOptions" [workshopOptions]="workshopOptions"
+              [supervisorOptions]="supervisorOptions" [tyreSupervisorOptions]="tyreSupervisorOptions"
+              [storeOptions]="storeOptions" [vehicleInfo]="store.vehicleInfo" [driverInfo]="store.driverInfo"
+              [lastKm]="store.lastKm" [kmRun]="kmRun" [minExpectedCompletionDate]="store.minExpectedCompletionDate"
+              [isReadOnly]="isReadOnly || isStep1Locked"
+              [jobSheetStatus]="jobSheetStatusHeader"
+              [hubSupervisorRoleName]="hubSupervisorRoleName"
+              [tyreSupervisorRoleName]="tyreSupervisorRoleName"
+              [selectedLocationCompanyId]="selectedLocationCompanyId"
+              [selectedLocationOption]="selectedLocationOption"
+              [selectedTypeOption]="selectedTypeOption"
+              [selectedVehicleOption]="selectedVehicleOption"
+              [selectedWorkshopOption]="selectedWorkshopOption"
+              [selectedStoreOption]="selectedStoreOption"
+              [selectedSupervisorOption]="selectedSupervisorOption"
+              [selectedTyreSupervisorOption]="selectedTyreSupervisorOption"
+              (vehicleSelect)="onVehicleSelect($event)"
+              (vehicleInDateSelect)="onVehicleInDateSelect($event)"
+              (locationSelect)="onLocationSelect($event)"
+              (typeSelect)="onJobSheetTypeSelect($event)"
+              (workshopSelect)="onWorkshopSelect($event)"
+              (storeSelect)="onStoreSelect($event)"
+              (supervisorSelect)="onSupervisorSelect($event)"
+              (tyreSupervisorSelect)="onTyreSupervisorSelect($event)">
+            </app-step1-basic-info>
+          </div>
+
+          <!-- Step 2: Driver Complaints -->
+          <div *ngIf="currentStep === 2" class="step-panel" formGroupName="step_complaints">
+            <app-step2-complaints [formArray]="driverComplaints" [workGroupOptions]="workGroupOptions"
+              [isReadOnly]="isReadOnly" (removeComplaint)="onRemoveComplaint($event)">
+            </app-step2-complaints>
+          </div>
+
+          <!-- Step 3: On-Road Maintenance -->
+          <div *ngIf="currentStep === 3" class="step-panel">
+            <app-step3-orm [ormList]="ormList" [ormLoading]="ormLoading" [ormVerifyingIds]="ormVerifyingIds"
+              [isReadOnly]="isReadOnly" (verifyOrm)="verifyOrmItem($event)" (resyncOrm)="loadOrmsIfNeeded(true)">
+            </app-step3-orm>
+          </div>
+
+          <!-- Step 4: Preventive Maintenance -->
+          <div *ngIf="currentStep === 4" class="step-panel" formGroupName="step_preventive">
+            <app-step4-preventive [formArray]="preventiveMaintenances" [pmForm]="store.pmForm"
+              [workGroupOptions]="workGroupOptions" [driverComplaints]="driverComplaints"
+              [filteredDialogWorkItemOptions]="filteredDialogWorkItemOptions"
+              [pmLoading]="pmLoading" [pmScheduleLoaded]="store.pmScheduleLoaded" [showPmFormPanel]="showPmFormPanel"
+              [editingPmIndex]="editingPmIndex" [isReadOnly]="isReadOnly" (openAddPmDialog)="onOpenAddPmDialog()"
+              (openEditPmDialog)="onOpenEditPmDialog($event)" (closePmDialog)="onClosePmDialog()"
+              (savePmDialog)="onSavePmDialog()" (workGroupChange)="onDialogWorkGroupChange($event)"
+              (workItemFilter)="onDialogWorkItemFilter($event)" (removePmItem)="removePmItem($event)"
+              (refetchPreventive)="onRefetchPreventive()">
+            </app-step4-preventive>
+          </div>
+
+          <!-- Step 5: Material Requirements -->
+          <div *ngIf="currentStep === 5" class="step-panel" formGroupName="step_material">
+            <app-step6-material [formArray]="materials" [materialForm]="store.materialForm"
+              [storeIdHasValue]="!!jobSheetForm.get('basic_info.storeId')?.value"
+              [materialItemSubGroupOptions]="materialItemSubGroupOptions" [materialItemOptions]="materialItemOptions"
+              [uomOptions]="uomOptions" [selectedPreventiveMaintenances]="selectedPreventiveMaintenances"
+              [showMaterialFormPanel]="showMaterialFormPanel" [editingMaterialIndex]="editingMaterialIndex"
+              [materialLoading]="materialLoading" [isReadOnly]="isReadOnly"
+              [issueHistoryDialogVisible]="issueHistoryDialogVisible" [issueHistoryLoading]="issueHistoryLoading"
+              [issueHistoryLoadingId]="issueHistoryLoadingId" [selectedItemHistory]="selectedItemHistory"
+              [selectedItemHistoryLabel]="selectedItemHistoryLabel"
+              [selectedItemTotalRequired]="selectedItemTotalRequired"
+              [selectedItemTotalIssued]="selectedItemTotalIssued"
+              [materialIssueDetails]="store.materialIssueDetails"
+              (openAddMaterial)="onOpenAddMaterialDialog()"
+              (openEditMaterial)="onOpenEditMaterialDialog($event)" (closeMaterial)="onCloseMaterialDialog()"
+              (saveMaterial)="onSaveMaterialDialog()" (itemGroupChange)="onMaterialItemGroupChange()"
+              (itemSubGroupChange)="onMaterialItemSubGroupChange($event)" (itemChange)="onMaterialItemChange($event)"
+              (stockStatusChange)="onMaterialStockStatusChange($event)"
+              (inventoryStatusChange)="onMaterialInventoryStatusChange($event)"
+              (removeMaterial)="onRemoveMaterialItem($event)" (openIssueHistory)="onOpenIssueHistory($event)"
+              (issueHistoryDialogVisibleChange)="issueHistoryDialogVisible = $event">
+            </app-step6-material>
+          </div>
+
+          <!-- Step 6: Tools Verification -->
+          <div *ngIf="currentStep === 6" class="step-panel">
+            <app-step6-tools-verification
+              [toolsList]="toolsList"
+              [toolVerificationHistories]="toolVerificationHistories"
+              [toolsLoading]="toolsLoading"
+              [isReadOnly]="isReadOnly"
+              [jobSheetId]="store.jobSheetId() || jobSheetId"
+              [vehicleId]="currentVehicleId"
+              (resyncTools)="loadToolsIfNeeded(true)">
+            </app-step6-tools-verification>
+          </div>
+
+          <!-- Step 7: Documents -->
+          <div *ngIf="currentStep === 7" class="step-panel" formGroupName="step_document">
+            <app-step7-document-attachment [formGroup]="$any(jobSheetForm.get('step_document'))"
+              [isReadOnly]="isReadOnly" [existingFiles]="existingFiles">
+            </app-step7-document-attachment>
+          </div>
+
+          <div *ngIf="currentStep === 8" class="step-panel">
+            <app-step7-missed-preventive (onMoveToWorkList)="addMissedPmAndSave($event)"></app-step7-missed-preventive>
+          </div>
+
+          <div *ngIf="currentStep === 9" class="step-panel">
+            <app-step8-review [formGroup]="jobSheetForm" [isReadOnly]="isReadOnly" [ormList]="ormList"
+              [vehicleInfo]="store.vehicleInfo" [driverInfo]="store.driverInfo" [lastKm]="store.lastKm"
+              [prevJobSheetCompletionDate]="store.prevJobSheetCompletionDate"
+              [initialValue]="store.initialValue()" [locationOptions]="locationOptions"
+              [jobSheetTypeOptions]="jobSheetTypeOptions" [vehicleOptions]="vehicleOptions"
+              [workshopOptions]="workshopOptions" [supervisorOptions]="supervisorOptions"
+              [tyreSupervisorOptions]="tyreSupervisorOptions" [storeOptions]="storeOptions"
+              [workGroupOptions]="workGroupOptions" [materialIssueDetails]="store.materialIssueDetails"
+              [canPrint]="!!store.jobSheetId()" (printJobSheet)="openPrintPreview()">
+            </app-step8-review>
+          </div>
+
+        </form>
+      </div>
+    </p-card>
+  </div>
+
+  <!-- Sticky Actions Navigation Footer -->
+  <div *ngIf="showActions" class="dynamic-form-sticky-actions flex justify-between items-center w-full bg-white">
+    <!-- Left: Cancel Button -->
+    <div class="flex-1 flex gap-2">
+      <div>
+        <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+          class="p-button-outlined p-button-secondary" (click)="onCancel()"></button>
+      </div>
+
+      <!-- Center: Save / Submit buttons -->
+      <div class="flex gap-2">
+        <button pButton *ngIf="!isReadOnly" type="button"
+          [label]="t('buttons.save', 'Save')" icon="pi pi-save" class="p-button p-button-primary"
+          (click)="onSubmit()"></button>
+
+        <button pButton *ngIf="canShowSubmitButton" type="button"
+          [label]="t('buttons.submit', 'Submit')" 
+          icon="pi pi-check"
+          [class]="!store.isFormValidUpToCurrentStep() ? 'p-button p-button-warning' : 'p-button p-button-success'"
+          (click)="onSubmit(true)"></button>
+      </div>
+
+    </div>
+
+    <!-- Right: Back / Next Step buttons -->
+    <div class="flex gap-2 flex-nowrap">
+      <button pButton type="button" [label]="t('buttons.back', 'Previous')" icon="pi pi-chevron-left"
+        class="p-button p-button-primary" (click)="previousStep()" [disabled]="currentStep === 1"></button>
+
+      <button pButton type="button" [label]="t('buttons.next', 'Next')" icon="pi pi-chevron-right" iconPos="right"
+        class="p-button p-button-primary" (click)="nextStep()" [disabled]="currentStep === totalSteps"></button>
+    </div>
+  </div>
+
+  <app-print-preview-modal
+    [(visible)]="showPrintModal"
+    [config]="printConfig"
+    [row]="printRow">
+  </app-print-preview-modal>
+
+  <!-- Confirmation dialog for critical field changes (vehicle, vehicleInDate, kmReading) -->
+  <p-confirmDialog
+    key="jobSheetFieldChangeConfirm"
+    [style]="{ width: '480px' }"
+    [baseZIndex]="10000"
+    appendTo="body">
+  </p-confirmDialog>
+
+</div>

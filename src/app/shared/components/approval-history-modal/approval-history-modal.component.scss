@@ -1,0 +1,94 @@
+/* ── Approval History Dialog host ──────────────────────────────────────── */
+
+:host ::ng-deep .approval-history-dialog.p-dialog {
+  border-radius: 8px !important;
+}
+
+:host ::ng-deep .approval-history-dialog .p-dialog-header {
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--surface-border, #e2e8f0);
+}
+
+:host ::ng-deep .approval-history-dialog .p-dialog-content {
+  padding: 1rem !important;
+  overflow: auto !important;
+  min-height: 200px;
+}
+
+/* ── Custom header ────────────────────────────────────────────────────── */
+
+.ah-dialog-header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.ah-dialog-header__default {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ah-dialog-header__icon {
+  font-size: 1.1rem;
+  color: var(--primary-color, #2563eb);
+}
+
+.ah-dialog-header__title {
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--text-color, #1e293b);
+}
+
+/* ── Loading state ────────────────────────────────────────────────────── */
+
+.ah-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 160px;
+}
+
+:host ::ng-deep .ah-spinner {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.ah-loader__text {
+  font-size: 0.875rem;
+  color: var(--text-color-secondary, #64748b);
+}
+
+/* ── Error state ──────────────────────────────────────────────────────── */
+
+.ah-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 160px;
+  padding: 1rem;
+  text-align: center;
+}
+
+.ah-error__icon {
+  font-size: 2.5rem;
+  color: var(--red-500, #ef4444);
+  opacity: 0.7;
+}
+
+.ah-error__message {
+  font-size: 0.9rem;
+  color: var(--text-color-secondary, #64748b);
+  margin: 0;
+}
+
+/* ── Table wrapper ────────────────────────────────────────────────────── */
+
+.ah-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}

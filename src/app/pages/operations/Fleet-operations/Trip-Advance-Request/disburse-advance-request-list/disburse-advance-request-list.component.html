@@ -1,0 +1,114 @@
+<p-confirmDialog></p-confirmDialog>
+
+<div class="flex flex-col h-full">
+    <app-master-list [tableKey]="'TRIP-ADVANCE-DISBURSE'" [rowData]="rowData" [columnDefs]="columnDefs"
+        [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
+        [limit]="lastPayload.limit" (view)="viewData($event)" [showActionToolbar]="true" [showGlobalSearch]="true"
+        [showExportButtons]="true" [showPagination]="true" (payloadChange)="onTablePayload($event)"
+        (selectionChange)="onSelectionChange($event)" [showAdd]="false" [showEdit]="false" [showDelete]="false"
+        [showView]="true" [button1Show]="showDisburse" [button1Label]="t('buttons.disburse', 'Disburse')"
+        button1Icon="pi pi-money-bill" (button1Function)="onDisburse($event)" [button2Show]="showReject"
+        [button2Label]="t('buttons.reject', 'Reject')" button2Icon="pi pi-times" (button2Function)="onReject($event)"
+        [button3Show]="showHappayDownload" [button3Label]="t('buttons.happayDownload', 'Happay Download')"
+        button3Icon="pi pi-download" [button3Enable]="true" (button3Function)="onHappayDownload($event)"
+        [button4Show]="showHappayUpload" [button4Label]="t('buttons.happayUpload', 'Happay Upload')"
+        button4Icon="pi pi-upload" [button4Enable]="true" (button4Function)="onHappayUpload($event)"
+        [button5Show]="showHsdDownload" [button5Label]="t('buttons.hsdDownload', 'HSD Download')"
+        button5Icon="pi pi-download" [button5Enable]="true" (button5Function)="onHsdDownload($event)"
+        [button6Show]="showHsdUpload" [button6Label]="t('buttons.hsdUpload', 'HSD Upload')" button6Icon="pi pi-upload"
+        [button6Enable]="true" (button6Function)="onHsdUpload($event)">
+    </app-master-list>
+</div>
+
+<!-- Disburse Dialog -->
+<p-dialog [(visible)]="showDisburseDialog" [header]="t('dialogs.disburseAdvance', 'Disburse Advance')" [modal]="true"
+    [style]="{width: '450px'}">
+    <div [formGroup]="disburseForm" class="flex flex-col gap-4 py-2" *ngIf="selectedAdvanceForDisburse">
+
+        <!-- Details Grid -->
+        <div class="grid grid-cols-12 gap-y-2 text-sm bg-gray-50 p-4 rounded-md border border-gray-200">
+            <div class="col-span-5 font-medium text-gray-600">{{ t('label.disbursementType', 'Disbursement Type') }}
+            </div>
+            <div class="col-span-1 text-center">:</div>
+            <div class="col-span-6 font-semibold text-primary">{{ getDisbursementType() }}</div>
+
+            <div class="col-span-5 font-medium text-gray-600">{{ t('label.requestNo', 'Request No') }}</div>
+            <div class="col-span-1 text-center">:</div>
+            <div class="col-span-6 font-semibold">{{ selectedAdvanceForDisburse.advanceRequestNo }}</div>
+
+            <div class="col-span-5 font-medium text-gray-600">{{ t('label.status', 'Status') }}</div>
+            <div class="col-span-1 text-center">:</div>
+            <div class="col-span-6 font-semibold">{{ selectedAdvanceForDisburse.status?.codeValue || selectedAdvanceForDisburse.status || '' }}</div>
+
+            <!-- Standard Cash/Challan Details -->
+            <ng-container *ngIf="!isFuelAdvance">
+                <div class="col-span-5 font-medium text-gray-600">{{ t('label.requestedAmt', 'Requested Amt') }}</div>
+                <div class="col-span-1 text-center">:</div>
+                <div class="col-span-6 font-semibold">{{ selectedAdvanceForDisburse.advanceAmount || 0 | currency:'INR'
+                    }}</div>
+
+                <div class="col-span-5 font-medium text-gray-600">{{ t('label.disbursedAmt', 'Disbursed Amt') }}</div>
+                <div class="col-span-1 text-center">:</div>
+                <div class="col-span-6 font-semibold">{{ selectedAdvanceForDisburse.disburseAmount || 0 | currency:'INR'
+                    }}</div>
+
+                <div class="col-span-5 font-medium text-gray-600">{{ t('label.balanceAmt', 'Balance Amt') }}</div>
+                <div class="col-span-1 text-center">:</div>
+                <div class="col-span-6 font-semibold">{{ selectedAdvanceForDisburse.balanceAmount !== undefined ?
+                    selectedAdvanceForDisburse.balanceAmount : ((selectedAdvanceForDisburse.advanceAmount || 0) -
+                    (selectedAdvanceForDisburse.disburseAmount || 0)) | currency:'INR' }}</div>
+            </ng-container>
+
+            <!-- Fuel (HSD) Details -->
+            <ng-container *ngIf="isFuelAdvance">
+                <div class="col-span-5 font-medium text-gray-600">{{ t('label.requestedLtr', 'Requested Litres') }}
+                </div>
+                <div class="col-span-1 text-center">:</div>
+                <div class="col-span-6 font-semibold">{{ selectedAdvanceForDisburse.hsdLtr || 0 }} Ltr</div>
+
+                <div class="col-span-5 font-medium text-gray-600">{{ t('label.disbursedLtr', 'Disbursed Litres') }}
+                </div>
+                <div class="col-span-1 text-center">:</div>
+                <div class="col-span-6 font-semibold">{{ selectedAdvanceForDisburse.givenDiesel || 0 }} Ltr</div>
+
+                <div class="col-span-5 font-medium text-gray-600">{{ t('label.balanceLtr', 'Balance Litres') }}</div>
+                <div class="col-span-1 text-center">:</div>
+                <div class="col-span-6 font-semibold">{{ selectedAdvanceForDisburse.balanceLitre || 0 }} Ltr</div>
+            </ng-container>
+        </div>
+
+        <!-- Input Fields -->
+        <!-- Standard Cash/Challan Input -->
+        <div class="flex flex-col gap-2 mt-2" *ngIf="!isFuelAdvance">
+            <label class="font-medium text-gray-700">{{ t('label.disburseAmount', 'Disburse Amount') }} <span
+                    class="text-red-500">*</span></label>
+            <p-inputNumber formControlName="disburseAmount" mode="currency" currency="INR"
+                [placeholder]="t('placeholder.enterAmount', 'Enter Amount')" class="w-full"
+                styleClass="w-full"></p-inputNumber>
+        </div>
+
+        <!-- Fuel (HSD) Input -->
+        <div class="flex flex-col gap-2 mt-2" *ngIf="isFuelAdvance">
+            <label class="font-medium text-gray-700">{{ t('label.disburseLiters', 'Disburse Litres') }} <span
+                    class="text-red-500">*</span></label>
+            <p-inputNumber formControlName="disburseLtr" suffix=" Ltr" [minFractionDigits]="0" [maxFractionDigits]="2"
+                [placeholder]="t('placeholder.enterLiters', 'Enter Litres')" class="w-full"
+                styleClass="w-full"></p-inputNumber>
+        </div>
+
+        <div class="flex flex-col gap-2">
+            <label class="font-medium text-gray-700">{{ t('label.remarks', 'Remarks') }}</label>
+            <textarea pTextarea formControlName="remarks" [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')"
+                rows="3" class="w-full"></textarea>
+        </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+        <div class="flex justify-end gap-2">
+            <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+                class="p-button-secondary" (click)="showDisburseDialog = false" [disabled]="isSubmitting"></button>
+            <button pButton type="button" [label]="t('buttons.submit', 'Submit')" icon="pi pi-check"
+                (click)="confirmDisburse()" [loading]="isSubmitting"></button>
+        </div>
+    </ng-template>
+</p-dialog>

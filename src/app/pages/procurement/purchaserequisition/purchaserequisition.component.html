@@ -1,0 +1,33 @@
+<app-master-list
+  [tableKey]="'PURCHASEREQUISITION'"
+  [approvalHistoryConfig]="approvalHistoryConfig"
+
+[rowData]="rowData"
+[columnDefs]="columnDefs"
+[defaultColDef]="defaultColDef"
+[gridOptions]="gridOptions"
+[totalItems]="totalItems"
+[page]="lastPayload.page"
+[limit]="lastPayload.limit"
+(add)="addData()"
+(edit)="editData($event)"
+(delete)="confirmDelete($event)"
+(view)="viewData($event)"
+[showActionToolbar]="true"
+[showGlobalSearch]="true"
+[showExportButtons]="true"
+[showPagination]="true"
+[exportFn]="exportFn"
+(payloadChange)="onTablePayload($event)"
+[showAdd]="showAdd"
+[showEdit]="showEdit"
+[showDelete]="showDelete"
+[showView]="showView"
+[showAddRfq]="showAddRfq"
+[enableAddRfq]="enableAddRfq"
+(addRfq)="onAddRfq()"
+[moduleName]="moduleName"
+[componentName]="componentName"
+(selectionChange)="onSelectionChange($event)">
+</app-master-list>
+<p-confirmDialog></p-confirmDialog>

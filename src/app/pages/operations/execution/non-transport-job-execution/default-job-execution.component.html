@@ -1,0 +1,100 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [style]="{ width: '95vw', height: '85vh' }"
+  [contentStyle]="{ overflow: 'auto', padding: '0.75rem' }"
+  [draggable]="false"
+  [resizable]="true"
+  [maximizable]="true"
+  (onHide)="close()">
+  <ng-template pTemplate="header">
+    <div class="flex align-items-center justify-content-between w-full pr-2">
+      <span class="font-semibold text-base">
+        {{ t('dialogs.jobExecutionDetails', 'Job Execution Details') }} ({{ selectedPlanningRow?.jobName || '-' }})
+      </span>
+      <button pButton type="button" class="p-button-sm p-button-text p-button-rounded" icon="pi pi-print"
+        [pTooltip]="t('buttons.print', 'Print')" tooltipPosition="bottom" (click)="printDialog()"></button>
+    </div>
+  </ng-template>
+
+  <div *ngIf="selectedPlanningRow" class="exec-special-body exec-special-body--compact">
+    <div class="exec-summary-grid exec-summary-grid--compact">
+      <div class="exec-summary-field">
+        <span>{{ t('label.brNo', 'BR No.') }}</span>
+        <strong>{{ selectedPlanningRow.bookingRequest?.bookingNo || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.customer', 'Customer') }}</span>
+        <strong>{{ selectedPlanningRow.bookingRequest?.customer?.nameCode || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.servingBranch', 'Serving Branch') }}</span>
+        <strong>{{ selectedPlanningRow.bookingRequest?.servingBranch?.nameCode || selectedPlanningRow.bookingRequest?.bookingBranch?.nameCode || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.jobType', 'Job Type') }}</span>
+        <strong>{{ selectedPlanningRow.jobType || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.jobLocation', 'Job Location') }}</span>
+        <strong>{{ selectedPlanningRow.jobLocation || '-' }}</strong>
+      </div>
+    </div>
+
+    <div class="exec-tasks-wrapper">
+      <p-table *ngIf="hasTasks()" [value]="selectedPlanningRow.bookingTask || []" dataKey="id"
+        styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped"
+        [tableStyle]="{'min-width':'max-content'}">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ t('label.sequence', 'Sequence') }}</th>
+            <th>{{ t('label.name', 'Name') }}</th>
+            <th>{{ t('label.mandatory', 'Mandatory') }}</th>
+            <th>{{ t('label.status', 'Status') }}</th>
+            <th>{{ t('label.remarks', 'Remarks') }}</th>
+            <th>{{ t('buttons.instructions', 'Instructions') }}</th>
+            <th>{{ t('buttons.actions', 'Actions') }}</th>
+            <th>{{ t('label.startEnd', 'Start/End') }}</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-task>
+          <tr>
+            <td>{{ task.sequence }}</td>
+            <td>{{ task.name || '-' }}</td>
+            <td>{{ task.mandatory ? t('common.yes', 'Yes') : t('common.no', 'No') }}</td>
+            <td>{{ task.status || '-' }}</td>
+            <td>{{ task.remarks || '-' }}</td>
+            <td>
+              <button pButton type="button" class="p-button-sm p-button-outlined"
+                [label]="t('buttons.view', 'View')" icon="pi pi-eye"
+                (click)="instructionRequested.emit(task)"></button>
+            </td>
+            <td>
+              <button pButton type="button" class="p-button-sm p-button-outlined"
+                [label]="t('buttons.view', 'View')" icon="pi pi-eye"
+                (click)="actionRequested.emit(task)"></button>
+            </td>
+            <td class="planning-task-actions-cell">
+              <button pButton type="button" class="p-button-sm p-button-success"
+                [label]="t('buttons.start', 'Start')" [loading]="isTaskStartLoading(task)"
+                [disabled]="isTaskStartLoading(task)" (click)="startRequested.emit(task)"></button>
+              <button pButton type="button" class="p-button-sm p-button-outlined p-button-secondary"
+                [label]="t('buttons.end', 'End')" [loading]="isTaskEndLoading(task)"
+                [disabled]="isTaskEndLoading(task) || !isTaskStarted(task)" (click)="endRequested.emit(task)"></button>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <div *ngIf="!hasTasks()" class="empty-nested-table">
+        {{ t('common.noTasksFound', 'No booking tasks found.') }}
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="assign-resource-footer">
+      <button pButton type="button" class="p-button-outlined" [label]="t('buttons.close', 'Close')" (click)="close()"></button>
+    </div>
+  </ng-template>
+</p-dialog>

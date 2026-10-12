@@ -1,0 +1,88 @@
+<div class="active-sessions-panel">
+    <div class="active-sessions-header">
+        <div>
+            <div class="active-sessions-title">{{ tr('navbar.activeSessions', 'Active Sessions') }}</div>
+            <div class="active-sessions-subtitle">{{ tr('navbar.manageSessions', 'Manage your logged-in devices') }}</div>
+        </div>
+        <button
+            type="button"
+            class="icon-button"
+            (click)="refreshSessions()"
+            [disabled]="loading || logoutAllLoading || !!loggingOutSessionId"
+            [title]="tr('common.refresh', 'Refresh')"
+        >
+            <i class="pi pi-refresh" [class.pi-spin]="loading"></i>
+        </button>
+    </div>
+
+    <div class="active-sessions-actions" *ngIf="sessions.length">
+        <label class="select-all-row">
+            <input
+                type="checkbox"
+                [checked]="areAllSessionsSelected()"
+                (change)="toggleSelectAll($any($event.target).checked)"
+                [disabled]="loading || logoutAllLoading || !!loggingOutSessionId"
+            />
+            <span>{{ tr('common.selectAll', 'Select All') }}</span>
+        </label>
+
+        <button
+            pButton
+            type="button"
+            severity="danger"
+            size="small"
+            [label]="tr('dialogs.logout', 'Logout All')"
+            [loading]="logoutAllLoading"
+            [disabled]="!canLogoutAll()"
+            (click)="logoutAllSessions()"
+        ></button>
+    </div>
+
+    <div *ngIf="loading" class="active-sessions-state">
+        <i class="pi pi-spinner pi-spin mr-2"></i>
+        <span>{{ tr('common.loading', 'Loading active sessions...') }}</span>
+    </div>
+
+    <div *ngIf="!loading && !sessions.length" class="active-sessions-state">
+        {{ tr('navbar.noActiveSessions', 'No active sessions found.') }}
+    </div>
+
+    <div *ngIf="!loading && sessions.length" class="active-sessions-list">
+        <div *ngFor="let session of sessions" class="session-card" [class.session-card-current]="session.current">
+            <label class="session-selector">
+                <input
+                    type="checkbox"
+                    [checked]="isSelected(session.id)"
+                    (change)="toggleSessionSelection(session.id, $any($event.target).checked)"
+                    [disabled]="loading || logoutAllLoading || !!loggingOutSessionId"
+                />
+            </label>
+
+            <div class="session-content">
+                <div class="session-topline">
+                    <div class="session-title">{{ session.device }}</div>
+                    <span *ngIf="session.current" class="session-badge">{{ tr('common.current', 'Current') }}</span>
+                </div>
+
+                <div class="session-meta" *ngIf="session.platform">{{ tr('common.platform', 'Platform') }}: {{ session.platform }}</div>
+                <div class="session-meta" *ngIf="session.loginSource">{{ tr('common.loginSource', 'Login Source') }}: {{ session.loginSource }}</div>
+                <div class="session-meta" *ngIf="session.ipAddress">{{ tr('common.ipAddress', 'IP Address') }}: {{ session.ipAddress }}</div>
+                <div class="session-meta" *ngIf="session.timestamp">{{ tr('common.loginAt', 'Login At') }}: {{ session.timestamp }}</div>
+                <div class="session-meta" *ngIf="session.lastActivityAt">{{ tr('common.lastActivity', 'Last Activity') }}: {{ session.lastActivityAt }}</div>
+                <div class="session-meta" *ngIf="session.expiresAt">{{ tr('common.expiresAt', 'Expires At') }}: {{ session.expiresAt }}</div>
+            </div>
+
+            <button
+                pButton
+                type="button"
+                severity="danger"
+                size="small"
+                class="session-logout-button"
+                [label]="tr('dialogs.logout', 'Logout')"
+                [loading]="loggingOutSessionId === session.id"
+                [disabled]="logoutAllLoading || !session.id || !!loggingOutSessionId && loggingOutSessionId !== session.id"
+                (click)="logoutSession(session)"
+            ></button>
+        </div>
+    </div>
+</div>

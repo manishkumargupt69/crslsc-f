@@ -1,0 +1,59 @@
+<p-dialog
+  [(visible)]="visible"
+  (visibleChange)="onDialogVisibleChange($event)"
+  [modal]="true"
+  [maximizable]="true"
+  [resizable]="true"
+  [draggable]="true"
+  [style]="{ width: '80vw', minWidth: '320px' }"
+  [contentStyle]="{ padding: '1rem', overflow: 'auto' }"
+  styleClass="approval-history-dialog"
+>
+  <!-- ── Custom Header ── -->
+  <ng-template pTemplate="header">
+    <div class="ah-dialog-header">
+      <!-- Custom header template slot -->
+      <ng-container *ngIf="headerTemplate; else defaultHeader">
+        <ng-container *ngTemplateOutlet="headerTemplate; context: { $implicit: dialogTitle }"></ng-container>
+      </ng-container>
+
+      <ng-template #defaultHeader>
+        <div class="ah-dialog-header__default">
+          <i class="pi pi-history ah-dialog-header__icon"></i>
+          <span class="ah-dialog-header__title">{{ dialogTitle }}</span>
+        </div>
+      </ng-template>
+    </div>
+  </ng-template>
+
+  <!-- ── Body ── -->
+
+  <!-- Loading state -->
+  <div *ngIf="loading" class="ah-loader">
+    <p-progressSpinner
+      styleClass="ah-spinner"
+      strokeWidth="4"
+      animationDuration=".8s">
+    </p-progressSpinner>
+    <span class="ah-loader__text">{{ t('info.loadingApprovalHistory', 'Loading approval history...') }}</span>
+  </div>
+
+  <!-- Error state -->
+  <div *ngIf="!loading && errorMessage" class="ah-error">
+    <i class="pi pi-exclamation-triangle ah-error__icon"></i>
+    <p class="ah-error__message">{{ errorMessage }}</p>
+  </div>
+
+  <!-- Table -->
+  <div *ngIf="!loading && !errorMessage" class="ah-table-wrapper">
+    <app-sortable-filter-table
+      [data]="historyData"
+      [columns]="tableColumns"
+      [actionTemplate]="actionTemplate ?? null"
+      [cellTemplates]="cellTemplates"
+      [emptyMessage]="t('label.noApprovalHistory', 'No approval history found.')"
+      [rowsVisible]="10">
+    </app-sortable-filter-table>
+  </div>
+
+</p-dialog>

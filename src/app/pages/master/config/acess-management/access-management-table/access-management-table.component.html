@@ -1,0 +1,32 @@
+<app-master-list
+  [tableKey]="'ACCESS-MANAGEMENT'"
+
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  (add)="addData()"
+  (edit)="editData($event)"
+  [showActionToolbar]="true"
+  [showGlobalSearch]="true"
+  [showExportButtons]="true"
+  [showPagination]="true"
+  [exportFn]="exportFn"
+  (payloadChange)="onTablePayload($event)"
+  [showAdd]="showAdd"
+  [showEdit]="showEdit"
+  [showDelete]="showDelete"
+  [showView]="showView"
+  [button1Show]="show1Button"
+  [button1Enable]="true"
+  [button1Label]="t('buttons.tableSetting', 'Table Setting')"
+  [button1Icon]="'pi pi-table'"
+  [button1Tooltip]="t('tooltips.tableSetting', 'Table Setting')"
+  (button1Function)="openTableSettingForm()"
+  [moduleName]="moduleName"
+  [componentName]="componentName">
+  </app-master-list>
+

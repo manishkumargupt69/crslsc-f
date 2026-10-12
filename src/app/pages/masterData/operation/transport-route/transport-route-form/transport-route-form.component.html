@@ -1,0 +1,273 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+  <div class="card w-full mt-1.5 p-8">
+    <div class="flex items-center gap-4 mb-4">
+      <div style="position: relative; height: 0; flex: 1;">
+        <!-- Mobile button -->
+        <button *ngIf="isMobile" pButton type="button" icon="pi pi-plus" (click)="openAddRouteDialog()"
+          style="position: absolute; top: -32px; right: 0; width: 40px; height: 40px; min-width: 40px; min-height: 40px; border-radius: 8px; background: #2563eb; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; border: none;">
+        </button>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-section" style="grid-column: span 4 / span 4;">
+        <label for="routeName">{{ t('label.routeName', 'Route Name') }}</label>
+        <input pInputText id="routeName" formControlName="name" [value]="routeNameDisplay" [readonly]="mode === 'view'"
+          [placeholder]="t('placeholder.routeName', 'Route Name')" class="w-full border rounded-md px-3 py-2"
+          style="display:block;width:calc(100% + 200px);max-width:100%;" />
+        <div *ngIf="form.get('name')?.touched && form.get('name')?.invalid" class="error">{{ t('errorMessages.required', 'Required') }}</div>
+      </div>
+      <div class="form-section">
+        <label for="geoType">{{ t('label.geoType', 'Geo Type') }} *</label>
+        <app-lazy-dropdown id="geoType" formControlName="geoType" endpoint="quick/search-generalCode"
+          [payload]="{ filters: { codeType: 'Geo' } }" optionLabel="codeValue" optionValue="id" labelField="codeValue"
+          [selectedOptionData]="selectedGeoTypeData" [placeholder]="t('placeholder.selectGeoType', 'Select Geo Type')" [disabled]="mode === 'view'"
+          (optionSelect)="onGeoTypeSelect($event)"></app-lazy-dropdown>
+        <div *ngIf="form.get('geoType')?.touched && form.get('geoType')?.invalid" class="error">{{ t('errorMessages.required', 'Required') }}</div>
+      </div>
+      <div class="form-section">
+        <label for="fromGeoName">{{ t('label.fromLocation', 'From') }} *</label>
+        <app-lazy-dropdown id="fromGeoName" formControlName="fromGeoName"
+          [endpoint]="geoNameDropdownConfig?.endpoint || ''" [payload]="geoNameDropdownConfig?.payload || {}"
+          [optionLabel]="geoNameDropdownConfig?.field || 'label'"
+          [optionValue]="geoNameDropdownConfig?.field || 'value'" [labelField]="geoNameDropdownConfig?.field || ''"
+          [placeholder]="geoNameDropdownConfig ? t('placeholder.selectFromGeoName', 'Select From Geo Name') : t('placeholder.selectGeoTypeFirst', 'Select a Geo Type first')"
+          [disabled]="!geoNameDropdownConfig || mode === 'view'"
+          (optionSelect)="onFromGeonameChange($event)"></app-lazy-dropdown>
+        <div *ngIf="form.get('fromGeoName')?.touched && form.get('fromGeoName')?.invalid" class="error">{{ t('errorMessages.required', 'Required') }}</div>
+        <div
+          *ngIf="form.errors?.['geoNamesSame'] && (form.get('fromGeoName')?.touched || form.get('toGeoName')?.touched)"
+          class="error text-red-600 mt-2">
+          {{ t('errorMessages.fromToGeoCannotBeSame', '\'From Geo Name\' and \'To Geo Name\' cannot be the same.') }}
+        </div>
+      </div>
+      <div class="form-section">
+        <label for="toGeoName">{{ t('label.toLocation', 'To') }} *</label>
+
+        <app-lazy-dropdown id="toGeoName" formControlName="toGeoName" [endpoint]="geoNameDropdownConfig?.endpoint || ''"
+          [payload]="geoNameDropdownConfig?.payload || {}" [optionLabel]="geoNameDropdownConfig?.field || 'label'"
+          [optionValue]="geoNameDropdownConfig?.field || 'value'" [labelField]="geoNameDropdownConfig?.field || ''"
+          [placeholder]="geoNameDropdownConfig ? t('placeholder.selectToGeoName', 'Select To Geo Name') : t('placeholder.selectGeoTypeFirst', 'Select a Geo Type first')"
+          [disabled]="!geoNameDropdownConfig || mode === 'view'" (optionSelect)="onToGeonameChange($event)">
+        </app-lazy-dropdown>
+
+        <div *ngIf="form.get('toGeoName')?.touched && form.get('toGeoName')?.invalid" class="error">
+          {{ t('errorMessages.required', 'Required') }}
+        </div>
+      </div>
+      <div class="form-section">
+        <label for="transportMode">{{ t('label.transportMode', 'Transport Mode') }} *</label>
+        <app-lazy-dropdown id="transportMode" formControlName="transportMode" endpoint="quick/search-generalCode"
+          [payload]="{ filters: { codeType: 'TransportMode' } }" optionLabel="codeValue" optionValue="id"
+          labelField="codeValue" [selectedOptionData]="selectedTransportModeData" [placeholder]="t('placeholder.selectMode', 'Select Mode')"
+          [disabled]="mode === 'view'" (optionSelect)="onTransportModeSelect($event)"></app-lazy-dropdown>
+        <div *ngIf="form.get('transportMode')?.touched && form.get('transportMode')?.invalid" class="error">{{ t('errorMessages.required', 'Required') }}
+        </div>
+      </div>
+    </div>
+    <!-- Row 1 -->
+    <div class="form-grid">
+      <div class="form-section">
+        <label for="fromLatitude">{{ t('label.fromLatitude', 'From Latitude') }}</label>
+        <p-inputNumber id="fromLatitude" formControlName="fromLatitude" mode="decimal" locale="en-US"
+          [minFractionDigits]="0" [maxFractionDigits]="6" [useGrouping]="false" [readonly]="mode === 'view'" [min]="-90"
+          [max]="90" [placeholder]="t('placeholder.fromLatitudeAuto', 'From Latitude will be auto filled')" class="w-full" [disabled]="mode === 'view'" />
+      </div>
+      <div class="form-section">
+        <label for="fromLongitude">{{ t('label.fromLongitude', 'From Longitude') }}</label>
+        <p-inputNumber id="fromLongitude" formControlName="fromLongitude" mode="decimal" locale="en-US"
+          [minFractionDigits]="0" [maxFractionDigits]="6" [useGrouping]="false" [readonly]="mode === 'view'"
+          [min]="-180" [max]="180" [placeholder]="t('placeholder.fromLongitudeAuto', 'From Longitude will be auto filled')" class="w-full"
+          [disabled]="mode === 'view'" />
+      </div>
+      <div class="form-section">
+        <label for="toLatitude">{{ t('label.toLatitude', 'To Latitude') }}</label>
+        <p-inputNumber id="toLatitude" formControlName="toLatitude" mode="decimal" locale="en-US"
+          [minFractionDigits]="0" [maxFractionDigits]="6" [useGrouping]="false" [readonly]="mode === 'view'" [min]="-90"
+          [max]="90" [placeholder]="t('placeholder.toLatitudeAuto', 'To Latitude will be auto filled')" class="w-full" [disabled]="mode === 'view'" />
+      </div>
+      <div class="form-section">
+        <label for="toLongitude">{{ t('label.toLongitude', 'To Longitude') }}</label>
+        <p-inputNumber id="toLongitude" formControlName="toLongitude" mode="decimal" locale="en-US"
+          [minFractionDigits]="0" [maxFractionDigits]="6" [useGrouping]="false" [readonly]="mode === 'view'"
+          [min]="-180" [max]="180" [placeholder]="t('placeholder.toLongitudeAuto', 'To Longitude will be auto filled')" class="w-full"
+          [disabled]="mode === 'view'" />
+      </div>
+    </div>
+    <!-- Row 2 -->
+    <div class="form-grid">
+      <div class="form-section">
+        <label for="googleKm">{{ t('label.googleDistance', 'Google Distance (km)') }} *</label>
+        <p-inputNumber id="googleKm" formControlName="googleKm" [min]="0" [placeholder]="t('placeholder.googleKmAuto', 'Google Km will be auto filled')"
+          class="w-full" [readonly]="mode === 'view'" [disabled]="mode === 'view'" />
+        <div *ngIf="form.get('googleKm')?.touched && form.get('googleKm')?.invalid" class="error">{{ t('errorMessages.required', 'Required') }}</div>
+      </div>
+      <div class="form-section">
+        <label for="routeKm">{{ t('label.routeDistance', 'Route Distance (km)') }} *</label>
+        <p-inputNumber id="routeKm" formControlName="routeKm" [min]="0" [placeholder]="t('placeholder.routeKm', 'Route Km')" class="w-full"
+          [readonly]="mode === 'view'" [disabled]="mode === 'view'" />
+        <div *ngIf="form.get('routeKm')?.touched && form.get('routeKm')?.invalid" class="error">{{ t('errorMessages.required', 'Required') }}</div>
+        <div *ngIf="form.errors?.['routeDistanceOutOfRange'] && form.get('routeKm')?.touched"
+          class="error text-red-600 mt-2">
+          {{ t('errorMessages.routeDistanceOutOfRange', 'Route Distance must be within ±10% of Google Distance.') }}<br>
+          Min: {{ (form.get('googleKm')?.value * 0.9) | number:'1.2-2' }} km,
+          Max: {{ (form.get('googleKm')?.value * 1.1) | number:'1.2-2' }} km
+        </div>
+      </div>
+      <div class="form-section">
+        <label for="t_days">{{ t('label.googleDays', 'Google Days') }} *</label>
+        <p-inputNumber id="t_days" formControlName="t_days" [readonly]="mode === 'view'" [min]="0"
+          [placeholder]="t('placeholder.daysAuto', 'Days will be auto filled')" class="w-full" [disabled]="mode === 'view'" />
+        <div *ngIf="form.errors?.['googleTimeRequired'] && (form.get('t_days')?.touched || form.get('t_hrs')?.touched)"
+          class="error">{{ t('errorMessages.googleTimeRequired', 'Google Days or Google Hours required') }}</div>
+      </div>
+      <div class="form-section">
+        <label for="t_hrs">{{ t('label.googleHours', 'Google Hours') }} *</label>
+        <p-inputNumber id="t_hrs" formControlName="t_hrs" [readonly]="mode === 'view'" [min]="0"
+          [placeholder]="t('placeholder.hoursAuto', 'Hours will be auto filled')" class="w-full" [disabled]="mode === 'view'" />
+        <div *ngIf="form.errors?.['googleTimeRequired'] && (form.get('t_days')?.touched || form.get('t_hrs')?.touched)"
+          class="error">{{ t('errorMessages.googleTimeRequired', 'Google Days or Google Hours required') }}</div>
+      </div>
+      <div class="form-section">
+        <label for="user_days">{{ t('label.userDays', 'User Days') }} *</label>
+        <p-inputNumber id="user_days" formControlName="user_days" [min]="0" [placeholder]="t('placeholder.userDays', 'User Days')" class="w-full"
+          [readonly]="mode === 'view'" [disabled]="mode === 'view'" />
+        <div
+          *ngIf="form.errors?.['userTimeRequired'] && (form.get('user_days')?.touched || form.get('user_hrs')?.touched)"
+          class="error">{{ t('errorMessages.userTimeRequired', 'User Days or User Hours required') }}</div>
+        <div *ngIf="form.get('user_days')?.touched && form.errors?.['userDaysOutOfRange']" class="error">
+          {{ t('errorMessages.userTimeTooHigh', 'User Days + User Hours is too high.') }}<br>
+          Max allowed: {{ maxUserTime }} hours
+        </div>
+        <div *ngIf="form.get('user_days')?.touched && form.errors?.['userHoursOutOfRange']" class="error">
+          {{ t('errorMessages.userTimeTooLow', 'User Days + User Hours is too low.') }}<br>
+          Min allowed: {{ minUserTime }} hours
+        </div>
+      </div>
+      <div class="form-section">
+        <label for="user_hrs">{{ t('label.userHours', 'User Hours') }} *</label>
+        <p-inputNumber id="user_hrs" formControlName="user_hrs" [min]="0" [placeholder]="t('placeholder.userHours', 'User Hours')" class="w-full"
+          (onBlur)="onUserHoursChange({ value: form.get('user_hrs')?.value })" [readonly]="mode === 'view'"
+          [disabled]="mode === 'view'" />
+        <div
+          *ngIf="form.errors?.['userTimeRequired'] && (form.get('user_days')?.touched || form.get('user_hrs')?.touched)"
+          class="error">{{ t('errorMessages.userTimeRequired', 'User Days or User Hours required') }}</div>
+        <div *ngIf="form.get('user_hrs')?.touched && form.errors?.['userDaysOutOfRange']" class="error">
+          {{ t('errorMessages.userTimeTooHigh', 'User Days + User Hours is too high.') }}<br>
+          Max allowed: {{ maxUserTime }} hours
+        </div>
+        <div *ngIf="form.get('user_hrs')?.touched && form.errors?.['userHoursOutOfRange']" class="error">
+          {{ t('errorMessages.userTimeTooLow', 'User Days + User Hours is too low.') }}<br>
+          Min allowed: {{ minUserTime }} hours
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions"></div>
+
+    <!-- Card for adding route segments -->
+    <div *ngIf="form.get('fromGeoName')?.value && form.get('toGeoName')?.value && form.get('transportMode')?.value">
+      <div class="card mt-8 p-6 bg-gray-50 rounded-lg">
+        <h3 class="mb-4 text-lg font-semibold text-gray-700">{{ t('label.via', 'Via') }}</h3>
+        <div *ngIf="mode !== 'view'">
+          <form [formGroup]="cardForm" (ngSubmit)="addCardEntry()">
+            <div class="form-grid" style="display: flex; gap: 12px; align-items: end;">
+              <div class="form-section" style="flex: 1 1 0; min-width: 0;">
+                <label for="cardFrom">{{ t('label.fromLocation', 'From') }}</label>
+                <input pInputText id="cardFrom" formControlName="from" [placeholder]="t('label.fromLocation', 'From')"
+                  class="w-full border rounded-md px-3 py-2" [readonly]="true" />
+                <div style="color: red; font-size: 0.9em; margin-top: 0px;"
+                  *ngIf="cardForm.get('from')?.touched && cardForm.get('from')?.invalid" class="error">
+                  <ng-container *ngIf="cardForm.get('from')?.errors?.['required']">{{ t('errorMessages.required', 'Required') }}</ng-container>
+                  <ng-container *ngIf="cardForm.get('from')?.errors?.['duplicate']">{{ t('errorMessages.duplicateFromNotAllowed', 'Duplicate \'From\' value not allowed.') }}</ng-container>
+                  <ng-container *ngIf="cardForm.get('from')?.errors?.['reservedFrom']">{{ t('errorMessages.reservedFromNotAllowed', '\'From\' cannot be the main route start except for the first entry.') }}</ng-container>
+                </div>
+              </div>
+              <div class="form-section" style="flex: 1 1 0; min-width: 0;">
+                <label for="cardTo">{{ t('label.toLocation', 'To') }}</label>
+                <app-lazy-dropdown *ngIf="geoNameDropdownConfig as geoCfg" id="cardTo" formControlName="to"
+                  [endpoint]="geoCfg.endpoint" [payload]="geoCfg.payload" [optionLabel]="geoCfg.field"
+                  [optionValue]="geoCfg.field" [labelField]="geoCfg.field"
+                  [placeholder]="t('placeholder.selectToGeoName', 'Select To Geo Name')"></app-lazy-dropdown>
+                <div *ngIf="cardForm.get('to')?.touched && cardForm.get('to')?.invalid" class="error">
+                  <ng-container *ngIf="cardForm.get('to')?.errors?.['required']">{{ t('errorMessages.required', 'Required') }}</ng-container>
+                  <ng-container *ngIf="cardForm.get('to')?.errors?.['duplicate']">{{ t('errorMessages.duplicateToNotAllowed', 'Duplicate \'To\' value not allowed.') }}</ng-container>
+                  <ng-container *ngIf="cardForm.get('to')?.errors?.['reservedTo']">{{ t('errorMessages.reservedToNotAllowed', '\'To\' cannot be the main route end except for the auto entry.') }}</ng-container>
+                </div>
+              </div>
+              <div class="form-section" style="flex: 1 1 0; min-width: 0;">
+                <label for="cardDistance">{{ t('label.distance', 'Distance') }}</label>
+                <p-inputNumber id="cardDistance" formControlName="distance" [placeholder]="t('label.distance', 'Distance')" class="w-full" />
+                <div *ngIf="cardForm.get('distance')?.touched && cardForm.get('distance')?.invalid" class="error">
+                  <ng-container *ngIf="cardForm.get('distance')?.errors?.['required']">{{ t('errorMessages.required', 'Required') }}</ng-container>
+                  <ng-container *ngIf="cardForm.get('distance')?.errors?.['distanceZero']">{{ t('errorMessages.distanceGreaterThanZero', 'Distance must be greater than zero.') }}</ng-container>
+                  <ng-container *ngIf="cardForm.get('distance')?.errors?.['distanceExceedsGoogle']">{{ t('errorMessages.distanceExceedsGoogle', 'Distance cannot exceed Google Distance ({max} km).', { max: form.get('googleKm')?.value }) }}</ng-container>
+                  <ng-container *ngIf="cardForm.get('distance')?.errors?.['distanceSumExceedsGoogle']">{{ t('errorMessages.distanceSumExceedsGoogle', 'Sum of last entry and this distance cannot exceed Google Distance ({max} km).', { max: form.get('googleKm')?.value }) }}</ng-container>
+                </div>
+              </div>
+              <div style="display: flex; align-items: end;">
+                <button pButton type="submit" class="p-button p-button-success"
+                  style="width: 70px; height: 40px; border-radius: 6px; padding: 0 8px;" [disabled]="isViewMode">
+                  {{ t('buttons.add', 'Add') }}
+                </button>
+              </div>
+            </div>
+            <div
+              *ngIf="cardForm.errors?.['fromToSame'] && (cardForm.get('from')?.touched || cardForm.get('to')?.touched)"
+              class="error text-red-600 mt-2">
+              {{ t('errorMessages.fromToLocationSame', '\'From\' and \'To\' cannot be the same.') }}
+            </div>
+          </form>
+        </div>
+        <!-- Table to show added entries -->
+        <div class="mt-6">
+          <p-table [value]="cardTableData" [paginator]="false" [rows]="5" [paginatorDropdownAppendTo]="'body'"
+            responsiveLayout="scroll" styleClass="p-datatable-sm">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>{{ t('label.fromLocation', 'From') }}</th>
+                <th>{{ t('label.toLocation', 'To') }}</th>
+                <th>{{ t('label.distanceKm', 'Distance (km)') }}</th>
+                <th>{{ t('label.actions', 'Action') }}</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-entry let-i="rowIndex">
+              <tr>
+                <td>{{ entry.from }}</td>
+                <td>{{ entry.to }}</td>
+                <td>{{ entry.distance | number:'1.2-2' }}</td>
+                <td>
+                  <div class="action-buttons">
+                    <button *ngIf="i !== cardTableData.length - 1 && mode !== 'view'" type="button" pButton
+                      icon="pi pi-trash"
+                      class="p-button-sm p-button-outlined p-button-danger p-button p-component p-button-icon-only"
+                      [pTooltip]="t('tooltips.deleteThisRoute', 'Delete this Route')" tooltipPosition="top" (click)="deleteCardEntry(i)"></button>
+                    <button *ngIf="i === cardTableData.length - 1" type="button" pButton icon="pi pi-trash"
+                      class="p-button-sm p-button-outlined p-button-secondary p-button p-component p-button-icon-only"
+                      [pTooltip]="t('tooltips.autoGenerated', 'Auto-generated')" tooltipPosition="top" disabled></button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="4" class="py-2 px-4 text-center text-gray-400">{{ t('errorMessages.noEntriesAddedYet', 'No entries added yet.') }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="transport-route-form-sticky-actions split-actions mt-8 flex items-center gap-4">
+    <div class="sticky-actions-left flex gap-2 flex-grow justify-start">
+      <p-button *ngIf="mode !== 'view'" type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" class="p-button-outlined"
+        (onClick)="onCancel()"></p-button>
+      <p-button *ngIf="mode !== 'view'" type="button" [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh" class="p-button-outlined"
+        (onClick)="onReset()"></p-button>
+    </div>
+    <div class="sticky-actions-right flex gap-2 justify-end">
+      <p-button *ngIf="mode !== 'view'" type="submit" [label]="submitLabel" [disabled]="!isFormValidForSubmission()"
+        icon="pi pi-save" class="p-button-primary"></p-button>
+    </div>
+  </div>
+</form>

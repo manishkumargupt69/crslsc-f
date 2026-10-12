@@ -1,0 +1,26 @@
+<app-master-list
+  [tableKey]="'WorkFlow-Log'"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  [showActionToolbar]="true"
+  [showGlobalSearch]="true"
+  [showExportButtons]="true"
+  [showPagination]="true"
+  [exportFn]="exportFn"
+  (payloadChange)="onTablePayload($event)"
+  [showAdd]="false"
+  [showEdit]="false"
+  [showDelete]="false"
+  [showView]="false"
+  [moduleName]="moduleName"
+  [componentName]="componentName"
+  [enableRejectApproval]="enableApproval"
+  (selectionChange)="onSelectionChange($event)"
+>
+</app-master-list>
+<p-confirmDialog></p-confirmDialog>

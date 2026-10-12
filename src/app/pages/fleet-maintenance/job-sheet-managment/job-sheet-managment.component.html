@@ -1,0 +1,385 @@
+<div class="flex gap-2 mb-2">
+  <div class="filter-scroll-area flex-1 min-w-0 overflow-x-auto">
+    <app-quick-filter [options]="statusFilterOptions" [activeValue]="activeStatusFilter"
+      (filterChange)="onStatusFilterChange($event)">
+    </app-quick-filter>
+  </div>
+</div>
+
+<app-master-list [tableKey]="tableKey" [printConfig]="printConfig" [rowData]="rowData" [columnDefs]="columnDefs"
+  [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit"
+  [editConfig]="editConfig"
+  [exportFn]="exportFn"
+  (payloadChange)="onTablePayload($event)" (add)="onAddAction()" (edit)="onEditAction($event)"
+  (view)="onViewAction($event)" (delete)="onDeleteAction($event)"
+  [approvalHistoryConfig]="approvalHistoryConfig"
+  (selectionChange)="selectedRow = $event"
+  [button1Show]="true"
+  [button1Label]="t('buttons.operationallyClose', 'Operationally Close')"
+  [button1Tooltip]="t('buttons.operationallyClose', 'Operationally Close')"
+  [button1Enable]="isCloseButtonEnabled"
+  (button1Function)="onOperationallyClose($event)"
+  [button2Show]="true"
+  [button2Label]="t('buttons.jobSheetInfo', 'jobSheet info')"
+  [button2Icon]="'pi pi-info-circle'"
+  [button2Tooltip]="t('tooltips.jobSheetInfo', 'jobSheet info')"
+  [button2Enable]="isSingleRowSelected"
+  (button2Function)="onJobSheetInfo($event)"
+  [button3Show]="true"
+  [button3Label]="t('buttons.cancelJobSheet', 'cancel')"
+  [button3Icon]="'pi pi-times-circle'"
+  [button3Tooltip]="t('tooltips.cancelJobSheet', 'cancel')"
+  [button3Enable]="isCancelButtonEnabled"
+  (button3Function)="onCancelJobSheet($event)"
+>
+</app-master-list>
+<p-confirmDialog></p-confirmDialog>
+
+<!-- ═══════════════════════════════════════════════════════════
+     Operationally Close Dialog
+     ═══════════════════════════════════════════════════════════ -->
+<p-dialog [(visible)]="showCloseDialog" [modal]="true" [draggable]="false" [resizable]="false"
+  [style]="{ width: '900px', 'max-width': '95vw' }" [header]="t('dialogs.operationallyCloseJobSheet', 'Operationally Close Job Sheet')"
+  appendTo=".layout-container" (onHide)="onCloseDialogHide()">
+
+  <div class="flex flex-col gap-4" *ngIf="selectedJobSheetForClose">
+    <!-- Summary Info -->
+    <div class="bg-gray-50 p-3 border border-gray-200 rounded-lg text-sm text-gray-700 grid grid-cols-2 gap-4">
+      <div>
+        <span class="font-bold text-gray-800">{{ t('label.jobSheetNo', 'Job Sheet No') }}:</span>
+        <span class="ml-2 font-medium">{{ selectedJobSheetForClose.jobSheetNumber || '—' }}</span>
+      </div>
+      <div>
+        <span class="font-bold text-gray-800">{{ t('label.vehicle', 'Vehicle') }}:</span>
+        <span class="ml-2 font-medium">{{ selectedJobSheetForClose.vehicle?.vehicleNumber || selectedJobSheetForClose.vehicleNumber || '—' }}</span>
+      </div>
+    </div>
+
+    <!-- Materials Table -->
+    <div class="flex flex-col gap-2">
+      <h5 class="font-bold text-sm text-gray-800">{{ t('label.materialRequirements', 'Material Requirements') }}</h5>
+
+      <div *ngIf="loadingMaterials" class="flex justify-center p-6">
+        <p-progressSpinner styleClass="w-8 h-8" strokeWidth="4"></p-progressSpinner>
+      </div>
+
+      <div *ngIf="!loadingMaterials && materials.length === 0" class="text-center p-6 text-gray-500 bg-gray-50 border border-dashed rounded-lg">
+        <i class="pi pi-info-circle text-2xl mb-2"></i>
+        <div>{{ t('info.noMaterialsRequired', 'No materials required for this job sheet.') }}</div>
+      </div>
+
+      <div *ngIf="!loadingMaterials && materials.length > 0" class="compact-table-container" style="max-height: 350px; overflow-y: auto;">
+        <p-table [value]="materials" styleClass="p-datatable-sm p-datatable-gridlines" responsiveLayout="scroll">
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width: 3rem" class="text-center">#</th>
+              <th>{{ t('label.material', 'Material') }}</th>
+              <th style="width: 5rem" class="text-center">{{ t('label.uom', 'UOM') }}</th>
+              <th style="width: 7rem" class="text-center">{{ t('label.issuedQty', 'Issued Qty') }}</th>
+              <th style="width: 9rem" class="text-center">{{ t('label.alreadyConsumedQty', 'Already Consumed Qty') }}</th>
+              <th style="width: 9rem" class="text-center">{{ t('label.toBeReturnedQty', 'To Be Returned Qty') }}</th>
+              <th style="width: 9rem" class="text-center">{{ t('label.consumedQty', 'Consumed Qty') }}</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-mat let-rowIndex="rowIndex">
+            <tr>
+              <td class="text-center text-sm">{{ rowIndex + 1 }}</td>
+              <td>
+                <span class="font-medium text-sm">{{ mat.itemName || mat.itemCode || '—' }}</span>
+              </td>
+              <td class="text-center text-sm">{{ mat.uomName || '—' }}</td>
+              <td class="text-center text-sm font-semibold">{{ mat.issuedQty ?? 0 }}</td>
+              <td class="text-center text-sm font-semibold text-slate-600">{{ mat.alreadyConsumedQty ?? 0 }}</td>
+              <td class="text-center text-sm font-semibold text-blue-600">{{ mat.toBeReturnedQty ?? 0 }}</td>
+              <td class="text-center">
+                <p-inputNumber [(ngModel)]="mat.consumedQty" [min]="0" styleClass="w-full text-center"
+                  [inputStyleClass]="'text-center' + (isConsumedQtyInvalid(mat) ? ' !border-red-500 !bg-red-50 !text-red-700 font-semibold' : '')"
+                  class="w-full" placeholder="0"></p-inputNumber>
+                <small class="text-red-500 text-[11px] block mt-0.5 leading-tight font-medium" *ngIf="isConsumedQtyInvalid(mat)">
+                  {{ getConsumedQtyErrorMessage(mat) }}
+                </small>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2 mt-4">
+      <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+        class="p-button-outlined p-button-secondary p-button-sm" (click)="showCloseDialog = false"></button>
+      <button pButton type="button" [label]="t('buttons.closeOperationally', 'Close Operationally')" icon="pi pi-check"
+        class="p-button p-button-primary p-button-sm" [loading]="submittingClose"
+        [disabled]="isCloseOperationallyDisabled()" (click)="submitOperationallyClose()"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════════
+     Cancel Job Sheet Dialog
+     ═══════════════════════════════════════════════════════════ -->
+<p-dialog [(visible)]="showCancelDialog" [modal]="true" [draggable]="false" [resizable]="false"
+  [style]="{ width: '480px', 'max-width': '95vw' }" [header]="t('dialogs.cancelJobSheet', 'Cancel Job Sheet')"
+  appendTo=".layout-container" (onHide)="onCancelDialogHide()">
+
+  <div class="flex flex-col gap-4" *ngIf="selectedJobSheetForCancel">
+    <!-- Confirmation Prompt -->
+    <p class="text-sm text-gray-600 font-medium">
+      {{ t('dialogs.confirmCancelJobSheet', 'Are you sure you want to cancel the selected Job Sheet?') }}
+    </p>
+
+    <!-- Summary Info -->
+    <div class="bg-gray-50 p-3 border border-gray-200 rounded-lg text-sm text-gray-700 grid grid-cols-2 gap-4">
+      <div>
+        <span class="font-bold text-gray-800">{{ t('label.jobSheetNo', 'Job Sheet No') }}:</span>
+        <span class="ml-2 font-medium">{{ selectedJobSheetForCancel.jobSheetNumber || '—' }}</span>
+      </div>
+      <div>
+        <span class="font-bold text-gray-800">{{ t('label.vehicle', 'Vehicle') }}:</span>
+        <span class="ml-2 font-medium">{{ selectedJobSheetForCancel.vehicle?.vehicleNumber || selectedJobSheetForCancel.vehicleNumber || '—' }}</span>
+      </div>
+    </div>
+
+    <!-- Remarks Input -->
+    <div class="flex flex-col gap-1">
+      <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+        {{ t('label.remarks', 'Remarks') }} <span class="text-red-500">*</span>
+      </label>
+      <textarea pTextarea [(ngModel)]="cancelRemarks"
+        [placeholder]="t('placeholder.enterRemarks', 'Enter cancellation remarks...')" rows="3"
+        class="w-full text-sm p-2 border rounded-md"></textarea>
+      <small class="text-red-500 text-xs" *ngIf="cancelRemarksSubmitted && !cancelRemarks.trim()">
+        {{ t('errorMessages.remarksRequired', 'Remarks are required for cancellation.') }}
+      </small>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2 mt-4">
+      <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+        class="p-button-outlined p-button-secondary p-button-sm" (click)="showCancelDialog = false"></button>
+      <button pButton type="button" [label]="t('buttons.confirmCancel', 'Confirm Cancel')" icon="pi pi-check"
+        class="p-button-danger p-button-sm font-bold" [loading]="isCancellingJobSheet" (click)="submitCancelJobSheet()"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════════
+     Job Sheet Info Dialog
+     ═══════════════════════════════════════════════════════════ -->
+<p-dialog
+  [(visible)]="showInfoDialog"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '860px', 'max-width': '96vw' }"
+  [header]="t('dialogs.jobSheetInfo', 'jobSheet info')"
+  appendTo=".layout-container"
+  (onHide)="onInfoDialogHide()"
+>
+
+  <!-- Loading state -->
+  <div *ngIf="loadingInfo" class="flex flex-col items-center justify-center py-12 gap-3">
+    <p-progressSpinner styleClass="w-10 h-10" strokeWidth="4"></p-progressSpinner>
+    <span class="text-sm text-gray-500">{{ t('info.loadingJobSheetDetails', 'Loading job sheet details…') }}</span>
+  </div>
+
+  <!-- Content -->
+  <div *ngIf="!loadingInfo && infoJobSheet" class="flex flex-col gap-5">
+
+    <!-- Hero: Job Sheet # + Vehicle -->
+    <div class="js-info-hero rounded-xl p-4 flex flex-wrap items-center gap-4">
+      <div class="flex items-center gap-2">
+        <span class="js-info-pill-label">{{ t('label.jobSheetNo', 'Job Sheet No') }}</span>
+        <span class="js-info-pill-value">{{ infoJobSheet.jobSheetNumber }}</span>
+      </div>
+      <div class="js-info-hero-divider"></div>
+      <div class="flex items-center gap-2">
+        <div class="js-vehicle-icon-wrap">
+          <i class="pi pi-truck text-white" style="font-size: 1.1rem;"></i>
+        </div>
+        <div class="flex flex-col">
+          <span class="js-info-pill-label">{{ t('label.vehicleNumber', 'Vehicle') }}</span>
+          <span class="js-vehicle-number">{{ infoJobSheet.vehicleNumber }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mechanics Section -->
+    <div class="js-info-section">
+      <div class="js-section-header">
+        <div class="flex items-center gap-2">
+          <i class="pi pi-users js-section-icon"></i>
+          <h3 class="js-section-title">{{ t('label.mechanics', 'Mechanics') }}</h3>
+          <span class="js-count-badge"
+            [ngClass]="infoJobSheet.mechanics.length > 0 ? 'js-count-badge--active' : 'js-count-badge--empty'">
+            {{ infoJobSheet.mechanics.length }}
+          </span>
+        </div>
+        <!-- Table / Card toggle -->
+        <div *ngIf="infoJobSheet.mechanics.length > 0" class="js-view-toggle">
+          <button class="js-toggle-btn" [class.js-toggle-btn--active]="infoMechanicViewMode === 'table'"
+            (click)="infoMechanicViewMode = 'table'" type="button">
+            <i class="pi pi-list"></i>
+            <span>{{ t('buttons.tableView', 'Table') }}</span>
+          </button>
+          <button class="js-toggle-btn" [class.js-toggle-btn--active]="infoMechanicViewMode === 'card'"
+            (click)="infoMechanicViewMode = 'card'" type="button">
+            <i class="pi pi-th-large"></i>
+            <span>{{ t('buttons.cardView', 'Cards') }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- No mechanic assigned -->
+      <div *ngIf="infoJobSheet.mechanics.length === 0" class="js-empty-state">
+        <div class="js-empty-icon-wrap"><i class="pi pi-user-minus"></i></div>
+        <p class="js-empty-title">{{ t('info.mechanicNotAssigned', 'Mechanic is not assigned') }}</p>
+        <p class="js-empty-sub">{{ t('info.mechanicNotAssignedSub', 'No mechanics have been assigned to this job sheet yet.') }}</p>
+      </div>
+
+      <!-- TABLE VIEW -->
+      <div *ngIf="infoJobSheet.mechanics.length > 0 && infoMechanicViewMode === 'table'" class="compact-table-container">
+        <app-sortable-filter-table
+          [data]="infoMechanicsForTable"
+          [columns]="mechanicTableColumns"
+          [cellTemplates]="{ status: statusCellTemplate, startDate: startDateCellTemplate, endDate: endDateCellTemplate }"
+          [emptyMessage]="t('info.mechanicNotAssigned', 'No mechanics assigned')"
+          [rowsVisible]="8">
+        </app-sortable-filter-table>
+
+        <ng-template #statusCellTemplate let-row>
+          <span class="js-status-badge" [ngClass]="getMechanicStatusClass(row.status)">
+            <i [ngClass]="getMechanicStatusIcon(row.status)"></i>
+            {{ row.status || 'Pending' }}
+          </span>
+        </ng-template>
+
+        <ng-template #startDateCellTemplate let-row>
+          <span class="text-xs font-medium text-gray-700">
+            {{ (row.startDate | date:'dd/MM/yyyy HH:mm') || '—' }}
+          </span>
+        </ng-template>
+
+        <ng-template #endDateCellTemplate let-row>
+          <span class="text-xs font-medium text-gray-700">
+            {{ (row.endDate | date:'dd/MM/yyyy HH:mm') || '—' }}
+          </span>
+        </ng-template>
+      </div>
+
+      <!-- CARD VIEW -->
+      <div *ngIf="infoJobSheet.mechanics.length > 0 && infoMechanicViewMode === 'card'" class="js-mechanic-card-grid">
+        <div *ngFor="let mech of infoJobSheet.mechanics; let i = index" class="js-mechanic-card">
+
+          <!-- Card Header: Avatar + Name + Status + Index -->
+          <div class="js-card-header flex items-center justify-between gap-2 pb-2 border-b border-gray-100">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="js-mechanic-avatar-sm">
+                <i class="pi pi-user text-xs text-white"></i>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="js-mechanic-name-sm truncate" [title]="mech.name">{{ mech.name }}</span>
+                <span class="text-[10px] text-gray-400 font-medium">#{{ i + 1 }}</span>
+              </div>
+            </div>
+            <span class="js-status-badge shrink-0" [ngClass]="getMechanicStatusClass(mech.status)">
+              <i [ngClass]="getMechanicStatusIcon(mech.status)"></i>
+              {{ mech.status || 'Pending' }}
+            </span>
+          </div>
+
+          <!-- Card Body: Work Item -->
+          <div class="js-card-body flex flex-col gap-1.5 pt-2">
+            <div class="flex items-center justify-between text-xs gap-2">
+              <span class="text-gray-400 font-medium text-[11px] flex items-center gap-1 shrink-0">
+                <i class="pi pi-cog text-[11px] text-blue-500"></i>
+                {{ t('label.currentWorkItem', 'Work Item') }}:
+              </span>
+              <span class="js-work-item-pill truncate font-semibold" [title]="mech.workItem">
+                {{ mech.workItem }}
+              </span>
+            </div>
+
+            <!-- Card Footer: Dates (Start & End) -->
+            <div class="js-card-dates grid grid-cols-2 gap-1.5 pt-1.5 mt-1 border-t border-dashed border-gray-100 text-[11px]">
+              <div class="flex flex-col bg-slate-50 p-1.5 rounded border border-slate-100" [title]="t('label.startDate', 'Start Date')">
+                <span class="text-[10px] text-gray-400 uppercase font-semibold tracking-wider flex items-center gap-1">
+                  <i class="pi pi-play text-[9px] text-blue-500"></i>
+                  {{ t('label.start', 'Start') }}
+                </span>
+                <span class="font-medium text-gray-700 mt-0.5 text-[10.5px]">
+                  {{ (mech.startDate | date:'dd/MM/yyyy HH:mm') || '—' }}
+                </span>
+              </div>
+
+              <div class="flex flex-col bg-slate-50 p-1.5 rounded border border-slate-100" [title]="t('label.endDate', 'End Date')">
+                <span class="text-[10px] text-gray-400 uppercase font-semibold tracking-wider flex items-center gap-1">
+                  <i class="pi pi-check text-[9px] text-emerald-500"></i>
+                  {{ t('label.end', 'End') }}
+                </span>
+                <span class="font-medium text-gray-700 mt-0.5 text-[10.5px]">
+                  {{ (mech.endDate | date:'dd/MM/yyyy HH:mm') || '—' }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Materials Section -->
+    <div class="js-info-section">
+      <div class="js-section-header">
+        <div class="flex items-center gap-2">
+          <i class="pi pi-box js-section-icon"></i>
+          <h3 class="js-section-title">{{ t('label.materialRequirements', 'Material Requirements') }}</h3>
+          <span class="js-count-badge"
+            [ngClass]="infoJobSheet.materials.length > 0 ? 'js-count-badge--active' : 'js-count-badge--empty'">
+            {{ infoJobSheet.materials.length }}
+          </span>
+        </div>
+      </div>
+
+      <!-- No materials -->
+      <div *ngIf="infoJobSheet.materials.length === 0" class="js-empty-state">
+        <div class="js-empty-icon-wrap"><i class="pi pi-inbox"></i></div>
+        <p class="js-empty-title">{{ t('info.noMaterialsRequired', 'No materials required') }}</p>
+        <p class="js-empty-sub">{{ t('info.noMaterialsRequiredSub', 'No material requirements have been added to this job sheet.') }}</p>
+      </div>
+
+      <!-- Materials Table -->
+      <div *ngIf="infoJobSheet.materials.length > 0" class="compact-table-container">
+        <app-sortable-filter-table
+          [data]="infoMaterialsForTable"
+          [columns]="materialTableColumns"
+          [cellTemplates]="{ status: materialStatusCellTemplate }"
+          [emptyMessage]="t('info.noMaterialsRequired', 'No materials required')"
+          [rowsVisible]="8">
+        </app-sortable-filter-table>
+
+        <ng-template #materialStatusCellTemplate let-row>
+          <div class="truncate max-w-[150px] font-semibold text-center" 
+               [ngClass]="{'text-red-600': row.status === 'Rejected', 'text-green-600': row.status === 'Approved'}">
+            {{ row.status || '—' }}
+          </div>
+        </ng-template>
+      </div>
+    </div>
+
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end">
+      <button pButton type="button"
+        [label]="t('buttons.close', 'Close')"
+        icon="pi pi-times"
+        class="p-button-outlined p-button-secondary p-button-sm"
+        (click)="showInfoDialog = false">
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>

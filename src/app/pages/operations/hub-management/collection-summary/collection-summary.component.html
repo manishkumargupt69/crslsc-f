@@ -1,0 +1,39 @@
+<div class="p-card">
+  <h2>Collection Summary</h2>
+  <form class="p-fluid">
+    <div class="p-grid">
+      <div class="p-col-12 p-md-4">
+        <label>Date From</label>
+        <p-datepicker [showIcon]="true" [showOnFocus]="false" appendTo="body" dateFormat="dd-M-yy"></p-datepicker>
+      </div>
+      <div class="p-col-12 p-md-4">
+        <label>Date To</label>
+        <p-datepicker [showIcon]="true" [showOnFocus]="false" appendTo="body" dateFormat="dd-M-yy"></p-datepicker>
+      </div>
+      <div class="p-col-12 p-md-4">
+        <label>Location</label>
+        <input pInputText />
+      </div>
+    </div>
+    <div class="p-mt-3">
+      <button pButton type="button" label="Search" icon="pi pi-search" class="p-button-primary"></button>
+    </div>
+  </form>
+  <h3>Summary</h3>
+  <p-table [value]="summaryList">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Consignment #</th>
+        <th>Amount</th>
+        <th>Status</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr>
+        <td>{{row.consignmentNumber}}</td>
+        <td>{{row.amount}}</td>
+        <td>{{row.status}}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

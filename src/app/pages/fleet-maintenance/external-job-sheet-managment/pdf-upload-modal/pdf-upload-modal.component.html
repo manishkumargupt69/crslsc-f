@@ -1,0 +1,76 @@
+﻿<p-dialog
+  [header]="t('label.uploadExternalJobSheetPdf', 'Upload External Job Sheet PDF')"
+  [(visible)]="visible"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="w-full max-w-lg"
+  (onHide)="close()">
+
+  <div class="flex flex-col gap-5 py-4">
+
+    <!-- Vendor / Template Name -->
+    <div class="flex flex-col gap-1">
+      <label for="templateNameInput" class="font-semibold text-sm">
+        {{ t('label.vendorName', 'Vendor Name') }} <span class="text-red-500">*</span>
+      </label>
+      <input
+        id="templateNameInput"
+        pInputText
+        type="text"
+        [(ngModel)]="templateName"
+        [placeholder]="t('placeholder.vendorName', 'Enter dealer / vendor name (e.g. SRI HARSHA)')"
+        class="w-full" />
+      <span class="text-xs text-gray-400">
+        {{ t('info.templateNameHint', 'This name is sent to the AI to help identify the invoice template.') }}
+      </span>
+    </div>
+
+    <!-- File picker -->
+    <div class="flex flex-col gap-1">
+      <label class="font-semibold text-sm">
+        {{ t('label.selectPdfFile', 'Select PDF File') }} <span class="text-red-500">*</span>
+      </label>
+      <div class="flex items-center gap-3">
+        <label for="pdfFileInput"
+          class="cursor-pointer flex items-center gap-2 px-4 py-2 rounded-lg border border-dashed border-blue-400 bg-blue-50 hover:bg-blue-100 transition-colors text-blue-700 font-medium text-sm">
+          <i class="pi pi-cloud-upload text-base"></i>
+          {{ selectedFile ? selectedFile.name : t('label.choosePdf', 'Choose PDF…') }}
+        </label>
+        <input id="pdfFileInput" type="file" accept="application/pdf"
+          class="hidden" (change)="onFileSelect($event)" />
+        <span *ngIf="selectedFile" class="text-xs text-gray-500">
+          ({{ (selectedFile.size / 1024).toFixed(1) }} KB)
+        </span>
+      </div>
+    </div>
+
+    <!-- Info hint -->
+    <div class="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
+      <i class="pi pi-info-circle mt-0.5 flex-shrink-0"></i>
+      <span>{{ t('info.pdfTemplateHint', 'Supported templates: BharatBenz, Tata, Mahindra, Ashok Leyland dealer service invoices. Extraction runs in the background (1–2 min). A notification will appear when the form is ready to open.') }}</span>
+    </div>
+
+  </div>
+
+  <!-- Footer actions -->
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <button pButton type="button"
+        [label]="t('buttons.cancel', 'Cancel')"
+        icon="pi pi-times"
+        class="p-button-outlined p-button-secondary"
+        (click)="close()">
+      </button>
+      <button pButton type="button"
+        [label]="t('buttons.extractAndFill', 'Extract & Fill Form')"
+        icon="pi pi-magic-wand"
+        class="p-button p-button-primary"
+        [disabled]="!canSubmit"
+        (click)="processUpload()">
+      </button>
+    </div>
+  </ng-template>
+
+</p-dialog>

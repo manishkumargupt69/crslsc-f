@@ -1,0 +1,200 @@
+<div class="h-full flex flex-col bg-slate-100 font-sans text-slate-800 overflow-hidden"
+    [attr.aria-label]="aria.appTitle">
+    <!-- Minimalist, Elevated Google-style Top Navigation Header -->
+    <!-- <header id="jira-main-header"
+        class="bg-white border-b border-slate-200/80 px-6 py-2.5 flex items-center justify-between shrink-0 shadow-xs z-30">
+        <div class="flex items-center gap-3">
+            <div id="jira-logomark"
+                class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary text-primary-contrast shadow-xs">
+                <span class="pi pi-microsoft text-lg"></span>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold tracking-tight text-slate-900">Support Operations</span>
+                    <span
+                        class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 font-mono font-medium px-1.5 py-0.5 rounded-full">Dashboard</span>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-0.5">Minimalist Workspace • Real-Time Ticket Diagnostics</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <span class="hidden sm:inline-block text-[11px] text-slate-400 font-medium">
+                {{ ticketManager.tickets().length }} tickets cataloged
+            </span>
+
+            <button id="create-issue-button" type="button" (click)="openCreateDrawer()"
+                [attr.aria-label]="aria.createTicketBtn"
+                class="bg-primary hover:bg-primary-600 active:bg-primary-700 transition text-primary-contrast text-xs font-semibold px-4 py-1.5 rounded-full flex items-center gap-1.5 shadow-xs cursor-pointer">
+                <span class="pi pi-plus text-base"></span>
+                <span>New ticket</span>
+            </button>
+        </div>
+    </header> -->
+
+    <!-- MOBILE RESPONSIVE SEGMENTED SWITCH (Visible only on <= 768px screens) -->
+    <div class="mobile-only flex items-center justify-between p-1 bg-slate-200/90 rounded-xl mx-2 mt-2 gap-1 shrink-0 text-xs font-semibold shadow-2xs">
+        <button type="button" (click)="activeMobileView.set('queue')"
+            [ngClass]="activeMobileView() === 'queue' ? 'bg-white text-primary shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'"
+            class="flex-1 py-1.5 px-2 rounded-lg transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer">
+            <i class="pi pi-ticket text-[11px]"></i>
+            <span>Tickets ({{ filteredTickets().length }})</span>
+        </button>
+        <button type="button" (click)="activeMobileView.set('details')"
+            [ngClass]="activeMobileView() === 'details' ? 'bg-white text-primary shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'"
+            class="flex-1 py-1.5 px-2 rounded-lg transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer">
+            <i class="pi pi-file-edit text-[11px]"></i>
+            <span>Details</span>
+        </button>
+        <button type="button" (click)="activeMobileView.set('chat')"
+            [ngClass]="activeMobileView() === 'chat' ? 'bg-white text-primary shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'"
+            class="flex-1 py-1.5 px-2 rounded-lg transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer">
+            <i class="pi pi-comments text-[11px]"></i>
+            <span>Chat</span>
+        </button>
+    </div>
+
+    <!-- THREE PANEL RESIZABLE & COLLAPSIBLE WORKSPACE AS 3 DISTINCT CARDS -->
+    <main #gridContainer class="grid-main-container flex-1 flex flex-row overflow-hidden bg-slate-100 p-2 gap-1.5 max-h-full w-full relative">
+
+        <!-- PANEL 1: Tickets Navigator (Card 1) -->
+        @if (!isLeftCollapsed()) {
+        <section class="grid-panel rounded-xl border border-slate-200/90 bg-white shadow-xs flex flex-col min-h-0 shrink-0 select-none overflow-hidden"
+            [class.mobile-hidden]="activeMobileView() !== 'queue'"
+            [style.width.%]="leftWidth()">
+
+            <!-- Subheader with Title, Add button & Collapse button -->
+            <div class="px-3 py-2 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between shrink-0">
+                <span class="text-[10px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5 truncate">
+                    <i class="pi pi-ticket text-[10px] text-primary"></i>
+                    Tickets ({{ filteredTickets().length }})
+                </span>
+
+                <div class="flex items-center gap-1 shrink-0">
+                    @if (showAdd) {
+                    <button id="add-ticket-button" type="button" (click)="onAdd()"
+                        class="grid-icon-btn" pTooltip="Add Support Ticket" tooltipPosition="bottom">
+                        <span class="pi pi-plus text-[10px]"></span>
+                    </button>
+                    }
+
+                    <button type="button" (click)="toggleLeftCollapse()"
+                        class="desktop-only grid-icon-btn" pTooltip="Collapse Tickets" tooltipPosition="bottom">
+                        <span class="pi pi-angle-double-left text-[10px]"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Integrated Search Bar -->
+            <div class="p-2.5 bg-white border-b border-slate-200/60 shrink-0">
+                <div class="relative">
+                    <span class="pi pi-search absolute left-2.5 top-2 text-slate-400 text-[11px]"></span>
+                    <input id="navigator-search-input" type="text" [value]="searchQuery()"
+                        (input)="onSearchInput($any($event.target).value)" [placeholder]="aria.searchPlaceholder"
+                        class="pl-7 pr-2.5 py-1 bg-slate-100 hover:bg-slate-200/60 border border-slate-200 rounded-md text-xs w-full focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition" />
+                </div>
+
+                @if (filterType() !== 'all' || filterStatus() !== 'all' || filterPriority() !== 'all' || searchQuery()) {
+                <div class="flex items-center justify-between gap-1 bg-primary-50 text-[9px] text-primary px-2 py-0.5 mt-1 rounded border border-primary-200">
+                    <span class="font-medium truncate">Filter active</span>
+                    <button type="button" (click)="clearFilters()" class="hover:underline font-bold text-primary-700 cursor-pointer">
+                        Clear
+                    </button>
+                </div>
+                }
+            </div>
+
+            <!-- Ticket list (Taller portrait cards with clean compact gap) -->
+            <div id="issue-cards-scroll-container" class="flex-1 overflow-y-auto no-scrollbar p-2.5 select-none min-h-0 bg-slate-100/50">
+                @for (t of filteredTickets(); track t.id) {
+                <app-ticket-card [id]="'ticket-card-' + t.id" [ticket]="t" [isSelected]="ticketManager.selectedTicketId() === t.id"
+                    (cardClick)="selectTicket($event)" class="block w-full"></app-ticket-card>
+                } @empty {
+                <div class="p-6 text-center bg-white rounded-lg border border-dashed border-slate-200">
+                    <span class="pi pi-clone text-2xl text-slate-300"></span>
+                    <p class="text-xs font-semibold text-slate-600 mt-1.5 m-0">Zero Matching Tickets</p>
+                    <p class="text-[10px] text-slate-400 mt-0.5 m-0">Adjust filters or refine query.</p>
+                </div>
+                }
+            </div>
+        </section>
+        } @else {
+        <!-- Collapsed Strip for Left Panel -->
+        <div class="desktop-only collapsed-strip rounded-xl border border-slate-200/90 bg-white shadow-xs flex flex-col items-center py-2 shrink-0 cursor-pointer"
+            (click)="toggleLeftCollapse()" pTooltip="Expand Tickets" tooltipPosition="right">
+            <button type="button" class="grid-icon-btn mb-2">
+                <i class="pi pi-angle-double-right text-[10px]"></i>
+            </button>
+            <span class="vertical-text text-[9px] font-bold text-slate-500 tracking-wider uppercase">
+                Tickets ({{ filteredTickets().length }})
+            </span>
+        </div>
+        }
+
+        <!-- DIVIDER 1: Distinct Draggable Divider Line -->
+        @if (!isLeftCollapsed() && !isCenterCollapsed()) {
+        <div class="desktop-only grid-resizer" (mousedown)="onDividerDragStart($event, 'left')" pTooltip="Drag to resize Queue / Details" tooltipPosition="top">
+            <div class="grid-resizer-line"></div>
+        </div>
+        }
+
+        <!-- PANEL 2: Detailed Ticket Diagnostic Workspace (Card 2) -->
+        @if (!isCenterCollapsed()) {
+        <app-ticket-details [ticketManager]="ticketManager"
+            (ticketUpdated)="onTicketUpdated()"
+            (toggleCollapse)="toggleCenterCollapse()"
+            (backToQueue)="activeMobileView.set('queue')"
+            (statusUpdateClick)="statusUpdateClick.emit($event)"
+            (viewClick)="viewClick.emit($event)"
+            (editClick)="editClick.emit($event)"
+            (assignClick)="assignClick.emit($event)"
+            (historyClick)="historyClick.emit($event)"
+            [showEdit]="showEdit"
+            [showAssign]="showAssign"
+            [showUpdateStatus]="showUpdateStatus"
+            [showHistory]="showHistory"
+            [showView]="showView"
+            [pageType]="pageType"
+            [isCollapsed]="isCenterCollapsed()"
+            [class.mobile-hidden]="activeMobileView() !== 'details'"
+            class="grid-panel flex-1 flex flex-col min-h-0 bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden" />
+        } @else {
+        <!-- Collapsed Strip for Center Panel -->
+        <div class="desktop-only collapsed-strip rounded-xl border border-slate-200/90 bg-white shadow-xs flex flex-col items-center py-2 shrink-0 cursor-pointer"
+            (click)="toggleCenterCollapse()" pTooltip="Expand Details" tooltipPosition="right">
+            <button type="button" class="grid-icon-btn mb-2">
+                <i class="pi pi-window-maximize text-[10px]"></i>
+            </button>
+            <span class="vertical-text text-[9px] font-bold text-slate-500 tracking-wider uppercase">Details</span>
+        </div>
+        }
+
+        <!-- DIVIDER 2: Distinct Draggable Divider Line -->
+        @if (!isRightCollapsed()) {
+        <div class="desktop-only grid-resizer" (mousedown)="onDividerDragStart($event, 'right')" pTooltip="Drag to resize Details / Chat" tooltipPosition="top">
+            <div class="grid-resizer-line"></div>
+        </div>
+        }
+
+        <!-- PANEL 3: Persistent Support Chats (Card 3) -->
+        @if (!isRightCollapsed()) {
+        <app-ticket-chat [ticketManager]="ticketManager"
+            (ticketUpdated)="onTicketUpdated()"
+            (toggleCollapse)="toggleRightCollapse()"
+            (backToDetails)="activeMobileView.set('details')"
+            [class.mobile-hidden]="activeMobileView() !== 'chat'"
+            class="grid-panel flex flex-col min-h-0 shrink-0 bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden"
+            [style.width.%]="rightWidth()" />
+        } @else {
+        <!-- Collapsed Strip for Right Panel -->
+        <div class="desktop-only collapsed-strip rounded-xl border border-slate-200/90 bg-white shadow-xs flex flex-col items-center py-2 shrink-0 cursor-pointer"
+            (click)="toggleRightCollapse()" pTooltip="Expand Chat" tooltipPosition="left">
+            <button type="button" class="grid-icon-btn mb-2">
+                <i class="pi pi-angle-double-left text-[10px]"></i>
+            </button>
+            <span class="vertical-text text-[9px] font-bold text-slate-500 tracking-wider uppercase">Chat</span>
+        </div>
+        }
+
+    </main>
+</div>

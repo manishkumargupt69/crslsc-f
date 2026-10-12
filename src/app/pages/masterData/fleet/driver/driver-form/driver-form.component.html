@@ -1,0 +1,276 @@
+<app-stepper [steps]="steps" [currentStep]="currentStep" [showStepper]="true" [showProgressBar]="true"
+  (stepChange)="onStepChange($event)">
+</app-stepper>
+
+<form *ngIf="driverForm" [formGroup]="driverForm" (ngSubmit)="onSubmit()">
+
+  <!-- Step 1: Basic Information -->
+  <ng-container *ngIf="currentStep === 1">
+    <div class="card w-full mt-4 p-6">
+      <h3 class="driver-form-section-title">{{ t('group.basicInformation', 'Basic Information') }}</h3>
+      <div class="grid grid-cols-12 gap-4">
+        <ng-container *ngFor="let field of sections[0].fields">
+          <div *ngIf="isFieldVisible(field)" class="form-field"
+            [ngClass]="field.colClass || 'col-span-12 md:col-span-3'">
+            <ng-container [ngSwitch]="field.type">
+
+              <!-- checkbox -->
+              <ng-container *ngSwitchCase="'checkbox'">
+                <div class="driver-form-checkbox">
+                  <p-checkbox [binary]="true" [inputId]="field.control" [formControlName]="field.control"
+                    [disabled]="isReadOnly"></p-checkbox>
+                  <label [for]="field.control" class="form-label">{{ t(field.labelKey, field.labelFallback) }}</label>
+                </div>
+              </ng-container>
+
+              <!-- date -->
+              <ng-container *ngSwitchCase="'date'">
+                <label [for]="field.control" class="form-label">
+                  {{ t(field.labelKey, field.labelFallback) }}
+                  <span *ngIf="field.required" class="required">*</span>
+                </label>
+                <p-datepicker [inputId]="field.control" [formControlName]="field.control" dateFormat="dd-M-yy"
+                  appendTo="body" [showIcon]="true" [showOnFocus]="false" [readonlyInput]="isReadOnly"
+                  [disabled]="isReadOnly"
+                  [placeholder]="t((field.placeholderKey || 'placeholder.selectDate'), (field.placeholderFallback || 'Select Date'))"
+                  [style]="{ width: '100%' }">
+                </p-datepicker>
+              </ng-container>
+
+              <!-- lazy dropdown -->
+              <ng-container *ngSwitchCase="'lazy'">
+                <label [for]="field.control" class="form-label">
+                  {{ t(field.labelKey, field.labelFallback) }}
+                  <span *ngIf="field.required" class="required">*</span>
+                </label>
+                <app-lazy-dropdown [endpoint]="field.endpoint || ''" [payload]="getFieldPayload(field)"
+                  [optionLabel]="field.optionLabel || 'nameCode'" [optionValue]="field.optionValue || 'id'"
+                  [labelField]="field.labelField || field.optionLabel || 'nameCode'"
+                  [disabled]="isReadOnly || (!!field.dependsOn && !driverForm.get(field.dependsOn)?.value)"
+                  [value]="driverForm.get(field.control)?.value"
+                  [selectedOptionData]="field.selectedKey ? selectedOptions[field.selectedKey] : null"
+                  [placeholder]="t((field.placeholderKey || 'placeholder.select'), (field.placeholderFallback || 'Select'))"
+                  (valueChange)="onLazyValueChange(field, $event)" (optionSelect)="onLazySelect(field, $event)">
+                </app-lazy-dropdown>
+                <small *ngIf="isFieldInvalid(field.control)" class="p-error">
+                  {{ t('errorMessages.requiredField', 'This field is required') }}
+                </small>
+              </ng-container>
+
+              <!-- static-select -->
+              <ng-container *ngSwitchCase="'static-select'">
+                <label [for]="field.control" class="form-label">
+                  {{ t(field.labelKey, field.labelFallback) }}
+                  <span *ngIf="field.required" class="required">*</span>
+                </label>
+                <p-dropdown [inputId]="field.control" [formControlName]="field.control" [options]="field.options"
+                  optionLabel="label" optionValue="value" [disabled]="isReadOnly" appendTo="body"
+                  [placeholder]="t((field.placeholderKey || 'placeholder.select'), (field.placeholderFallback || 'Select'))"
+                  styleClass="w-full">
+                </p-dropdown>
+              </ng-container>
+
+              <!-- text/email default -->
+              <ng-container *ngSwitchDefault>
+                <ng-container *ngIf="field.control === 'mobile'; else standardInput">
+                  <app-mobile-country-input [formGroup]="driverForm" [mobileControlName]="'mobile'"
+                    [countryControlName]="'permCountryId'" [labelKey]="'label.mobile'" [labelFallback]="'Mobile'"
+                    [required]="true">
+                  </app-mobile-country-input>
+                </ng-container>
+                <ng-template #standardInput>
+                  <label [for]="field.control" class="form-label">
+                    {{ t(field.labelKey, field.labelFallback) }}
+                    <span *ngIf="field.required" class="required">*</span>
+                  </label>
+                  <input pInputText [id]="field.control" [type]="field.numbersOnly ? 'number' : (field.type || 'text')"
+                    [attr.inputmode]="field.floatOnly ? 'decimal' : null" [formControlName]="field.control"
+                    [readonly]="isReadOnly" [attr.maxlength]="field.maxLength || null" [placeholder]="t(field.placeholderKey || 'placeholder.enterValue',
+                                      field.placeholderFallback || 'Enter value')" class="w-full"
+                    (input)="onTextInput(field, $event)" />
+                  <small *ngIf="isFieldInvalid(field.control)" class="p-error">
+                    {{ t('errorMessages.invalidOrRequired', 'Enter a valid value') }}
+                  </small>
+                </ng-template>
+              </ng-container>
+
+            </ng-container>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Step 2: Address Details (Permanent + Temporary) -->
+  <ng-container *ngIf="currentStep === 2">
+    <!-- Permanent -->
+    <div class="card w-full mt-4 p-6">
+      <h3 class="driver-form-section-title">{{ t('group.permanentAddressDetails', 'Permanent Address Details') }}</h3>
+      <div class="grid grid-cols-12 gap-4">
+        <ng-container *ngFor="let field of sections[1].fields">
+          <div *ngIf="isFieldVisible(field)" class="form-field"
+            [ngClass]="field.colClass || 'col-span-12 md:col-span-3'">
+            <ng-container [ngSwitch]="field.type">
+              <ng-container *ngSwitchCase="'lazy'">
+                <label [for]="field.control" class="form-label">{{ t(field.labelKey, field.labelFallback) }}</label>
+                <app-lazy-dropdown [endpoint]="field.endpoint || ''" [payload]="getFieldPayload(field)"
+                  [optionLabel]="field.optionLabel || 'nameCode'" [optionValue]="field.optionValue || 'id'"
+                  [labelField]="field.labelField || field.optionLabel || 'nameCode'"
+                  [disabled]="isReadOnly || (!!field.dependsOn && !driverForm.get(field.dependsOn)?.value)"
+                  [value]="driverForm.get(field.control)?.value"
+                  [responseTransform]="field.responseTransform || undefined"
+                  [selectedOptionData]="field.selectedKey ? selectedOptions[field.selectedKey] : null"
+                  [placeholder]="t((field.placeholderKey || 'placeholder.select'), (field.placeholderFallback || 'Select'))"
+                  (valueChange)="onLazyValueChange(field, $event)" (optionSelect)="onLazySelect(field, $event)">
+                </app-lazy-dropdown>
+              </ng-container>
+              <ng-container *ngSwitchDefault>
+                <label [for]="field.control" class="form-label">{{ t(field.labelKey, field.labelFallback) }}</label>
+                <input pInputText [id]="field.control" type="text" [formControlName]="field.control"
+                  [readonly]="isReadOnly"
+                  [placeholder]="t((field.placeholderKey || 'placeholder.enterValue'), (field.placeholderFallback || 'Enter value'))"
+                  class="w-full" />
+              </ng-container>
+            </ng-container>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+    <!-- Temporary -->
+    <div class="card w-full mt-4 p-6">
+      <h3 class="driver-form-section-title">{{ t('group.temporaryAddressDetails', 'Temporary Address Details') }}</h3>
+      <div class="grid grid-cols-12 gap-4">
+        <ng-container *ngFor="let field of sections[2].fields">
+          <div *ngIf="isFieldVisible(field)" class="form-field"
+            [ngClass]="field.colClass || 'col-span-12 md:col-span-3'">
+            <ng-container [ngSwitch]="field.type">
+              <ng-container *ngSwitchCase="'lazy'">
+                <label [for]="field.control" class="form-label">{{ t(field.labelKey, field.labelFallback) }}</label>
+                <app-lazy-dropdown [endpoint]="field.endpoint || ''" [payload]="getFieldPayload(field)"
+                  [optionLabel]="field.optionLabel || 'nameCode'" [optionValue]="field.optionValue || 'id'"
+                  [labelField]="field.labelField || field.optionLabel || 'nameCode'"
+                  [disabled]="isReadOnly || (!!field.dependsOn && !driverForm.get(field.dependsOn)?.value)"
+                  [value]="driverForm.get(field.control)?.value"
+                  [responseTransform]="field.responseTransform || undefined"
+                  [selectedOptionData]="field.selectedKey ? selectedOptions[field.selectedKey] : null"
+                  [placeholder]="t((field.placeholderKey || 'placeholder.select'), (field.placeholderFallback || 'Select'))"
+                  (valueChange)="onLazyValueChange(field, $event)" (optionSelect)="onLazySelect(field, $event)">
+                </app-lazy-dropdown>
+              </ng-container>
+              <ng-container *ngSwitchDefault>
+                <label [for]="field.control" class="form-label">{{ t(field.labelKey, field.labelFallback) }}</label>
+                <input pInputText [id]="field.control" type="text" [formControlName]="field.control"
+                  [readonly]="isReadOnly"
+                  [placeholder]="t((field.placeholderKey || 'placeholder.enterValue'), (field.placeholderFallback || 'Enter value'))"
+                  class="w-full" />
+              </ng-container>
+            </ng-container>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Step 3: License Details -->
+  <ng-container *ngIf="currentStep === 3">
+    <div class="card w-full mt-4 p-6">
+      <h3 class="driver-form-section-title">{{ t('group.licenseDetails', 'License Details') }}</h3>
+      <div class="grid grid-cols-12 gap-4">
+        <ng-container *ngFor="let field of sections[3].fields">
+          <div *ngIf="isFieldVisible(field)" class="form-field"
+            [ngClass]="field.colClass || 'col-span-12 md:col-span-3'">
+            <ng-container [ngSwitch]="field.type">
+              <ng-container *ngSwitchCase="'checkbox'">
+                <div class="driver-form-checkbox">
+                  <p-checkbox [binary]="true" [inputId]="field.control" [formControlName]="field.control"
+                    [disabled]="isReadOnly"></p-checkbox>
+                  <label [for]="field.control" class="form-label">{{ t(field.labelKey, field.labelFallback) }}</label>
+                </div>
+              </ng-container>
+              <ng-container *ngSwitchCase="'date'">
+                <label [for]="field.control" class="form-label">{{ t(field.labelKey, field.labelFallback) }}</label>
+                <p-datepicker [inputId]="field.control" [formControlName]="field.control" dateFormat="dd-M-yy"
+                  appendTo="body" [showIcon]="true" [showOnFocus]="false" [readonlyInput]="isReadOnly"
+                  [disabled]="isReadOnly"
+                  [placeholder]="t((field.placeholderKey || 'placeholder.selectDate'), (field.placeholderFallback || 'Select Date'))"
+                  [style]="{ width: '100%' }">
+                </p-datepicker>
+              </ng-container>
+              <ng-container *ngSwitchCase="'lazy'">
+                <label [for]="field.control" class="form-label">{{ t(field.labelKey, field.labelFallback) }}</label>
+                <app-lazy-dropdown [endpoint]="field.endpoint || ''" [payload]="getFieldPayload(field)"
+                  [optionLabel]="field.optionLabel || 'nameCode'" [optionValue]="field.optionValue || 'id'"
+                  [labelField]="field.labelField || field.optionLabel || 'nameCode'" [disabled]="isReadOnly"
+                  [value]="driverForm.get(field.control)?.value"
+                  [selectedOptionData]="field.selectedKey ? selectedOptions[field.selectedKey] : null"
+                  [placeholder]="t((field.placeholderKey || 'placeholder.select'), (field.placeholderFallback || 'Select'))"
+                  (valueChange)="onLazyValueChange(field, $event)" (optionSelect)="onLazySelect(field, $event)">
+                </app-lazy-dropdown>
+              </ng-container>
+              <ng-container *ngSwitchDefault>
+                <label [for]="field.control" class="form-label">
+                  {{ t(field.labelKey, field.labelFallback) }}
+                  <span *ngIf="field.required" class="required">*</span>
+                </label>
+                <input pInputText [id]="field.control" type="text" [formControlName]="field.control"
+                  [readonly]="isReadOnly"
+                  [placeholder]="t((field.placeholderKey || 'placeholder.enterValue'), (field.placeholderFallback || 'Enter value'))"
+                  class="w-full" (input)="onTextInput(field, $event)" />
+                <small *ngIf="isFieldInvalid(field.control)" class="p-error">
+                  {{ t('errorMessages.invalidOrRequired', 'Enter a valid value') }}
+                </small>
+              </ng-container>
+            </ng-container>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Step 4: Guarantor Details -->
+  <ng-container *ngIf="currentStep === 4">
+    <div class="card w-full mt-4 p-6">
+      <h3 class="driver-form-section-title">{{ t('group.guarantorDetails', 'Guarantor Details') }}</h3>
+      <div class="grid grid-cols-12 gap-4">
+        <ng-container *ngFor="let field of sections[4].fields">
+          <div class="form-field" [ngClass]="field.colClass || 'col-span-12 md:col-span-3'">
+            <label [for]="field.control" class="form-label">{{ t(field.labelKey, field.labelFallback) }}</label>
+            <input pInputText [id]="field.control" type="text" [formControlName]="field.control" [readonly]="isReadOnly"
+              [attr.maxlength]="field.maxLength || null"
+              [placeholder]="t((field.placeholderKey || 'placeholder.enterValue'), (field.placeholderFallback || 'Enter value'))"
+              class="w-full" (input)="onTextInput(field, $event)" />
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Step 5: Documents -->
+  <div *ngIf="currentStep === 5" class="card w-full mt-4 p-6">
+    <h3 class="driver-form-section-title">{{ t('group.documentUpload', 'Document Upload') }}</h3>
+    <app-file-upload [config]="fileUploadConfig" [isReadOnly]="isReadOnly" [docType]="'Driver'"
+      [existingFiles]="isEditMode ? displayDocumentArray : uploadedFiles" (filesChange)="onFilesChange($event)"
+      (filePreview)="onFilePreview($event)" (fileDownload)="onFileDownload($event)" (fileDelete)="onFileDelete($event)">
+    </app-file-upload>
+  </div>
+
+</form>
+
+<!-- Sticky Actions -->
+<div
+  class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+      class="p-button-primary"></button>
+    <button *ngIf="!isReadOnly" pButton type="button" (click)="onReset()" [label]="t('buttons.reset', 'Reset')"
+      icon="pi pi-refresh" class="p-button-primary"></button>
+  </div>
+  <div class="sticky-actions-right flex gap-2">
+    <button *ngIf="currentStep > 1" pButton type="button" (click)="previousStep()"
+      [label]="t('buttons.previous', 'Previous')" icon="pi pi-arrow-left" class="p-button-primary"></button>
+    <button *ngIf="currentStep < 5" pButton type="button" (click)="nextStep()" [label]="t('buttons.next', 'Next')"
+      icon="pi pi-arrow-right" iconPos="right" class="p-button-primary"></button>
+    <button *ngIf="!isReadOnly" pButton type="button" (click)="onSubmit()"
+      [label]="t(actionLabelKey, actionLabelFallback)" icon="pi pi-save" class="p-button-primary"></button>
+  </div>
+</div>

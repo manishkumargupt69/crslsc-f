@@ -1,0 +1,144 @@
+.active-sessions-panel {
+    width: 100%;
+    min-width: 22rem;
+    max-width: 26rem;
+    padding: 0.75rem;
+}
+
+.active-sessions-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.active-sessions-title {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.active-sessions-subtitle {
+    font-size: 0.8125rem;
+    color: var(--text-color-secondary);
+    margin-top: 0.15rem;
+}
+
+.active-sessions-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.select-all-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.active-sessions-list {
+    max-height: 24rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.session-card {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.75rem;
+    border: 1px solid var(--surface-border);
+    border-radius: 0.75rem;
+    background: var(--surface-card);
+}
+
+.session-card-current {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-color) 15%, transparent);
+}
+
+.session-selector {
+    display: inline-flex;
+    align-items: flex-start;
+    padding-top: 0.2rem;
+}
+
+.session-content {
+    min-width: 0;
+}
+
+.session-topline {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.2rem;
+}
+
+.session-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    word-break: break-word;
+}
+
+.session-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+    color: var(--primary-color);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.session-subtitle,
+.session-meta {
+    font-size: 0.8125rem;
+    color: var(--text-color-secondary);
+    word-break: break-word;
+}
+
+.session-logout-button {
+    align-self: center;
+}
+
+.active-sessions-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 5rem;
+    color: var(--text-color-secondary);
+    font-size: 0.875rem;
+    text-align: center;
+    padding: 0.5rem;
+}
+
+.icon-button {
+    border: 0;
+    background: transparent;
+    color: var(--text-color-secondary);
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.icon-button:hover:not(:disabled) {
+    background: var(--surface-hover);
+}
+
+.icon-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

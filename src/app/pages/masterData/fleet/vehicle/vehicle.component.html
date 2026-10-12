@@ -1,0 +1,284 @@
+<p-confirmDialog></p-confirmDialog>
+
+<!-- Vehicle Status Log Dialog -->
+<p-dialog
+  [(visible)]="showStatusLogDialog"
+  [modal]="true"
+  [style]="{ width: '90vw', maxWidth: '1200px' }"
+  [draggable]="true"
+  [resizable]="true"
+  [maximizable]="true"
+  styleClass="vehicle-status-log-dialog"
+  (onHide)="statusLogData = []">
+
+  <ng-template pTemplate="header">
+    <div class="flex align-items-center gap-3">
+      <span class="font-semibold text-lg">{{ t('dialogs.vehicleStatusLog', 'Vehicle Status Log') }}</span>
+      <span *ngIf="selectedVehicleNumber"
+        class="px-3 py-1 border-round-lg font-bold text-sm"
+        style="background: var(--primary-100, #e3f2fd); color: var(--primary-700, #1565c0); border: 1px solid var(--primary-300, #90caf9);">
+        <i class="pi pi-car mr-1"></i>{{ selectedVehicleNumber }}
+      </span>
+      <span *ngIf="selectedVehicleStatus"
+        class="px-2 py-1 border-round text-xs font-semibold"
+        style="background: var(--green-100, #dcfce7); color: var(--green-700, #15803d); border: 1px solid var(--green-300, #86efac);">
+        {{ selectedVehicleStatus }}
+      </span>
+    </div>
+  </ng-template>
+
+  <!-- Loading skeleton -->
+  <div *ngIf="statusLogLoading" class="flex flex-column gap-2 p-2">
+    <p-skeleton height="2.5rem" styleClass="mb-2" *ngFor="let i of [1,2,3,4,5]"></p-skeleton>
+  </div>
+
+  <!-- Data table -->
+  <app-sortable-filter-table
+    *ngIf="!statusLogLoading"
+    [data]="statusLogData"
+    [columns]="statusLogColumns"
+    [emptyMessage]="t('info.noStatusLogs', 'No status log records found for this vehicle.')">
+  </app-sortable-filter-table>
+
+  <ng-template pTemplate="footer">
+    <p-button
+      [label]="t('buttons.close', 'Close')"
+      icon="pi pi-times"
+      (onClick)="showStatusLogDialog = false"
+      styleClass="p-button-secondary p-button-outlined">
+    </p-button>
+  </ng-template>
+</p-dialog>
+
+<app-master-list
+  [tableKey]="'VEHICLE'"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  (add)="addData()"
+  (edit)="editData($event)"
+  (delete)="confirmDelete($event)"
+  (view)="viewData($event)"
+  [showActionToolbar]="true"
+  [showGlobalSearch]="true"
+  [showExportButtons]="true"
+  [showPagination]="true"
+  [exportFn]="exportFn"
+  (payloadChange)="onTablePayload($event)"
+  [button1Show]="ShowVehicleStatus"
+  button1Label="{{ t('buttons.vehicleStatusLog', 'Vehicle Status Log') }}"
+  [button1Icon]="'pi pi-file'"
+  button1Tooltip="{{ t('tooltips.vehicleStatusLog', 'Vehicle Status Log') }}"
+  (button1Function)="openVehicleStatus($event)"
+  [button2Show]="ShowVehicleStatus"
+  [button2Label]="attachDetachButtonLabel"
+  [button2Icon]="'pi pi-link'"
+  [button2Tooltip]="attachDetachButtonLabel"
+  (button2Function)="openAttachDetachDialog($event)"
+  (selectionChange)="onRowSelectionChange($event)"
+  [showAdd]="showAdd"
+  [showEdit]="showEdit"
+  [showDelete]="showDelete"
+  [showView]="showView"
+  [moduleName]="moduleName"
+  [componentName]="componentName">
+</app-master-list>
+
+<!-- Attach / Detach Vehicle & Trailer Dialog -->
+<p-dialog
+  [(visible)]="showAttachDetachDialog"
+  [modal]="true"
+  [style]="{ width: '480px' }"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isSubmittingAttachDetach"
+  (onHide)="closeAttachDetachDialog()">
+
+  <ng-template pTemplate="header">
+    <div class="flex items-center gap-2 font-bold text-lg text-gray-800 dark:text-gray-100">
+      <i class="pi pi-link text-primary text-xl"></i>
+      <span>
+        <ng-container *ngIf="isAttachedMode; else detachHeaderTpl">
+          {{ t('dialogs.attachVehicleTrailer', 'Attach Vehicle / Trailer') }}
+        </ng-container>
+        <ng-template #detachHeaderTpl>
+          {{ t('dialogs.detachVehicleTrailer', 'Detach Trailer') }}
+        </ng-template>
+      </span>
+    </div>
+  </ng-template>
+
+  <!-- Attach Mode -->
+  <ng-container *ngIf="isAttachedMode; else detachBodyTpl">
+    <div class="flex flex-col gap-4 py-2">
+      <!-- Vehicle Field -->
+      <div class="flex flex-col gap-1.5">
+        <label class="font-medium text-sm text-gray-700 dark:text-gray-200">
+          {{ t('label.vehicle', 'Vehicle') }} <span class="text-red-500">*</span>
+        </label>
+        <ng-container *ngIf="selectedRowIsTrailer; else fixedVehicleTpl">
+          <app-lazy-dropdown
+            [endpoint]="vehicleDropdownEndpoint"
+            [payload]="vehicleDropdownPayload"
+            optionLabel="vehicleNumber"
+            optionValue="id"
+            labelField="vehicleNumber"
+            [placeholder]="t('placeholder.selectVehicle', 'Select Vehicle')"
+            [value]="attachVehicleId"
+            [selectedOptionData]="attachVehicleData"
+            (optionSelect)="onAttachVehicleSelect($event)">
+          </app-lazy-dropdown>
+        </ng-container>
+        <ng-template #fixedVehicleTpl>
+          <input
+            type="text"
+            pInputText
+            [value]="selectedRowVehicleNumber"
+            readonly
+            class="w-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 cursor-not-allowed" />
+        </ng-template>
+      </div>
+
+      <!-- Trailer Field -->
+      <div class="flex flex-col gap-1.5">
+        <label class="font-medium text-sm text-gray-700 dark:text-gray-200">
+          {{ t('label.trailer', 'Trailer') }} <span class="text-red-500">*</span>
+        </label>
+        <ng-container *ngIf="!selectedRowIsTrailer; else fixedTrailerTpl">
+          <app-lazy-dropdown
+            [endpoint]="vehicleDropdownEndpoint"
+            [payload]="trailerDropdownPayload"
+            optionLabel="vehicleNumber"
+            optionValue="id"
+            labelField="vehicleNumber"
+            [placeholder]="t('placeholder.selectTrailer', 'Select Trailer')"
+            [value]="attachTrailerId"
+            [selectedOptionData]="attachTrailerData"
+            (optionSelect)="onAttachTrailerSelect($event)">
+          </app-lazy-dropdown>
+        </ng-container>
+        <ng-template #fixedTrailerTpl>
+          <input
+            type="text"
+            pInputText
+            [value]="selectedRowVehicleNumber"
+            readonly
+            class="w-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 cursor-not-allowed" />
+        </ng-template>
+      </div>
+
+      <!-- Date Field -->
+      <div class="flex flex-col gap-1.5">
+        <label class="font-medium text-sm text-gray-700 dark:text-gray-200">
+          {{ t('label.date', 'Date') }} <span class="text-red-500">*</span>
+        </label>
+        <p-datepicker
+          [(ngModel)]="attachDate"
+          dateFormat="dd-M-yy"
+          [showIcon]="true"
+          [showTime]="false"
+          appendTo="body"
+          styleClass="w-full">
+        </p-datepicker>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Detach Mode -->
+  <ng-template #detachBodyTpl>
+    <div class="flex flex-col gap-4 py-2">
+      <!-- Selected Vehicle Display -->
+      <div class="flex flex-col gap-1.5">
+        <label class="font-medium text-sm text-gray-700 dark:text-gray-200">
+          {{ selectedRowIsTrailer ? t('label.trailer', 'Trailer') : t('label.vehicle', 'Vehicle') }}
+        </label>
+        <input
+          type="text"
+          pInputText
+          [value]="selectedRowVehicleNumber"
+          readonly
+          class="w-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 cursor-not-allowed" />
+      </div>
+
+      <!-- Attached Item Display (if available) -->
+      <div *ngIf="attachedItemName" class="flex flex-col gap-1.5">
+        <label class="font-medium text-sm text-gray-700 dark:text-gray-200">
+          {{ selectedRowIsTrailer ? t('label.attachedVehicle', 'Attached Vehicle') : t('label.attachedTrailer', 'Attached Trailer') }}
+        </label>
+        <input
+          type="text"
+          pInputText
+          [value]="attachedItemName"
+          readonly
+          class="w-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 cursor-not-allowed" />
+      </div>
+
+      <!-- To Date Field -->
+      <div class="flex flex-col gap-1.5">
+        <label class="font-medium text-sm text-gray-700 dark:text-gray-200">
+          {{ t('label.toDate', 'To Date') }} <span class="text-red-500">*</span>
+        </label>
+        <p-datepicker
+          [(ngModel)]="detachDate"
+          dateFormat="dd-M-yy"
+          [showIcon]="true"
+          [showTime]="true"
+          [hourFormat]="'12'"
+          appendTo="body"
+          styleClass="w-full">
+        </p-datepicker>
+      </div>
+
+      <!-- Remarks Field -->
+      <div class="flex flex-col gap-1.5">
+        <label class="font-medium text-sm text-gray-700 dark:text-gray-200">
+          {{ t('label.remarks', 'Remarks') }}
+        </label>
+        <input
+          type="text"
+          pInputText
+          [(ngModel)]="detachRemarks"
+          [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')"
+          class="w-full" />
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2 pt-2">
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.cancel', 'Cancel')"
+        class="p-button-outlined p-button-secondary"
+        [disabled]="isSubmittingAttachDetach"
+        (click)="closeAttachDetachDialog()">
+      </button>
+
+      <button
+        *ngIf="isAttachedMode; else detachBtnTpl"
+        pButton
+        type="button"
+        [label]="t('buttons.attach', 'Attach')"
+        class="p-button-primary"
+        [loading]="isSubmittingAttachDetach"
+        (click)="submitAttach()">
+      </button>
+
+      <ng-template #detachBtnTpl>
+        <button
+          pButton
+          type="button"
+          [label]="t('buttons.detach', 'Detach')"
+          class="p-button-danger"
+          [loading]="isSubmittingAttachDetach"
+          (click)="submitDetach()">
+        </button>
+      </ng-template>
+    </div>
+  </ng-template>
+</p-dialog>

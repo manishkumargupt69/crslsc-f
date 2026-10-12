@@ -1,0 +1,148 @@
+/* Relying purely on Tailwind dynamic theme color classes and custom theme variables */
+
+.theme-solid-box {
+    background-color: var(--topbar-bg);
+    color: var(--topbar-item-text-color);
+    transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.theme-accent-box {
+    border-color: var(--topbar-bg) !important;
+    transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    // h1,
+    // h2,
+    // h3,
+    // h4 {
+    //     color: var(--topbar-bg) !important;
+    //     transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    // }
+}
+
+.p-history-table-container {
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--surface-border, #e2e8f0);
+}
+
+.no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.ticket-action-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.ticket-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    padding: 0;
+    flex-shrink: 0;
+
+    &:hover {
+        background: #f1f5f9;
+        color: var(--primary-color, #0f766e);
+        border-color: var(--primary-color, #0f766e);
+    }
+
+    &:active {
+        transform: scale(0.95);
+    }
+
+    &.ticket-icon-btn--status {
+        background: var(--primary-color, #0f766e);
+        color: #ffffff;
+        border-color: var(--primary-color, #0f766e);
+
+        &:hover {
+            opacity: 0.9;
+            filter: brightness(1.05);
+        }
+    }
+}
+
+.change-item {
+    margin-bottom: 2px;
+    font-size: 11px;
+}
+
+.change-key {
+    font-weight: 600;
+    color: #475569; /* slate-600 */
+    margin-right: 4px;
+}
+
+.change-from {
+    text-decoration: line-through;
+    color: #94a3b8; /* slate-400 */
+}
+
+.change-arrow {
+    color: #64748b;
+    margin: 0 4px;
+}
+
+.change-to {
+    color: #0f766e; /* primary / emerald */
+    font-weight: 500;
+}
+
+.ticket-details-body,
+.ticket-details-card,
+:host ::ng-deep .ticket-details-content {
+    min-width: 0;
+    max-width: 100%;
+}
+
+:host ::ng-deep .ticket-details-content {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+
+    :where(p, div, span, li, strong, b, em, h1, h2, h3, h4, h5, h6) {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    :where(table) {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    :where(img, video, iframe) {
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+@media (max-width: 768px) {
+    .mobile-only {
+        display: inline-flex !important;
+    }
+}
+
+@media (min-width: 769px) {
+    .mobile-only {
+        display: none !important;
+    }
+}

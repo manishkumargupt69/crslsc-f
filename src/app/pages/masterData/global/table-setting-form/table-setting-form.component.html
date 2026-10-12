@@ -1,0 +1,109 @@
+<div class="card w-full p-6">
+
+  <h2 class="text-xl font-semibold text-gray-700 mb-6">{{ t('label.tableSetting', 'Table Setting') }}</h2>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="grid grid-cols-12 gap-4">
+
+      <!-- Table Name -->
+      <div class="col-span-12 md:col-span-4 form-field">
+        <label class="form-label">
+          {{ t('label.tableName', 'Table Name') }} <span class="required-mark">*</span>
+        </label>
+        <input
+          pInputText
+          formControlName="tableName"
+          type="text"
+          [placeholder]="t('placeholder.enterTableName', 'Enter table name (e.g. ODA)')"
+          class="w-full" />
+        <small
+          class="text-red-500"
+          *ngIf="form.get('tableName')?.invalid && form.get('tableName')?.touched">
+          {{ t('errorMessages.tableNameRequired', 'Table name is required.') }}
+        </small>
+      </div>
+
+      <!-- Settings JSON Textarea -->
+      <div class="col-span-12 form-field">
+        <div class="flex items-center justify-between mb-1">
+          <label class="form-label mb-0">
+            {{ t('label.settingsJson', 'Settings (JSON)') }} <span class="required-mark">*</span>
+          </label>
+          <!-- Format button — pretty print karo -->
+          <button
+            type="button"
+            pButton
+            [label]="t('buttons.formatJson', 'Format JSON')"
+            icon="pi pi-code"
+            class="p-button-primary"
+            (click)="formatJson()">
+          </button>
+        </div>
+
+        <textarea
+          pTextarea
+          formControlName="settings"
+          rows="14"
+          [placeholder]="t('placeholder.pasteJsonArray', 'Paste your JSON array here...')"
+          class="w-full font-mono text-sm"
+          style="resize: vertical;">
+        </textarea>
+
+        <!-- JSON validation error -->
+        <small class="text-red-500" *ngIf="jsonError">
+          <i class="pi pi-exclamation-triangle mr-1"></i>{{ jsonError }}
+        </small>
+
+        <!-- Required error -->
+        <small
+          class="text-red-500"
+          *ngIf="!jsonError && form.get('settings')?.invalid && form.get('settings')?.touched">
+          {{ t('errorMessages.settingsJsonRequired', 'Settings JSON is required.') }}
+        </small>
+
+        <!-- Valid indicator -->
+        <small
+          class="text-green-600"
+          *ngIf="!jsonError && form.get('settings')?.value?.trim() && form.get('settings')?.valid">
+          <i class="pi pi-check-circle mr-1"></i>{{ t('info.validJson', 'Valid JSON') }}
+        </small>
+      </div>
+
+    </div>
+
+    <!-- Actions -->
+    <div class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+      <div class="sticky-actions-left flex gap-2">
+      <button
+        pButton
+        type="button"
+        (click)="onCancel()"
+        [label]="t('buttons.cancel', 'Cancel')"
+        icon="pi pi-times"
+        class="p-button-primary">
+      </button>
+      <button
+        pButton
+        type="button"
+        (click)="onReset()"
+        [label]="t('buttons.reset', 'Reset')"
+        icon="pi pi-refresh"
+        class="p-button-primary">
+      </button>
+      </div>
+      <div class="sticky-actions-right flex gap-2">
+      <button
+        pButton
+        type="submit"
+        [label]="t('buttons.save', 'Save')"
+        icon="pi pi-save"
+        class="p-button-primary"
+        [disabled]="form.invalid || !!jsonError || isSubmitting">
+      </button>
+      </div>
+    </div>
+
+  </form>
+
+</div>
+

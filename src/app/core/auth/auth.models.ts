@@ -1,25 +1,38 @@
-import { BackendLanguageItem, BranchContext, CompanyContext, RoleContext, UserProfile } from '@/core/session';
+export type AuthEventType =
+  | 'auth/login'
+  | 'auth/logout'
+  | 'auth/tokens'
+  | 'auth/idle/ping'
+  | 'auth/idle/timeout'
+  // Context-switch events — broadcast on company/branch/role/year/language change
+  | 'ctx/company'
+  | 'ctx/branch'
+  | 'ctx/role'
+  | 'ctx/year'
+  | 'ctx/language'
+  // Theme-change event — broadcast when user updates appearance settings
+  | 'ctx/theme';
 
-export interface LoginCredentials {
-  username: string;
-  password: string;
-  rememberMe?: boolean;
-}
-
-/**
- * Authentication Response Payload.
- * Maps authenticated user profile, JWT tokens, company/branch/role contexts, and RBAC permissions.
- */
-export interface AuthResponse {
-  user: UserProfile;
-  token: string;
+export interface AuthTokens {
+  accessToken: string;
   refreshToken?: string;
-  company?: CompanyContext | null;
-  branch?: BranchContext | null;
-  role?: RoleContext | null;
-  year?: string;
-  language?: string;
-  languageData?: BackendLanguageItem[];
-  permissions?: string[];
-  rawRoles?: unknown[];
+  expiresAtEpochMs?: number;
 }
+
+export interface LoginInfo {
+  token?: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  userData?: Record<string, unknown>;
+  uiLabels?: Record<string, unknown> | null;
+  [key: string]: unknown;
+}
+
+export interface AuthSyncEvent<TPayload = unknown> {
+  id: string;
+  type: AuthEventType;
+  atEpochMs: number;
+  sourceTabId: string;
+  payload?: TPayload;
+}
+

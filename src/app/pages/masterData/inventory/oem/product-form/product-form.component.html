@@ -1,0 +1,164 @@
+<div class="card w-full mt-1.5 p-8">
+
+  <!-- Top section: OEM dropdown -->
+  <div class="details-fields grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 gap-4 w-full mb-6">
+    <div class="form-field w-full">
+      <label for="oem" class="font-medium block mb-2">
+        {{ t('label.oem', 'OEM') }}
+      </label>
+      <app-lazy-dropdown
+        [endpoint]="oemEndpoint"
+        [payload]="oemPayload"
+        [optionLabel]="'name'"
+        [optionValue]="'id'"
+        [labelField]="'name'"
+        [disabled]="isEditMode"
+        [value]="model.oemId"
+        [selectedOptionData]="selectedOemOption"
+        [placeholder]="t('placeholder.selectOem', 'Select OEM')"
+        (valueChange)="onOemValueChange($event)"
+        (optionSelect)="onOemSelect($event)"
+        class="w-full">
+      </app-lazy-dropdown>
+    </div>
+  </div>
+
+  <!-- Product Table Section (shown only when an OEM is selected) -->
+  <div *ngIf="model.oemId" class="subprocess-card animate-fadeIn" style="border-radius:8px; padding:1.5rem; overflow:visible;">
+    <div class="flex justify-between items-center mb-4">
+      <span class="text-lg font-semibold text-color">
+        {{ t('label.oemProduct', 'OEM Product') }}
+      </span>
+      <button pButton type="button" icon="pi pi-plus" class="p-button-sm"
+        (click)="addNewProductRow()"
+        [disabled]="hasActiveEdit"
+        [label]="t('buttons.addProduct', 'Add Product')">
+      </button>
+    </div>
+
+    <app-sortable-filter-table
+      #sortableTable
+      [data]="selectedOemProducts"
+      [columns]="tableColumns"
+      [cellTemplates]="cellTemplatesMap"
+      [headerTemplates]="headerTemplatesMap"
+      [actionTemplate]="actionCol"
+      [actionHeader]="t('label.actions', 'Actions')"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[5, 10, 25, 50]"
+      [emptyMessage]="t('common.noDataFound', 'No data found')">
+    </app-sortable-filter-table>
+  </div>
+
+  <!-- Footer Actions -->
+  <div class="dynamic-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+    <div class="sticky-actions-left flex gap-2">
+      <button pButton type="button" (click)="onBack()" icon="pi pi-arrow-left"
+        class="p-button-sm p-button-info p-button-outlined p-button-rounded"
+        [label]="t('buttons.back', 'Back')">
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Cell Templates for SortableFilterTable -->
+<ng-template #lineNoCol let-row let-origIdx="origIdx" let-rowIndex="rowIndex">
+  <span>{{ (origIdx !== undefined ? origIdx : rowIndex) + 1 }}</span>
+</ng-template>
+
+<ng-template #productHeader let-column>
+  <span class="sft-th-label sft-th-label--sortable" [title]="column.header">
+    {{ column.header }} <span class="text-red-500">*</span>
+  </span>
+</ng-template>
+
+<ng-template #productCol let-row>
+  <ng-container *ngIf="row.editing; else viewProductName">
+    <app-lazy-dropdown
+      [endpoint]="productEndpoint"
+      [payload]="productPayload"
+      [appendToBody]="true"
+      [optionLabel]="'codeValue'"
+      [optionValue]="'id'"
+      [labelField]="'codeValue'"
+      [value]="row.productId"
+      [selectedOptionData]="row.selectedProductOption"
+      [placeholder]="t('placeholder.selectProduct', 'Select Product')"
+      (valueChange)="onProductValueChange(row, $event)"
+      (optionSelect)="onProductSelect(row, $event)"
+      style="width: 100%; display: block;">
+    </app-lazy-dropdown>
+  </ng-container>
+  <ng-template #viewProductName>{{ row.productName }}</ng-template>
+</ng-template>
+
+<ng-template #descriptionCol let-row>
+  <ng-container *ngIf="row.editing; else viewDescription">
+    <input pInputText [(ngModel)]="row.description"
+      [placeholder]="t('placeholder.enterOemProductDescription', 'Description')" class="w-full" />
+  </ng-container>
+  <ng-template #viewDescription>{{ row.description }}</ng-template>
+</ng-template>
+
+<!-- Action Column Template -->
+<ng-template #actionCol let-row>
+  <div class="flex gap-2">
+    <ng-container *ngIf="row.editing; else prodActionBtns">
+      <button pButton type="button" icon="pi pi-check"
+        class="p-button-sm p-button-success p-button-outlined p-button-rounded p-button-icon-only"
+        (click)="saveProductEdit(row)"
+        [loading]="isSaving"
+        [pTooltip]="t('tooltips.save', 'Save')" tooltipPosition="top"
+        style="width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;">
+      </button>
+      <button pButton type="button" icon="pi pi-times"
+        class="p-button-sm p-button-secondary p-button-outlined p-button-rounded p-button-icon-only"
+        (click)="cancelProductEdit(row)"
+        [disabled]="isSaving"
+        [pTooltip]="t('tooltips.cancel', 'Cancel')" tooltipPosition="top"
+        style="width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;">
+      </button>
+    </ng-container>
+    <ng-template #prodActionBtns>
+      <button pButton type="button" icon="pi pi-pencil"
+        class="p-button-sm p-button-info p-button-outlined p-button-rounded"
+        (click)="editProductRow(row)"
+        [disabled]="hasActiveEdit"
+        [pTooltip]="t('tooltips.edit', 'Edit')" tooltipPosition="top"
+        style="width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;">
+      </button>
+      <button pButton type="button" icon="pi pi-trash"
+        class="p-button-sm p-button-danger p-button-outlined p-button-rounded"
+        (click)="confirmDeleteProductRow(row)"
+        [disabled]="hasActiveEdit"
+
+        [pTooltip]="t('tooltips.delete', 'Delete')" tooltipPosition="top"
+        style="width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;"
+
+      >
+      </button>
+    </ng-template>
+  </div>
+</ng-template>
+
+<!-- Delete Confirmation Dialog -->
+<p-dialog [header]="t('dialogs.confirmDelete', 'Confirm Delete')"
+  [(visible)]="showDeleteDialog" [modal]="true" [closable]="false"
+  [style]="{width: '350px'}">
+  <div style="text-align:center; padding:1rem;">
+    <span class="pi pi-exclamation-triangle" style="font-size:2rem; color:#F25C05;"></span>
+    <div style="margin-top:1rem; font-weight:600;">
+      {{ t('dialogs.deleteOemProductConfirmMessage', 'Are you sure you want to delete this OEM Product?') }}
+    </div>
+    <div style="margin-top:2rem; display:flex; justify-content:center; gap:1rem;">
+      <button pButton type="button" icon="pi pi-check" class="p-button-primary"
+        (click)="handleDeleteConfirmed()" [label]="t('buttons.yesDelete', 'Yes, Delete')">
+      </button>
+      <button pButton type="button" icon="pi pi-times" class="p-button-secondary"
+        (click)="handleDeleteCancelled()" [label]="t('buttons.cancel', 'Cancel')">
+      </button>
+    </div>
+  </div>
+</p-dialog>

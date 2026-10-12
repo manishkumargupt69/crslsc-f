@@ -1,0 +1,231 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="onDialogVisibleChange($event)"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="true"
+  [resizable]="true"
+  position="top"
+  [style]="{ width: '95vw', maxWidth: '1600px', height: '85vh' }"
+  [header]="dialogHeader"
+  (onHide)="onHide()"
+>
+  <p-table [value]="sortedRouteSegments()" [scrollable]="true" scrollHeight="calc(85vh - 140px)" styleClass="p-datatable-gridlines p-datatable-sm p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr>
+        <th style="width: 70px; text-align: center;">{{ t('label.sequence', 'Sequence') }}</th>
+        <th class="w-[170px] min-w-[170px] max-w-[190px]">{{ t('label.location', 'Location') }}</th>
+        <th class="w-[110px] min-w-[110px] max-w-[110px]">{{ t('label.loadCns', 'Load CNs') }}</th>
+        <th class="w-[110px] min-w-[110px] max-w-[110px]">{{ t('label.unloadCns', 'Unload CNs') }}</th>
+        <th>{{ t('label.lastEvent', 'Last Event') }}</th>
+        <th style="min-width: 175px;" class="whitespace-nowrap">{{ t('label.lastEventAt', 'Last Event At') }}</th>
+        <th style="width: 140px; text-align: center;">{{ t('label.operationEvents', 'Operation Events') }}</th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-segment>
+      <tr>
+        <td style="text-align: center;">
+          <span class="font-bold">{{ segment.sequence ?? '-' }}</span>
+        </td>
+        <td class="w-[170px] max-w-[190px]">
+          <div class="route-cell-scroll max-w-[190px] font-medium" [pTooltip]="getSegmentLocation(segment)" tooltipPosition="top">
+            {{ getSegmentLocation(segment) }}
+          </div>
+        </td>
+        <td class="w-[110px] max-w-[110px]">
+          <div class="route-cell-scroll max-w-[110px] text-gray-600" [pTooltip]="formatCns(segment.loadCns)" tooltipPosition="top">
+            {{ formatCns(segment.loadCns) }}
+          </div>
+        </td>
+        <td class="w-[110px] max-w-[110px]">
+          <div class="route-cell-scroll max-w-[110px] text-gray-600" [pTooltip]="formatCns(segment.unloadCns)" tooltipPosition="top">
+            {{ formatCns(segment.unloadCns) }}
+          </div>
+        </td>
+        <td>
+          @if (segment.lastEventType) {
+            <p-tag [value]="segment.lastEventType" [severity]="getEventTypeSeverity(segment.lastEventType)"></p-tag>
+          } @else {
+            <span>-</span>
+          }
+        </td>
+        <td class="whitespace-nowrap">{{ formatDateTimeDisplay(segment.lastEventAt) }}</td>
+        <td style="text-align: center;">
+          <p-button
+            icon="pi pi-eye"
+            [label]="t('buttons.view', 'View')"
+            styleClass="p-button-outlined p-button-sm p-button-info"
+            [disabled]="!segment.operationEvents || !segment.operationEvents.length"
+            [pTooltip]="t('tooltips.viewOperationEvents', 'View Operation Events')"
+            (onClick)="viewOperationEvents(segment)"
+          ></p-button>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="7" class="text-center p-4">
+          {{ t('info.noDataFound', 'No route segments found') }}
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>
+
+<!-- Operation Events Sub-Dialog -->
+<p-dialog
+  [visible]="showEventsDialog()"
+  (visibleChange)="onEventsDialogVisibleChange($event)"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="true"
+  [resizable]="true"
+  position="top"
+  [style]="{ width: '70vw' }"
+  [header]="t('label.operationEventsDetail', 'Operation Events') + (selectedSegmentLocation() ? ' - ' + selectedSegmentLocation() : '')"
+  (onHide)="closeEventsDialog()"
+>
+  <p-table [value]="selectedOperationEvents()" [scrollable]="true" scrollHeight="400px" styleClass="p-datatable-gridlines p-datatable-sm">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>{{ t('label.eventType', 'Event Type') }}</th>
+        <th style="min-width: 175px;" class="whitespace-nowrap">{{ t('label.eventDateTime', 'Event Date & Time') }}</th>
+        <th>{{ t('label.cnNumber', 'CN Number') }}</th>
+        <th>{{ t('label.qty', 'Qty') }}</th>
+        <th>{{ t('label.remarks', 'Remarks') }}</th>
+        <th>{{ t('label.createdBy', 'Created By') }}</th>
+        <th style="width: 120px; text-align: center;">{{ t('label.podDocuments', 'POD Docs') }}</th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-event>
+      <tr>
+        <td>
+          @if (event.eventType) {
+            <p-tag [value]="event.eventType" [severity]="getEventTypeSeverity(event.eventType)"></p-tag>
+          } @else {
+            <span>-</span>
+          }
+        </td>
+        <td class="whitespace-nowrap">{{ formatDateTimeDisplay(event.eventDateTime) }}</td>
+        <td>{{ getEventCnNumber(event) }}</td>
+        <td>{{ getEventQty(event) }}</td>
+        <td>{{ event.remarks || '-' }}</td>
+        <td>{{ event.createdBy || '-' }}</td>
+        <td style="text-align: center;">
+          @if (getPodDocCount(event) > 0) {
+            <p-button
+              icon="pi pi-file"
+              [label]="getPodDocCount(event).toString()"
+              styleClass="p-button-outlined p-button-sm p-button-secondary"
+              [pTooltip]="t('tooltips.viewPodDocuments', 'View POD Documents')"
+              (onClick)="openPodDocsModal(event)"
+            ></p-button>
+          } @else {
+            <span>-</span>
+          }
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="7" class="text-center p-4">
+          {{ t('info.noEventsFound', 'No operation events found') }}
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>
+
+<!-- POD Documents Detail Modal -->
+<p-dialog
+  [visible]="showPodDocsModal()"
+  (visibleChange)="onPodDocsModalVisibleChange($event)"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="true"
+  [resizable]="true"
+  position="top"
+  [style]="{ width: '60vw' }"
+  [header]="t('label.podDocuments', 'POD Documents')"
+  (onHide)="closePodDocsModal()"
+>
+  <p-table [value]="selectedPodDocs()" [scrollable]="true" scrollHeight="350px" styleClass="p-datatable-gridlines p-datatable-sm">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>{{ t('label.docNumber', 'Doc Number') }}</th>
+        <th>{{ t('label.documentType', 'Doc Type') }}</th>
+        <th>{{ t('label.description', 'Description') }}</th>
+        <th>{{ t('label.createdBy', 'Created By') }}</th>
+        <th style="width: 100px; text-align: center;">{{ t('label.preview', 'Preview') }}</th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-doc>
+      <tr>
+        <td>{{ doc.documentNumber || '-' }}</td>
+        <td>{{ doc.documentType || '-' }}</td>
+        <td>{{ doc.description || '-' }}</td>
+        <td>{{ doc.createdBy || '-' }}</td>
+        <td style="text-align: center;">
+          @if (doc.signedUrl || doc.attachmentUrl) {
+            <div class="flex items-center justify-center cursor-pointer" (click)="previewPodDoc(doc)">
+              @if (isDocPdf(doc)) {
+                <div class="w-10 h-10 bg-red-100 text-red-600 rounded border border-red-200 flex flex-col items-center justify-center hover:shadow transition-shadow" [pTooltip]="t('tooltips.previewDocument', 'Preview Document')">
+                  <i class="pi pi-file-pdf text-lg"></i>
+                  <span class="text-[9px] font-bold">PDF</span>
+                </div>
+              } @else {
+                <img
+                  [src]="doc.signedUrl || doc.attachmentUrl"
+                  [alt]="doc.documentNumber || doc.documentType"
+                  class="w-10 h-10 object-cover rounded border border-gray-300 hover:opacity-80 hover:shadow transition-all"
+                  [pTooltip]="t('tooltips.previewDocument', 'Preview Document')"
+                />
+              }
+            </div>
+          } @else {
+            <span>-</span>
+          }
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="5" class="text-center p-4">
+          {{ t('info.noPodDocsFound', 'No POD documents found') }}
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>
+
+<!-- Common Image / PDF Preview Modal -->
+<p-dialog
+  [visible]="showPreviewViewerModal()"
+  (visibleChange)="onPreviewViewerVisibleChange($event)"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="true"
+  [resizable]="true"
+  position="top"
+  [style]="{ width: '70vw', height: '80vh' }"
+  [header]="t('label.documentPreview', 'Document Preview') + (previewDocTitle() ? ' - ' + previewDocTitle() : '')"
+  (onHide)="closePreviewViewerModal()"
+>
+  <div class="flex items-center justify-center w-full h-full p-2 overflow-auto">
+    @if (isPreviewPdf()) {
+      <iframe [src]="previewSafeUrl()" class="w-full h-[65vh] border-0"></iframe>
+    } @else if (isPreviewImage()) {
+      <img [src]="rawPreviewUrl()" [alt]="previewDocTitle()" class="max-w-full max-h-[65vh] object-contain rounded shadow" />
+    } @else if (previewSafeUrl()) {
+      <iframe [src]="previewSafeUrl()" class="w-full h-[65vh] border-0"></iframe>
+    } @else {
+      <p class="text-gray-500">{{ t('info.noPreviewAvailable', 'No preview available') }}</p>
+    }
+  </div>
+</p-dialog>

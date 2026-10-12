@@ -1,0 +1,19 @@
+<app-master-list
+  [tableKey]="'NOTIFICATION'"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  [showActionToolbar]="true"
+  [showGlobalSearch]="true"
+  [showExportButtons]="true"
+  [exportFn]="exportFn"
+  [showPagination]="true"
+  (delete)="confirmDelete($event)"
+  (payloadChange)="onTablePayload($event)"
+  (retry)="onRetryNotification($event)"
+></app-master-list>
+<p-confirmDialog></p-confirmDialog>

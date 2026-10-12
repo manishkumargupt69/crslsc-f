@@ -1,0 +1,49 @@
+<!-- master/config/master-configs.component.html -->
+<div class="all-masters-container">
+  <!-- Debug: Show if masterTabs has data -->
+  <div *ngIf="masterTabs.length === 0" style="padding: 20px; color: red;">
+    {{ t('dialogs.noTabsFound', 'No tabs found! Check masterTabs array.') }}
+  </div>
+
+  <div *ngIf="masterTabs.length > 0">
+    <p-tabView [(activeIndex)]="activeTabIndex" (onChange)="onTabChange($event)" [scrollable]="true">
+
+      <p-tabPanel *ngFor="let tab of masterTabs; let i = index" [header]="t(tab.titleKey, tab.title)">
+
+        <div class="tab-content">
+          <!-- Load content only when tab is clicked -->
+          <ng-container *ngIf="tab.loaded; else loading">
+            <ng-container [ngSwitch]="tab.selector">
+              <app-system-level *ngSwitchCase="'system-level'"></app-system-level>
+              <app-config-form-list *ngSwitchCase="'config-form'"></app-config-form-list>
+              <app-language *ngSwitchCase="'language'"></app-language>
+              <app-process-level *ngSwitchCase="'process-level'"></app-process-level>
+              <app-financial-year *ngSwitchCase="'financial-year'"></app-financial-year>
+              <app-charge-hierarchy *ngSwitchCase="'charge-hierarchy'"></app-charge-hierarchy>
+              <app-status-management *ngSwitchCase="'status-management'"></app-status-management>
+              <app-role-based-data-security *ngSwitchCase="'role-based-data-security'"></app-role-based-data-security>
+              <app-transaction *ngSwitchCase="'transaction'"></app-transaction>
+              <app-work-engine *ngSwitchCase="'work-engine'"></app-work-engine>
+              <app-change-log-configuration *ngSwitchCase="'change-log-configuration'"></app-change-log-configuration>
+              <app-access-management-table *ngSwitchCase="'access-management-table'"></app-access-management-table>
+              <app-formula-master-list *ngSwitchCase="'formula-master-list'"></app-formula-master-list>
+              <app-auto-mail-config *ngSwitchCase="'auto-mail-config'"></app-auto-mail-config>
+              <app-sla-master *ngSwitchCase="'sla-master'"></app-sla-master>
+            </ng-container>
+          </ng-container>
+
+          <ng-template #loading>
+            <div class="tab-loading">
+              <i class="pi pi-spin pi-spinner" style="font-size: 2rem;"></i>
+              <p>{{ t('dialogs.loadingTab', 'Loading {tabName}...') }}</p>
+            </div>
+          </ng-template>
+        </div>
+
+      </p-tabPanel>
+
+    </p-tabView>
+  </div>
+</div>
+
+

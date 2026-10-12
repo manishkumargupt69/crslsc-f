@@ -1,0 +1,349 @@
+// Sticky action buttons at the bottom of the form
+.dynamic-form-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+  background: color-mix(in srgb, var(--topbar-bg) 92%, #ffffff 8%);
+  border-top: 1px solid color-mix(in srgb, var(--topbar-bg) 78%, #ffffff 22%);
+  border-radius: var(--app-radius-lg);
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 0.22rem 0.4rem 0.14rem;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  gap: 0.35rem !important;
+
+  &.mt-8 {
+    margin-top: 0 !important;
+  }
+
+  &.gap-4 {
+    gap: 0.35rem !important;
+  }
+
+  button,
+  p-button {
+    margin-left: 0.15rem;
+    margin-right: 0.15rem;
+  }
+
+  :host ::ng-deep .p-button,
+  .p-button,
+  button[pbutton] {
+    background: var(--topbar-menu-button-bg) !important;
+    border-color: var(--topbar-menu-button-bg) !important;
+    color: var(--topbar-menu-button-text-color) !important;
+  }
+
+  :host ::ng-deep .p-button:hover,
+  .p-button:hover,
+  button[pbutton]:hover {
+    background: var(--topbar-item-hover-bg) !important;
+    border-color: var(--topbar-item-hover-bg) !important;
+    color: var(--topbar-item-hover-text-color) !important;
+  }
+
+  :host ::ng-deep .p-button.p-button-outlined,
+  .p-button.p-button-outlined {
+    background: color-mix(in srgb, var(--topbar-menu-button-bg) 8%, #ffffff 92%) !important;
+    border-color: var(--topbar-menu-button-bg) !important;
+    color: var(--topbar-menu-button-bg) !important;
+  }
+}
+
+.dynamic-form-grid {
+  row-gap: 0.85rem !important;
+  column-gap: 1rem !important;
+  align-items: start;
+}
+
+.dynamic-form-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+}
+
+.dynamic-form-label {
+  display: flex;
+  align-items: flex-end;
+  min-height: 1.65rem;
+  margin-bottom: 0.28rem !important;
+  line-height: 1.25;
+}
+
+.dynamic-form-control {
+  width: 100%;
+  max-width: 100%;
+}
+
+.dynamic-form-checkbox-field {
+  justify-content: flex-start;
+}
+
+.dynamic-form-checkbox-field .dynamic-form-label,
+.tabular-field-container .dynamic-form-checkbox-field .form-label {
+  min-height: 2.65rem;
+  margin-bottom: 0.18rem !important;
+}
+
+.dynamic-checkbox-control {
+  min-height: var(--app-control-height, 2.05rem);
+  display: flex;
+  align-items: center;
+  padding-top: 0.05rem;
+}
+
+.dynamic-checkbox-control :host ::ng-deep .p-checkbox,
+.dynamic-checkbox-control ::ng-deep .p-checkbox {
+  display: inline-flex;
+  align-items: center;
+}
+
+:host ::ng-deep .tabular-field-container .p-dropdown .p-select-label {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  display: block !important;
+}
+
+// General form label styling
+.form-label {
+  .required-mark {
+    color: #dc2626;
+    margin-left: 0.25rem;
+    font-weight: 600;
+  }
+}
+
+.responsive-multiselect {
+  width: 100%;
+  min-height: 2.5rem;
+  max-width: 18.4rem;
+
+  @media (max-width: 768px) {
+    max-width: 100%;
+  }
+
+  @media (max-width: 480px) {
+    font-size: 0.9rem;
+  }
+}
+
+// Tabular Field Styling
+.tabular-field-container {
+  .tabular-field-header {
+    h3 {
+      color: var(--app-heading-color, #0f172a);
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+  }
+
+  .tabular-input-form {
+    background-color: rgba(255, 255, 255, 0.92);
+    border: 1px solid #dbe4ef;
+    border-radius: 1rem;
+    box-shadow: var(--app-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.06));
+    padding: 0.85rem;
+    margin-bottom: 1rem;
+
+    .form-field {
+      .form-label {
+        display: block;
+        font-weight: 500;
+        color: #374151;
+        margin-bottom: 0.5rem;
+        font-size: 0.875rem;
+
+        .required-mark {
+          color: #dc2626;
+          margin-left: 0.25rem;
+          font-weight: 600;
+        }
+      }
+
+      // Focus states will be handled by PrimeNG theme
+      .error-message {
+        color: #dc2626;
+        font-size: 0.75rem;
+        margin-top: 0.25rem;
+        display: block;
+      }
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 0.5rem;
+      align-items: flex-end;
+      justify-content: flex-start;
+      padding-top: 1.5rem;
+    }
+  }
+
+  .tabular-table-container {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #dbe4ef;
+    border-radius: 1rem;
+    box-shadow: var(--app-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.05));
+    overflow: hidden;
+
+    ::ng-deep {
+      .p-datatable {
+        .p-datatable-header {
+          background-color: #ffffff;
+          border-bottom: 1px solid #dbe4ef;
+        }
+
+        .p-datatable-thead>tr>th {
+          background-color: var(--topbar-bg) !important;
+          color: var(--topbar-item-text-color)!important;
+          border: none;
+          padding: 0 0.5rem;
+          text-align: left;
+        }
+
+        .p-datatable-tbody>tr>td {
+          padding: 0.55rem;
+          border-bottom: 1px solid #e2e8f0;
+          vertical-align: middle;
+        }
+
+        .p-datatable-tbody>tr:nth-child(even) {
+          background-color: #f8fafc;
+        }
+
+        .p-datatable-tbody>tr:hover {
+          background-color: #eef2ff;
+        }
+      }
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 0.25rem;
+      justify-content: center;
+    }
+  }
+}
+
+// Responsive adjustments
+@media (max-width: 768px) {
+  .dynamic-form-grid {
+    row-gap: 0.65rem !important;
+    column-gap: 0.65rem !important;
+  }
+
+  .dynamic-form-label {
+    min-height: auto;
+  }
+
+  .dynamic-form-checkbox-field .dynamic-form-label,
+  .tabular-field-container .dynamic-form-checkbox-field .form-label {
+    min-height: auto;
+  }
+
+  .tabular-field-container {
+    .tabular-input-form {
+      .form-actions {
+        padding-top: 1rem;
+        justify-content: flex-start;
+      }
+    }
+  }
+}
+
+// Fix for PrimeNG dropdown width issue in tabular forms
+:host ::ng-deep {
+
+  // Fix the width issue for all p-dropdown components
+  .p-dropdown .p-select-label {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  // Specific fix for tabular form dropdowns
+  .tabular-field-container .p-dropdown .p-select-label {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  // Ensure dropdown container has proper width and positioning
+  .p-dropdown {
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .dynamic-form-control.p-dropdown,
+  .dynamic-form-control.p-select,
+  .dynamic-form-control.p-multiselect,
+  .dynamic-form-control.p-datepicker,
+  .dynamic-form-control.p-password {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .p-inputtext{
+    width: 100%!important;
+  }
+
+  p-multiSelect {
+    width: 100%!important;
+    overflow: hidden !important;
+    text-overflow: unset !important
+  }
+
+  // Fix for the dropdown trigger button
+  .p-dropdown-trigger {
+    flex-shrink: 0;
+    position: relative !important;
+  }
+
+  // Specific styling for tabular dropdowns
+  .tabular-dropdown {
+    min-width: 150px !important;
+    position: relative !important;
+
+    .p-select-label {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
+    }
+  }
+
+  // Fix for dropdown input container
+  .p-dropdown-input {
+    position: relative !important;
+    top: 0 !important;
+    left: 0 !important;
+  }
+
+  // Ensure proper flexbox layout for dropdown
+  .p-dropdown {
+    .p-dropdown-label {
+      position: relative !important;
+      top: 0 !important;
+      left: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+    }
+  }
+
+  // Textarea height override (keeping compact)
+  .p-textarea {
+    min-height: 3.2rem !important;
+    overflow: auto !important;
+  }
+}

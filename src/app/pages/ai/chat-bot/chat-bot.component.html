@@ -1,0 +1,412 @@
+<div class="ai-page" [class.ai-page--show-insights]="mobileView === 'insights'" [class.ai-page--chat-only]="chatOnly">
+
+  <!-- ════════════════════════════════════════════════════════════
+       LEFT — APP HEALTH & ALERTS MONITOR
+  ════════════════════════════════════════════════════════════ -->
+  <div class="ai-insights">
+
+    <!-- Sticky Header (single-line, thin) -->
+    <div class="ai-insights-header">
+      <div class="ai-insights-header-left">
+        <i class="pi pi-shield ai-insights-logo-icon"></i>
+        <span class="ai-insights-title">{{ t('label.appInsights', 'App Insights') }}</span>
+        <span class="ai-live-badge"><span class="ai-live-dot"></span>{{ t('label.live', 'Live') }}</span>
+      </div>
+      <div class="ai-insights-header-right">
+        <button class="ai-ask-ai-btn" (click)="openChat()">
+          <i class="pi pi-sparkles"></i>
+          <span>{{ t('buttons.askAi', 'Ask AI') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Body -->
+    <div class="ai-insights-body">
+
+      <!-- Alert Summary Bar -->
+      <div class="ai-summary-bar">
+        <div class="ai-summary-item ai-summary-item--critical">
+          <i class="pi pi-exclamation-circle"></i>
+          <span class="ai-summary-count">{{ alertSummary.critical }}</span>
+          <span class="ai-summary-label">{{ t('label.critical', 'Critical') }}</span>
+        </div>
+        <div class="ai-summary-sep"></div>
+        <div class="ai-summary-item ai-summary-item--warning">
+          <i class="pi pi-exclamation-triangle"></i>
+          <span class="ai-summary-count">{{ alertSummary.warning }}</span>
+          <span class="ai-summary-label">{{ t('label.warnings', 'Warnings') }}</span>
+        </div>
+        <div class="ai-summary-sep"></div>
+        <div class="ai-summary-item ai-summary-item--info">
+          <i class="pi pi-info-circle"></i>
+          <span class="ai-summary-count">{{ alertSummary.info }}</span>
+          <span class="ai-summary-label">{{ t('label.info', 'Info') }}</span>
+        </div>
+        <div class="ai-summary-spacer"></div>
+        <div class="ai-summary-timestamp">
+          <i class="pi pi-clock"></i>
+          {{ t('info.lastRefreshedJustNow', 'Last refreshed: just now') }}
+        </div>
+      </div>
+
+      <!-- Critical Issues -->
+      <div class="ai-section">
+        <div class="ai-section-hdr ai-section-hdr--critical ai-section-hdr--toggle" (click)="toggleSection('critical')">
+          <i class="pi pi-times-circle"></i>
+          {{ t('label.criticalIssuesAndErrors', 'Critical Issues & Errors') }}
+          <span class="ai-section-count ai-section-count--critical">{{ criticalIssues.length }}</span>
+          <i class="pi ai-section-chevron" [class.pi-chevron-down]="!isSectionCollapsed('critical')" [class.pi-chevron-right]="isSectionCollapsed('critical')"></i>
+        </div>
+        <div class="ai-issue-list" *ngIf="!isSectionCollapsed('critical')">
+          <div *ngFor="let item of criticalIssues" class="ai-issue-card" [class.ai-issue-card--critical]="item.severity === 'critical'" [class.ai-issue-card--warning]="item.severity === 'warning'">
+            <div class="ai-issue-icon" [class.ai-issue-icon--critical]="item.severity === 'critical'" [class.ai-issue-icon--warning]="item.severity === 'warning'">
+              <i [class]="item.icon"></i>
+            </div>
+            <div class="ai-issue-body">
+              <div class="ai-issue-title">{{ item.title }}</div>
+              <div class="ai-issue-desc">{{ item.desc }}</div>
+              <div class="ai-issue-footer">
+                <span class="ai-issue-module"><i class="pi pi-tag"></i>{{ item.module }}</span>
+                <span class="ai-issue-time"><i class="pi pi-clock"></i>{{ item.time }}</span>
+              </div>
+            </div>
+            <div class="ai-issue-severity" [class.ai-issue-severity--critical]="item.severity === 'critical'" [class.ai-issue-severity--warning]="item.severity === 'warning'">
+              {{ item.severity === 'critical' ? 'CRITICAL' : 'WARNING' }}
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Contracts & Compliance -->
+      <div class="ai-section">        <div class="ai-section-hdr ai-section-hdr--warning ai-section-hdr--toggle" (click)="toggleSection('contracts')">
+          <i class="pi pi-file-edit"></i>
+          {{ t('label.contractsAndCompliance', 'Contracts & Compliance') }}
+          <span class="ai-section-count ai-section-count--warning">{{ contractAlerts.length }}</span>
+          <i class="pi ai-section-chevron" [class.pi-chevron-down]="!isSectionCollapsed('contracts')" [class.pi-chevron-right]="isSectionCollapsed('contracts')"></i>
+        </div>
+        <div class="ai-contract-list" *ngIf="!isSectionCollapsed('contracts')">
+          <div *ngFor="let c of contractAlerts" class="ai-contract-row" [class.ai-contract-row--critical]="c.severity === 'critical'" [class.ai-contract-row--warning]="c.severity === 'warning'">
+            <div class="ai-contract-icon">
+              <i [class]="c.icon"></i>
+            </div>
+            <div class="ai-contract-body">
+              <div class="ai-contract-title">{{ c.title }}</div>
+              <div class="ai-contract-desc">{{ c.desc }}</div>
+            </div>
+            <div class="ai-contract-expiry">
+              <span class="ai-expiry-badge" [class.ai-expiry-badge--expired]="c.daysLeft < 0" [class.ai-expiry-badge--urgent]="c.daysLeft >= 0 && c.daysLeft <= 7" [class.ai-expiry-badge--soon]="c.daysLeft > 7">
+                <i class="pi pi-calendar"></i>
+                {{ c.daysLeft < 0 ? t('label.expiredDaysAgo', 'Expired {count}d ago', { count: -c.daysLeft }) : t('label.daysLeft', '{count} days left', { count: c.daysLeft }) }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending Actions -->
+      <div class="ai-section">
+        <div class="ai-section-hdr ai-section-hdr--toggle" (click)="toggleSection('pending')">
+          <i class="pi pi-inbox"></i>
+          {{ t('label.pendingActions', 'Pending Actions') }}
+          <span class="ai-section-count">{{ pendingActions.length }}</span>
+          <i class="pi ai-section-chevron" [class.pi-chevron-down]="!isSectionCollapsed('pending')" [class.pi-chevron-right]="isSectionCollapsed('pending')"></i>
+        </div>
+        <div class="ai-pending-list" *ngIf="!isSectionCollapsed('pending')">
+          <div *ngFor="let p of pendingActions" class="ai-pending-row" [class.ai-pending-row--high]="p.urgency === 'high'">
+            <div class="ai-pending-count-badge" [class.ai-pending-count-badge--high]="p.urgency === 'high'">{{ p.count }}</div>
+            <div class="ai-pending-icon">
+              <i [class]="p.icon"></i>
+            </div>
+            <div class="ai-pending-body">
+              <div class="ai-pending-title">{{ p.title }}</div>
+              <div class="ai-pending-desc">{{ p.desc }}</div>
+            </div>
+            <span class="ai-pending-module">{{ p.module }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Anomaly Detection -->
+      <div class="ai-section">
+        <div class="ai-section-hdr ai-section-hdr--toggle" (click)="toggleSection('anomaly')">
+          <i class="pi pi-eye"></i>
+          {{ t('label.anomalyDetection', 'Anomaly Detection') }}
+          <span class="ai-section-count">{{ anomalies.length }}</span>
+          <i class="pi ai-section-chevron" [class.pi-chevron-down]="!isSectionCollapsed('anomaly')" [class.pi-chevron-right]="isSectionCollapsed('anomaly')"></i>
+        </div>
+        <div class="ai-anomaly-list" *ngIf="!isSectionCollapsed('anomaly')">
+          <div *ngFor="let a of anomalies" class="ai-anomaly-row"
+            [class.ai-anomaly-row--critical]="a.severity === 'critical'"
+            [class.ai-anomaly-row--warning]="a.severity === 'warning'"
+            [class.ai-anomaly-row--info]="a.severity === 'info'">
+            <div class="ai-anomaly-icon">
+              <i [class]="a.icon"></i>
+            </div>
+            <div class="ai-anomaly-body">
+              <div class="ai-anomaly-title">{{ a.title }}</div>
+              <div class="ai-anomaly-desc">{{ a.desc }}</div>
+            </div>
+            <div class="ai-anomaly-right">
+              <span class="ai-anomaly-module">{{ a.module }}</span>
+              <span class="ai-anomaly-sev ai-anomaly-sev--{{ a.severity }}">{{ a.severity }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /ai-insights-body -->
+  </div><!-- /ai-insights -->
+
+  <!-- ════════════════════════════════════════════════════════════
+       RESIZE HANDLE
+  ════════════════════════════════════════════════════════════ -->
+  <div class="ai-resize-handle" (mousedown)="startResize($event)" [class.ai-resize-handle--active]="isResizing">
+    <div class="ai-resize-bar"></div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════
+       RIGHT — CHAT SIDEBAR
+  ════════════════════════════════════════════════════════════ -->
+  <div
+    class="ai-sidebar"
+    [class.ai-sidebar--collapsed]="sidebarCollapsed && !chatOnly"
+    [style.width.px]="chatOnly ? null : (sidebarCollapsed ? 0 : sidebarWidth)">
+
+    <!-- Sticky Header + Tabs -->
+    <div class="ai-sb-header">
+      <div class="ai-sb-tabs">
+        <button class="ai-sb-tab" [class.ai-sb-tab--active]="activeTab === 'chat'" (click)="activeTab = 'chat'">
+          <i class="pi pi-comments"></i>
+          <span>{{ t('buttons.chat', 'Chat') }}</span>
+        </button>
+        <button class="ai-sb-tab" [class.ai-sb-tab--active]="activeTab === 'quick'" (click)="activeTab = 'quick'">
+          <i class="pi pi-bolt"></i>
+          <span>{{ t('buttons.quick', 'Quick') }}</span>
+        </button>
+        <button class="ai-sb-tab" [class.ai-sb-tab--active]="activeTab === 'history'" (click)="activeTab = 'history'">
+          <i class="pi pi-history"></i>
+          <span>{{ t('buttons.history', 'History') }}</span>
+          <span class="ai-sb-tab-cnt" *ngIf="conversations.length">{{ conversations.length }}</span>
+        </button>
+      </div>
+      <div class="ai-sb-actions">
+        <button class="ai-icon-btn" (click)="newConversation(); activeTab = 'chat'" [pTooltip]="t('tooltips.newChat', 'New chat')" tooltipPosition="bottom"><i class="pi pi-plus"></i></button>
+        <!-- In chatOnly/popup mode show ✕ close; on full page show collapse chevron -->
+        <button *ngIf="chatOnly"  class="ai-icon-btn ai-icon-btn--close" (click)="closeRequest.emit()" [pTooltip]="t('tooltips.close', 'Close')" tooltipPosition="bottom"><i class="pi pi-times"></i></button>
+        <button *ngIf="!chatOnly" class="ai-icon-btn" (click)="sidebarCollapsed = true" [pTooltip]="t('tooltips.collapse', 'Collapse')" tooltipPosition="bottom"><i class="pi pi-chevron-right"></i></button>
+      </div>
+    </div>
+
+    <!-- ── CHAT TAB ─────────────────────────────────────────────── -->
+    <ng-container *ngIf="activeTab === 'chat'">
+
+      <div class="ai-chat-messages" #messagesContainer>
+
+        <!-- Welcome -->
+        <div *ngIf="!hasMessages && !activeConversation?.isLoadingMessages" class="ai-welcome">
+          <div class="ai-welcome-avatar"><i class="pi pi-sparkles"></i></div>
+          <div class="ai-welcome-name">{{ greeting }}<span *ngIf="userName">, {{ userName }}</span>!</div>
+          <div class="ai-welcome-sub">{{ t('info.askMeAboutAlerts', 'Ask me about any alerts, issues, or anything across the application.') }}</div>
+          <div class="ai-welcome-chips">
+            <button *ngFor="let s of quickPrompts.slice(0,4)" class="ai-welcome-chip" (click)="sendShortcut(s.prompt)">
+              <i [class]="s.icon"></i>
+              {{ s.label }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Session loading -->
+        <div *ngIf="activeConversation?.isLoadingMessages" class="ai-session-load">
+          <div class="cb-typing-indicator"><span></span><span></span><span></span></div>
+          <span class="cb-loading-text">{{ t('info.loadingConversation', 'Loading conversation…') }}</span>
+        </div>
+
+        <!-- Messages -->
+        <div
+          *ngFor="let msg of activeMessages; trackBy: trackByMsg"
+          class="cb-msg-wrapper"
+          [class.cb-msg-user]="msg.role === 'user'"
+          [class.cb-msg-assistant]="msg.role === 'assistant'">
+
+          <div *ngIf="msg.role === 'assistant'" class="cb-avatar cb-avatar-ai"><i class="pi pi-sparkles"></i></div>
+
+          <div class="cb-bubble-wrap">
+            <div class="cb-bubble" [class.cb-bubble-user]="msg.role === 'user'" [class.cb-bubble-ai]="msg.role === 'assistant'">
+
+              <div *ngIf="msg.isLoading" class="cb-loading">
+                <div class="cb-typing-indicator"><span></span><span></span><span></span></div>
+                <span *ngIf="msg.statusText" class="cb-loading-text">{{ msg.statusText }}</span>
+                <span *ngIf="!msg.statusText" class="cb-loading-text" appTranslate="common.thinking" appTranslateDefault="Thinking…"></span>
+              </div>
+
+              <span *ngIf="!msg.isLoading && msg.role === 'user'" class="cb-user-text">{{ msg.content }}</span>
+
+              <div *ngIf="!msg.isLoading && msg.role === 'assistant'"
+                class="cb-md-content"
+                [class.cb-md-streaming]="msg.isStreaming"
+                [class.cb-md-error]="msg.hasError"
+                [innerHTML]="parseMarkdown(msg.content)">
+              </div>
+              <span *ngIf="msg.isStreaming" class="cb-stream-cursor"></span>
+
+              <div *ngIf="msg.hasError && !msg.isLoading" class="cb-error-actions">
+                <button class="cb-retry-btn" (click)="retryMessage(msg)" type="button">
+                  <i class="pi pi-refresh"></i><span>{{ t('buttons.retry', 'Retry') }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div *ngIf="!msg.isLoading" class="cb-msg-hover-bar" [class.cb-hover-bar-user]="msg.role === 'user'">
+              <button class="cb-hbar-btn" (click)="copyMessage(msg)" [pTooltip]="t('tooltips.copy', 'Copy')" tooltipPosition="top" type="button"><i class="pi pi-copy"></i></button>
+              <button *ngIf="msg.role === 'assistant' && !isLoading" class="cb-hbar-btn" (click)="retryMessage(msg)" [pTooltip]="t('tooltips.regenerate', 'Regenerate')" tooltipPosition="top" type="button"><i class="pi pi-refresh"></i></button>
+              <button *ngIf="msg.role === 'user' && !isLoading" class="cb-hbar-btn" (click)="editMessage(msg)" [pTooltip]="t('tooltips.edit', 'Edit')" tooltipPosition="top" type="button"><i class="pi pi-pencil"></i></button>
+              <button *ngIf="msg.role === 'user' && !isLoading" class="cb-hbar-btn" (click)="retryUserMessage(msg)" [pTooltip]="t('buttons.reSend', 'Re-send')" tooltipPosition="top" type="button"><i class="pi pi-replay"></i></button>
+              <button class="cb-hbar-btn" [class.cb-hbar-starred]="msg.isStarred" (click)="toggleStar(msg)" [pTooltip]="msg.isStarred ? t('buttons.unstar', 'Unstar') : t('buttons.star', 'Star')" tooltipPosition="top" type="button"><i [ngClass]="msg.isStarred ? 'pi pi-star-fill' : 'pi pi-star'"></i></button>
+            </div>
+
+            <div class="cb-msg-meta-row">
+              <span class="cb-timestamp">{{ formatTime(msg.timestamp) }}</span>
+              <i *ngIf="msg.isStarred" class="pi pi-star-fill cb-starred-dot"></i>
+            </div>
+          </div>
+
+          <div *ngIf="msg.role === 'user'" class="cb-avatar cb-avatar-user"><i class="pi pi-user"></i></div>
+
+        </div>
+
+      </div><!-- /ai-chat-messages -->
+
+      <!-- Input -->
+      <div class="ai-chat-input">
+        <!-- Quick actions menu (above input) -->
+        <div *ngIf="showQuickActions" class="ai-qa-menu">
+          <div class="ai-qa-menu-hdr">
+            <i class="pi pi-bolt"></i>
+            <span>{{ t('label.quickPrompts', 'Quick Prompts') }}</span>
+            <button class="ai-qa-menu-close" (click)="showQuickActions = false"><i class="pi pi-times"></i></button>
+          </div>
+          <div class="ai-qa-menu-items">
+            <button *ngFor="let s of quickPrompts.slice(0,6)" class="ai-qa-menu-item" [class.ai-qa-menu-item--featured]="s.featured" (click)="sendShortcut(s.prompt)">
+              <i [class]="s.icon"></i>
+              <span>{{ s.label }}</span>
+            </button>
+          </div>
+        </div>
+        <div *ngIf="editingMsgId" class="cb-editing-banner">
+          <i class="pi pi-pencil"></i>
+          <span>{{ t('label.editingModifyAndSend', 'Editing — modify and send') }}</span>
+          <button class="cb-editing-cancel" (click)="cancelEditMode()" type="button"><i class="pi pi-times"></i></button>
+        </div>
+        <div class="ai-input-box" [class.ai-input-box--editing]="editingMsgId">
+          <button class="ai-qa-trigger" (click)="showQuickActions = !showQuickActions" [class.ai-qa-trigger--active]="showQuickActions" [pTooltip]="t('tooltips.quickPrompts', 'Quick prompts')" tooltipPosition="top">
+            <i class="pi pi-bolt"></i>
+          </button>
+          <textarea
+            #messageTextarea
+            class="ai-textarea"
+            [(ngModel)]="userInput"
+            (keydown.enter)="onEnterKey($event)"
+            (input)="onTextareaInput($event)"
+            [disabled]="isLoading"
+            rows="1"
+            [placeholder]="t('placeholder.messageAi', 'Message AI…')">
+          </textarea>
+          <button class="ai-send-btn" [class.ai-send-btn--ready]="userInput.trim() && !isLoading" [disabled]="!userInput.trim() || isLoading" (click)="sendMessage()">
+            <i *ngIf="!isLoading" class="pi pi-send"></i>
+            <i *ngIf="isLoading" class="pi pi-spin pi-spinner"></i>
+          </button>
+        </div>
+        <p class="ai-disclaimer" appTranslate="common.aiDisclaimer" appTranslateDefault="AI can make mistakes. Verify important information."></p>
+      </div>
+
+    </ng-container><!-- /chat tab -->
+
+    <!-- ── HISTORY TAB ──────────────────────────────────────────── -->
+    <ng-container *ngIf="activeTab === 'history'">
+
+      <div class="ai-hist-search-row">
+        <div class="ai-hist-search-box">
+          <i class="pi pi-search"></i>
+          <input type="text" [(ngModel)]="historySearch" [placeholder]="t('placeholder.searchConversations', 'Search conversations…')" class="ai-hist-search-input">
+          <button *ngIf="historySearch" class="ai-hist-search-clear" (click)="historySearch = ''"><i class="pi pi-times"></i></button>
+        </div>
+      </div>
+
+      <div class="ai-hist-list">
+        <ng-container *ngIf="filteredGroups.length > 0; else noHistory">
+          <div *ngFor="let group of filteredGroups; trackBy: trackByGroup" class="ai-hist-group">
+            <div class="ai-hist-group-label">{{ group.label }}</div>
+            <button
+              *ngFor="let conv of group.items; trackBy: trackByConv"
+              class="ai-hist-item"
+              [class.ai-hist-item--active]="conv.id === activeConversation?.id"
+              (click)="selectConversation(conv); activeTab = 'chat'">
+              <div class="ai-hist-item-icon">
+                <i class="pi pi-comment"></i>
+              </div>
+              <div class="ai-hist-item-body">
+                <span class="ai-hist-item-title">{{ conv.title }}</span>
+                <span class="ai-hist-item-meta">
+                  {{ formatRelativeDate(conv.updatedAt) }}
+                  <ng-container *ngIf="!conv.isFromServer"> · {{ conv.messages.length }} msg</ng-container>
+                </span>
+              </div>
+              <button class="ai-hist-item-del" (click)="deleteConversation(conv, $event)" [pTooltip]="t('tooltips.delete', 'Delete')" tooltipPosition="left">
+                <i class="pi pi-trash"></i>
+              </button>
+            </button>
+          </div>
+        </ng-container>
+
+        <ng-template #noHistory>
+          <div class="ai-hist-empty">
+            <i class="pi pi-comments"></i>
+            <p>{{ historySearch ? t('label.noMatchingConversations', 'No matching conversations') : t('label.noConversationsYet', 'No conversations yet') }}</p>
+          </div>
+        </ng-template>
+      </div>
+
+    </ng-container><!-- /history tab -->
+
+    <!-- ── QUICK ACTIONS TAB ───────────────────────────────────── -->
+    <ng-container *ngIf="activeTab === 'quick'">
+      <div class="ai-quick-tab">
+        <div class="ai-quick-tab-intro">
+          <i class="pi pi-bolt"></i>
+          <span>{{ t('label.selectPromptToSend', 'Select a prompt to send instantly to AI') }}</span>
+        </div>
+        <div class="ai-qt-list">
+          <button *ngFor="let s of quickPrompts" class="ai-qt-item" [class.ai-qt-item--featured]="s.featured" (click)="sendShortcut(s.prompt)">
+            <div class="ai-qt-icon" [class.ai-qt-icon--featured]="s.featured">
+              <i [class]="s.icon"></i>
+            </div>
+            <div class="ai-qt-body">
+              <div class="ai-qt-label">{{ s.label }}</div>
+              <div class="ai-qt-desc">{{ s.desc }}</div>
+            </div>
+            <i class="pi pi-send ai-qt-send"></i>
+          </button>
+        </div>
+      </div>
+    </ng-container><!-- /quick tab -->
+
+  </div><!-- /ai-sidebar -->
+
+  <!-- Expand button when sidebar is collapsed -->
+  <div class="ai-expand-btn" *ngIf="sidebarCollapsed" (click)="sidebarCollapsed = false; activeTab = 'chat'" [pTooltip]="t('buttons.openChat', 'Open Chat')" tooltipPosition="left">
+    <i class="pi pi-comments"></i>
+    <span *ngIf="isLoading" class="ai-expand-dot"></span>
+  </div>
+
+  <!-- Mobile bottom navigation bar (< 768px only) -->
+  <div class="ai-mobile-nav">
+    <button class="ai-mobile-nav-btn" [class.ai-mobile-nav-btn--active]="mobileView === 'chat'" (click)="mobileView = 'chat'">
+      <i class="pi pi-comments"></i>
+      <span>{{ t('buttons.chat', 'Chat') }}</span>
+    </button>
+    <button class="ai-mobile-nav-btn" [class.ai-mobile-nav-btn--active]="mobileView === 'insights'" (click)="mobileView = 'insights'">
+      <i class="pi pi-shield"></i>
+      <span>{{ t('buttons.insights', 'Insights') }}</span>
+    </button>
+  </div>
+
+</div><!-- /ai-page -->

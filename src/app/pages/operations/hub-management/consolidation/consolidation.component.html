@@ -1,0 +1,279 @@
+<div class="consolidation-page">
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="breadcrumb">Logistics &rsaquo; Consolidation</div>
+      <h1 class="page-title">Consolidation</h1>
+    </div>
+    <div class="topbar-right">
+      <span class="company-pill">{{ currentCompany }}</span>
+      <span class="role-pill">{{ currentRole }}</span>
+      <button class="btn btn-outline" (click)="exportData()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Export
+      </button>
+      <button class="btn btn-primary" (click)="openCreateModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        New group
+      </button>
+    </div>
+  </div>
+
+  <!-- Metric Cards -->
+  <div class="metrics-grid">
+    <div class="metric-card" *ngFor="let m of metrics">
+      <div class="metric-label">{{ m.label }}</div>
+      <div class="metric-value" [ngClass]="m.colorClass">{{ m.value }}</div>
+      <div class="metric-sub">{{ m.sub }}</div>
+    </div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tab-bar">
+    <button
+      class="tab"
+      *ngFor="let tab of tabs"
+      [class.active]="activeTab === tab.key"
+      (click)="setTab(tab.key)">
+      {{ tab.label }}
+      <span class="tab-count" *ngIf="tab.count > 0">{{ tab.count }}</span>
+    </button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-bar">
+    <div class="search-wrap">
+      <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search group ID, origin, carrier..."
+        [(ngModel)]="searchQuery"
+        (ngModelChange)="applyFilters()">
+    </div>
+    <select class="filter-select" [(ngModel)]="filterStatus" (ngModelChange)="applyFilters()">
+      <option value="">All statuses</option>
+      <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+    </select>
+    <select class="filter-select" [(ngModel)]="filterType" (ngModelChange)="applyFilters()">
+      <option value="">All types</option>
+      <option value="FCL">FCL</option>
+      <option value="LCL">LCL</option>
+    </select>
+    <select class="filter-select" [(ngModel)]="filterClient" (ngModelChange)="applyFilters()">
+      <option value="">All clients</option>
+      <option *ngFor="let c of clientOptions" [value]="c">{{ c }}</option>
+    </select>
+    <button class="btn btn-outline btn-sm" (click)="clearFilters()" *ngIf="hasActiveFilters()">
+      Clear filters
+    </button>
+  </div>
+
+  <!-- Groups Table -->
+  <div class="table-section">
+    <div class="section-label">
+      Consolidation groups
+      <span class="result-count">{{ filteredGroups.length }} results</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th (click)="sortBy('id')" class="sortable">
+              Group ID
+              <span class="sort-icon" [class.active]="sortCol === 'id'">{{ sortDir === 'asc' ? '↑' : '↓' }}</span>
+            </th>
+            <th>Client</th>
+            <th (click)="sortBy('origin')" class="sortable">
+              Origin
+              <span class="sort-icon" [class.active]="sortCol === 'origin'">{{ sortDir === 'asc' ? '↑' : '↓' }}</span>
+            </th>
+            <th>Destination</th>
+            <th>Type</th>
+            <th>Shipments</th>
+            <th (click)="sortBy('fillRate')" class="sortable">
+              Fill rate
+              <span class="sort-icon" [class.active]="sortCol === 'fillRate'">{{ sortDir === 'asc' ? '↑' : '↓' }}</span>
+            </th>
+            <th (click)="sortBy('etd')" class="sortable">
+              ETD
+              <span class="sort-icon" [class.active]="sortCol === 'etd'">{{ sortDir === 'asc' ? '↑' : '↓' }}</span>
+            </th>
+            <th>Carrier</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let group of filteredGroups"
+            [class.selected]="selectedGroup?.id === group.id"
+            (click)="selectGroup(group)">
+            <td class="group-id">{{ group.id }}</td>
+            <td>{{ group.client }}</td>
+            <td>{{ group.origin }}</td>
+            <td>{{ group.destination }}</td>
+            <td>
+              <span class="badge badge-gray">{{ group.type }}</span>
+            </td>
+            <td class="center">{{ group.shipments.length }}</td>
+            <td>
+              <div class="fill-cell">
+                <div class="prog-bar">
+                  <div
+                    class="prog-fill"
+                    [style.width.%]="group.fillRate"
+                    [ngClass]="getFillClass(group.fillRate)">
+                  </div>
+                </div>
+                <span class="fill-pct">{{ group.fillRate }}%</span>
+              </div>
+            </td>
+            <td class="muted">{{ group.etd }}</td>
+            <td class="muted">{{ group.carrier }}</td>
+            <td>
+              <span class="badge" [ngClass]="getStatusClass(group.status)">{{ group.status }}</span>
+            </td>
+            <td class="actions-cell" (click)="$event.stopPropagation()">
+              <button class="icon-btn" title="View detail" (click)="selectGroup(group)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+              <button class="icon-btn" title="Edit" (click)="editGroup(group)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button class="icon-btn icon-btn-danger" title="Delete" (click)="deleteGroup(group)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+              </button>
+            </td>
+          </tr>
+
+          <tr *ngIf="filteredGroups.length === 0">
+            <td colspan="11" class="empty-row">
+              <div class="empty-state">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                <p>No consolidation groups found</p>
+                <span>Try adjusting your filters or create a new group</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination">
+      <span class="page-info">Showing {{ filteredGroups.length }} of {{ allGroups.length }} groups</span>
+      <div class="page-controls">
+        <button class="btn btn-outline btn-sm" [disabled]="currentPage === 1" (click)="prevPage()">Prev</button>
+        <span class="page-num">Page {{ currentPage }} of {{ totalPages }}</span>
+        <button class="btn btn-outline btn-sm" [disabled]="currentPage === totalPages" (click)="nextPage()">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Panel -->
+  <div class="detail-panel" *ngIf="selectedGroup">
+    <div class="detail-header">
+      <div class="detail-title-row">
+        <div>
+          <div class="detail-id">{{ selectedGroup.id }}</div>
+          <div class="detail-meta">{{ selectedGroup.createdBy }} &bull; {{ selectedGroup.createdAt }}</div>
+        </div>
+        <div class="detail-header-right">
+          <span class="badge badge-lg" [ngClass]="getStatusClass(selectedGroup.status)">{{ selectedGroup.status }}</span>
+          <button class="icon-btn" (click)="closeDetail()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-body">
+      <div class="detail-grid">
+        <div class="detail-col">
+          <div class="detail-field">
+            <div class="field-label">Client</div>
+            <div class="field-val">{{ selectedGroup.client }}</div>
+          </div>
+          <div class="detail-field">
+            <div class="field-label">Company</div>
+            <div class="field-val">{{ currentCompany }}</div>
+          </div>
+          <div class="detail-field">
+            <div class="field-label">Origin hub</div>
+            <div class="field-val">{{ selectedGroup.origin }} Hub</div>
+          </div>
+          <div class="detail-field">
+            <div class="field-label">Destination</div>
+            <div class="field-val">{{ selectedGroup.destination }}</div>
+          </div>
+        </div>
+        <div class="detail-col">
+          <div class="detail-field">
+            <div class="field-label">Carrier</div>
+            <div class="field-val">{{ selectedGroup.carrier }}</div>
+          </div>
+          <div class="detail-field">
+            <div class="field-label">MBL number</div>
+            <div class="field-val">{{ selectedGroup.mbl || '—' }}</div>
+          </div>
+          <div class="detail-field">
+            <div class="field-label">Container type</div>
+            <div class="field-val">{{ selectedGroup.containerType }}</div>
+          </div>
+          <div class="detail-field">
+            <div class="field-label">ETD / ETA</div>
+            <div class="field-val">{{ selectedGroup.etd }} &rarr; {{ selectedGroup.eta }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fill Rate -->
+      <div class="fill-section">
+        <div class="fill-label-row">
+          <span class="field-label">Container fill rate</span>
+          <span class="fill-value">{{ selectedGroup.fillRate }}%</span>
+        </div>
+        <div class="prog-bar prog-bar-lg">
+          <div
+            class="prog-fill"
+            [style.width.%]="selectedGroup.fillRate"
+            [ngClass]="getFillClass(selectedGroup.fillRate)">
+          </div>
+        </div>
+        <div class="fill-hint" [ngClass]="getFillHintClass(selectedGroup.fillRate)">
+          {{ getFillHint(selectedGroup.fillRate) }}
+        </div>
+      </div>
+
+      <!-- Shipments in Group -->
+      <div class="shipments-section">
+        <div class="section-label">Shipments in this group ({{ selectedGroup.shipments.length }})</div>
+        <div class="shipment-list">
+          <div class="shipment-item" *ngFor="let s of selectedGroup.shipments">
+            <div class="ship-dot" [style.background]="selectedGroup.accentColor"></div>
+            <span class="ship-id">{{ s.id }}</span>
+            <span class="ship-route">{{ s.origin }} &rarr; {{ s.destination }}</span>
+            <span class="ship-weight">{{ s.weight }} kg</span>
+            <span class="ship-cartons">{{ s.cartons }} ctn</span>
+            <span class="badge" [ngClass]="getStatusClass(s.status)">{{ s.status }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Bar -->
+      <div class="detail-actions">
+        <button class="btn btn-primary" (click)="generateMBL(selectedGroup)">Generate MBL</button>
+        <button class="btn btn-outline" (click)="editGroup(selectedGroup)">Edit group</button>
+        <button class="btn btn-outline" (click)="addShipment(selectedGroup)">Add shipment</button>
+        <button class="btn btn-outline" (click)="downloadDocuments(selectedGroup)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Documents
+        </button>
+        <button class="btn btn-danger" (click)="cancelGroup(selectedGroup)">Cancel group</button>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,8 @@
+<p-confirmDialog></p-confirmDialog>
+
+<app-master-list [tableKey]="'CUS-GHUMAP'" [rowData]="rowData" [columnDefs]="columnDefs" [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit"
+  (add)="addData()" (edit)="editData($event)" (delete)="confirmDelete($event?.id)" (view)="viewData($event)"
+  [exportFn]="exportFn" (payloadChange)="onTablePayload($event)" [showAdd]="showAdd" [showEdit]="showEdit"
+  [showDelete]="showDelete" [showView]="showView" [moduleName]="moduleName" [componentName]="componentName">
+</app-master-list>

@@ -1,0 +1,292 @@
+<app-master-list
+  [tableKey]="'AI-API-LOG'" [rowData]="rowData" [columnDefs]="columnDefs" [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit"
+  (view)="viewData($event)" [rowSelection]="'single'"
+  [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true" [showPagination]="true"
+  [exportFn]="exportFn" (payloadChange)="onTablePayload($event)" [showAdd]="false" [showEdit]="false"
+  [showDelete]="false" [showView]="true"
+  [moduleName]="moduleName" [componentName]="componentName">
+</app-master-list>
+
+<p-confirmDialog></p-confirmDialog>
+
+<!-- ─── Main View Dialog ─────────────────────────────────────────── -->
+<p-dialog
+  [(visible)]="viewDialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="true"
+  [style]="{ width: '95vw', height: '95vh' }"
+  styleClass="api-log-dialog"
+  (onHide)="onDialogHide()">
+
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <div class="dialog-header__icon">
+        <i class="pi pi-file-edit"></i>
+      </div>
+      <div class="dialog-header__content">
+        <h3 class="dialog-header__title">API Log Detail</h3>
+        <span class="dialog-header__subtitle">{{ selectedLog?.apiName }}</span>
+      </div>
+      <span class="dialog-header__badge"
+        [ngClass]="{
+          'badge--success': selectedLog?.status === 'SUCCESS',
+          'badge--error':   selectedLog?.status === 'FAILED',
+          'badge--pending': selectedLog?.status === 'PENDING'
+        }">
+        <i class="pi"
+          [ngClass]="{
+            'pi-check-circle': selectedLog?.status === 'SUCCESS',
+            'pi-times-circle': selectedLog?.status === 'FAILED',
+            'pi-clock':        selectedLog?.status === 'PENDING'
+          }">
+        </i>
+        {{ selectedLog?.status }}
+      </span>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <div class="log-detail" *ngIf="selectedLog; else loadingTpl">
+
+      <!-- Meta Info Row -->
+      <div class="log-detail__meta">
+        <div class="meta-chip" *ngIf="selectedLog.id">
+          <i class="pi pi-hashtag"></i>
+          <span class="meta-chip__label">ID</span>
+          <span class="meta-chip__value" [title]="selectedLog.id">{{ selectedLog.id | slice:0:18 }}...</span>
+        </div>
+        <div class="meta-chip" *ngIf="selectedLog.clientId">
+          <i class="pi pi-users"></i>
+          <span class="meta-chip__label">Client ID</span>
+          <span class="meta-chip__value">{{ selectedLog.clientId }}</span>
+        </div>
+        <div class="meta-chip" *ngIf="selectedLog.contextType">
+          <i class="pi pi-tag"></i>
+          <span class="meta-chip__label">Context</span>
+          <span class="meta-chip__value">{{ selectedLog.contextType }}</span>
+        </div>
+        <div class="meta-chip" *ngIf="selectedLog.createdAt">
+          <i class="pi pi-calendar"></i>
+          <span class="meta-chip__label">Created</span>
+          <span class="meta-chip__value">{{ selectedLog.createdAt }}</span>
+        </div>
+      </div>
+
+      <div class="log-detail__panels">
+
+        <!-- Request Panel -->
+        <div class="log-panel log-panel--request">
+          <div class="log-panel__header">
+            <div class="log-panel__header-left">
+              <span class="log-panel__dot log-panel__dot--request"></span>
+              <span class="log-panel__title">Request Payload</span>
+            </div>
+            <button class="copy-btn" (click)="copyToClipboard(selectedLog.requestBody)" pTooltip="Copy JSON" tooltipPosition="top">
+              <i class="pi pi-copy"></i>
+            </button>
+          </div>
+
+          <div class="log-panel__body">
+            <ng-container *ngIf="requestEntries.length; else noRequest">
+              <ng-container *ngFor="let item of requestEntries">
+
+                <!-- Show image only for imagePath key -->
+                <div class="image-preview" *ngIf="item.key === 'imagePath'; else genericRequestField">
+                  <div class="image-preview__wrap" (click)="openImagePreview(item.value)" pTooltip="Click to preview" tooltipPosition="top">
+                    <img [src]="item.value" [alt]="item.key" (error)="onImageError($event)" />
+                    <div class="image-preview__overlay">
+                      <i class="pi pi-search-plus"></i>
+                    </div>
+                  </div>
+                  <div class="image-preview__meta">
+                    <span class="info-row__label"><i class="pi pi-folder"></i> {{ item.key | titlecase | underscoreToSpace }}</span>
+                    <span class="info-row__value info-row__value--path">{{ item.value }}</span>
+                    <button class="download-btn" (click)="downloadImage(item.value, selectedLog.requestBody?.fileName)" pTooltip="Download Image" tooltipPosition="top">
+                      <i class="pi pi-download"></i> Download
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Generic flat field -->
+                <ng-template #genericRequestField>
+                  <div class="json-block json-block--collapsed" *ngIf="isArray(item.value); else primitiveOrObjectRequest">
+                    <div class="json-block__toggle" (click)="toggleRequestArray(item.key)">
+                      <i class="pi" [ngClass]="isRequestArrayExpanded(item.key) ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
+                      <span>
+                        {{ isRequestArrayExpanded(item.key) ? 'Hide' : 'Show' }} {{ item.key | titlecase | underscoreToSpace }}
+                        ({{ item.value.length }} items)
+                      </span>
+                    </div>
+                    <pre *ngIf="isRequestArrayExpanded(item.key)">{{ item.value | json }}</pre>
+                  </div>
+
+                  <ng-template #primitiveOrObjectRequest>
+                    <div class="info-row" *ngIf="!isObject(item.value)">
+                      <span class="info-row__label">
+                        <i class="pi pi-circle-fill"></i>
+                        {{ item.key | titlecase | underscoreToSpace }}
+                      </span>
+                      <span class="info-row__value">{{ formatValue(item.key, item.value) }}</span>
+                    </div>
+
+                    <!-- Nested object -->
+                    <div class="nested-block" *ngIf="isObject(item.value)">
+                      <span class="nested-block__title">{{ item.key | titlecase | underscoreToSpace }}</span>
+                      <div class="info-row" *ngFor="let sub of getEntries(item.value)">
+                        <span class="info-row__label">
+                          <i class="pi pi-minus"></i> {{ sub.key | titlecase | underscoreToSpace }}
+                        </span>
+                        <span class="info-row__value">{{ formatValue(sub.key, sub.value) }}</span>
+                      </div>
+                    </div>
+                  </ng-template>
+                </ng-template>
+
+              </ng-container>
+            </ng-container>
+
+            <ng-template #noRequest>
+              <span class="empty-text">No request payload available.</span>
+            </ng-template>
+          </div>
+        </div>
+
+        <!-- Response Panel -->
+        <div class="log-panel log-panel--response">
+          <div class="log-panel__header">
+            <div class="log-panel__header-left">
+              <span class="log-panel__dot log-panel__dot--response"></span>
+              <span class="log-panel__title">Response Payload</span>
+            </div>
+            <div class="log-panel__header-right">
+              <span class="status-code"
+                [ngClass]="{
+                  'status-code--ok':  selectedLog.responseBody?.status?.code >= 200 && selectedLog.responseBody?.status?.code < 300,
+                  'status-code--err': selectedLog.responseBody?.status?.code >= 400
+                }">
+                {{ selectedLog.responseBody?.status?.code }}
+              </span>
+              <button class="copy-btn" (click)="copyToClipboard(selectedLog.responseBody)" pTooltip="Copy JSON" tooltipPosition="top">
+                <i class="pi pi-copy"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="log-panel__body">
+
+            <div class="response-message" *ngIf="selectedLog.responseBody?.message">
+              <i class="pi pi-info-circle"></i>
+              {{ selectedLog.responseBody.message }}
+            </div>
+
+            <!-- Generic response data -->
+            <ng-container *ngIf="responseDataEntries.length">
+              <div class="response-data">
+                <ng-container *ngFor="let item of responseDataEntries">
+
+                  <div class="json-block json-block--collapsed" *ngIf="isArray(item.value)">
+                    <div class="json-block__toggle" (click)="toggleResponseArray(item.key)">
+                      <i class="pi" [ngClass]="isResponseArrayExpanded(item.key) ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
+                      <span>
+                        {{ isResponseArrayExpanded(item.key) ? 'Hide' : 'Show' }} {{ item.key | titlecase | underscoreToSpace }}
+                        ({{ item.value.length }} items)
+                      </span>
+                    </div>
+                    <pre *ngIf="isResponseArrayExpanded(item.key)">{{ item.value | json }}</pre>
+                  </div>
+
+                  <div class="info-row" *ngIf="!isArray(item.value) && !isObject(item.value)">
+                    <span class="info-row__label">
+                      <i class="pi pi-key"></i> {{ item.key | titlecase | underscoreToSpace }}
+                    </span>
+                    <span class="info-row__value info-row__value--highlight">{{ item.value }}</span>
+                  </div>
+
+                  <!-- Nested object in response -->
+                  <div class="nested-block" *ngIf="!isArray(item.value) && isObject(item.value)">
+                    <span class="nested-block__title">{{ item.key | titlecase | underscoreToSpace }}</span>
+                    <div class="info-row" *ngFor="let sub of getEntries(item.value)">
+                      <span class="info-row__label">
+                        <i class="pi pi-minus"></i> {{ sub.key | titlecase | underscoreToSpace }}
+                      </span>
+                      <span class="info-row__value info-row__value--highlight">{{ sub.value }}</span>
+                    </div>
+                  </div>
+
+                </ng-container>
+              </div>
+            </ng-container>
+
+            <!-- Error Message -->
+            <div class="error-block" *ngIf="selectedLog.errorMessage">
+              <i class="pi pi-exclamation-triangle"></i>
+              <span>{{ selectedLog.errorMessage }}</span>
+            </div>
+
+            <!-- Raw JSON Toggle -->
+            <div class="json-block json-block--collapsed">
+              <div class="json-block__toggle" (click)="toggleRawJson()">
+                <i class="pi" [ngClass]="showRawJson ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
+                <span>{{ showRawJson ? 'Hide' : 'Show' }} Raw JSON</span>
+              </div>
+              <pre *ngIf="showRawJson">{{ selectedLog.responseBody | json }}</pre>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <ng-template #loadingTpl>
+      <div class="dialog-loading">
+        <p-progressSpinner strokeWidth="3" styleClass="w-4rem h-4rem"></p-progressSpinner>
+        <span>Loading log details...</span>
+      </div>
+    </ng-template>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <span class="dialog-footer__id" *ngIf="selectedLog?.id">
+        <i class="pi pi-info-circle"></i> Full ID: {{ selectedLog.id }}
+      </span>
+      <button pButton label="Close" icon="pi pi-times" class="p-button-outlined p-button-secondary" (click)="viewDialogVisible = false"></button>
+    </div>
+  </ng-template>
+
+</p-dialog>
+
+<!-- ─── Image Preview Dialog ─────────────────────────────────────── -->
+<p-dialog
+  [(visible)]="imagePreviewVisible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="true"
+  [style]="{ width: '80vw', maxWidth: '900px' }"
+  styleClass="image-preview-dialog"
+  (onHide)="onImagePreviewHide()">
+
+  <ng-template pTemplate="header">
+    <div class="image-dialog-header">
+      <div class="image-dialog-header__left">
+        <i class="pi pi-image"></i>
+        <span>Image Preview</span>
+      </div>
+      <button class="download-btn download-btn--header" (click)="downloadImage(previewImageUrl, selectedLog?.requestBody?.fileName)">
+        <i class="pi pi-download"></i> Download
+      </button>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <div class="image-dialog-body">
+      <img [src]="previewImageUrl" alt="Preview" (error)="onImageError($event)" />
+    </div>
+  </ng-template>
+
+</p-dialog>

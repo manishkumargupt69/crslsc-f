@@ -1,0 +1,10 @@
+<!-- it is not used in ui right now -->
+<p-confirmDialog></p-confirmDialog>
+
+<app-master-list [tableKey]="'ROLE-COMPONENT'" [rowData]="rowData" [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
+  [limit]="lastPayload.limit" (add)="addData()" (edit)="editData($event)" (delete)="confirmDelete($event)"
+  [showActionToolbar]="true" [exportFn]="exportFn" [showGlobalSearch]="true" [showExportButtons]="true"
+  [showPagination]="true" (payloadChange)="onTablePayload($event)" [showAdd]="showAdd" [showEdit]="showEdit"
+  [showDelete]="showDelete" [showView]="showView" [moduleName]="moduleName" [componentName]="componentName">
+</app-master-list>

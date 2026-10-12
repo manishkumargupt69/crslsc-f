@@ -1,0 +1,147 @@
+<div class="vis-page">
+    <!-- Search -->
+    <section class="search-bar">
+        <div class="search-wrap">
+            <i class="pi pi-search"></i>
+            <input
+                pInputText
+                id="tripNumberInput"
+                [(ngModel)]="tripNumber"
+                (input)="onTripInput()"
+                (keyup.enter)="onTripSearch()"
+                [placeholder]="t('placeholder.enterTripNumber', 'Enter Trip Number')"
+                [ngModelOptions]="{ standalone: true }"
+                class="search-input"
+            />
+            <button pButton type="button" class="p-button-primary search-btn" (click)="onTripSearch()" [disabled]="!tripNumber || loading">
+                <span *ngIf="!loading">{{ t('buttons.search', 'Search') }}</span>
+                <span *ngIf="loading" class="spinner"></span>
+            </button>
+        </div>
+    </section>
+
+    <ng-container *ngIf="showInfo">
+        <!-- Route Progress -->
+        <div class="route-progress-card" *ngIf="rawPayload?.summary?.distanceCoveredKm">
+            <div class="progress-header">
+                <span>{{ t('label.routeProgress', 'Route progress') }}</span>
+                <span>{{ getRoutePercent() }}%</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" [style.width.%]="getRoutePercent()"></div>
+            </div>
+            <div class="progress-ends">
+                <span>{{ rawPayload?.stops?.[0]?.name || '-' }}</span>
+                <span class="progress-via" *ngIf="rawPayload?.stops?.length > 2">via {{ getViaStops() }}</span>
+                <span>{{ rawPayload?.stops?.[rawPayload.stops.length - 1]?.name || '-' }}</span>
+            </div>
+        </div>
+
+        <!-- Trip Cycle -->
+        <div class="card trip-cycle-card">
+            <div class="card-title">{{ t('label.tripCycle', 'Trip cycle') }}</div>
+            <div class="stepper compact">
+                <ng-container *ngFor="let m of milestoneTimeline; let i = index; let last = last">
+                    <div class="step" [class.done]="m.completed" [class.active]="selectedMilestoneKey === m.key" (click)="onMilestoneClick(m)">
+                        <div class="step-circle">
+                            <i class="pi pi-check" *ngIf="m.completed"></i>
+                            <span *ngIf="!m.completed">{{ i + 1 }}</span>
+                        </div>
+                        <span class="step-text">{{ m.label }}</span>
+                        <span class="step-time">{{ m.timeStamp ? (m.timeStamp | date: 'dd MMM, hh:mm a') : '-' }}</span>
+                    </div>
+                    <div class="step-line" *ngIf="!last" [class.filled]="m.completed"></div>
+                </ng-container>
+            </div>
+        </div>
+
+        <!-- Content Grid -->
+        <div class="vis-grid">
+            <!-- LEFT COL -->
+            <div class="col-left">
+                <!-- Map -->
+                <div class="card map-card">
+                    <div class="card-title">
+                        <i class="pi pi-map-marker"></i> {{ t('label.liveRouteAndVehiclePosition', 'Live route & vehicle position') }}
+                        <span class="title-meta" *ngIf="rawPayload?.summary?.lastPing">{{ t('label.live', 'Live') }} · {{ rawPayload.summary.lastPing | date: 'dd MMM' }}</span>
+                    </div>
+                    <app-tracking-inline-map [points]="mapPoints" [height]="350"></app-tracking-inline-map>
+                </div>
+            </div>
+
+            <!-- RIGHT COL -->
+            <div class="col-right">
+                <div class="card basic-info-card">
+                    <div class="card-title">
+                        <i class="pi pi-info-circle"></i> {{ t('label.basicInfo', 'Basic Info') }}
+                        <span class="title-meta">{{ basicInfo.tripNumber }}</span>
+                        <span class="status-pill sm" [ngClass]="getStatusClass(tripLatestStatus)">{{ tripLatestStatus }}</span>
+                    </div>
+                    <div class="kv-list">
+                        <div class="kv"><span>{{ t('label.route', 'Route') }}</span><strong>{{ basicInfo.routeInfo }}</strong></div>
+                        <div class="kv"><span>{{ t('label.vehicleNo', 'Vehicle No.') }}</span><strong>{{ basicInfo.vehicleNumber }}</strong></div>
+                        <div class="kv"><span>{{ t('label.driver', 'Driver') }}</span><strong>{{ basicInfo.driverName }}</strong></div>
+                        <div class="kv"><span>{{ t('label.driverPhone', 'Driver Phone') }}</span><strong>{{ getDisplayValue(rawPayload?.driver?.phone || rawPayload?.summary?.driverPhone) }}</strong></div>
+                        <div class="kv"><span>{{ t('label.dl', 'DL') }}</span><strong>{{ getDisplayValue(rawPayload?.driver?.dl || rawPayload?.summary?.driverDL) }}</strong></div>
+                        <div class="kv"><span>{{ t('label.totalWeight', 'Weight') }}</span><strong>{{ basicInfo.totalWeight }}</strong></div>
+                        <div class="kv"><span>{{ t('label.packageCount', 'Packages') }}</span><strong>{{ basicInfo.packageCount }}</strong></div>
+                        <div class="kv">
+                            <span>{{ t('label.distanceCovered', 'Distance Covered') }}</span>
+                            <strong>{{ rawPayload?.summary?.distanceCoveredKm ?? '-' }} km / {{ rawPayload?.summary?.distanceTotalKm ?? '-' }} km</strong>
+                        </div>
+                        <div class="kv"><span>{{ t('label.currentSpeed', 'Current Speed') }}</span><strong>{{ rawPayload?.summary?.currentSpeed ?? 0 }} km/h</strong></div>
+                        <div class="kv"><span>{{ t('label.lastGpsPing', 'Last GPS Ping') }}</span><strong>{{ rawPayload?.summary?.lastPing ? (rawPayload.summary.lastPing | date: 'dd MMM, hh:mm a') : '-' }}</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stop Schedule + Consignments -->
+        <div class="details-grid">
+            <div class="card equal-card" *ngIf="rawPayload?.stops?.length">
+                <div class="card-title">{{ t('label.stopSchedule', 'Stop & leg schedule') }}</div>
+                <div class="stop-list">
+                    <div class="stop-item" *ngFor="let stop of rawPayload.stops; let i = index; let last = last" [class.current]="stop.status === 'Current'" [class.pending]="!stop.actual">
+                        <div class="stop-track">
+                            <span class="stop-dot" [class.filled]="stop.actual" [class.current]="stop.status === 'Current'"></span>
+                            <span class="stop-line" *ngIf="!last" [class.filled]="stop.actual"></span>
+                        </div>
+                        <div class="stop-body">
+                            <div class="stop-head">
+                                <strong>{{ stop.name }}</strong>
+                                <span class="stop-type">{{ stop.type }}</span>
+                            </div>
+                            <div class="stop-times">
+                                <span>{{ t('label.planned', 'Planned') }}: {{ stop.planned ? (stop.planned | date: 'dd MMM, hh:mm a') : '-' }}</span>
+                                <span *ngIf="stop.actual" [class.delayed]="stop.actualDelayed"
+                                    >{{ t('label.actual', 'Actual') }}: {{ stop.actual | date: 'dd MMM, hh:mm a' }} <em *ngIf="stop.delayNote">({{ stop.delayNote }})</em></span
+                                >
+                                <span *ngIf="!stop.actual && stop.status">{{ stop.status }}</span>
+                            </div>
+                            <span class="stop-badge" *ngIf="stop.status === 'Current'">● {{ t('label.current', 'Current') }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card equal-card" *ngIf="rawPayload?.tripConsignments?.length">
+                <div class="card-title">{{ t('label.consignments', 'Consignments') }} — {{ rawPayload.tripConsignments.length }}</div>
+                <div class="manifest-list">
+                    <div class="manifest-item" *ngFor="let cn of rawPayload.tripConsignments; let i = index">
+                        <div class="manifest-info">
+                            <strong>{{ cn.cnNumber }}</strong>
+                            <span>{{ t('label.bookingNumber', 'Booking No') }}: {{ getDisplayValue(cn?.bookingNumber || cn?.bookingNo || basicInfo.bookingNumbers, '-') }}</span>
+                            <span>{{ cn.route }} · {{ cn.weight }} · {{ cn.packages }}</span>
+                        </div>
+                        <span class="status-pill sm" [ngClass]="getStatusClass(cn.status)">{{ cn.status }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </ng-container>
+
+    <div *ngIf="searched && !showInfo" class="no-data">
+        <i class="pi pi-inbox"></i>
+        <p>{{ t('errorMessages.noTrackingInfo', 'No tracking information found') }}</p>
+    </div>
+</div>

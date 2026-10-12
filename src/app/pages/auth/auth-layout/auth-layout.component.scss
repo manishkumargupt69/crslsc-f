@@ -1,0 +1,256 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.login-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto; /* Allow page scroll only if screen is tiny */
+  overflow-x: hidden;
+  background: linear-gradient(135deg, #f4f8fa 0%, #ffffff 100%);
+  padding: 1rem 5rem;
+  
+  @media (max-width: 991px) {
+    padding: 1rem;
+  }
+}
+
+/* Soft geometric accents using the Jivonex brand palette */
+.shell-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.shell-shape {
+  position: absolute;
+  border-radius: 50%; /* Create massive overlapping circles for vector curves */
+}
+
+/* Soft teal curve */
+.shell-shape-1 {
+  width: 70vmax;
+  height: 70vmax;
+  background: #dbfcfa;
+  bottom: -35vmax;
+  left: -20vmax;
+}
+
+/* Light neutral curve */
+.shell-shape-2 {
+  width: 50vmax;
+  height: 50vmax;
+  background: #ffb54c;
+  bottom: -25vmax;
+  left: -10vmax;
+}
+
+/* Bottom-right brand teal curve */
+.shell-shape-3 {
+  width: 60vmax;
+  height: 60vmax;
+  background: #1bb9b6;
+  bottom: -40vmax;
+  right: -20vmax;
+}
+
+/* Top-right warm brand accent */
+.shell-shape-4 {
+  width: 30vmax;
+  height: 30vmax;
+  background: #08233f;
+  top: -15vmax;
+  right: 75vmax;
+}
+
+.split-card {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  width: 100%;
+  max-width: 980px; /* Scaled down width */
+  min-height: 520px; /* Reduced card height */
+  
+  background: linear-gradient(135deg, #ffffff 0%, #f4f8fa 100%);
+  border-radius: 1.2rem;
+  border: 1px solid #dce6ec;
+  box-shadow:
+    0 40px 80px rgba(8, 35, 63, 0.14),
+    0 15px 30px rgba(8, 35, 63, 0.06);
+  overflow: hidden;
+
+  @media (max-width: 991px) {
+    flex-direction: column;
+    background: transparent;
+    box-shadow: none;
+    border: none;
+  }
+}
+
+.split-card__slider {
+  position: relative;
+  width: 60%;
+  /* Severely scaled down margins */
+  padding: 0.5rem 0.25rem 0.5rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  
+  @media (max-width: 991px) {
+    display: none;
+  }
+}
+
+.slider-inner-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  box-shadow: 0 25px 50px rgba(8, 35, 63, 0.1), inset 0 2px 4px rgba(255,255,255,0.4);
+  border: 1px solid #dce6ec;
+}
+
+.slider-inner-card::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(135deg, rgba(27, 185, 182, 0.12), transparent 52%, rgba(255, 181, 76, 0.1));
+  content: '';
+  pointer-events: none;
+}
+
+.slider-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  filter: brightness(1.2) saturate(0.92);
+  opacity: 0;
+  transition: opacity 1s ease-in-out;
+  
+  &.active {
+    opacity: 1;
+  }
+}
+
+.slider-overlay {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end; /* Keep text anchored to the bottom */
+  background: linear-gradient(to top, rgba(8, 35, 63, 0.58) 0%, rgba(8, 35, 63, 0) 65%);
+  padding: 3rem;
+  color: #fff;
+}
+
+.slider-text {
+  text-align: center; /* Mockup has centered text at bottom */
+}
+
+.slider-text h3 {
+  margin: 0 0 0.25rem;
+  font-size: 2rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 1px 1px 3px rgba(8, 35, 63, 0.45);
+}
+
+.slider-text p {
+  margin: 0 0 2rem;
+  font-size: 1.1rem;
+  color: rgba(255, 255, 255, 0.82);
+  font-weight: 400;
+  text-shadow: 1px 1px 3px rgba(8, 35, 63, 0.45);
+}
+
+.slider-dots {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.slider-dots .dot {
+  width: 2rem; /* Dashes rather than dots, like the mockup */
+  height: 4px;
+  background: rgba(255, 255, 255, 0.48);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.slider-dots .dot.active {
+  background: #ffffff;
+}
+
+.split-card__form {
+  position: relative;
+  width: 40%;
+  display: flex;
+  align-items: stretch; /* Stretch children to match slider height */
+  justify-content: center;
+  /* Severely scaled down margins */
+  padding: 0.5rem 0.5rem 0.5rem 0.25rem;
+  /* Removed local background so it inherits the main card's gradient */
+  background: transparent;
+
+  /* Decorative Material Design Shapes */
+  .shape {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .shape-1 {
+    width: 250px;
+    height: 250px;
+    background: #1bb9b6;
+    top: -50px;
+    right: -50px;
+    opacity: 0.35;
+  }
+
+  .shape-2 {
+    width: 300px;
+    height: 300px;
+    background: #ffb54c;
+    bottom: -80px;
+    left: -80px;
+    opacity: 0.3;
+  }
+
+  .shape-3 {
+    width: 200px;
+    height: 200px;
+    background: #0f8f8e;
+    top: 40%;
+    left: 10%;
+    opacity: 0.25;
+  }
+  
+  @media (max-width: 991px) {
+    width: 100%;
+    padding: 2rem 1.5rem; /* Re-add vertical padding for mobile */
+  }
+}

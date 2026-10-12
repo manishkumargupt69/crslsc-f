@@ -1,0 +1,18 @@
+<div [ngClass]="colClass" class="dynamic-field-container flex flex-col min-w-0">
+  <label
+    *ngIf="label"
+    [for]="field.name"
+    class="dynamic-field-label block text-gray-700 font-medium mb-2"
+  >
+    <span>{{ label }}</span>
+    <span *ngIf="isRequired" class="text-red-500 font-bold ml-1">*</span>
+  </label>
+
+  <div class="dynamic-field-control-slot w-full">
+    <ng-content></ng-content>
+  </div>
+
+  <div *ngIf="hasError" class="text-red-500 text-xs mt-1 transition-all">
+    {{ formControl | formError: field }}
+  </div>
+</div>

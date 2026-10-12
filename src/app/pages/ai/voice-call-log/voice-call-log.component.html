@@ -1,0 +1,194 @@
+<app-master-list [tableKey]="'VOICE-CALL-LOG'" [rowData]="rowData" [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
+  [limit]="lastPayload.limit" [showAdd]="false" [showEdit]="false" [showDelete]="false" [showActionToolbar]="true"
+  [showGlobalSearch]="true" [showExportButtons]="true" [showPagination]="true" [exportFn]="exportFn"
+  (payloadChange)="onTablePayload($event)" [showView]="false" [moduleName]="moduleName" [componentName]="componentName"
+  [button1Show]="true" [button1Enable]="isSingleRowSelected" [button1Label]="t('buttons.feedback', 'Feedback')"
+  [button1Icon]="'pi pi-comment'" [button1Tooltip]="t('tooltips.feedback', 'Update Feedback')"
+  (button1Function)="openFeedbackModal($event)" (selectionChange)="onSelectionChange($event)"
+  [hyperLinkFields]="['transcription', 'rating', 'enquiry_escalation_analysis']"
+  [hyperLinkLabels]="hyperLinkLabels"
+  (hyperLinkClicked)="onHyperLinkClicked($event)">
+</app-master-list>
+<p-confirmDialog></p-confirmDialog>
+
+<!-- feedback -->
+<p-dialog [(visible)]="showFeedbackDialog" [modal]="true" [closable]="true" [dismissableMask]="true"
+  [style]="{ width: '40rem', maxWidth: '95vw' }" [header]="t('dialogs.updateFeedback', 'Update Feedback')"
+  (onHide)="closeFeedbackModal()">
+  <div class="flex flex-col gap-4 pt-2">
+    <div>
+      <label for="feedbackText" class="block mb-2 font-medium">
+        {{ t('label.feedback', 'Feedback') }} <span class="text-red-500">*</span>
+      </label>
+      <textarea id="feedbackText" pTextarea [(ngModel)]="feedbackText" rows="6" class="w-full"
+        [placeholder]="t('placeholder.enterFeedback', 'Enter feedback details...')">
+      </textarea>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2 pt-1">
+      <p-button type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" severity="danger"
+        [outlined]="true" (onClick)="closeFeedbackModal()">
+      </p-button>
+      <p-button type="button" [label]="t('buttons.submit', 'Submit')" icon="pi pi-check" severity="primary"
+        [outlined]="true" [loading]="submittingFeedback" (onClick)="submitFeedback()">
+      </p-button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- view call -->
+<p-dialog [(visible)]="showViewCallDialog" [modal]="true" [closable]="true" [dismissableMask]="true"
+  [style]="{ width: '55rem', maxWidth: '95vw', height: '85vh' }"
+  [contentStyle]="{ overflow: 'hidden', padding: '1.5rem', display: 'flex', flexDirection: 'column' }"
+  [header]="t('dialogs.viewCall', 'Call Details')" (onHide)="closeViewCallDialog()">
+
+  <div class="flex flex-col gap-4 min-h-0 flex-1" *ngIf="selectedCallData">
+
+    <!-- Top info strip (fixed, no scroll) -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 p-3 border rounded-lg bg-gray-50 shrink-0">
+      <div class="flex items-center gap-2">
+        <i class="pi pi-phone text-purple-600 text-lg"></i>
+        <div>
+          <span class="block text-xs text-gray-500">{{ t('label.callNumber', 'Call Number') }}</span>
+          <span class="font-semibold">{{ selectedCallData.callNumber || '-' }}</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <i class="pi pi-clock text-purple-600 text-lg"></i>
+        <div>
+          <span class="block text-xs text-gray-500">{{ t('label.duration', 'Duration') }}</span>
+          <span class="font-semibold">{{ selectedCallData.duration+' sec' || '-' }}</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <i class="pi pi-globe text-purple-600 text-lg"></i>
+        <div>
+          <span class="block text-xs text-gray-500">{{ t('label.language', 'Language') }}</span>
+          <span class="font-semibold">{{ selectedCallData.language_spoken || '-' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary-->
+    <div *ngIf="selectedCallData.summary" class="shrink-0">
+      <span class="block text-xs text-gray-500 mb-1 font-semibold">
+        <i class="pi pi-file-edit mr-1"></i>{{ t('label.summary', 'Summary') }}
+      </span>
+      <p class="text-sm text-gray-700">{{ selectedCallData.summary }}</p>
+    </div>
+
+    <!-- Transcript (ONLY this scrolls) -->
+    <div class="flex flex-col flex-1 min-h-0">
+      <span class="block text-xs text-gray-500 mb-2 font-semibold shrink-0">
+        <i class="pi pi-comments mr-1"></i>{{ t('label.transcript', 'Transcript') }}
+      </span>
+
+      <div class="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-2 pb-4">
+        <div *ngFor="let seg of transcriptSegments" class="flex gap-3 p-2 border-b">
+          <div class="w-9 h-9 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+            <i class="pi pi-user"></i>
+          </div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-sm">{{ seg.speaker }}</span>
+              <span class="text-xs text-gray-400">{{ seg.start }} - {{ seg.end }}</span>
+            </div>
+            <p class="text-sm mt-0.5 text-gray-700">{{ seg.text }}</p>
+          </div>
+        </div>
+
+        <div *ngIf="!transcriptSegments.length" class="text-sm text-gray-400 italic">
+          {{ t('info.noTranscript', 'No transcript available.') }}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</p-dialog>
+
+<!-- enquiry escalation analysis -->
+<p-dialog [(visible)]="showEscalationAnalysisDialog" [modal]="true" [closable]="true" [dismissableMask]="true"
+  [style]="{ width: '45rem', maxWidth: '95vw' }" [header]="t('dialogs.enquiryEscalationAnalysis', 'Enquiry Escalation Analysis')"
+  (onHide)="closeEscalationAnalysisDialog()">
+  <div class="flex flex-col gap-1 pt-2">
+    <div *ngFor="let entry of escalationAnalysisEntries" class="grid grid-cols-1 md:grid-cols-3 gap-1 p-2 border-b">
+      <span class="font-semibold text-sm text-slate-700 break-words">{{ entry.key }}</span>
+      <span class="text-sm text-slate-600 md:col-span-2 break-words">
+        {{ entry.value }}
+      </span>
+    </div>
+
+    <div *ngIf="!hasEscalationAnalysis" class="text-sm text-gray-400 italic">
+      {{ t('info.noEscalationAnalysis', 'No escalation analysis available.') }}
+    </div>
+  </div>
+</p-dialog>
+
+<!-- Rating -->
+<p-dialog [(visible)]="showRatingDialog" [modal]="true" [closable]="true" [dismissableMask]="true"
+  [style]="{ width: '45rem', maxWidth: '95vw', height: '80vh' }"
+  [contentStyle]="{ overflow: 'hidden', padding: '1.5rem', display: 'flex', flexDirection: 'column' }"
+  [header]="t('dialogs.viewRating', 'Call Rating')" (onHide)="closeRatingDialog()">
+
+  <div class="flex flex-col gap-4 min-h-0 flex-1" *ngIf="selectedRatingData">
+
+    <!-- Overall rating -->
+    <div class="p-3 border rounded-lg bg-purple-50 shrink-0">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-sm font-semibold text-slate-700">{{ t('label.overallRating', 'Overall Rating') }}</span>
+        <span class="text-lg font-bold" [ngClass]="{
+                'text-green-600': +selectedRatingData.rating >= 70,
+                'text-amber-600': +selectedRatingData.rating >= 40 && +selectedRatingData.rating < 70,
+                'text-red-600': +selectedRatingData.rating < 40
+              }">
+          {{ selectedRatingData.rating || 0 }}%
+        </span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+        <div class="h-full rounded-full" [ngClass]="{
+               'bg-green-500': +selectedRatingData.rating >= 70,
+               'bg-amber-500': +selectedRatingData.rating >= 40 && +selectedRatingData.rating < 70,
+               'bg-red-500': +selectedRatingData.rating < 40
+             }" [style.width.%]="selectedRatingData.rating || 0">
+        </div>
+      </div>
+    </div>
+
+    <!-- Improvement suggested -->
+    <div *ngIf="selectedRatingData.improvement_suggested" class="shrink-0">
+      <span class="block text-xs text-gray-500 mb-1 font-semibold">
+        <i class="pi pi-lightbulb mr-1"></i>{{ t('label.improvementSuggested', 'Improvement Suggested') }}
+      </span>
+      <p class="text-sm text-slate-700">{{ selectedRatingData.improvement_suggested }}</p>
+    </div>
+
+    <!-- 5 metrics (only this scrolls) -->
+    <div class="flex flex-col flex-1 min-h-0">
+      <span class="block text-xs text-gray-500 mb-2 font-semibold shrink-0">
+        <i class="pi pi-list mr-1"></i>{{ t('label.ratingBreakdown', 'Rating Breakdown') }}
+      </span>
+
+      <div class="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-2 pb-4">
+        <div *ngFor="let metric of ratingMetrics" class="p-3 border rounded-lg">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-sm font-semibold text-slate-800">{{ metric.label }}</span>
+            <div class="flex items-center gap-0.5">
+              <span *ngFor="let star of [1,2,3,4,5]" class="relative inline-block" style="width:14px; height:14px;">
+                <i class="pi pi-star" style="position:absolute; inset:0; color:#cbd5e1; font-size:14px;"></i>
+                <span style="position:absolute; inset:0; overflow:hidden;"
+                  [style.width.%]="getStarFill(metric.rating, star)">
+                  <i class="pi pi-star-fill" style="color:#f59e0b; font-size:14px;"></i>
+                </span>
+              </span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-600" *ngIf="metric.reason">{{ metric.reason }}</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</p-dialog>

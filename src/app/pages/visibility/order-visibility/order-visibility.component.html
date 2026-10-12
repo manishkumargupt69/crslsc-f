@@ -1,0 +1,457 @@
+<div class="vis-page">
+
+    <!-- ── Search bar and Overall Progress row ──────────────────────────── -->
+    <div class="ov-header-row">
+        <!-- Search bar -->
+        <section class="search-bar">
+            <div class="search-wrap">
+                <i class="pi pi-search"></i>
+                <input pInputText id="bookingNumberInput" [(ngModel)]="bookingNumber" (input)="onBookingInput()"
+                    (keyup.enter)="onBookingSearch()"
+                    [placeholder]="t('placeholder.enterBookingNumber', 'Enter Booking Number')"
+                    [ngModelOptions]="{ standalone: true }" class="search-input" />
+                <button pButton type="button" class="p-button-primary search-btn" (click)="onBookingSearch()"
+                    [disabled]="!bookingNumber || loading">
+                    <span *ngIf="!loading">{{ t('buttons.search', 'Search') }}</span>
+                    <span *ngIf="loading" class="spinner"></span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Overall Progress (Top Right next to Search) -->
+        <div class="ov-progress-card" *ngIf="showInfo">
+            <div class="ov-progress-header">
+                <span class="ov-progress-title">{{ t('label.overallProgress', 'Overall Progress') }}</span>
+                <span class="ov-progress-pct">{{ overallProgressPercent }}%</span>
+            </div>
+            <div class="ov-progress-track">
+                <div class="ov-progress-fill" [style.width.%]="overallProgressPercent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Horizontal Shipment Timeline (Integrated Single Card) ────────── -->
+    <div class="ov-timeline-card-horizontal" *ngIf="showInfo">
+        <div class="ov-tl-header-horizontal">
+            <span class="ov-tl-title">{{ t('label.shipmentTimeline', 'Shipment Timeline') }}</span>
+        </div>
+        <div class="ov-tl-scroll-horizontal">
+            <div class="ov-tl-list-horizontal">
+                <div class="ov-tl-event-horizontal"
+                     *ngFor="let event of timelineEvents; let last = last"
+                     [class.ov-tl-completed]="event.status === 'completed'"
+                     [class.ov-tl-active]="event.status === 'in-progress'"
+                     [class.ov-tl-pending]="event.status === 'pending'"
+                     [class.ov-tl-selected]="selectedTimelineEventId === event.eventId"
+                     (click)="selectTimelineEvent(event.eventId)">
+                    
+                    <div class="ov-tl-node-row">
+                        <div class="ov-tl-dot">
+                            <i class="pi pi-check" *ngIf="event.status === 'completed'"></i>
+                            <i class="pi pi-truck" *ngIf="event.status === 'in-progress'"></i>
+                            <i class="pi pi-clock" *ngIf="event.status === 'pending'"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="ov-tl-info-horizontal">
+                        <span class="ov-tl-name" [class.ov-tl-name-active]="event.status === 'in-progress'">{{ event.label }}</span>
+                        <div class="ov-tl-meta-horizontal">
+                            <span *ngIf="event.timestamp">{{ event.timestamp | date:'dd MMM, hh:mm a' }}</span>
+                            <span *ngIf="!event.timestamp && event.plannedTimestamp">{{ event.plannedTimestamp | date:'dd MMM, hh:mm a' }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inline Milestone Detail Box (No Double Card!) -->
+        <div class="ov-tl-detail-inline" *ngIf="getSelectedTimelineEvent()">
+            <div class="ov-tld-header">
+                <span class="ov-tld-title">
+                    <i class="pi pi-info-circle"></i>
+                    {{ getSelectedTimelineEvent()?.label }} {{ t('label.details', 'Details') }}
+                </span>
+                <span class="ov-current-badge-detail" *ngIf="getSelectedTimelineEvent()?.isCurrent">{{ t('label.current', 'Current') }}</span>
+                <span class="ov-tld-actor" *ngIf="getSelectedTimelineEvent()?.actor">{{ t('label.updatedBy', 'Updated by') }}: {{ getSelectedTimelineEvent()?.actor }}</span>
+            </div>
+            
+            <!-- Detailed Trip Card -->
+            <div class="ov-tld-content" *ngIf="getSelectedTimelineEvent()?.tripDetails as trip">
+                <div class="ov-tld-grid">
+                    <div class="ov-tld-col">
+                        <label>{{ t('label.from', 'From') }}</label>
+                        <strong>{{ trip.from }}</strong>
+                    </div>
+                    <div class="ov-tld-col">
+                        <label>{{ t('label.to', 'To') }}</label>
+                        <strong>{{ trip.to }}</strong>
+                    </div>
+                    <div class="ov-tld-col">
+                        <label>{{ t('label.vehicleNo', 'Vehicle No.') }}</label>
+                        <strong>{{ trip.vehicleNumber }}</strong>
+                    </div>
+                    <div class="ov-tld-col">
+                        <label>{{ t('label.driver', 'Driver') }}</label>
+                        <strong>{{ trip.driverName }} <span class="ov-td-phone" *ngIf="trip.driverPhone">({{ trip.driverPhone }})</span></strong>
+                    </div>
+                    <div class="ov-tld-col ov-tld-full">
+                        <label>{{ t('label.consignments', 'Consignments') }}</label>
+                        <strong>{{ trip.consignments.join(', ') }}</strong>
+                    </div>
+                </div>
+                <div class="ov-tld-action-row">
+                    <button class="ov-tld-btn" type="button" (click)="openTripDrawer(getTrip(trip.tripNumber))">
+                        <i class="pi pi-eye"></i> {{ t('buttons.viewTripDetails', 'View Trip Details') }}
+                    </button>
+                </div>
+            </div>
+
+            <!-- Packing Actions List -->
+            <div class="ov-tld-content-actions" *ngIf="!getSelectedTimelineEvent()?.tripDetails && getSelectedTimelineEvent()?.actions as actions">
+                <div class="ov-tld-actions-list">
+                    <div class="ov-tld-action-item" *ngFor="let act of actions">
+                        <div class="ov-tld-action-left">
+                            <i class="pi pi-check-circle ov-act-check" *ngIf="act.status === 'completed'"></i>
+                            <i class="pi pi-circle ov-act-pending" *ngIf="act.status !== 'completed'"></i>
+                            <span class="ov-tld-action-name">{{ act.name }}</span>
+                        </div>
+                        <div class="ov-tld-action-right">
+                            <span class="ov-tld-action-time" *ngIf="act.timestamp">{{ act.timestamp | date:'dd MMM yyyy, hh:mm a' }}</span>
+                            <span class="ov-tld-action-actor" *ngIf="act.completedBy"> ({{ act.completedBy }})</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Simple Status Card -->
+            <div class="ov-tld-content-simple" *ngIf="!getSelectedTimelineEvent()?.tripDetails && !getSelectedTimelineEvent()?.actions">
+                <div class="ov-tld-simple-row">
+                    <div class="ov-tld-col">
+                        <label>{{ t('label.status', 'Status') }}</label>
+                        <span class="ov-trip-status-pill" [ngClass]="getTripStatusClass(getSelectedTimelineEvent()!.status)">
+                            {{ getSelectedTimelineEvent()!.status }}
+                        </span>
+                    </div>
+                    <div class="ov-tld-col" *ngIf="getSelectedTimelineEvent()?.timestamp">
+                        <label>{{ t('label.actualTime', 'Actual Time') }}</label>
+                        <strong>{{ getSelectedTimelineEvent()?.timestamp | date:'dd MMM yyyy, hh:mm a' }}</strong>
+                    </div>
+                    <div class="ov-tld-col" *ngIf="getSelectedTimelineEvent()?.plannedTimestamp">
+                        <label>{{ t('label.plannedTime', 'Planned Time') }}</label>
+                        <strong>{{ getSelectedTimelineEvent()?.plannedTimestamp | date:'dd MMM yyyy, hh:mm a' }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Main Map + Right Info Stack ─────────────────────────────────── -->
+    <ng-container *ngIf="showInfo">
+        <div class="ov-map-info-grid">
+            <!-- Map Panel -->
+            <div class="ov-map-panel">
+                <app-order-tracking-map
+                    [mapNodes]="ovMapNodes"
+                    [mapLegs]="ovMapLegs"
+                    [timelineEvents]="timelineEvents"
+                    [vehicleGps]="ovVehicleGps"
+                    [height]="340">
+                </app-order-tracking-map>
+                <!-- Map Legend Overlay -->
+                <div class="ov-map-legend-overlay">
+                    <div class="ov-leg-item">
+                        <span class="ov-leg-circle" style="background: #22c55e;"></span>
+                        <span>Pickup (Completed)</span>
+                    </div>
+                    <div class="ov-leg-item">
+                        <span class="ov-leg-circle" style="background: #2563eb;"></span>
+                        <span>Linehaul (Completed)</span>
+                    </div>
+                    <div class="ov-leg-item">
+                        <span class="ov-leg-circle" style="background: #7c3aed;"></span>
+                        <span>Linehaul (In Progress)</span>
+                    </div>
+                    <div class="ov-leg-item">
+                        <span class="ov-leg-circle" style="background: #f97316;"></span>
+                        <span>Linehaul (Upcoming)</span>
+                    </div>
+                    <div class="ov-leg-item">
+                        <span class="ov-leg-circle" style="background: #ef4444;"></span>
+                        <span>Delivery (Upcoming)</span>
+                    </div>
+                    <div class="ov-leg-item">
+                        <i class="pi pi-truck" style="font-size:0.75rem;color:#1e40af;"></i>
+                        <span>Vehicle Live Location</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN (Narrower Info Stack) -->
+            <div class="ov-right-col">
+                <!-- Compact Booking Info Card -->
+                <div class="ov-booking-card-compact" *ngIf="showInfo">
+                    <div class="ov-bk-id-row">
+                        <span class="ov-bk-id">{{ bookingInfo.bookingNumber }}</span>
+                        <span class="ov-in-transit-badge">{{ rawPayload?.bookingStatus || rawPayload?.orderDetails?.status }}</span>
+                    </div>
+                    <div class="ov-bk-customer">{{ bookingInfo.customerName }}</div>
+
+                    <div class="ov-bk-divider-compact"></div>
+
+                    <div class="ov-bk-grid-compact">
+                        <div class="ov-bk-cell-compact">
+                            <span class="ov-bk-label">{{ t('label.route', 'Route') }}</span>
+                            <span class="ov-bk-val">{{ bookingRoute }}</span>
+                        </div>
+                        <div class="ov-bk-cell-compact">
+                            <span class="ov-bk-label">{{ t('label.orderType', 'Order Type') }}</span>
+                            <span class="ov-bk-val">{{ bookingOrderType }}</span>
+                        </div>
+                        <div class="ov-bk-cell-compact">
+                            <span class="ov-bk-label">{{ t('label.bookedOn', 'Booked on') }}</span>
+                            <span class="ov-bk-val">{{ rawPayload?.orderDetails?.bookedOn | date:'dd MMM yyyy, hh:mm a' }}</span>
+                        </div>
+                        <div class="ov-bk-cell-compact">
+                            <span class="ov-bk-label">{{ t('label.eta', 'ETA') }}</span>
+                            <span class="ov-bk-val">{{ bookingEta | date:'dd MMM yyyy, hh:mm a' }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Estimated Delivery Card -->
+                <div class="ov-est-delivery" *ngIf="estimatedDelivery">
+                    <div class="ov-ed-icon"><i class="pi pi-clock"></i></div>
+                    <div class="ov-ed-body">
+                        <div class="ov-ed-label">{{ t('label.estimatedDelivery', 'Estimated Delivery') }}</div>
+                        <div class="ov-ed-datetime">{{ estimatedDelivery.datetime | date:'dd MMM yyyy, hh:mm a' }}</div>
+                        <div class="ov-ed-badge-row">
+                            <span class="ov-on-time-badge" *ngIf="estimatedDelivery.isOnTime">{{ t('label.onTime', 'On Time') }}</span>
+                            <span class="ov-delayed-badge" *ngIf="!estimatedDelivery.isOnTime">{{ t('label.delayed', 'Delayed') }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Consignments carousel (FULL WIDTH BELOW MAP) ────────────────── -->
+        <div class="ov-cn-section" *ngIf="ovConsignments.length">
+            <div class="ov-cn-section-header">
+                <span class="ov-cn-section-title">
+                    {{ t('label.consignments', 'Consignments') }} ({{ ovConsignments.length }})
+                </span>
+                <div class="ov-cn-totals">
+                    <span>{{ t('label.totalWeight', 'Total Weight') }}: <strong>{{ totalCnWeight }}</strong></span>
+                    <span class="ov-cn-totals-sep">|</span>
+                    <span>{{ t('label.totalVolume', 'Total Volume') }}: <strong>{{ totalCnVolume }}</strong></span>
+                </div>
+            </div>
+            <div class="ov-cn-carousel-wrap">
+                <button class="ov-cn-arrow ov-cn-arrow-left" type="button" (click)="cnScrollPrev()">
+                    <i class="pi pi-chevron-left"></i>
+                </button>
+                <div class="ov-cn-cards" #cnCarouselRef>
+                    <div class="ov-cn-card"
+                         *ngFor="let cn of ovConsignments"
+                         [class.ov-cn-selected]="selectedCnNumber === cn.cnNumber"
+                         (click)="selectCn(cn.cnNumber)">
+                        <div class="ov-cnc-header">
+                            <span class="ov-cnc-num">{{ cn.cnNumber }}</span>
+                            <span class="ov-cnc-status" [ngClass]="getOvStatusClass(cn.currentStatus, selectedCnNumber === cn.cnNumber)">{{ cn.currentStatus }}</span>
+                        </div>
+                        <div class="ov-cnc-metrics">
+                            <div class="ov-cnc-metric">
+                                <i class="pi pi-box"></i>
+                                <div><label>{{ t('label.weight', 'Weight') }}</label><strong>{{ cn.weight }}</strong></div>
+                            </div>
+                            <div class="ov-cnc-metric">
+                                <i class="pi pi-cube"></i>
+                                <div><label>{{ t('label.volume', 'Volume') }}</label><strong>{{ cn.volume }}</strong></div>
+                            </div>
+                            <div class="ov-cnc-metric">
+                                <i class="pi pi-copy"></i>
+                                <div><label>{{ t('label.packages', 'Packages') }}</label><strong>{{ cn.packageCount }}</strong></div>
+                            </div>
+                        </div>
+                        <div class="ov-cnc-location-row" *ngIf="cn.currentLocation">
+                            <div class="ov-cnc-loc">
+                                <label>{{ t('label.currentLocation', 'Current Location') }}</label>
+                                <strong>{{ cn.currentLocation }}</strong>
+                            </div>
+                            <div class="ov-cnc-eta" *ngIf="cn.eta">
+                                <label>{{ t('label.eta', 'ETA') }}</label>
+                                <strong>{{ cn.eta | date:'dd MMM yyyy' }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button class="ov-cn-arrow ov-cn-arrow-right" type="button" (click)="cnScrollNext()">
+                    <i class="pi pi-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ── Trips Table (FULL WIDTH BELOW CONSIGNMENTS) ─────────────────── -->
+        <div class="ov-trips-section" *ngIf="ovTrips.length">
+            <div class="ov-trips-header">
+                {{ t('label.trips', 'Trips') }}
+                <span *ngIf="selectedCnNumber"> ({{ selectedCnNumber }})</span>
+            </div>
+            <div class="ov-trip-table-wrap">
+                <table class="ov-trip-table">
+                    <thead>
+                        <tr>
+                            <th>{{ t('label.tripId', 'Trip ID') }}</th>
+                            <th>{{ t('label.type', 'Type') }}</th>
+                            <th>{{ t('label.source', 'Source') }}</th>
+                            <th>{{ t('label.destination', 'Destination') }}</th>
+                            <th>{{ t('label.vehicleNo', 'Vehicle No.') }}</th>
+                            <th>{{ t('label.driver', 'Driver') }}</th>
+                            <th>{{ t('label.startTime', 'Start Time') }}</th>
+                            <th>{{ t('label.etaEndTime', 'ETA / End Time') }}</th>
+                            <th>{{ t('label.status', 'Status') }}</th>
+                            <th>{{ t('label.otherCns', 'Other CNs') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let trip of selectedCnTrips"
+                            class="ov-trip-row"
+                            [class.ov-trip-active-row]="trip.status.toLowerCase().includes('progress')"
+                            (click)="openTripDrawer(trip)">
+                            <td><strong class="ov-trip-id">{{ trip.tripNumber }}</strong></td>
+                            <td>
+                                <span class="ov-trip-type" [ngClass]="'type-' + trip.tripType.toLowerCase()">{{ trip.tripType }}</span>
+                            </td>
+                            <td>{{ trip.source }}</td>
+                            <td>{{ trip.destination }}</td>
+                            <td>{{ trip.vehicleNumber }}</td>
+                            <td>
+                                <div class="ov-driver-cell">
+                                    <span>{{ trip.driverName }}</span>
+                                    <small *ngIf="trip.driverMobile">{{ trip.driverMobile }}</small>
+                                </div>
+                            </td>
+                            <td>
+                                <span *ngIf="trip.startTime">{{ trip.startTime | date:'dd MMM, hh:mm a' }}</span>
+                                <span *ngIf="!trip.startTime" class="ov-dash">–</span>
+                            </td>
+                            <td>
+                                <span *ngIf="trip.endTime || trip.eta">
+                                    {{ (trip.endTime || trip.eta) | date:'dd MMM, hh:mm a' }}
+                                </span>
+                                <span *ngIf="!trip.endTime && !trip.eta" class="ov-dash">–</span>
+                            </td>
+                            <td>
+                                <div class="ov-trip-status-cell">
+                                    <span class="ov-trip-status-pill" [ngClass]="getTripStatusClass(trip.status)">{{ trip.status }}</span>
+                                    <i class="pi pi-truck ov-live-trip-icon" *ngIf="trip.status.toLowerCase().includes('progress')"></i>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="ov-other-cns">
+                                    <ng-container *ngFor="let cn of trip.cns">
+                                        <span class="ov-cn-badge" *ngIf="cn !== selectedCnNumber">{{ cn }}</span>
+                                    </ng-container>
+                                    <span class="ov-dash" *ngIf="getOtherCns(trip, selectedCnNumber).length === 0">–</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </ng-container>
+
+    <!-- No Results -->
+    <div *ngIf="searched && !showInfo" class="no-data">
+        <i class="pi pi-inbox"></i>
+        <p>{{ t('errorMessages.noTrackingInfo', 'No tracking information found') }}</p>
+    </div>
+
+    <!-- Trip Drawer -->
+    <p-drawer [(visible)]="tripDrawerVisible" position="right" [style]="{ width: '400px' }" (onHide)="closeTripDrawer()">
+        <ng-template pTemplate="header">
+            <span style="font-weight:800;font-size:0.95rem;display:inline-flex;align-items:center;gap:0.4rem;color:#1e293b;">
+                <i class="pi pi-truck" style="color:#2563eb;font-size:1.1rem;"></i>
+                {{ t('label.tripDetails', 'Trip Details') }} - {{ selectedTrip?.tripNumber }}
+            </span>
+        </ng-template>
+        <div *ngIf="selectedTrip" style="padding:0.5rem 0;">
+            <div class="ov-dw-status-row">
+                <span class="ov-trip-status-pill ov-pill-lg" [ngClass]="getTripStatusClass(selectedTrip.status)">{{ selectedTrip.status }}</span>
+                <span class="ov-trip-type" [ngClass]="'type-' + selectedTrip.tripType.toLowerCase()">{{ selectedTrip.tripType }}</span>
+            </div>
+            
+            <div class="ov-dw-section">
+                <div class="ov-dw-title">
+                    <i class="pi pi-directions"></i>
+                    <span>{{ t('label.route', 'Route') }}</span>
+                </div>
+                <div class="ov-dw-route">
+                    <span><i class="pi pi-map-marker" style="color:#22c55e;"></i> {{ selectedTrip.source }}</span>
+                    <i class="pi pi-arrow-right" style="color:#94a3b8;font-size:0.75rem;"></i>
+                    <span><i class="pi pi-map-marker" style="color:#ef4444;"></i> {{ selectedTrip.destination }}</span>
+                </div>
+                <div class="ov-dw-kv" *ngIf="selectedTrip.distance">
+                    <label>{{ t('label.distance', 'Distance') }}</label>
+                    <strong>{{ selectedTrip.distance }}</strong>
+                </div>
+            </div>
+            
+            <div class="ov-dw-section">
+                <div class="ov-dw-title">
+                    <i class="pi pi-truck"></i>
+                    <span>{{ t('label.vehicleDetails', 'Vehicle') }}</span>
+                </div>
+                <div class="ov-dw-kv">
+                    <label>{{ t('label.vehicleNumber', 'Vehicle No') }}</label>
+                    <strong>{{ selectedTrip.vehicleNumber }}</strong>
+                </div>
+            </div>
+            
+            <div class="ov-dw-section">
+                <div class="ov-dw-title">
+                    <i class="pi pi-user"></i>
+                    <span>{{ t('label.driverDetails', 'Driver') }}</span>
+                </div>
+                <div class="ov-dw-kv">
+                    <label>{{ t('label.name', 'Name') }}</label>
+                    <strong>{{ selectedTrip.driverName }}</strong>
+                </div>
+                <div class="ov-dw-kv" *ngIf="selectedTrip.driverMobile">
+                    <label>{{ t('label.mobile', 'Mobile') }}</label>
+                    <strong class="ov-phone">{{ selectedTrip.driverMobile }}</strong>
+                </div>
+            </div>
+            
+            <div class="ov-dw-section">
+                <div class="ov-dw-title">
+                    <i class="pi pi-calendar"></i>
+                    <span>{{ t('label.timing', 'Timing') }}</span>
+                </div>
+                <div class="ov-dw-kv" *ngIf="selectedTrip.startTime">
+                    <label>{{ t('label.startTime', 'Started') }}</label>
+                    <strong>{{ selectedTrip.startTime | date:'dd MMM yyyy, hh:mm a' }}</strong>
+                </div>
+                <div class="ov-dw-kv" *ngIf="selectedTrip.endTime">
+                    <label>{{ t('label.endTime', 'Ended') }}</label>
+                    <strong>{{ selectedTrip.endTime | date:'dd MMM yyyy, hh:mm a' }}</strong>
+                </div>
+                <div class="ov-dw-kv" *ngIf="selectedTrip.eta && !selectedTrip.endTime">
+                    <label>{{ t('label.eta', 'ETA') }}</label>
+                    <strong>{{ selectedTrip.eta | date:'dd MMM yyyy, hh:mm a' }}</strong>
+                </div>
+            </div>
+            
+            <div class="ov-dw-section" *ngIf="selectedTrip.cns.length">
+                <div class="ov-dw-title">
+                    <i class="pi pi-file"></i>
+                    <span>{{ t('label.consignments', 'Consignments') }}</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:0.4rem;padding-top:0.25rem;">
+                    <span class="ov-cn-badge" *ngFor="let cn of selectedTrip.cns">{{ cn }}</span>
+                </div>
+            </div>
+        </div>
+    </p-drawer>
+
+</div>

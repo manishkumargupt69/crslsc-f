@@ -1,0 +1,166 @@
+<!-- Integration example for booking-request-create.component.html -->
+
+<!-- Add this to your documents section in the booking-request-create.component.html -->
+
+<!-- Documents Section -->
+<div class="form-section" *ngIf="currentStep === 6">
+  <h3 class="section-title">Documents</h3>
+
+  <!-- Contract Documents -->
+  <div class="form-group">
+    <label class="form-label">Contract Documents</label>
+    <app-file-upload [config]="{
+        multiple: true,
+        accept: '.pdf,.doc,.docx',
+        maxFileSize: 5000000,
+        maxFiles: 3,
+        referenceType: 'CONTRACT',
+        documentType: 'CONTRACT',
+        referenceId: bookingForm.get('id')?.value || 'temp-contract',
+        showPreview: true,
+        showProgress: true,
+        autoUpload: false
+      }" (filesChange)="onContractDocumentsChange($event)" (uploadComplete)="onContractDocumentsUploadComplete($event)"
+      (uploadError)="onContractDocumentsUploadError($event)">
+    </app-file-upload>
+  </div>
+
+  <!-- Supporting Documents -->
+  <div class="form-group">
+    <label class="form-label">Supporting Documents</label>
+    <app-file-upload [config]="{
+        multiple: true,
+        accept: '.pdf,.doc,.docx,.jpg,.jpeg,.png',
+        maxFileSize: 10000000,
+        maxFiles: 10,
+        referenceType: 'SUPPORTING',
+        documentType: 'SUPPORTING',
+        referenceId: bookingForm.get('id')?.value || 'temp-supporting',
+        showPreview: true,
+        showProgress: true,
+        autoUpload: false
+      }" (filesChange)="onSupportingDocumentsChange($event)"
+      (uploadComplete)="onSupportingDocumentsUploadComplete($event)"
+      (uploadError)="onSupportingDocumentsUploadError($event)">
+    </app-file-upload>
+  </div>
+
+  <!-- Invoice Documents -->
+  <div class="form-group">
+    <label class="form-label">Invoice Documents</label>
+    <app-file-upload [config]="{
+        multiple: true,
+        accept: '.pdf,.xlsx,.xls',
+        maxFileSize: 20000000,
+        maxFiles: 5,
+        referenceType: 'INVOICE',
+        documentType: 'INVOICE',
+        referenceId: bookingForm.get('id')?.value || 'temp-invoice',
+        showPreview: true,
+        showProgress: true,
+        autoUpload: false
+      }" (filesChange)="onInvoiceDocumentsChange($event)" (uploadComplete)="onInvoiceDocumentsUploadComplete($event)"
+      (uploadError)="onInvoiceDocumentsUploadError($event)">
+    </app-file-upload>
+  </div>
+
+  <!-- Document Summary -->
+  <div class="document-summary" *ngIf="getTotalDocumentsCount() > 0">
+    <h4 class="summary-title">Document Summary</h4>
+    <div class="summary-stats">
+      <div class="stat-item">
+        <span class="stat-label">Total Files:</span>
+        <span class="stat-value">{{ getTotalDocumentsCount() }}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Total Size:</span>
+        <span class="stat-value">{{ getTotalDocumentsSize() | number:'1.2-2' }} MB</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Uploaded:</span>
+        <span class="stat-value">{{ getUploadedDocumentsCount() }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add these methods to your booking-request-create.component.ts -->
+
+// Document handlers
+onContractDocumentsChange(files: UploadedFile[]) {
+this.updateDocumentsInForm('contractDocuments', files);
+}
+
+onContractDocumentsUploadComplete(files: UploadedFile[]) {
+
+}
+
+onContractDocumentsUploadError(error: any) {
+console.error('Contract documents upload failed:', error);
+}
+
+onSupportingDocumentsChange(files: UploadedFile[]) {
+this.updateDocumentsInForm('supportingDocuments', files);
+}
+
+onSupportingDocumentsUploadComplete(files: UploadedFile[]) {
+
+}
+
+onSupportingDocumentsUploadError(error: any) {
+console.error('Supporting documents upload failed:', error);
+}
+
+onInvoiceDocumentsChange(files: UploadedFile[]) {
+this.updateDocumentsInForm('invoiceDocuments', files);
+}
+
+onInvoiceDocumentsUploadComplete(files: UploadedFile[]) {
+
+}
+
+onInvoiceDocumentsUploadError(error: any) {
+console.error('Invoice documents upload failed:', error);
+}
+
+// Helper methods
+private updateDocumentsInForm(fieldName: string, files: UploadedFile[]) {
+const documentReferences = files.map(file => ({
+fileName: file.fileName,
+fileSize: file.fileSize,
+fileType: file.fileType,
+gcsPath: file.gcsPath,
+signedUrl: file.signedUrl,
+isUploaded: file.isUploaded
+}));
+
+this.bookingForm.patchValue({
+[fieldName]: documentReferences
+});
+}
+
+getTotalDocumentsCount(): number {
+const contractDocs = this.bookingForm.get('contractDocuments')?.value || [];
+const supportingDocs = this.bookingForm.get('supportingDocuments')?.value || [];
+const invoiceDocs = this.bookingForm.get('invoiceDocuments')?.value || [];
+return contractDocs.length + supportingDocs.length + invoiceDocs.length;
+}
+
+getTotalDocumentsSize(): number {
+const contractDocs = this.bookingForm.get('contractDocuments')?.value || [];
+const supportingDocs = this.bookingForm.get('supportingDocuments')?.value || [];
+const invoiceDocs = this.bookingForm.get('invoiceDocuments')?.value || [];
+
+const allDocs = [...contractDocs, ...supportingDocs, ...invoiceDocs];
+const totalBytes = allDocs.reduce((total, doc) => total + (doc.fileSize || 0), 0);
+return totalBytes / (1024 * 1024); // Convert to MB
+}
+
+getUploadedDocumentsCount(): number {
+const contractDocs = this.bookingForm.get('contractDocuments')?.value || [];
+const supportingDocs = this.bookingForm.get('supportingDocuments')?.value || [];
+const invoiceDocs = this.bookingForm.get('invoiceDocuments')?.value || [];
+
+const allDocs = [...contractDocs, ...supportingDocs, ...invoiceDocs];
+return allDocs.filter(doc => doc.isUploaded).length;
+}

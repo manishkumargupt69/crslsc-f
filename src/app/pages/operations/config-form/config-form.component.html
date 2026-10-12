@@ -1,0 +1,421 @@
+<p-toast></p-toast>
+
+<div class="cfg-wrapper">
+  <form [formGroup]="configForm" (ngSubmit)="saveConfig()">
+
+    <!-- ─────────────────────────────────────────────────────────────────
+         HEADER  — Form selector + Config Type dropdown (replaces button switcher)
+    ───────────────────────────────────────────────────────────────── -->
+    <div class="cfg-header">
+      <div class="cfg-header__left">
+        <div class="cfg-header__icon"
+          [class.cfg-header__icon--tab]="activeConfigType === 'tab'">
+          <i class="pi"
+            [class.pi-th-large]="activeConfigType === 'field'"
+            [class.pi-window-maximize]="activeConfigType === 'tab'"></i>
+        </div>
+        <div>
+          <h2 class="cfg-header__title">
+            {{ isEditMode ? 'Edit Configuration Rule' : 'New Configuration Rule' }}
+          </h2>
+          <p class="cfg-header__sub">
+            {{ activeConfigType === 'tab'
+                ? 'Control which stepper tabs appear in the booking form'
+                : 'Control which fields are shown or hidden in the booking form' }}
+          </p>
+        </div>
+      </div>
+
+      <div class="cfg-header__selectors">
+        <!-- Form name -->
+        <div class="cfg-field-group">
+          <label class="cfg-label">Form <span class="req">*</span></label>
+          <p-select appendTo="body"
+            formControlName="formName"
+            [options]="formNameOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select form"
+            styleClass="cfg-select">
+          </p-select>
+        </div>
+
+        <!-- Config type — single dropdown, replaces the dual button switcher -->
+        <div class="cfg-field-group">
+          <label class="cfg-label">Rule Type <span class="req">*</span></label>
+          <p-select appendTo="body"
+            formControlName="configType"
+            [options]="configTypeOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select rule type"
+            styleClass="cfg-select"
+            (onChange)="onConfigTypeDropdownChange($event.value)">
+          </p-select>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================
+         FIELD RULES PANEL
+    ================================================================= -->
+    <div *ngIf="activeConfigType === 'field'" class="cfg-rules-panel">
+
+      <div class="cfg-rules-header">
+        <span class="cfg-rules-header__label">
+          <i class="pi pi-th-large"></i> Field Visibility Rules
+        </span>
+        <button pButton type="button" icon="pi pi-plus" label="Add Field Rule"
+          class="p-button-sm p-button-outlined cfg-add-btn"
+          (click)="addField()">
+        </button>
+      </div>
+
+      <div *ngIf="fields.length === 0" class="cfg-empty">
+        <i class="pi pi-inbox cfg-empty__icon"></i>
+        <p>No field rules yet. Click <strong>Add Field Rule</strong> to get started.</p>
+      </div>
+
+      <ng-container formArrayName="fields">
+        <div *ngFor="let fieldCtrl of fields.controls; let i = index"
+          [formGroupName]="i"
+          class="cfg-rule-card">
+
+          <div class="cfg-rule-card__head">
+            <span class="cfg-rule-card__index">{{ i + 1 }}</span>
+            <span class="cfg-rule-card__name">
+              {{ fieldCtrl.get('key')?.value
+                  ? getFieldLabel(fieldCtrl.get('key')?.value)
+                  : 'New Field Rule' }}
+            </span>
+            <div class="cfg-rule-card__head-actions">
+              <span class="cfg-visibility-badge"
+                [class.cfg-visibility-badge--hidden]="!fieldCtrl.get('visible')?.value">
+                <i class="pi"
+                  [class.pi-eye]="fieldCtrl.get('visible')?.value"
+                  [class.pi-eye-slash]="!fieldCtrl.get('visible')?.value"></i>
+                {{ fieldCtrl.get('visible')?.value ? 'Visible' : 'Hidden' }}
+              </span>
+              <button pButton type="button" icon="pi pi-trash"
+                class="p-button-danger p-button-text p-button-sm"
+                pTooltip="Remove rule" tooltipPosition="left"
+                (click)="removeField(i)">
+              </button>
+            </div>
+          </div>
+
+          <div class="cfg-rule-card__body">
+
+            <div class="cfg-rule-row cfg-rule-row--main">
+
+              <div class="cfg-field-group">
+                <label class="cfg-label">Target Field <span class="req">*</span></label>
+                <p-select appendTo="body"
+                  formControlName="key"
+                  [options]="targetFieldOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Select field"
+                  [filter]="true"
+                  filterBy="label"
+                  styleClass="cfg-select w-full">
+                </p-select>
+                <small class="cfg-error"
+                  *ngIf="fieldCtrl.get('key')?.invalid && fieldCtrl.get('key')?.touched">
+                  Required.
+                </small>
+              </div>
+
+              <div class="cfg-field-group cfg-field-group--sm">
+                <label class="cfg-label">Multi-Cond. Logic</label>
+                <p-select appendTo="body"
+                  formControlName="operator"
+                  [options]="operatorOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  styleClass="cfg-select w-full">
+                </p-select>
+              </div>
+
+              <div class="cfg-field-group cfg-field-group--xs">
+                <label class="cfg-label">Visible When Met</label>
+                <div class="cfg-checkbox-wrap">
+                  <p-checkbox formControlName="visible" [binary]="true"
+                    inputId="fvis_{{ i }}"></p-checkbox>
+                  <label for="fvis_{{ i }}" class="cfg-checkbox-label">Show field</label>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="cfg-conditions" formArrayName="conditions">
+              <div class="cfg-conditions__header">
+                <span>
+                  <i class="pi pi-filter"></i> Conditions
+                  <span class="cfg-cond-count" *ngIf="getConditions(fieldCtrl).length > 0">
+                    ({{ getConditions(fieldCtrl).length }})
+                  </span>
+                </span>
+                <button pButton type="button" icon="pi pi-plus" label="Add Condition"
+                  class="p-button-text p-button-sm cfg-add-cond-btn"
+                  (click)="addCondition(i, false)">
+                </button>
+              </div>
+
+              <div *ngIf="getConditions(fieldCtrl).length === 0" class="cfg-no-conditions">
+                No conditions — field visibility is determined by the toggle above only.
+              </div>
+
+              <div *ngFor="let condCtrl of getConditions(fieldCtrl).controls; let j = index"
+                [formGroupName]="j"
+                class="cfg-cond-row">
+
+                <span class="cfg-cond-row__index">{{ j + 1 }}</span>
+
+                <div class="cfg-cond-grid">
+                  <div class="cfg-field-group">
+                    <label class="cfg-label">When field</label>
+                    <p-select appendTo="body"
+                      formControlName="field"
+                      [options]="fieldDropdownOptions"
+                      optionLabel="label"
+                      optionValue="value"
+                      placeholder="Select field"
+                      [filter]="true"
+                      filterBy="label"
+                      styleClass="cfg-select w-full">
+                    </p-select>
+                  </div>
+
+                  <div class="cfg-field-group cfg-field-group--sm">
+                    <label class="cfg-label">Operator</label>
+                    <p-select appendTo="body"
+                      formControlName="operator"
+                      [options]="conditionOperatorOptions"
+                      optionLabel="label"
+                      optionValue="value"
+                      styleClass="cfg-select w-full">
+                    </p-select>
+                  </div>
+
+                  <div class="cfg-field-group">
+                    <label class="cfg-label">Value</label>
+                    <input pInputText formControlName="value"
+                      placeholder="Enter expected value"
+                      class="cfg-input" />
+                  </div>
+                </div>
+
+                <button pButton type="button" icon="pi pi-times"
+                  class="p-button-danger p-button-text p-button-sm cfg-cond-remove"
+                  pTooltip="Remove condition" tooltipPosition="left"
+                  (click)="removeCondition(i, j, false)">
+                </button>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </ng-container>
+
+    </div><!-- /FIELD RULES PANEL -->
+
+
+    <!-- =================================================================
+         TAB RULES PANEL
+    ================================================================= -->
+    <div *ngIf="activeConfigType === 'tab'" class="cfg-rules-panel cfg-rules-panel--tab">
+
+      <div class="cfg-rules-header">
+        <span class="cfg-rules-header__label">
+          <i class="pi pi-window-maximize"></i> Tab Visibility Rules
+        </span>
+        <button pButton type="button" icon="pi pi-plus" label="Add Tab Rule"
+          class="p-button-sm p-button-outlined cfg-add-btn cfg-add-btn--tab"
+          (click)="addTab()">
+        </button>
+      </div>
+
+      <!-- Available tabs reference strip -->
+      <div class="cfg-available-tabs" *ngIf="targetTabOptions.length > 0">
+        <span class="cfg-available-tabs__label">Available tabs:</span>
+        <span *ngFor="let opt of targetTabOptions" class="cfg-tab-chip">{{ opt.label }}</span>
+      </div>
+
+      <div *ngIf="tabs.length === 0" class="cfg-empty">
+        <i class="pi pi-window-maximize cfg-empty__icon"></i>
+        <p>
+          No tab rules yet. Click <strong>Add Tab Rule</strong> to control which
+          stepper tabs appear based on form values.
+        </p>
+      </div>
+
+      <ng-container formArrayName="tabs">
+        <div *ngFor="let tabCtrl of tabs.controls; let i = index"
+          [formGroupName]="i"
+          class="cfg-rule-card cfg-rule-card--tab">
+
+          <div class="cfg-rule-card__head">
+            <span class="cfg-rule-card__index cfg-rule-card__index--tab">{{ i + 1 }}</span>
+            <span class="cfg-rule-card__name">
+              {{ tabCtrl.get('key')?.value
+                  ? getTabLabel(tabCtrl.get('key')?.value)
+                  : 'New Tab Rule' }}
+            </span>
+            <div class="cfg-rule-card__head-actions">
+              <span class="cfg-visibility-badge"
+                [class.cfg-visibility-badge--hidden]="!tabCtrl.get('visible')?.value">
+                <i class="pi"
+                  [class.pi-eye]="tabCtrl.get('visible')?.value"
+                  [class.pi-eye-slash]="!tabCtrl.get('visible')?.value"></i>
+                {{ tabCtrl.get('visible')?.value ? 'Shown' : 'Hidden' }}
+              </span>
+              <button pButton type="button" icon="pi pi-trash"
+                class="p-button-danger p-button-text p-button-sm"
+                pTooltip="Remove rule" tooltipPosition="left"
+                (click)="removeTab(i)">
+              </button>
+            </div>
+          </div>
+
+          <div class="cfg-rule-card__body">
+
+            <div class="cfg-rule-row cfg-rule-row--main">
+
+              <div class="cfg-field-group">
+                <label class="cfg-label">Target Tab <span class="req">*</span></label>
+                <p-select appendTo="body"
+                  formControlName="key"
+                  [options]="targetTabOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Select stepper tab"
+                  [filter]="true"
+                  filterBy="label"
+                  styleClass="cfg-select w-full">
+                </p-select>
+                <small class="cfg-error"
+                  *ngIf="tabCtrl.get('key')?.invalid && tabCtrl.get('key')?.touched">
+                  Required.
+                </small>
+              </div>
+
+              <div class="cfg-field-group cfg-field-group--sm">
+                <label class="cfg-label">Multi-Cond. Logic</label>
+                <p-select appendTo="body"
+                  formControlName="operator"
+                  [options]="operatorOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  styleClass="cfg-select w-full">
+                </p-select>
+              </div>
+
+              <div class="cfg-field-group cfg-field-group--xs">
+                <label class="cfg-label">Show Tab When Met</label>
+                <div class="cfg-checkbox-wrap">
+                  <p-checkbox formControlName="visible" [binary]="true"
+                    inputId="tabvis_{{ i }}"></p-checkbox>
+                  <label for="tabvis_{{ i }}" class="cfg-checkbox-label">Visible</label>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="cfg-conditions" formArrayName="conditions">
+              <div class="cfg-conditions__header">
+                <span>
+                  <i class="pi pi-filter"></i> Conditions
+                  <span class="cfg-cond-count" *ngIf="getConditions(tabCtrl).length > 0">
+                    ({{ getConditions(tabCtrl).length }})
+                  </span>
+                </span>
+                <button pButton type="button" icon="pi pi-plus" label="Add Condition"
+                  class="p-button-text p-button-sm cfg-add-cond-btn"
+                  (click)="addCondition(i, true)">
+                </button>
+              </div>
+
+              <div *ngIf="getConditions(tabCtrl).length === 0" class="cfg-no-conditions">
+                No conditions — tab visibility is determined by the toggle above only.
+              </div>
+
+              <div *ngFor="let condCtrl of getConditions(tabCtrl).controls; let j = index"
+                [formGroupName]="j"
+                class="cfg-cond-row">
+
+                <span class="cfg-cond-row__index">{{ j + 1 }}</span>
+
+                <div class="cfg-cond-grid">
+                  <div class="cfg-field-group">
+                    <label class="cfg-label">When field</label>
+                    <p-select appendTo="body"
+                      formControlName="field"
+                      [options]="fieldDropdownOptions"
+                      optionLabel="label"
+                      optionValue="value"
+                      placeholder="Select field"
+                      [filter]="true"
+                      filterBy="label"
+                      styleClass="cfg-select w-full">
+                    </p-select>
+                  </div>
+
+                  <div class="cfg-field-group cfg-field-group--sm">
+                    <label class="cfg-label">Operator</label>
+                    <p-select appendTo="body"
+                      formControlName="operator"
+                      [options]="conditionOperatorOptions"
+                      optionLabel="label"
+                      optionValue="value"
+                      styleClass="cfg-select w-full">
+                    </p-select>
+                  </div>
+
+                  <div class="cfg-field-group">
+                    <label class="cfg-label">Value</label>
+                    <input pInputText formControlName="value"
+                      placeholder="Enter expected value"
+                      class="cfg-input" />
+                  </div>
+                </div>
+
+                <button pButton type="button" icon="pi pi-times"
+                  class="p-button-danger p-button-text p-button-sm cfg-cond-remove"
+                  pTooltip="Remove condition" tooltipPosition="left"
+                  (click)="removeCondition(i, j, true)">
+                </button>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </ng-container>
+
+    </div><!-- /TAB RULES PANEL -->
+
+
+    <!-- ─────────────────────────────────────────────────────────────────
+         FOOTER
+    ───────────────────────────────────────────────────────────────── -->
+    <div class="cfg-footer">
+      <div class="cfg-footer__left">
+        <button pButton type="button" icon="pi pi-times" label="Cancel"
+          class="p-button-outlined p-button-secondary"
+          (click)="onCancel()">
+        </button>
+        <button pButton type="button" icon="pi pi-refresh" label="Reset"
+          class="p-button-outlined p-button-warning"
+          (click)="onReset()">
+        </button>
+      </div>
+      <button pButton type="submit" icon="pi pi-save"
+        [label]="isEditMode ? 'Update Configuration' : 'Save Configuration'"
+        class="p-button-primary cfg-save-btn">
+      </button>
+    </div>
+
+  </form>
+</div>

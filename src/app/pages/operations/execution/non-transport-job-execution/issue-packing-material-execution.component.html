@@ -1,0 +1,353 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [style]="{ width: '95vw', height: '90vh' }"
+  [contentStyle]="{ overflow: 'auto', padding: '1rem' }"
+  [draggable]="false"
+  [resizable]="true"
+  [maximizable]="true"
+  (onHide)="close()">
+  <ng-template pTemplate="header">
+    <div class="flex align-items-center justify-content-between w-full pr-2">
+      <span class="font-semibold text-base">
+        {{ t('dialogs.jobExecutionDetails', 'Job Execution Details') }} ({{ selectedPlanningRow?.jobName || '-' }})
+      </span>
+      <button pButton type="button" class="p-button-sm p-button-text p-button-rounded" icon="pi pi-print"
+        [pTooltip]="t('buttons.print', 'Print')" tooltipPosition="bottom" (click)="printDialog()"></button>
+    </div>
+  </ng-template>
+
+  <div *ngIf="selectedPlanningRow" class="exec-special-body exec-special-body--compact">
+    <!-- Summary fields -->
+    <div class="exec-summary-grid exec-summary-grid--compact">
+      <div class="exec-summary-field">
+        <span>{{ t('label.brNo', 'BR No.') }}</span>
+        <strong>{{ selectedPlanningRow.bookingRequest?.bookingNo || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.brBranch', 'BR Branch') }}</span>
+        <strong>{{ selectedPlanningRow.bookingRequest?.bookingBranch?.nameCode || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.customer', 'Customer') }}</span>
+        <strong>{{ selectedPlanningRow.bookingRequest?.customer?.nameCode || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.materialDropLocation', 'Material Drop Location') }}</span>
+        <strong>{{ selectedPlanningRow.bookingRequest?.consignorAddress || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.materialDropDate', 'Material Drop Date') }}</span>
+        <strong>{{ (selectedPlanningRow.startDate | date:'mediumDate') || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.jobDescription', 'Job Description') }}</span>
+        <strong>{{ selectedPlanningRow.jobDescription || '-' }}</strong>
+      </div>
+      <div class="exec-summary-field">
+        <span>{{ t('label.packingInstructions', 'Packing Instructions') }}</span>
+        <strong>{{ getInstructions() }}</strong>
+      </div>
+      <!-- Issue Location -->
+      <div class="exec-summary-field">
+        <span>{{ t('label.issueLocation', 'Issue Location') }}</span>
+        <app-lazy-dropdown
+          [endpoint]="locationEndpoint"
+          [payload]="locationPayload"
+          [responseTransform]="locationResponseTransform"
+          [value]="issueLocationId"
+          [selectedOptionData]="issueLocationOptionData"
+          [placeholder]="t('placeholder.selectIssueLocation', 'Select Issue Location')"
+          [appendToBody]="true"
+          [showClear]="true"
+          (optionSelect)="onIssueLocationSelect($event)"
+          (valueChange)="onIssueLocationValueChange($event)">
+        </app-lazy-dropdown>
+      </div>
+      <!-- Store -->
+      <div class="exec-summary-field">
+        <span>{{ t('label.store', 'Store') }}</span>
+        <app-lazy-dropdown
+          [endpoint]="storeEndpoint"
+          [payload]="storePayload"
+          [responseTransform]="storeResponseTransform"
+          [value]="storeId"
+          [selectedOptionData]="storeOptionData"
+          [placeholder]="t('placeholder.selectStore', 'Select Store')"
+          [appendToBody]="true"
+          [showClear]="true"
+          [disabled]="!issueLocationId"
+          (optionSelect)="onStoreSelect($event)"
+          (valueChange)="onStoreValueChange($event)">
+        </app-lazy-dropdown>
+      </div>
+    </div>
+
+    <!-- Tabs: Articles | Packing Materials -->
+    <p-tabs [(value)]="activeTab" class="mt-3">
+      <p-tablist>
+        <p-tab value="0">
+          <i class="pi pi-box mr-2"></i>
+          {{ t('tabs.articles', 'Articles') }}
+        </p-tab>
+        <p-tab value="1">
+          <i class="pi pi-list mr-2"></i>
+          {{ t('tabs.packingMaterials', 'Packing Materials') }}
+        </p-tab>
+      </p-tablist>
+
+      <p-tabpanels>
+        <!-- Articles Tab -->
+        <p-tabpanel value="0">
+          <p-table [value]="getArticlesList()"
+            styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped"
+            [tableStyle]="{'min-width':'max-content'}">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>{{ t('label.articleName', 'Article Name') }}</th>
+                <th>{{ t('label.quantity', 'Quantity') }}</th>
+                <th>{{ t('label.packingRequired', 'Packing Required') }}</th>
+                <th style="width: 80px; text-align: center;">{{ t('label.packingMaterials', 'Packing Materials') }}</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-article>
+              <tr>
+                <td>{{ article.articleName || '-' }}</td>
+                <td>{{ article.quantity ?? '-' }}</td>
+                <td>{{ article.packingRequired ? t('common.yes', 'Yes') : t('common.no', 'No') }}</td>
+                <td style="text-align: center;">
+                  <button pButton type="button" icon="pi pi-eye"
+                    class="p-button-sm p-button-text p-button-rounded"
+                    [pTooltip]="t('buttons.viewPackingMaterials', 'View Packing Materials')"
+                    tooltipPosition="top"
+                    (click)="openArticleDetail(article)">
+                  </button>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="4" class="empty-nested-table">{{ t('common.noDataFound', 'No data found') }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </p-tabpanel>
+
+        <!-- Packing Materials Tab -->
+        <p-tabpanel value="1">
+          <div class="flex justify-content-end mb-2">
+            <button pButton type="button" icon="pi pi-plus" class="p-button-sm p-button-outlined"
+              [label]="t('buttons.addRow', 'Add Row')"
+              (click)="addPackingMaterialRow()">
+            </button>
+          </div>
+          <p-table [value]="editablePackingMaterials"
+            styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped"
+            [scrollable]="true"
+            scrollHeight="300px"
+            [tableStyle]="{'table-layout':'fixed','width':'100%','min-width':'560px'}">
+            <ng-template pTemplate="header">
+              <tr>
+                <th style="width: 150px; max-width: 150px; overflow: hidden;">{{ t('label.item', 'Item') }}</th>
+                <th style="width: 90px;">{{ t('label.requiredUom', 'Required UOM') }}</th>
+                <th style="width: 100px;">{{ t('label.requiredQty', 'Required Qty') }}</th>
+                <th style="width: 120px;">{{ t('label.actualQty', 'Actual Qty') }}</th>
+                <th pFrozenColumn [frozen]="true" alignFrozen="right" style="width: 48px; text-align: center;">{{ t('label.fetchStock', 'Fetch Stock') }}</th>
+                <th pFrozenColumn [frozen]="true" alignFrozen="right" style="width: 80px; text-align: center;">{{ t('label.stockedQty', 'Stock Qty') }}</th>
+                <th pFrozenColumn [frozen]="true" alignFrozen="right" style="width: 48px; text-align: center;">{{ t('label.article', 'Article') }}</th>
+                <th pFrozenColumn [frozen]="true" alignFrozen="right" style="width: 48px; text-align: center;">{{ t('label.actions', 'Actions') }}</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-row let-i="rowIndex">
+              <tr>
+                <!-- Item dropdown -->
+                <td style="width: 150px; max-width: 150px; overflow: hidden;">
+                  <app-lazy-dropdown
+                    [endpoint]="itemEndpoint"
+                    [payload]="itemPayload"
+                    [responseTransform]="itemResponseTransform"
+                    [value]="editablePackingMaterials[i].itemId"
+                    [selectedOptionData]="editablePackingMaterials[i].selectedItemOption"
+                    [placeholder]="t('placeholder.selectItem', 'Select Item')"
+                    [appendToBody]="true"
+                    [showClear]="true"
+                    (optionSelect)="onItemSelect(i, $event)"
+                    (valueChange)="onItemValueChange(i, $event)">
+                  </app-lazy-dropdown>
+                </td>
+                <!-- Required UOM (auto-filled from item) -->
+                <td>
+                  <span class="font-medium">{{ editablePackingMaterials[i].uom || '-' }}</span>
+                </td>
+                <!-- Required Qty (read-only) -->
+                <td>
+                  <span>{{ editablePackingMaterials[i].requiredQty }}</span>
+                </td>
+                <!-- Actual Qty (editable) -->
+                <td>
+                  <p-inputNumber
+                    [(ngModel)]="editablePackingMaterials[i].allocatedQty"
+                    [min]="0"
+                    [showButtons]="false"
+                    styleClass="w-full"
+                    inputStyleClass="w-full">
+                  </p-inputNumber>
+                </td>
+                <!-- Fetch stock button (frozen right) -->
+                <td pFrozenColumn [frozen]="true" alignFrozen="right" style="width: 48px; text-align: center;">
+                  <button pButton type="button" icon="pi pi-refresh"
+                    class="p-button-sm p-button-text p-button-rounded"
+                    [pTooltip]="t('tooltips.fetchStockQty', 'Fetch Stock Qty')"
+                    tooltipPosition="top"
+                    [loading]="loadingStockIndex === i"
+                    [disabled]="!editablePackingMaterials[i].itemId || !storeId"
+                    (click)="fetchStockQtyForRow(i)">
+                  </button>
+                </td>
+                <!-- Stock Qty value (frozen right) -->
+                <td pFrozenColumn [frozen]="true" alignFrozen="right" style="width: 80px; text-align: center;">
+                  <span class="font-medium text-sm">{{ editablePackingMaterials[i].stockedQty }}</span>
+                </td>
+                <!-- View source articles (frozen right) -->
+                <td pFrozenColumn [frozen]="true" alignFrozen="right" style="width: 48px; text-align: center;">
+                  <button pButton type="button" icon="pi pi-eye"
+                    class="p-button-sm p-button-text p-button-rounded"
+                    [pTooltip]="t('tooltips.viewSourceArticles', 'View source articles')"
+                    tooltipPosition="top"
+                    (click)="openPmSourceView(editablePackingMaterials[i])">
+                  </button>
+                </td>
+                <!-- Delete row (frozen right) -->
+                <td pFrozenColumn [frozen]="true" alignFrozen="right" style="width: 48px; text-align: center;">
+                  <button pButton type="button" icon="pi pi-trash"
+                    class="p-button-sm p-button-text p-button-rounded p-button-danger"
+                    [pTooltip]="t('buttons.delete', 'Delete')"
+                    tooltipPosition="top"
+                    (click)="removePackingMaterialRow(i)">
+                  </button>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="8" class="empty-nested-table">{{ t('common.noDataFound', 'No data found') }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="assign-resource-footer">
+      <button pButton type="button" class="p-button-outlined"
+        [label]="t('buttons.close', 'Close')" (click)="close()">
+      </button>
+      <button pButton type="button" class="p-button-outlined"
+        [label]="t('buttons.save', 'Save')"
+        [loading]="isSavingIssueSlip"
+        [disabled]="!hasValidRows"
+        (click)="saveIssueSlip()">
+      </button>
+      <button pButton type="button"
+        [label]="t('buttons.submit', 'Submit')"
+        [loading]="isGeneratingIssueSlip"
+        [disabled]="!hasValidRows"
+        (click)="generateIssueSlip()">
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Article Detail Popup: packing materials inside the selected article -->
+<p-dialog
+  [(visible)]="articleDetailVisible"
+  [modal]="true"
+  [style]="{ width: '60vw' }"
+  [draggable]="false"
+  [resizable]="false"
+  (onHide)="articleDetailVisible = false">
+  <ng-template pTemplate="header">
+    <span class="font-semibold text-base">
+      {{ t('label.articlePackingMaterials', 'Packing Materials') }} — {{ selectedArticleForDetail?.articleName || '-' }}
+    </span>
+  </ng-template>
+
+  <p-table
+    [value]="selectedArticleForDetail?.article?.packingMaterials || []"
+    styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped"
+    [tableStyle]="{'table-layout':'fixed','width':'100%'}">
+    <ng-template pTemplate="header">
+      <tr>
+        <th style="width: 55%;">{{ t('label.item', 'Item') }}</th>
+        <th style="width: 25%;">{{ t('label.requiredUom', 'Required UOM') }}</th>
+        <th style="width: 20%;">{{ t('label.requiredQty', 'Required Qty') }}</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-pm>
+      <tr>
+        <td style="white-space: normal; word-break: break-word;">{{ pm?.item?.nameCode || '-' }}</td>
+        <td>{{ pm?.requiredUom || '-' }}</td>
+        <td>{{ pm?.requiredQty ?? '-' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="4" class="empty-nested-table">{{ t('common.noDataFound', 'No data found') }}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" class="p-button-outlined"
+      [label]="t('buttons.close', 'Close')"
+      (click)="articleDetailVisible = false">
+    </button>
+  </ng-template>
+</p-dialog>
+
+<!-- Packing Material Source Popup: which articles contain this packing material -->
+<p-dialog
+  [(visible)]="pmSourceVisible"
+  [modal]="true"
+  [style]="{ width: '55vw' }"
+  [draggable]="false"
+  [resizable]="false"
+  (onHide)="pmSourceVisible = false">
+  <ng-template pTemplate="header">
+    <span class="font-semibold text-base">
+      {{ t('label.sourceArticles', 'Source Articles') }} — {{ pmSourceTitle }}
+    </span>
+  </ng-template>
+
+  <p-table [value]="pmSourceRows"
+    styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped"
+    [tableStyle]="{'table-layout':'fixed','width':'100%'}">
+    <ng-template pTemplate="header">
+      <tr>
+        <th style="width: 75%;">{{ t('label.articleName', 'Article Name') }}</th>
+        <th style="width: 25%;">{{ t('label.requiredQty', 'Required Qty') }}</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr>
+        <td style="white-space: normal; word-break: break-word;">{{ row.articleName }}</td>
+        <td>{{ row.requiredQty }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="2" class="empty-nested-table">{{ t('common.noDataFound', 'No data found') }}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" class="p-button-outlined"
+      [label]="t('buttons.close', 'Close')"
+      (click)="pmSourceVisible = false">
+    </button>
+  </ng-template>
+</p-dialog>
+
