@@ -1,0 +1,45 @@
+.tyre-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+
+  &.status-scrapped {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+
+  &.status-active {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  &.status-other {
+    background: #f3f4f6;
+    color: #374151;
+  }
+}
+
+.tyre-info-preview {
+  font-size: 0.85rem;
+  margin-bottom: 0.5rem;
+}
+
+
+
+:host ::ng-deep {
+  .ng-invalid.ng-touched .lazy-dropdown-trigger,
+  .ng-invalid.form-submitted .lazy-dropdown-trigger {
+    border-color: #ef4444 !important;
+  }
+
+  .p-select.ng-invalid.ng-touched,
+  .p-datepicker.ng-invalid.ng-touched,
+  .p-inputnumber.ng-invalid.ng-touched input {
+    border-color: #ef4444 !important;
+  }
+}
+

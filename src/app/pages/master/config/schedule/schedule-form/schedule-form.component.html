@@ -1,0 +1,390 @@
+<form *ngIf="form" [formGroup]="form" (ngSubmit)="onSubmit()">
+
+  <!-- ── Basic Information ──────────────────────────────────────────────── -->
+  <div class="card w-full mt-1.5 p-8">
+    <h3 class="text-xl font-semibold mb-6 border-b pb-3 flex items-center gap-2 text-gray-800">
+      <i class="pi pi-calendar text-blue-600"></i>
+      <span>{{ getFormTitle() }}</span>
+    </h3>
+
+    <!-- Section: Basic Information -->
+    <p class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
+      {{ t('group.basicInformation', 'Basic Information') }}
+    </p>
+    <div class="grid grid-cols-12 gap-6 mb-6">
+
+      <!-- Transport Mode -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.transportMode', 'Transport Mode') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown
+          formControlName="transportModeId"
+          [endpoint]="'quick/search-generalCode'"
+          [payload]="transportModePayload"
+          [optionLabel]="'codeValue'"
+          [optionValue]="'id'"
+          [selectedOptionData]="selectedTransportMode"
+          [value]="ctrl('transportModeId').value"
+          (valueChange)="ctrl('transportModeId').setValue($event)"
+          [placeholder]="t('placeholder.selectTransportMode', 'Select Transport Mode')"
+          [disabled]="isReadOnly">
+        </app-lazy-dropdown>
+        <div *ngIf="isInvalid('transportModeId')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.transportModeRequired', 'Please select a transport mode.') }}
+        </div>
+      </div>
+
+      <!-- Carrier -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.carrier', 'Carrier') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown
+          formControlName="carrierId"
+          [endpoint]="'carrier/search-carrier'"
+          [payload]="carrierPayload"
+          [optionLabel]="'nameCode'"
+          [optionValue]="'id'"
+          [selectedOptionData]="selectedCarrier"
+          [value]="ctrl('carrierId').value"
+          (valueChange)="ctrl('carrierId').setValue($event)"
+          [placeholder]="t('placeholder.selectCarrier', 'Select Carrier')"
+          [disabled]="isReadOnly">
+        </app-lazy-dropdown>
+        <div *ngIf="isInvalid('carrierId')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.carrierRequired', 'Please select a carrier.') }}
+        </div>
+      </div>
+
+      <!-- Schedule Type -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.scheduleType', 'Schedule Type') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown
+          formControlName="scheduleTypeId"
+          [endpoint]="'quick/search-generalCode'"
+          [payload]="scheduleTypePayload"
+          [optionLabel]="'codeValue'"
+          [optionValue]="'id'"
+          [selectedOptionData]="selectedScheduleType"
+          [value]="ctrl('scheduleTypeId').value"
+          (valueChange)="ctrl('scheduleTypeId').setValue($event)"
+          [placeholder]="t('placeholder.selectScheduleType', 'Select Schedule Type')"
+          [disabled]="isReadOnly">
+        </app-lazy-dropdown>
+        <div *ngIf="isInvalid('scheduleTypeId')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.scheduleTypeRequired', 'Please select a schedule type.') }}
+        </div>
+      </div>
+
+      <!-- Vehicle Type -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.vehicleType', 'Vehicle Type') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown
+          formControlName="vehicleTypeId"
+          [endpoint]="'vehicleType/search-vehicleType'"
+          [payload]="vehicleTypePayload"
+          [optionLabel]="'vehicleType'"
+          [optionValue]="'id'"
+          [selectedOptionData]="selectedVehicleType"
+          [value]="ctrl('vehicleTypeId').value"
+          (valueChange)="ctrl('vehicleTypeId').setValue($event)"
+          [placeholder]="t('placeholder.selectVehicleType', 'Select Vehicle Type')"
+          [disabled]="isReadOnly">
+        </app-lazy-dropdown>
+        <div *ngIf="isInvalid('vehicleTypeId')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.vehicleTypeRequired', 'Please select a vehicle type.') }}
+        </div>
+      </div>
+
+      <!-- Vendor (optional) -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.vendor', 'Vendor') }}
+        </label>
+        <app-lazy-dropdown
+          formControlName="vendorId"
+          [endpoint]="'vendor/search-vendor'"
+          [payload]="vendorPayload"
+          [optionLabel]="'nameCode'"
+          [optionValue]="'id'"
+          [selectedOptionData]="selectedVendor"
+          [value]="ctrl('vendorId').value"
+          (valueChange)="ctrl('vendorId').setValue($event)"
+          [placeholder]="t('placeholder.selectVendor', 'Select Vendor')"
+          [disabled]="isReadOnly">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- UOM -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.uom', 'UOM') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown
+          formControlName="uom"
+          [endpoint]="'uom/search-uom'"
+          [payload]="uomPayload"
+          [optionLabel]="'label'"
+          [optionValue]="'value'"
+          [selectedOptionData]="selectedUom"
+          [value]="ctrl('uom').value"
+          [responseTransform]="uomResponseTransform"
+          (valueChange)="ctrl('uom').setValue($event)"
+          [placeholder]="t('placeholder.selectUom', 'Select UOM')"
+          [disabled]="isReadOnly">
+        </app-lazy-dropdown>
+        <div *ngIf="isInvalid('uom')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.uomRequired', 'UOM is required.') }}
+        </div>
+      </div>
+
+      <!-- Remarks -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.remarks', 'Remarks') }}
+        </label>
+        <input pInputText formControlName="remarks" class="w-full"
+          [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')"
+          [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Preferred (Yes / No) -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.preferred', 'Preferred') }}
+        </label>
+        <p-dropdown
+          formControlName="preferred"
+          [options]="preferredOptions"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="t('placeholder.selectPreferred', 'Select')"
+          styleClass="w-full"
+          [disabled]="isReadOnly"
+          [showClear]="true">
+        </p-dropdown>
+      </div>
+
+    </div>
+
+    <p-divider></p-divider>
+
+    <!-- Section: Capacity Information -->
+    <p class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
+      {{ t('group.capacityInformation', 'Capacity Information') }}
+    </p>
+    <div class="grid grid-cols-12 gap-6 mb-6">
+
+      <!-- Capacity -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.capacity', 'Capacity') }} <span class="text-red-500">*</span>
+        </label>
+        <p-inputNumber formControlName="capacity" mode="decimal" [minFractionDigits]="0"
+          [maxFractionDigits]="5" [min]="0" class="w-full" styleClass="w-full"
+          [placeholder]="t('placeholder.egDecimal', 'e.g. 12.5')" [readonly]="isReadOnly">
+        </p-inputNumber>
+        <div *ngIf="isInvalid('capacity')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.capacityRequired', 'Capacity is required and must be ≥ 0.') }}
+        </div>
+      </div>
+
+      <!-- Capacity Available -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.capacityAvailable', 'Capacity Available') }} <span class="text-red-500">*</span>
+        </label>
+        <p-inputNumber formControlName="capacityAvailable" mode="decimal" [minFractionDigits]="0"
+          [maxFractionDigits]="5" [min]="0" class="w-full" styleClass="w-full"
+          [placeholder]="t('placeholder.egDecimal', 'e.g. 12.5')" [readonly]="isReadOnly">
+        </p-inputNumber>
+        <div *ngIf="isInvalid('capacityAvailable')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.capacityAvailableRequired', 'Capacity Available is required and must be ≥ 0.') }}
+        </div>
+      </div>
+
+      <!-- Booked Capacity -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.bookedCapacity', 'Booked Capacity') }} <span class="text-red-500">*</span>
+        </label>
+        <p-inputNumber formControlName="bookedCapacity" mode="decimal" [minFractionDigits]="0"
+          [maxFractionDigits]="5" [min]="0" class="w-full" styleClass="w-full"
+          [placeholder]="t('placeholder.egDecimal', 'e.g. 12.5')" [readonly]="isReadOnly">
+        </p-inputNumber>
+        <div *ngIf="isInvalid('bookedCapacity')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.bookedCapacityRequired', 'Booked Capacity is required and must be ≥ 0.') }}
+        </div>
+      </div>
+
+      <!-- Booked Rate -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.bookedRate', 'Booked Rate') }} <span class="text-red-500">*</span>
+        </label>
+        <p-inputNumber formControlName="bookedRate" mode="decimal" [minFractionDigits]="0"
+          [maxFractionDigits]="5" [min]="0" class="w-full" styleClass="w-full"
+          [placeholder]="t('placeholder.egDecimal', 'e.g. 12.5')" [readonly]="isReadOnly">
+        </p-inputNumber>
+        <div *ngIf="isInvalid('bookedRate')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.bookedRateRequired', 'Booked Rate is required and must be ≥ 0.') }}
+        </div>
+      </div>
+
+    </div>
+
+    <p-divider></p-divider>
+
+    <!-- Section: Schedule Days -->
+    <p class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
+      {{ t('group.scheduleDays', 'Schedule Days') }}
+    </p>
+    <div class="flex flex-wrap gap-6 mb-6">
+
+      <div *ngFor="let day of ['monday','tuesday','wednesday','thursday','friday','saturday','sunday']"
+        class="flex items-center gap-2">
+        <p-checkbox [formControlName]="day" [binary]="true" [disabled]="isReadOnly"
+          [inputId]="day + 'Check'">
+        </p-checkbox>
+        <label [for]="day + 'Check'" class="font-medium text-gray-700 capitalize cursor-pointer">
+          {{ t('label.' + day, day | titlecase) }}
+        </label>
+      </div>
+
+    </div>
+
+    <p-divider></p-divider>
+
+    <!-- Section: Route & Timing -->
+    <p class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
+      {{ t('group.routeAndTiming', 'Route & Timing') }}
+    </p>
+    <div class="grid grid-cols-12 gap-6">
+
+      <!-- From Ship Point -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.fromShipPoint', 'From Ship Point') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown
+          formControlName="fromShipPointId"
+          [endpoint]="'shipPoint/search-shipPoint'"
+          [payload]="shipPointPayload"
+          [optionLabel]="'nameCode'"
+          [optionValue]="'id'"
+          [selectedOptionData]="selectedFromShipPoint"
+          [value]="ctrl('fromShipPointId').value"
+          (valueChange)="ctrl('fromShipPointId').setValue($event)"
+          [placeholder]="t('placeholder.selectFromShipPoint', 'Select From Ship Point')"
+          [disabled]="isReadOnly">
+        </app-lazy-dropdown>
+        <div *ngIf="isInvalid('fromShipPointId')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.fromShipPointRequired', 'Please select a from ship point.') }}
+        </div>
+      </div>
+
+      <!-- Schedule From Date -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.scheduleFromDate', 'Schedule From Date') }} <span class="text-red-500">*</span>
+        </label>
+        <p-calendar formControlName="scheduleFromDate" [showIcon]="true" dateFormat="dd/mm/yy"
+          [minDate]="minDate" styleClass="w-full"
+          [placeholder]="t('placeholder.selectDate', 'Select Date')"
+          [readonlyInput]="isReadOnly" [disabled]="isReadOnly">
+        </p-calendar>
+        <div *ngIf="isInvalid('scheduleFromDate')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.scheduleFromDateRequired', 'Schedule From Date is required.') }}
+        </div>
+      </div>
+
+      <!-- To Ship Point -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.toShipPoint', 'To Ship Point') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown
+          formControlName="toShipPointId"
+          [endpoint]="'shipPoint/search-shipPoint'"
+          [payload]="shipPointPayload"
+          [optionLabel]="'nameCode'"
+          [optionValue]="'id'"
+          [selectedOptionData]="selectedToShipPoint"
+          [value]="ctrl('toShipPointId').value"
+          (valueChange)="ctrl('toShipPointId').setValue($event)"
+          [placeholder]="t('placeholder.selectToShipPoint', 'Select To Ship Point')"
+          [disabled]="isReadOnly">
+        </app-lazy-dropdown>
+        <div *ngIf="isInvalid('toShipPointId')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.toShipPointRequired', 'Please select a to ship point.') }}
+        </div>
+      </div>
+
+      <!-- Schedule To Date -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.scheduleToDate', 'Schedule To Date') }} <span class="text-red-500">*</span>
+        </label>
+        <p-calendar formControlName="scheduleToDate" [showIcon]="true" dateFormat="dd/mm/yy"
+          [minDate]="minDate" styleClass="w-full"
+          [placeholder]="t('placeholder.selectDate', 'Select Date')"
+          [readonlyInput]="isReadOnly" [disabled]="isReadOnly">
+        </p-calendar>
+        <div *ngIf="isInvalid('scheduleToDate')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.scheduleToDateRequired', 'Schedule To Date is required.') }}
+        </div>
+      </div>
+
+      <!-- Days Difference (read-only, auto-computed) -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.dayDifference', 'Days Difference') }}
+        </label>
+        <input pInputText formControlName="daysDifferance" class="w-full"
+          [placeholder]="t('placeholder.dayDifference', 'Auto-calculated')" readonly />
+      </div>
+
+      <!-- Transit Time (Hours) -->
+      <div class="form-field col-span-12 md:col-span-6 lg:col-span-3">
+        <label class="block font-medium mb-2 text-gray-700">
+          {{ t('label.transitTimeHours', 'Transit Time (Hours)') }} <span class="text-red-500">*</span>
+        </label>
+        <p-inputNumber formControlName="transitTimeHours" mode="decimal" [min]="0"
+          [maxFractionDigits]="2" class="w-full" styleClass="w-full"
+          [placeholder]="t('placeholder.enterTransitTimeHours', 'Enter Transit Time in Hours')"
+          [readonly]="isReadOnly">
+        </p-inputNumber>
+        <div *ngIf="isInvalid('transitTimeHours')" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.transitTimeRequired', 'Transit Time is required.') }}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Sticky Action Bar ───────────────────────────────────────────────── -->
+  <div class="dynamic-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+    <div class="sticky-actions-left flex gap-2">
+      <button pButton type="button" (click)="onCancel()"
+        [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+        class="p-button-secondary">
+      </button>
+      <button *ngIf="!isReadOnly" pButton type="button" (click)="resetForm()"
+        [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh"
+        class="p-button-secondary">
+      </button>
+    </div>
+    <div *ngIf="!isReadOnly" class="sticky-actions-right flex gap-2">
+      <button pButton type="submit" [disabled]="isSubmitting"
+        [label]="addEditType === 'Save' ? t('buttons.save', 'Save') : t('buttons.update', 'Update')"
+        icon="pi pi-save" class="p-button-primary">
+      </button>
+    </div>
+  </div>
+
+</form>

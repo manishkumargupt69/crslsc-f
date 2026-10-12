@@ -1,0 +1,101 @@
+<div class="booking-request-create-container">
+  <div class="form-container p-2">
+    <p-card styleClass="form-card">
+
+      <!-- Stepper Progress -->
+      <app-stepper [steps]="steps" [currentStep]="currentStep" [showProgressBar]="true"
+        (stepChange)="onStepChange($event)">
+      </app-stepper>
+
+      <!-- Step Content -->
+      <div class="step-content">
+        <form [formGroup]="mainForm" (ngSubmit)="onSubmit()">
+
+          <!-- Step 1: Basic Information (Vendor / Customer / Vehicle / Invoice) -->
+          <div *ngIf="currentStep === 1" class="step-panel">
+            <app-ext-js-step1-basic-info
+              [formGroup]="$any(mainForm.get('basic_info'))"
+              [isReadOnly]="isReadOnly"
+              [selectedVendorOption]="selectedVendorOption"
+              [selectedVehicleOption]="selectedVehicleOption"
+              [selectedServiceTypeOption]="selectedServiceTypeOption"
+              (vendorSelect)="onVendorSelect($event)"
+              (vehicleSelect)="onVehicleSelect($event)"
+              (serviceTypeSelect)="onServiceTypeSelect($event)">
+            </app-ext-js-step1-basic-info>
+          </div>
+
+          <!-- Step 2: Work List (Labour) -->
+          <div *ngIf="currentStep === 2" class="step-panel" formGroupName="step_work_list">
+            <app-ext-js-step3-work-list
+              [formArray]="workItems"
+              [isReadOnly]="isReadOnly">
+            </app-ext-js-step3-work-list>
+          </div>
+
+          <!-- Step 3: Material Used (Parts) -->
+          <div *ngIf="currentStep === 3" class="step-panel" formGroupName="step_material">
+            <app-ext-js-step4-material-used
+              [formArray]="materials"
+              [isReadOnly]="isReadOnly">
+            </app-ext-js-step4-material-used>
+          </div>
+
+          <!-- Step 4: Document Upload -->
+          <div *ngIf="currentStep === 4" class="step-panel" formGroupName="step_document">
+            <app-ext-js-step5-document-upload
+              [formGroup]="$any(mainForm.get('step_document'))"
+              [isReadOnly]="isReadOnly"
+              [existingFiles]="existingFiles">
+            </app-ext-js-step5-document-upload>
+          </div>
+
+          <!-- Step 5: Review & Submit -->
+          <div *ngIf="currentStep === 5" class="step-panel">
+            <app-ext-js-step6-review
+              [formGroup]="mainForm"
+              [isReadOnly]="isReadOnly"
+              [selectedVendorOption]="selectedVendorOption"
+              [selectedVehicleOption]="selectedVehicleOption"
+              [selectedServiceTypeOption]="selectedServiceTypeOption">
+            </app-ext-js-step6-review>
+          </div>
+
+        </form>
+      </div>
+
+      <!-- Sticky Actions Navigation Footer -->
+      <div class="dynamic-form-sticky-actions flex justify-between items-center w-full bg-white">
+        <!-- Left: Cancel + Save -->
+        <div class="flex-1 flex gap-2">
+          <div>
+            <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+              class="p-button-outlined p-button-secondary" (click)="onCancel()"></button>
+          </div>
+          <div class="flex gap-2">
+            <button pButton *ngIf="!isReadOnly" type="button"
+              [label]="t('buttons.save', 'Save')" icon="pi pi-save" class="p-button p-button-primary"
+              (click)="onSubmit()"></button>
+
+            <button pButton *ngIf="currentStep === totalSteps && !isReadOnly" type="button"
+              [label]="t('buttons.submit', 'Submit')"
+              icon="pi pi-check"
+              [class]="mainForm.invalid ? 'p-button p-button-warning' : 'p-button p-button-success'"
+              [loading]="isSaving"
+              (click)="onSubmit()"></button>
+          </div>
+        </div>
+
+        <!-- Right: Back / Next -->
+        <div class="flex gap-2 flex-nowrap">
+          <button pButton type="button" [label]="t('buttons.back', 'Previous')" icon="pi pi-chevron-left"
+            class="p-button p-button-primary" (click)="onBack()" [disabled]="currentStep === 1"></button>
+
+          <button pButton type="button" [label]="t('buttons.next', 'Next')" icon="pi pi-chevron-right" iconPos="right"
+            class="p-button p-button-primary" (click)="onNext()" [disabled]="currentStep === totalSteps"></button>
+        </div>
+      </div>
+
+    </p-card>
+  </div>
+</div>

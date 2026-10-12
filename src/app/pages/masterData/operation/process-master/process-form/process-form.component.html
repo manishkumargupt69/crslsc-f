@@ -1,0 +1,65 @@
+<form *ngIf="editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
+    <div class="card w-full mt-1.5 p-8">
+        <div class="grid grid-cols-12 gap-4">
+
+            <!-- name -->
+            <div class="form-field col-span-3">
+                <label for="name" class="block text-gray-700 font-medium mb-2">
+                    {{ t('label.name', 'Name') }} <span class="text-red-500">*</span>
+                </label>
+                <input pInputText id="name" type="text" formControlName="name"
+                    class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+                    style="min-height:2.5rem;" [placeholder]="t('placeholder.name', 'Enter name')" [readonly]="isReadOnly" />
+                <div *ngIf="editForm.get('name')?.invalid && editForm.get('name')?.touched"
+                    class="text-red-500 text-sm mt-1">
+                    {{ t('errorMessages.nameRequired', 'Name is required.') }}
+                </div>
+            </div>
+
+            <!-- Department Dropdown -->
+            <div class="form-field col-span-3">
+               <label for="departmentId" class="block text-gray-700 font-medium mb-2">
+                {{ t('label.department', 'Department') }} <span class="text-red-500">*</span>
+               </label>
+               <app-lazy-dropdown [endpoint]="departmentEndpoint" [payload]="departmentPayload"
+                [optionLabel]="'nameCode'" [optionValue]="'id'" [labelField]="'nameCode'" [disabled]="isReadOnly"
+                [value]="editForm.get('departmentId')?.value" [selectedOptionData]="selectedDepartmentOption"
+                [placeholder]="t('placeholder.department', 'Select a department')"
+                (valueChange)="onDepartmentValueChange($event)" (optionSelect)="onDepartmentSelect($event)">
+               </app-lazy-dropdown>
+               <div *ngIf="editForm.get('departmentId')?.invalid && editForm.get('departmentId')?.touched"
+               class="text-red-500 text-sm mt-1">
+               {{ t('errorMessages.departmentRequired', 'Department is required.') }}
+               </div>
+            </div>
+            
+            <!-- Description Input -->
+            <div class="form-field col-span-3">
+                <label for="description" class="block text-gray-700 font-medium mb-2">
+                    {{ t('label.description', 'Description') }} <span class="text-red-500">*</span>
+                </label>
+                <input pInputText id="description" type="text" formControlName="description"
+                    class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+                    style="min-height:2.5rem;" [placeholder]="t('placeholder.description', 'Enter description')" [readonly]="isReadOnly" />
+                <div *ngIf="editForm.get('description')?.invalid && editForm.get('description')?.touched"
+                    class="text-red-500 text-sm mt-1">
+                    {{ t('errorMessages.descriptionRequired', 'Description is required.') }}
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div *ngIf="!isReadOnly" class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+    <div class="sticky-actions-left flex gap-2">
+        <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+            class="p-button-primary"></button>
+        <button pButton type="reset" (click)="onReset()" [label]="t('buttons.reset', 'Reset')"
+            icon="pi pi-refresh" class="p-button-primary"></button>
+    </div>
+    <div class="sticky-actions-right flex gap-2">
+        <button pButton type="button" (click)="onSubmit()" [label]="addEditType === 'Save' ? (t('buttons.save', 'Save')) : (t('buttons.update', 'Update'))" icon="pi pi-save" class="p-button-primary"
+            [disabled]="!editForm.valid"></button>
+    </div>
+</div>
+

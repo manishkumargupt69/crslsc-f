@@ -1,0 +1,219 @@
+:host {
+  display: block;
+}
+
+/* ===== Wrapper ===== */
+.lms-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+/* ===== Trigger ===== */
+.lms-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+  min-height: 36px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:hover { border-color: #6366f1; }
+  &.open  { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2); }
+  &.disabled { background: #f3f4f6; cursor: not-allowed; opacity: 0.6; }
+  &.readonly { background: #f9fafb; cursor: default; border-color: #e5e7eb; }
+  &.readonly:hover { border-color: #e5e7eb; }
+}
+
+/* ===== Chips area ===== */
+.lms-chips-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.125rem 0;
+}
+
+.lms-placeholder {
+  font-size: 0.875rem;
+  color: #9ca3af;
+}
+
+.lms-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: #ede9fe;
+  color: #6366f1;
+  border-radius: 4px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  max-width: 160px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.lms-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lms-chip-remove {
+  font-size: 0.625rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0.7;
+  &:hover { opacity: 1; color: #ef4444; }
+}
+
+.lms-chip-more {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+/* ===== Icons ===== */
+.lms-icons {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0.4rem;
+  color: #6b7280;
+}
+
+.lms-clear-icon {
+  font-size: 0.7rem;
+  cursor: pointer;
+  &:hover { color: #ef4444; }
+}
+
+.lms-arrow-icon {
+  font-size: 0.7rem;
+  transition: transform 0.2s;
+  &.rotated    { transform: rotate(180deg); }
+  &.rotated-up { transform: rotate(0deg); }
+}
+
+/* ===== Panel ===== */
+.lms-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  z-index: 1000;
+
+  &.open-above {
+    top: auto;
+    bottom: calc(100% + 4px);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
+  }
+}
+
+/* ===== Search ===== */
+.lms-search {
+  position: relative;
+  padding: 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+
+  .lms-search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9ca3af;
+    font-size: 0.75rem;
+  }
+
+  .lms-search-input {
+    width: 100%;
+    padding: 0.375rem 0.5rem 0.375rem 1.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    outline: none;
+    box-sizing: border-box;
+    &:focus { border-color: #6366f1; }
+  }
+}
+
+/* ===== Bulk actions row ===== */
+.lms-bulk-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.3rem 0.75rem;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 0.78rem;
+}
+
+.lms-bulk-btn {
+  color: #6366f1;
+  cursor: pointer;
+  font-weight: 500;
+  &:hover { text-decoration: underline; }
+}
+
+.lms-count-badge {
+  background: #ede9fe;
+  color: #6366f1;
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* ===== Options list ===== */
+.lms-list {
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.lms-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+  color: #111827;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.4;
+  transition: background 0.1s;
+
+  &:hover   { background: #f3f4f6; }
+  &.selected { background: #ede9fe; }
+}
+
+.lms-checkbox {
+  flex-shrink: 0;
+  color: #6366f1;
+  font-size: 0.9rem;
+
+  .pi-stop { color: #d1d5db; }
+}
+
+.lms-item-label {
+  flex: 1;
+}
+
+/* ===== States ===== */
+.lms-loading,
+.lms-empty,
+.lms-load-more {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8rem;
+  color: #9ca3af;
+  text-align: center;
+}

@@ -1,0 +1,15 @@
+:host {
+  display: contents;
+}
+
+.dynamic-field-container {
+  min-height: 2rem;
+}
+
+.dynamic-field-label {
+  display: flex;
+  align-items: flex-end;
+  min-height: 1.65rem;
+  margin-bottom: 0.28rem !important;
+  line-height: 1.25;
+}

@@ -1,0 +1,25 @@
+<app-master-list
+  [tableKey]="'FACE-LOG'"
+
+[rowData]="rowData"
+[columnDefs]="columnDefs"
+[defaultColDef]="defaultColDef"
+[gridOptions]="gridOptions"
+[totalItems]="totalItems"
+[page]="lastPayload.page"
+[limit]="lastPayload.limit"
+(view)="viewData($event)"
+[showActionToolbar]="true"
+[showGlobalSearch]="true"
+[showExportButtons]="true"
+[showPagination]="true"
+[exportFn]="exportFn"
+(payloadChange)="onTablePayload($event)"
+[showAdd]="false"
+[showEdit]="false"
+[showDelete]="false"
+[showView]="showView"
+[moduleName]="moduleName"
+[componentName]="componentName">
+</app-master-list>
+<p-confirmDialog></p-confirmDialog>

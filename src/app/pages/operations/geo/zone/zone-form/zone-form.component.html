@@ -1,0 +1,97 @@
+<form *ngIf="zoneForm" [formGroup]="zoneForm" (ngSubmit)="onSubmit()" class="zone-form" autocomplete="off">
+  <div class="card w-full mt-1.5 p-8 zone-form__card">
+    <div class="grid grid-cols-12 gap-4">
+      <!-- 1. Zone Type -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="zoneType" class="form-label">
+          {{ t('label.zoneType', 'Zone Type') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="zoneType" formControlName="typeId" [endpoint]="geoService.quickCodeEndpoint"
+          [payload]="zoneTypePayload" optionLabel="codeValue" optionValue="id" labelField="codeValue"
+          [placeholder]="t('placeholder.selectZoneType', 'Select a Zone Type')"
+          [selectedOptionData]="selectedZoneTypeOption" [readonly]="isReadOnly" (optionSelect)="onZoneTypeSelect($event)"
+          class="w-full">
+        </app-lazy-dropdown>
+        <div *ngIf="hasError('typeId', 'required')" class="form-error">
+          {{ t('errorMessages.zoneTypeRequired', 'Zone type is required.') }}
+        </div>
+      </div>
+
+      <!-- 2. Zone Code -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="zoneCode" class="form-label">
+          {{ t('label.code', 'Zone Code') }} <span class="text-red-500">*</span>
+        </label>
+        <input id="zoneCode" pInputText formControlName="code" (input)="onCodeInput($event)" class="w-full uppercase"
+          maxlength="2" [readonly]="isReadOnly"
+          [placeholder]="t('placeholder.zoneCodeExample', 'e.g., DL for Delhi')" />
+        <div *ngIf="hasError('code', 'required')" class="form-error">
+          {{ t('errorMessages.zoneCodeRequired', 'Zone code is required.') }}
+        </div>
+        <div *ngIf="hasError('code', 'pattern')" class="form-error">
+          {{ t('errorMessages.zoneCodePattern', 'Zone code must be exactly 2 uppercase letters (e.g., DL).') }}
+        </div>
+      </div>
+
+      <!-- 3. Zone Name -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="zoneName" class="form-label">
+          {{ t('label.name', 'Zone Name') }} <span class="text-red-500">*</span>
+        </label>
+        <input id="zoneName" pInputText formControlName="name" class="w-full" [readonly]="isReadOnly"
+          [placeholder]="t('placeholder.enterZoneName', 'Enter Zone Name')" />
+        <div *ngIf="hasError('name', 'required')" class="form-error">
+          {{ t('errorMessages.zoneNameRequired', 'Zone name is required.') }}
+        </div>
+      </div>
+
+      <!-- 4. Geo Type -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="geoType" class="form-label">
+          {{ t('label.geoType', 'Geo Type') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="geoType" formControlName="geoType" [endpoint]="geoService.quickCodeEndpoint"
+          [payload]="geoTypePayload" optionLabel="codeValue" optionValue="codeValue" labelField="codeValue"
+          [placeholder]="t('placeholder.selectGeoType', 'Select a Geo Type')"
+          [selectedOptionData]="selectedGeoTypeOption" [readonly]="isReadOnly" (optionSelect)="onGeoTypeSelect($event)"
+          class="w-full">
+        </app-lazy-dropdown>
+        <div *ngIf="hasError('geoType', 'required')" class="form-error">
+          {{ t('errorMessages.geoTypeRequired', 'Please select a geo type.') }}
+        </div>
+      </div>
+
+      <!-- 5. Geo Name (Multi-select) -->
+      <div class="form-field col-span-12 md:col-span-3">
+        <label for="geo" class="form-label">
+          {{ t('label.fromGeoName', 'Geo Name') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-multiselect-dropdown *ngIf="isGeoReady" id="geo" formControlName="geo" [endpoint]="geoEndpoint" [payload]="geoPayload"
+          [optionLabel]="geoOptionLabel" [optionValue]="geoOptionValue" [labelField]="geoLabelField"
+          [placeholder]="!zoneForm.get('geoType')?.value ? t('placeholder.selectGeoTypeFirst', 'Select geo type first') : t('placeholder.selectGeoName', 'Select geo name')"
+          [selectedOptionsData]="selectedGeoOptions" [readonly]="isReadOnly"
+          [disabled]="isReadOnly || !zoneForm.get('geoType')?.value" (optionSelect)="onGeoSelect($event)"
+          class="w-full">
+        </app-lazy-multiselect-dropdown>
+        <div *ngIf="hasError('geo', 'required')" class="form-error">
+          {{ t('errorMessages.geoNameRequired', 'Please select at least one geo name.') }}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div *ngIf="!isReadOnly"
+  class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+      class="p-button-primary"></button>
+    <button pButton type="button" (click)="onReset()" [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh"
+      class="p-button-primary"></button>
+  </div>
+  <div class="sticky-actions-right flex gap-2">
+    <button pButton type="button" (click)="onSubmit()"
+      [label]="addEditType === 'Save' ? (t('buttons.save', 'Save')) : (t('buttons.update', 'Update'))" icon="pi pi-save"
+      class="p-button-primary" [disabled]="loading"></button>
+  </div>
+</div>

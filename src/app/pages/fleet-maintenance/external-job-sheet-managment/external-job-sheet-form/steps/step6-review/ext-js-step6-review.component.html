@@ -1,0 +1,118 @@
+<!-- Review Header -->
+<div class="flex items-center gap-2 py-4 px-3 bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-700 rounded-lg mb-4">
+  <i class="pi pi-check-circle text-2xl text-green-500"></i>
+  <div>
+    <h4 class="font-bold text-lg m-0">{{ t('label.reviewAndSubmit', 'Review & Submit') }}</h4>
+    <p class="text-gray-500 text-sm mt-1 mb-0">
+      {{ t('label.reviewSubmitDescription', 'Review all sections before finalizing. Click Submit to save and complete the job sheet.') }}
+    </p>
+  </div>
+</div>
+
+<div class="flex flex-col gap-3">
+
+  <!-- Basic Information -->
+  <p-panel [header]="t('label.basicInfo', 'Basic Information')" [toggleable]="true">
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-3 text-sm">
+
+      <!-- Vendor / Workshop -->
+      <div class="flex flex-col">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.workshop', 'Vendor / Workshop') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ workshopName }}</span>
+      </div>
+
+      <div class="flex flex-col" *ngIf="basicInfo.vendor_phone">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.phone', 'Vendor Phone') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ basicInfo.vendor_phone }}</span>
+      </div>
+
+      <div class="flex flex-col" *ngIf="basicInfo.vendor_gstin">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.gstin', 'Vendor GSTIN') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ basicInfo.vendor_gstin }}</span>
+      </div>
+
+      <!-- Vehicle -->
+      <div class="flex flex-col">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.vehicle', 'Vehicle') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ vehicleNumber }}</span>
+      </div>
+
+      <div class="flex flex-col" *ngIf="vehicleModel">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.vehicleModel', 'Model') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ vehicleModel }}</span>
+      </div>
+
+      <div class="flex flex-col" *ngIf="basicInfo.vehicleInDate">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.vehicleInDate', 'Vehicle In Date') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">
+          {{ (basicInfo.vehicleInDate | date:'dd-MMM-yyyy') || '—' }}
+        </span>
+      </div>
+
+      <div class="flex flex-col" *ngIf="basicInfo.vehicle_odometer_kms">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.currentKm', 'Current KM') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ basicInfo.vehicle_odometer_kms }}</span>
+      </div>
+
+      <!-- Service Type -->
+      <div class="flex flex-col" *ngIf="jobSheetTypeName">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.jobSheetType', 'Service Type') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ jobSheetTypeName }}</span>
+      </div>
+
+      <!-- Invoice -->
+      <div class="flex flex-col" *ngIf="basicInfo.invoice_no">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.invoiceNo', 'Invoice No.') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ basicInfo.invoice_no }}</span>
+      </div>
+
+      <div class="flex flex-col" *ngIf="basicInfo.invoice_date">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.invoiceDate', 'Invoice Date') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">
+          {{ (basicInfo.invoice_date | date:'dd-MMM-yyyy') || '—' }}
+        </span>
+      </div>
+
+      <div class="flex flex-col" *ngIf="basicInfo.job_card_no">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.jobCardNo', 'Job Card No.') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ basicInfo.job_card_no }}</span>
+      </div>
+
+      <!-- Customer -->
+      <div class="flex flex-col" *ngIf="basicInfo.customer_name">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.customerName', 'Customer Name') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ basicInfo.customer_name }}</span>
+      </div>
+
+      <!-- Bank -->
+      <div class="flex flex-col" *ngIf="basicInfo.bank_name">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.bankName', 'Bank') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ basicInfo.bank_name }}</span>
+      </div>
+
+      <div class="flex flex-col" *ngIf="basicInfo.remarks">
+        <span class="text-gray-500 font-medium text-xs">{{ t('label.remarks', 'Remarks') }}</span>
+        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ basicInfo.remarks }}</span>
+      </div>
+    </div>
+  </p-panel>
+
+  <!-- Work List -->
+  <p-panel [header]="t('label.workList', 'Work List') + ' (' + workListData.length + ')'" [toggleable]="true">
+    <app-sortable-filter-table
+      [data]="workListData"
+      [columns]="workListColumns"
+      [emptyMessage]="t('label.noWorkItems', 'No work items added.')">
+    </app-sortable-filter-table>
+  </p-panel>
+
+  <!-- Material Used -->
+  <p-panel [header]="t('label.materialUsed', 'Material Used') + ' (' + materialData.length + ')'" [toggleable]="true">
+    <app-sortable-filter-table
+      [data]="materialData"
+      [columns]="materialColumns"
+      [emptyMessage]="t('label.noMaterialsUsed', 'No materials added.')">
+    </app-sortable-filter-table>
+  </p-panel>
+
+</div>

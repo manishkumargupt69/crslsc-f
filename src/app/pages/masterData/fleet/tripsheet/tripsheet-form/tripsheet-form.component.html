@@ -1,0 +1,122 @@
+<form *ngIf="editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
+  <div class="card w-full mt-1.5 p-8">
+    <div class="grid grid-cols-12 gap-4">
+      <!-- Vehicle Dropdown -->
+      <div class="form-field col-span-3">
+        <label for="vehicleId" class="block text-gray-700 font-medium mb-2">
+          {{ t('label.vehicle', 'Vehicle') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="vehicleId"
+          [endpoint]="vehicleEndpoint"
+          [payload]="vehiclePayload"
+          [optionLabel]="'vehicleNumber'"
+          [optionValue]="'id'"
+          [labelField]="'vehicleNumber'"
+          [disabled]="isReadOnly"
+          [value]="editForm.get('vehicleId')?.value"
+          [selectedOptionData]="vehicleSelectedOptionData"
+          [placeholder]="t('placeholder.selectVehicle', 'Select a vehicle')"
+          (valueChange)="editForm.get('vehicleId')?.setValue($event); editForm.get('vehicleId')?.markAsTouched()">
+        </app-lazy-dropdown>
+        <div *ngIf="editForm.get('vehicleId')?.invalid && editForm.get('vehicleId')?.touched"
+          class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.vehicleRequired', 'Vehicle is required.') }}
+        </div>
+      </div>
+
+      <!-- Driver Dropdown -->
+      <div class="form-field col-span-3">
+        <label for="driverId" class="block text-gray-700 font-medium mb-2">
+          {{ t('label.driver', 'Driver') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="driverId"
+          [endpoint]="driverEndpoint"
+          [payload]="driverPayload"
+          [optionLabel]="'nameCode'"
+          [optionValue]="'id'"
+          [labelField]="'nameCode'"
+          [disabled]="isReadOnly"
+          [value]="editForm.get('driverId')?.value"
+          [selectedOptionData]="driverSelectedOptionData"
+          [placeholder]="t('placeholder.selectDriver', 'Select a driver')"
+          (valueChange)="editForm.get('driverId')?.setValue($event); editForm.get('driverId')?.markAsTouched()">
+        </app-lazy-dropdown>
+        <div *ngIf="editForm.get('driverId')?.invalid && editForm.get('driverId')?.touched"
+          class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.driverRequired', 'Driver is required.') }}
+        </div>
+      </div>
+
+      <!-- From Date Input -->
+      <div class="form-field col-span-3">
+        <label for="fromDate" class="block text-gray-700 font-medium mb-2">
+          {{ t('label.fromDate', 'From Date') }} <span class="text-red-500">*</span>
+        </label>
+        <p-datepicker id="fromDate" formControlName="fromDate" dateFormat="dd-M-yy" [placeholder]="t('placeholder.selectFromDate', 'Select From Date')"
+          class="w-full" [disabled]="isReadOnly" appendTo="body" [showIcon]="true" [showOnFocus]="false"
+          [readonlyInput]="isReadOnly" [style]="{
+                            'width': '100%'
+                            }">
+        </p-datepicker>
+        <div *ngIf="editForm.get('fromDate')?.invalid && editForm.get('fromDate')?.touched"
+          class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.fromDateRequired', 'From Date is required.') }}
+        </div>
+      </div>
+
+      <!-- To Date Input -->
+      <div *ngIf="false" class="form-field col-span-3">
+        <label for="toDate" class="block text-gray-700 font-medium mb-2">
+          {{ t('label.toDate', 'To Date') }} <span class="text-red-500">*</span>
+        </label>
+        <p-datepicker id="toDate" formControlName="toDate" dateFormat="dd-M-yy" [placeholder]="t('placeholder.selectToDate', 'Select To Date')"
+          class="w-full" [disabled]="isReadOnly" appendTo="body" [showIcon]="true" [showOnFocus]="false"
+          [readonlyInput]="isReadOnly" [style]="{
+                            'width': '100%'
+                            }">
+        </p-datepicker>
+        <div *ngIf="editForm.get('toDate')?.invalid && editForm.get('toDate')?.touched"
+          class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.toDateRequiredAndNotPast', 'To Date is required and cannot be in the past.') }}
+        </div>
+      </div>
+
+      <!-- Location Dropdown -->
+      <div class="form-field col-span-3">
+        <label for="branchId" class="block text-gray-700 font-medium mb-2">
+          {{ t('label.location', 'Location') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown id="branchId"
+          [endpoint]="locationEndpoint"
+          [payload]="locationPayload"
+          [optionLabel]="'nameCode'"
+          [optionValue]="'id'"
+          [labelField]="'nameCode'"
+          [disabled]="isReadOnly"
+          [value]="editForm.get('branchId')?.value"
+          [selectedOptionData]="branchSelectedOptionData"
+          [placeholder]="t('placeholder.selectLocation', 'Select location')"
+          (valueChange)="editForm.get('branchId')?.setValue($event); editForm.get('branchId')?.markAsTouched()">
+        </app-lazy-dropdown>
+        <div *ngIf="editForm.get('branchId')?.invalid && editForm.get('branchId')?.touched"
+          class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.locationRequired', 'Location is required.') }}
+        </div>
+      </div>
+      
+    </div>
+  </div>
+</form>
+<div *ngIf="!isReadOnly" class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+      class="p-button-primary"></button>
+    <button pButton type="reset" (click)="editForm.reset({ eventNameId: '', description: '' })" [label]="t('buttons.reset', 'Reset')"
+      icon="pi pi-refresh" class="p-button-primary"></button>
+  </div>
+  <div class="sticky-actions-right flex gap-2">
+    <button pButton type="button" (click)="onSubmit()" [label]="addEditType === 'Save' ? (t('buttons.save', 'Save')) : (t('buttons.update', 'Update'))" icon="pi pi-save" class="p-button-primary"
+      [disabled]="!editForm.valid"></button>
+  </div>
+</div>
+

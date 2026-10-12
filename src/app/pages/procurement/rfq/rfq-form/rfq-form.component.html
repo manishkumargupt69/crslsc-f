@@ -1,0 +1,383 @@
+<form [formGroup]="form" class="card w-full mt-1.5 p-8" (ngSubmit)="submit()">
+    <!-- Basic Information & Contact Person Section -->
+    <div class="grid grid-cols-12 gap-4">
+        <!-- RFQ Date -->
+        <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+            <label class="form-label">{{ t('label.rfqDate', 'RFQ Date') }} *</label>
+            <p-datepicker formControlName="rfqDate" [placeholder]="t('placeholder.rfqDate', 'RFQ Date')"
+                [minDate]="(!isReadOnly && !rfqId) ? minDate : undefined" [showIcon]="true" [showOnFocus]="false"
+                [readonlyInput]="isReadOnly" appendTo="body" class="w-full"></p-datepicker>
+            <small class="p-error" *ngIf="form.controls.rfqDate.touched && form.controls.rfqDate.invalid">
+                {{ t('errorMessages.required', 'RFQ Date is required') }}
+            </small>
+        </div>
+
+        <!-- Department -->
+        <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+            <label class="form-label">{{ t('label.department', 'Department') }} *</label>
+            <app-lazy-dropdown formControlName="departmentId" [endpoint]="endpoints.department" [payload]="payloads.department"
+                optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                [placeholder]="t('placeholder.department', 'Select Department')" [selectedOptionData]="selected.department"
+                (optionSelect)="selected.department = $event" [readonly]="isReadOnly"></app-lazy-dropdown>
+            <small class="p-error" *ngIf="form.controls.departmentId.touched && form.controls.departmentId.invalid">
+                {{ t('errorMessages.departmentRequired', 'Department is required') }}
+            </small>
+        </div>
+
+        <!-- Item Group -->
+        <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+            <label class="form-label">{{ t('label.itemGroup', 'Item Group') }} *</label>
+            <app-lazy-dropdown formControlName="itemGroupId" [endpoint]="endpoints.itemGroup" [payload]="payloads.itemGroup"
+                optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                [placeholder]="t('placeholder.selectItemGroup', 'Select Item Group')" [selectedOptionData]="selected.itemGroup"
+                (optionSelect)="selected.itemGroup = $event" [readonly]="isReadOnly"></app-lazy-dropdown>
+            <small class="p-error" *ngIf="form.controls.itemGroupId.touched && form.controls.itemGroupId.invalid">
+                {{ t('errorMessages.itemGroupRequired', 'Item group is required') }}
+            </small>
+        </div>
+
+        <!-- Delivery Location -->
+        <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+            <label class="form-label">{{ t('label.deliveryLocation', 'Delivery Location') }} *</label>
+            <app-lazy-dropdown formControlName="deliveryLocationId" [endpoint]="endpoints.location" [payload]="payloads.location"
+                optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                [placeholder]="t('placeholder.selectDeliveryLocation', 'Select Delivery Location')"
+                [selectedOptionData]="selected.deliveryLocation" (optionSelect)="selected.deliveryLocation = $event"
+                [readonly]="isReadOnly"></app-lazy-dropdown>
+            <small class="p-error" *ngIf="form.controls.deliveryLocationId.touched && form.controls.deliveryLocationId.invalid">
+                {{ t('errorMessages.required', 'Delivery location is required') }}
+            </small>
+        </div>
+
+        <!-- Last Response Date -->
+        <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+            <label class="form-label">{{ t('label.lastResponseDate', 'Last Response Date') }} *</label>
+            <p-datepicker formControlName="lastResponseDate" [placeholder]="t('placeholder.lastResponseDate', 'Last Response Date')"
+                [minDate]="(!isReadOnly && !rfqId) ? minDate : undefined" [showIcon]="true" [showOnFocus]="false"
+                [readonlyInput]="isReadOnly" appendTo="body" class="w-full"></p-datepicker>
+            <small class="p-error" *ngIf="form.controls.lastResponseDate.touched && form.controls.lastResponseDate.invalid">
+                {{ t('errorMessages.required', 'Last Response Date is required') }}
+            </small>
+        </div>
+
+        <!-- Contact Name -->
+        <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+            <label class="form-label">{{ t('label.name', 'Contact Name') }} *</label>
+            <input pInputText formControlName="rfqContactName" [placeholder]="t('placeholder.name', 'Contact Name')"
+                [readonly]="isReadOnly" class="w-full" />
+            <small class="p-error" *ngIf="form.controls.rfqContactName.touched && form.controls.rfqContactName.invalid">
+                {{ t('errorMessages.required', 'Name is required') }}
+            </small>
+        </div>
+
+        <!-- Contact Email -->
+        <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+            <label class="form-label">{{ t('label.email', 'Contact Email') }} *</label>
+            <input pInputText formControlName="rfqContactEmail" [placeholder]="t('placeholder.email', 'Contact Email')"
+                [readonly]="isReadOnly" class="w-full" />
+            <small class="p-error" *ngIf="form.controls.rfqContactEmail.touched && form.controls.rfqContactEmail.invalid">
+                {{ t('errorMessages.required', 'Email is required') }}
+            </small>
+        </div>
+
+        <!-- Contact Mobile -->
+        <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+            <label class="form-label">{{ t('label.mobile', 'Contact Mobile') }} *</label>
+            <input pInputText formControlName="rfqContactPhone" [placeholder]="t('placeholder.mobile', 'e.g. 9876543210')"
+                [readonly]="isReadOnly" class="w-full" />
+            <small class="p-error" *ngIf="form.controls.rfqContactPhone.touched && form.controls.rfqContactPhone.invalid">
+                {{ t('errorMessages.required', 'Mobile number is required') }}
+            </small>
+        </div>
+    </div>
+
+    <!-- Section 1: RFQ Items Details -->
+    <div class="mt-8">
+        <div *ngIf="!isReadOnly" class="flex items-center gap-1 text-gray-800 font-semibold cursor-pointer mb-3"
+            (click)="toggleItemDetailForm()">
+            <i class="pi" [ngClass]="showItemDetailForm ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
+            <span>{{ t('label.rfqItemsDetails', 'RFQ Items Details') }}</span>
+            <i class="pi" [ngClass]="showItemDetailForm ? 'pi-eye-slash' : 'pi-eye'"></i>
+        </div>
+
+        <!-- Item Sub-Form -->
+        <div *ngIf="!isReadOnly && showItemDetailForm" [formGroup]="itemDetailForm" class="pr-details-form mb-4">
+            <div class="grid grid-cols-12 gap-3">
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.itemSubGroup', 'Item Sub Group') }} *</label>
+                    <app-lazy-dropdown formControlName="itemSubGroupId" [endpoint]="endpoints.itemSubGroup"
+                        [payload]="itemSubGroupPayload()" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                        [placeholder]="t('placeholder.selectItemSubGroup', 'Select Item Sub Group')"
+                        [selectedOptionData]="itemDetailForm.get('itemSubGroupOption')?.value"
+                        (optionSelect)="onItemSubGroupSelected($event)"
+                        [readonly]="isReadOnly || !form.controls.itemGroupId.value"></app-lazy-dropdown>
+                    <small class="p-error"
+                        *ngIf="itemDetailForm.controls.itemSubGroupId.touched && itemDetailForm.controls.itemSubGroupId.invalid">
+                        {{ t('errorMessages.required', 'Item Sub Group is required') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.item', 'Item') }} *</label>
+                    <app-lazy-dropdown formControlName="itemId" [endpoint]="endpoints.item" [payload]="itemPayload()"
+                        optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                        [placeholder]="t('placeholder.selectItem', 'Select Item')"
+                        [selectedOptionData]="itemDetailForm.get('itemOption')?.value"
+                        [readonly]="isReadOnly || !itemDetailForm.get('itemSubGroupId')?.value"
+                        (optionSelect)="onItemSelected($event)"></app-lazy-dropdown>
+                    <small class="p-error"
+                        *ngIf="itemDetailForm.controls.itemId.touched && itemDetailForm.controls.itemId.invalid">
+                        {{ t('errorMessages.required', 'Item is required') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.itemCode', 'Item Code') }}</label>
+                    <input pInputText formControlName="itemCode" [placeholder]="t('label.itemCode', 'Item Code')" class="w-full" readonly />
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.uom', 'UOM') }}</label>
+                    <input pInputText formControlName="uom" [placeholder]="t('label.uom', 'UOM')" class="w-full" readonly />
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.description', 'Description') }} *</label>
+                    <input pInputText formControlName="itemDescription" [placeholder]="t('placeholder.enterDescription', 'Enter Description')" class="w-full" />
+                    <small class="p-error"
+                        *ngIf="itemDetailForm.controls.itemDescription.touched && itemDetailForm.controls.itemDescription.invalid">
+                        {{ t('errorMessages.required', 'Description is required') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.quantity', 'Quantity') }} *</label>
+                    <p-inputNumber formControlName="quantity" [placeholder]="t('placeholder.enterQuantity', 'Enter Quantity')" [min]="1" class="w-full"></p-inputNumber>
+                    <small class="p-error" *ngIf="itemDetailForm.get('quantity')?.touched && itemDetailForm.get('quantity')?.invalid">
+                        {{ t('errorMessages.requiredMinOne', 'Quantity must be at least 1') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.expectedDeliveryDate', 'Expected Delivery Date') }} *</label>
+                    <p-datepicker formControlName="expectedDeliveryDate" [placeholder]="t('placeholder.selectDate', 'Select Date')"
+                        [minDate]="minDate" [showIcon]="true" [showOnFocus]="false" appendTo="body" class="w-full"></p-datepicker>
+                    <small class="p-error" *ngIf="itemDetailForm.get('expectedDeliveryDate')?.touched && itemDetailForm.get('expectedDeliveryDate')?.invalid">
+                        {{ t('errorMessages.required', 'Expected Delivery Date is required') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.specifications', 'Specifications') }}</label>
+                    <input pInputText formControlName="specifications" [placeholder]="t('placeholder.enterSpecifications', 'Enter Specifications')" class="w-full" />
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.remarks', 'Remarks') }}</label>
+                    <input pInputText formControlName="remarks" [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')" class="w-full" />
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 flex items-end">
+                    <div class="flex flex-wrap gap-2">
+                        <button pButton type="button" class="p-button-success" (click)="saveItemDetail()">
+                            {{ editingItemIndex !== null ? t('buttons.update', 'Update') : t('buttons.add', 'Add') }}
+                        </button>
+                        <button *ngIf="editingItemIndex !== null" pButton type="button" class="p-button-secondary p-button-outlined" (click)="cancelItemEdit()">
+                            {{ t('buttons.cancel', 'Cancel') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Items Table -->
+        <div class="pr-details-table-wrap mb-6">
+            <p-table [value]="rfqItems.controls" styleClass="pr-details-table">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th>{{ t('label.itemSubGroup', 'Item Sub Group') }}</th>
+                        <th>{{ t('label.item', 'Item') }}</th>
+                        <th>{{ t('label.itemCode', 'Item Code') }}</th>
+                        <th>{{ t('label.uom', 'UOM') }}</th>
+                        <th>{{ t('label.description', 'Description') }}</th>
+                        <th>{{ t('label.quantity', 'Quantity') }}</th>
+                        <th>{{ t('label.expectedDeliveryDate', 'Expected Delivery Date') }}</th>
+                        <th>{{ t('label.specifications', 'Specifications') }}</th>
+                        <th>{{ t('label.remarks', 'Remarks') }}</th>
+                        <th *ngIf="!isReadOnly">{{ t('label.actions', 'Actions') }}</th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-row let-index="rowIndex">
+                    <tr [formGroup]="row">
+                        <td>{{ row.get('itemSubGroupOption')?.value?.nameCode || row.get('itemSubGroupId')?.value }}</td>
+                        <td>{{ row.get('itemOption')?.value?.nameCode || row.get('itemId')?.value }}</td>
+                        <td>{{ row.get('itemCode')?.value }}</td>
+                        <td>{{ row.get('uom')?.value }}</td>
+                        <td>{{ row.get('itemDescription')?.value }}</td>
+                        <td>{{ row.get('quantity')?.value }}</td>
+                        <td>{{ row.get('expectedDeliveryDate')?.value | date:'mediumDate' }}</td>
+                        <td>{{ row.get('specifications')?.value }}</td>
+                        <td>{{ row.get('remarks')?.value }}</td>
+                        <td *ngIf="!isReadOnly">
+                            <div class="flex items-center justify-center gap-2">
+                                <button pButton type="button" icon="pi pi-pencil" class="p-button-sm p-button-outlined p-button-info" (click)="startItemEdit(index)"></button>
+                                <button pButton type="button" icon="pi pi-trash" class="p-button-sm p-button-text p-button-danger" (click)="removeItemDetail(index)"></button>
+                            </div>
+                        </td>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="emptymessage">
+                    <tr>
+                        <td [attr.colspan]="isReadOnly ? 9 : 10" class="text-center py-4 text-gray-500 font-medium">
+                            {{ t('info.noData', 'No RFQ items added yet.') }}
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </div>
+    </div>
+
+    <!-- Section 2: RFQ Supplier Details -->
+    <div class="mt-6">
+        <div *ngIf="!isReadOnly" class="flex items-center gap-1 text-gray-800 font-semibold cursor-pointer mb-3"
+            (click)="toggleSupplierDetailForm()">
+            <i class="pi" [ngClass]="showSupplierDetailForm ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
+            <span>{{ t('label.rfqSupplierDetails', 'RFQ Supplier Details') }}</span>
+            <i class="pi" [ngClass]="showSupplierDetailForm ? 'pi-eye-slash' : 'pi-eye'"></i>
+        </div>
+
+        <!-- Supplier Sub-Form -->
+        <div *ngIf="!isReadOnly && showSupplierDetailForm" [formGroup]="supplierDetailForm" class="pr-details-form mb-4">
+            <div class="grid grid-cols-12 gap-3">
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.vendor', 'Vendor Code') }} *</label>
+                    <app-lazy-dropdown formControlName="vendorId" [endpoint]="endpoints.vendor" [payload]="payloads.vendor"
+                        optionLabel="nameCode" optionValue="id" labelField="nameCode"
+                        [placeholder]="t('placeholder.selectVendor', 'Select Vendor Code')"
+                        [selectedOptionData]="supplierDetailForm.get('vendorOption')?.value"
+                        (optionSelect)="onVendorSelected($event)" [readonly]="isReadOnly"></app-lazy-dropdown>
+                    <small class="p-error"
+                        *ngIf="supplierDetailForm.controls.vendorId.touched && supplierDetailForm.controls.vendorId.invalid">
+                        {{ t('errorMessages.required', 'Vendor is required') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.vendorCode', 'Vendor Code') }}</label>
+                    <input pInputText formControlName="vendorCode" [placeholder]="t('label.vendorCode', 'Vendor Code')" class="w-full" readonly />
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.name', 'Vendor Name') }}</label>
+                    <input pInputText formControlName="vendorName" [placeholder]="t('label.name', 'Vendor Name')" class="w-full" readonly />
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.address', 'Vendor Address') }}</label>
+                    <input pInputText formControlName="vendorAddress" [placeholder]="t('label.address', 'Vendor Address')" class="w-full" readonly />
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.contactPersonName', 'Contact Person Name') }} *</label>
+                    <input pInputText formControlName="rfqSupplierName" [placeholder]="t('placeholder.enterName', 'Enter Name')" class="w-full" />
+                    <small class="p-error"
+                        *ngIf="supplierDetailForm.controls.rfqSupplierName.touched && supplierDetailForm.controls.rfqSupplierName.invalid">
+                        {{ t('errorMessages.required', 'Contact Person Name is required') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.contactPersonPhone', 'Contact Person Phone') }} *</label>
+                    <input pInputText formControlName="rfqSupplierPhone" [placeholder]="t('placeholder.enterMobile', 'e.g. 9876543210')" class="w-full" />
+                    <small class="p-error"
+                        *ngIf="supplierDetailForm.controls.rfqSupplierPhone.touched && supplierDetailForm.controls.rfqSupplierPhone.invalid">
+                        {{ t('errorMessages.required', 'Phone number is required') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 form-field">
+                    <label class="form-label">{{ t('label.contactPersonEmail', 'Contact Person Email') }} *</label>
+                    <input pInputText formControlName="rfqSupplierEmail" [placeholder]="t('placeholder.enterEmail', 'Enter Email')" class="w-full" />
+                    <small class="p-error"
+                        *ngIf="supplierDetailForm.controls.rfqSupplierEmail.touched && supplierDetailForm.controls.rfqSupplierEmail.invalid">
+                        {{ t('errorMessages.required', 'Email address is required') }}
+                    </small>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6 xl:col-span-3 flex items-end">
+                    <div class="flex flex-wrap gap-2">
+                        <button pButton type="button" class="p-button-success" (click)="saveSupplierDetail()">
+                            {{ editingSupplierIndex !== null ? t('buttons.update', 'Update') : t('buttons.add', 'Add') }}
+                        </button>
+                        <button *ngIf="editingSupplierIndex !== null" pButton type="button" class="p-button-secondary p-button-outlined" (click)="cancelSupplierEdit()">
+                            {{ t('buttons.cancel', 'Cancel') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Suppliers Table -->
+        <div class="pr-details-table-wrap mb-4">
+            <p-table [value]="rfqSuppliers.controls" styleClass="pr-details-table">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th>{{ t('label.vendor', 'Vendor Code') }}</th>
+                        <th>{{ t('label.vendorCode', 'Vendor Code') }}</th>
+                        <th>{{ t('label.name', 'Vendor Name') }}</th>
+                        <th>{{ t('label.address', 'Vendor Address') }}</th>
+                        <th>{{ t('label.contactPersonName', 'Contact Person Name') }}</th>
+                        <th>{{ t('label.contactPersonPhone', 'Contact Person Phone') }}</th>
+                        <th>{{ t('label.contactPersonEmail', 'Contact Person Email') }}</th>
+                        <th *ngIf="!isReadOnly">{{ t('label.actions', 'Actions') }}</th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-row let-index="rowIndex">
+                    <tr [formGroup]="row">
+                        <td>{{ row.get('vendorOption')?.value?.nameCode || row.get('vendorId')?.value }}</td>
+                        <td>{{ row.get('vendorCode')?.value }}</td>
+                        <td>{{ row.get('vendorName')?.value }}</td>
+                        <td>{{ row.get('vendorAddress')?.value }}</td>
+                        <td>{{ row.get('rfqSupplierName')?.value }}</td>
+                        <td>{{ row.get('rfqSupplierPhone')?.value }}</td>
+                        <td>{{ row.get('rfqSupplierEmail')?.value }}</td>
+                        <td *ngIf="!isReadOnly">
+                            <div class="flex items-center justify-center gap-2">
+                                <button pButton type="button" icon="pi pi-pencil" class="p-button-sm p-button-outlined p-button-info" (click)="startSupplierEdit(index)"></button>
+                                <button pButton type="button" icon="pi pi-trash" class="p-button-sm p-button-text p-button-danger" (click)="removeSupplierDetail(index)"></button>
+                            </div>
+                        </td>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="emptymessage">
+                    <tr>
+                        <td [attr.colspan]="isReadOnly ? 7 : 8" class="text-center py-4 text-gray-500 font-medium">
+                            {{ t('info.noData', 'No RFQ suppliers added yet.') }}
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </div>
+    </div>
+</form>
+
+<!-- Sticky Action Bar -->
+<div class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-end gap-2">
+    <div class="sticky-actions-left flex gap-2 flex-grow justify-start">
+        <button *ngIf="!isReadOnly" pButton type="button" class="p-button p-button-primary" (click)="cancel()">
+            <i class="pi pi-times mr-1"></i> {{ t('buttons.cancel', 'Cancel') }}
+        </button>
+        <button *ngIf="!isReadOnly" pButton type="button" class="p-button-primary" (click)="resetForm()">
+            <i class="pi pi-refresh mr-1"></i> {{ t('buttons.reset', 'Reset') }}
+        </button>
+    </div>
+
+    <div class="sticky-actions-right flex gap-2">
+        <button *ngIf="!isReadOnly" pButton type="button" class="p-button p-button-primary" (click)="submit(false)">
+            <i class="pi pi-save mr-1"></i>{{ rfqId ? (t('buttons.update', 'Update')) : (t('buttons.save', 'Save')) }}
+        </button>
+        <button *ngIf="!isReadOnly" pButton type="button" class="p-button p-button-primary" (click)="submit(true)">
+            <i class="pi pi-send mr-1"></i>{{ t('buttons.submit', 'Submit') }}
+        </button>
+    </div>
+</div>

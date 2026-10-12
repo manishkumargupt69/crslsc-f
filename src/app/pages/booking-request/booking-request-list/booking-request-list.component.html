@@ -1,0 +1,33 @@
+<div class="booking-request-list-container">
+  <p-confirmDialog></p-confirmDialog>
+
+  <!-- Custom Toolbar with Service Jobs Button -->
+  <!-- <div class="custom-toolbar">
+    <div class="toolbar-left">
+      <button 
+        pButton 
+        type="button" 
+        label="Service Jobs" 
+        icon="pi pi-briefcase" 
+        class="p-button-outlined p-button-success service-jobs-btn"
+        (click)="navigateToServiceJobs()"
+        pTooltip="View and manage service jobs"
+        tooltipPosition="bottom"
+      ></button>
+    </div>
+  </div> -->
+
+  <app-master-list [tableKey]="'BOOKING-REQUEST'" [printConfig]="printConfig" [rowData]="rowData"
+    [columnDefs]="columnDefs" [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems"
+    [page]="lastPayload.page" [limit]="lastPayload.limit" (add)="addData()" (edit)="editData($event)"
+    (view)="viewData($event)" (delete)="confirmDelete($event)" (selectionChange)="onSelectionChange($event)"
+    [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true" [showPagination]="true"
+    [exportFn]="exportFn" (payloadChange)="onTablePayload($event)" [showAdd]="showAdd" [showEdit]="showEdit"
+    [showDelete]="false" [showView]="showView" [showConfirmBr]="true" [enableConfirmBr]="enableConfirmBr"
+    (confirmBr)="confirmBr($event)" [moduleName]="moduleName" [componentName]="componentName">
+  </app-master-list>
+
+  <!-- Service Jobs Dialog -->
+  <app-service-jobs-dialog [visible]="serviceJobsDialogVisible" (visibleChange)="closeServiceJobsDialog()">
+  </app-service-jobs-dialog>
+</div>

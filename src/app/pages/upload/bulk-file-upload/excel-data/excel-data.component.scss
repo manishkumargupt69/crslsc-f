@@ -1,0 +1,229 @@
+:host {
+    display: block;
+    width: 100%;
+    height: calc(100dvh - 8.2rem);
+    box-sizing: border-box;
+}
+
+.card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin: 0;
+}
+
+// Table fills full width, no horizontal scroll on container
+:host ::ng-deep .p-datatable {
+    width: 100%;
+}
+
+:host ::ng-deep .p-datatable-table {
+    width: 100%;
+    table-layout: auto;
+}
+
+// Each td truncates long text instead of expanding
+:host ::ng-deep .p-datatable td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 200px;
+    padding: 0.2rem !important;
+    font-size: 0.9rem;
+    height: 8px;
+    line-height: 1;
+}
+
+// Header cells — height + line-height + padding tight
+:host ::ng-deep .p-datatable th,
+:host ::ng-deep .p-datatable-thead>tr>th {
+    white-space: nowrap;
+    padding: 0.25rem 0.4rem !important;
+    font-size: 0.8rem;
+    height: 6px;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+// Header cell ke andar title + sort-icon + filter ka wrapper — gap tight
+:host ::ng-deep .p-datatable-column-header-content,
+:host ::ng-deep .p-column-header-content {
+    gap: 0.25rem;
+    align-items: center;
+}
+
+// Header title text line-height
+:host ::ng-deep .p-datatable-th-sortable-column .p-column-title,
+:host ::ng-deep th .p-column-title {
+    line-height: 1;
+}
+
+// Filter icon color match
+:host ::ng-deep .p-column-filter-menu-button {
+    width: 1.2rem;
+    height: 1.2rem;
+    color: inherit;
+}
+
+:host ::ng-deep .p-column-filter-menu-button.p-column-filter-menu-button-active {
+    color: #f59e0b;
+    background: rgba(245, 158, 11, 0.1);
+    border-radius: 50%;
+}
+
+// Paginator compact
+:host ::ng-deep .p-paginator {
+    padding: 0.4rem 0;
+}
+
+:host ::ng-deep .p-tooltip.error-tooltip {
+    max-width: 400px;
+}
+
+:host ::ng-deep .p-tooltip.error-tooltip .p-tooltip-text {
+    white-space: normal;
+    word-break: break-word;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    padding: 0.4rem 0.6rem;
+    max-width: 400px;
+}
+
+// Tight inline group: label + sort icon + filter icon, no space stretching
+:host ::ng-deep .th-inline {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0 !important;
+    white-space: nowrap;
+}
+
+:host ::ng-deep .th-label {
+    display: inline-flex;
+    align-items: center;
+    font-size: 1rem;
+    font-weight: 100;
+}
+
+// Sort icon — glued right next to label, no extra margin
+:host ::ng-deep .th-sort-icon,
+:host ::ng-deep .th-sort-icon .p-sortable-column-icon,
+:host ::ng-deep .th-sort-icon .p-datatable-sort-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    vertical-align: middle !important;
+    margin: 0 !important;
+    margin-left: 0.15rem !important;
+    width: 0.65rem !important;
+    height: 0.65rem !important;
+}
+
+// Filter icon — glued right after sort icon, no extra margin
+:host ::ng-deep .th-filter-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+    margin-left: 0.15rem !important;
+}
+
+:host ::ng-deep .th-filter-icon .p-column-filter-menu-button {
+    width: 0.65rem !important;
+    height: 0.65rem !important;
+    padding: 0;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+// Force consistent row height regardless of cell content (badges etc.)
+:host ::ng-deep .p-datatable-tbody>tr>td {
+    height: 28px !important;
+    box-sizing: border-box;
+    vertical-align: middle;
+}
+
+// Status badge — tight, matches row height, no extra vertical space
+:host ::ng-deep .status-badge {
+    display: inline-block;
+    line-height: 1;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    border-radius: 4px;
+    vertical-align: middle;
+}
+
+// Force consistent row height regardless of cell content (badges, buttons, etc.)
+:host ::ng-deep .p-datatable-tbody>tr>td {
+    height: 28px !important;
+    max-height: 28px !important;
+    padding: 0.2rem 0.4rem !important;
+    box-sizing: border-box;
+    vertical-align: middle;
+    overflow: hidden;
+}
+
+// Wrapper div inside Error Message cell — no extra height
+:host ::ng-deep .p-datatable-tbody td .flex.items-center.gap-2 {
+    height: 100%;
+    align-items: center;
+    line-height: 1;
+}
+
+// Compact the View / Edit / Delete buttons so they don't stretch row height
+:host ::ng-deep .p-datatable-tbody .p-button {
+    padding: 0.15rem 0.4rem !important;
+    height: 22px !important;
+    line-height: 1 !important;
+    font-size: 0.7rem !important;
+}
+
+:host ::ng-deep .p-datatable-tbody .p-button .p-button-icon {
+    font-size: 0.7rem !important;
+}
+
+:host ::ng-deep .p-datatable-tbody .p-button-rounded {
+    width: 22px !important;
+    height: 22px !important;
+    padding: 0 !important;
+}
+
+.th-icon-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 2px;
+    color: var(--topbar-item-text-color) !important;
+    font-size: 0.65rem;
+    line-height: 0.5;
+
+    &--active {
+        color: #2563eb;
+    }
+}
+
+.ed-filter-popup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    min-width: 220px;
+
+    &__title {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--topbar-item-text-color) !important;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+}
+
+// Action column width — spacious layout so buttons are not congested
+:host ::ng-deep .sft-th--action,
+:host ::ng-deep .sft-td--action {
+    min-width: 120px !important;
+    width: 120px !important;
+    padding: 0.35rem 0.6rem !important;
+}

@@ -1,0 +1,68 @@
+<app-master-list [tableKey]="'PM-SCHEDULE-MASTER'" [rowData]="rowData" [columnDefs]="columnDefs"
+    [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [showActionToolbar]="true" [showAdd]="showAdd"
+    [showEdit]="showEdit" [showDelete]="showDelete" [showView]="showView" [showPagination]="true"
+    [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit" [showGlobalSearch]="true"
+    [showExportButtons]="true" [exportFn]="exportFn" (add)="addData()" (edit)="editData($event)"
+    (delete)="confirmDelete($event)" (view)="viewData($event)" (payloadChange)="onTablePayload($event)"
+    (selectionChange)="onSelectionChange($event)"
+    [button1Show]="true" [button1Label]="t('buttons.copy', 'Copy')" [button1Icon]="'pi pi-copy'"
+    [button1Enable]="isSingleRowSelected" (button1Function)="openCopyDialog($event)"
+    [moduleName]="moduleName" [componentName]="componentName">
+</app-master-list>
+<p-confirmDialog></p-confirmDialog>
+
+<p-dialog
+    [(visible)]="showCopyDialog"
+    [header]="t('dialogs.copyPreventiveSchedule', 'Copy Preventive Schedule')"
+    [modal]="true"
+    [style]="{ width: '450px' }"
+    [draggable]="false"
+    [resizable]="false"
+    (onHide)="closeCopyDialog()">
+    
+    <form *ngIf="copyForm" [formGroup]="copyForm" (ngSubmit)="submitCopy()" class="pt-2">
+        <div class="mb-4">
+            <label class="block text-gray-700 font-medium mb-2">
+                {{ t('label.vehicleMake', 'Vehicle Make') }} <span class="text-red-500">*</span>
+            </label>
+            <app-lazy-dropdown
+                [endpoint]="makeEndpoint"
+                [payload]="makePayload"
+                optionLabel="nameCode"
+                optionValue="id"
+                [placeholder]="t('placeholder.selectMake', 'Select Make')"
+                [selectedOptionData]="selectedCopyMakeOption"
+                [formControl]="$any(copyForm.get('makeId'))"
+                (optionSelect)="onCopyMakeChange($event)">
+            </app-lazy-dropdown>
+            <small class="text-red-500 text-sm mt-1 block" *ngIf="copyForm.get('makeId')?.touched && copyForm.get('makeId')?.invalid">
+                {{ t('errorMessages.thisFieldRequired', 'This field is required') }}
+            </small>
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-gray-700 font-medium mb-2">
+                {{ t('label.vehicleModel', 'Vehicle Model') }} <span class="text-red-500">*</span>
+            </label>
+            <app-lazy-dropdown
+                [endpoint]="modelEndpoint"
+                [payload]="getCopyModelPayload()"
+                optionLabel="modelName"
+                optionValue="id"
+                [placeholder]="t('placeholder.selectModel', 'Select Model')"
+                [selectedOptionData]="selectedCopyModelOption"
+                [disabled]="!copyForm.get('makeId')?.value"
+                [formControl]="$any(copyForm.get('modelId'))"
+                (optionSelect)="onCopyModelChange($event)">
+            </app-lazy-dropdown>
+            <small class="text-red-500 text-sm mt-1 block" *ngIf="copyForm.get('modelId')?.touched && copyForm.get('modelId')?.invalid">
+                {{ t('errorMessages.thisFieldRequired', 'This field is required') }}
+            </small>
+        </div>
+
+        <div class="flex justify-end gap-2 mt-6">
+            <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" class="p-button-outlined p-button-secondary" (click)="closeCopyDialog()"></button>
+            <button pButton type="submit" [label]="t('buttons.copy', 'Copy')" class="p-button-primary" [loading]="isCopying" [disabled]="copyForm.invalid"></button>
+        </div>
+    </form>
+</p-dialog>

@@ -1,0 +1,189 @@
+<ng-container>
+    <form [formGroup]="form" autocomplete="off">
+        <div class="card w-full mt-1.5 p-8">
+            <div class="details-fields grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 gap-4 w-full">
+                <!-- Document Type Field -->
+                <div class="form-field col-span-1" style="width: 100%;">
+                    <label for="documentTypeId">
+                        Document Type
+                        <span class="text-red-500">*</span>
+                    </label>
+                    <app-lazy-dropdown id="documentTypeId" formControlName="documentTypeId"
+                        [endpoint]="endpoints.quickCode" [payload]="{
+        filters: { codeType: 'DocumentType' },
+        sortBy: 'codeValue',
+        sortOrder: 'asc'
+    }" [optionLabel]="'codeValue'" [labelField]="'codeValue'" [optionValue]="'id'"
+                        [selectedOptionData]="selectedDocumentTypeOption" [value]="form.get('documentTypeId')?.value"
+                        (valueChange)="form.get('documentTypeId')?.setValue($event)"
+                        [placeholder]="'Select Document Type'" [disabled]="viewOnly" class="w-full">
+                    </app-lazy-dropdown>
+                    <div *ngIf="submitted && form.get('documentTypeId')?.invalid" class="text-red-500 text-xs mt-1">
+                        Document Type is required
+                    </div>
+                </div>
+
+                <!-- From Date Field -->
+                <div class="form-field col-span-1">
+                    <label for="fromDate">
+                        From Date
+                        <span class="text-red-500">*</span>
+                    </label>
+                    <p-datepicker #fromCalendar formControlName="fromDate" inputId="fromDate" name="fromDate"
+                        [showIcon]="true" [showOnFocus]="false" [placeholder]="'Select From Date'" required
+                        [disabled]="viewOnly"
+                        [ngClass]="{'border-red-500': (submitted && form.get('fromDate')?.invalid) || dateError}"
+                        dateFormat="dd-M-yy" [appendTo]="'body'" (onSelect)="validateDates()"
+                        [style]="{ width: '100%' }"></p-datepicker>
+                    <div *ngIf="submitted && form.get('fromDate')?.invalid" class="text-red-500 text-xs mt-1">
+                        From Date is required
+                    </div>
+                </div>
+
+                <!-- To Date Field -->
+                <div class="form-field col-span-1" style="width: 100%;">
+                    <label for="toDate">
+                        To Date
+                        <span class="text-red-500">*</span>
+                    </label>
+                    <p-datepicker formControlName="toDate" inputId="toDate" name="toDate" [showIcon]="true"
+                        [showOnFocus]="false" [placeholder]="'Select To Date'" required [disabled]="viewOnly"
+                        [ngClass]="{'border-red-500': (submitted && form.get('toDate')?.invalid) || dateError}"
+                        dateFormat="dd-M-yy" [appendTo]="'body'" (onSelect)="validateDates()"
+                        [style]="{ width: '100%' }"></p-datepicker>
+                    <div *ngIf="submitted && form.get('toDate')?.invalid" class="text-red-500 text-xs mt-1">
+                        To Date is required
+                    </div>
+                    <div *ngIf="form.get('fromDate')?.value && form.get('toDate')?.value && dateError"
+                        class="text-red-500 text-xs mt-1">{{ dateError }}</div>
+                </div>
+
+                <!-- Value Base Checkbox (normal HTML) -->
+                <div class="form-field col-span-1 w-full">
+                    <div class="flex items-center gap-2">
+                        <label for="valueBase" class="font-medium">Value Base</label>
+                        <input type="checkbox" id="valueBase" [checked]="valueBaseChecked"
+                            (change)="onValueBaseChange($event)" [disabled]="viewOnly" />
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="work-engine-header">
+                <h3 class="text-base font-semibold tracking-wide">
+                    Work Engine Details
+                </h3>
+
+                <button pButton type="button" label="Add Level" icon="pi pi-plus" class="p-button-primary p-button-sm"
+                    (click)="addDetailRow()" [disabled]="details.length >= levelOptions.length || viewOnly">
+                </button>
+            </div>
+
+
+            <div style="overflow-x:auto; width:100%;">
+                <table style="width:100%; border-collapse:collapse; table-layout:auto;">
+                    <thead>
+                        <tr>
+
+                            <th
+                                style="background:#3b82f6; color:#fff; font-weight:600; border:1px solid #e0e0e0; padding:4px 8px;">
+                                Level</th>
+                            <th
+                                style="background:#3b82f6; color:#fff; font-weight:600; border:1px solid #e0e0e0; padding:4px 8px;">
+                                From</th>
+                            <th
+                                style="background:#3b82f6; color:#fff; font-weight:600; border:1px solid #e0e0e0; padding:4px 8px;">
+                                To</th>
+                            <th
+                                style="background:#3b82f6; color:#fff; font-weight:600; border:1px solid #e0e0e0; padding:4px 8px;">
+                                Department</th>
+                            <th
+                                style="background:#3b82f6; color:#fff; font-weight:600; border:1px solid #e0e0e0; padding:4px 8px;">
+                                Roles</th>
+                            <th
+                                style="background:#3b82f6; color:#fff; font-weight:600; border:1px solid #e0e0e0; padding:4px 8px;">
+                                Action</th>
+                        </tr>
+                    </thead>
+                    <tbody formArrayName="details">
+                        <tr *ngFor="let row of details.controls; let i = index" [formGroupName]="i">
+
+                            <!-- Level Dropdown -->
+                            <td
+                                style="border:1px solid #e0e0e0; padding:4px 8px; width:auto; word-break:break-word; white-space:normal;">
+                                <p-dropdown [options]="levelOptions" formControlName="levelId"
+                                    [optionLabel]="'codeValue'" [optionValue]="'id'" [placeholder]="'Select Level'"
+                                    readonly="true" [showClear]="false" [filter]="true" name="levelId_{{i}}"
+                                    [appendTo]="'body'"
+                                    [panelStyle]="{ 'max-height': '300px', 'overflow': 'auto', 'z-index': 99999 }"
+                                    (onFilter)="onLevelDropdownTypeahead($event)" (onChange)="onLevelChange(i)"
+                                    [disabled]="true"
+                                    [style]="{ width: '100%', wordBreak: 'break-word', whiteSpace: 'normal', overflow: 'visible' }"></p-dropdown>
+                                <div *ngIf="row.value.levelError" class="text-red-500 text-xs mt-1">{{
+                                    row.value.levelError }}</div>
+                            </td>
+                            <!-- From Number -->
+                            <td style="border:1px solid #e0e0e0; padding:4px 8px;">
+                                <input type="number" formControlName="from" name="from_{{i}}"
+                                    class="p-inputtext p-component" style="width:100%;" min="0"
+                                    placeholder="Enter value" [readonly]="!valueBaseChecked || viewOnly"
+                                    [disabled]="viewOnly" />
+                                <div *ngIf="row.value.error" class="text-red-500 text-xs mt-1">{{ row.value.error }}
+                                </div>
+                            </td>
+                            <!-- To Number -->
+                            <td style="border:1px solid #e0e0e0; padding:4px 8px;">
+                                <input type="number" formControlName="to" name="to_{{i}}"
+                                    class="p-inputtext p-component" style="width:100%;" min="0"
+                                    placeholder="Enter value" (change)="onToChange(i)"
+                                    [readonly]="!valueBaseChecked || viewOnly" [disabled]="viewOnly" />
+                            </td>
+                            <!-- Department Dropdown -->
+                            <td
+                                style="border:1px solid #e0e0e0; padding:4px 8px; width:auto; word-break:break-word; white-space:normal;">
+                                <app-lazy-dropdown [id]="'departmentId_' + i" formControlName="departmentId"
+                                    [endpoint]="endpoints.department" [payload]="{ sortBy: 'name', sortOrder: 'asc' }"
+                                    [optionLabel]="'name'" [labelField]="'name'" [optionValue]="'id'"
+                                    [selectedOptionData]="selectedDepartmentOptions[i]"
+                                    [value]="row.get('departmentId')?.value"
+                                    (valueChange)="row.get('departmentId')?.setValue($event)"
+                                    [placeholder]="'Select Department'" [disabled]="viewOnly" class="w-full">
+                                </app-lazy-dropdown>
+                            </td>
+                            <!-- Roles MultiSelect -->
+                            <td
+                                style="border:1px solid #e0e0e0; padding:4px 8px; width:auto; word-break:break-word; white-space:normal;">
+                                <p-multiSelect [options]="roleOptions" formControlName="roleIds"
+                                    [optionLabel]="'roleName'" [optionValue]="'id'" [placeholder]="'Select Roles'"
+                                    display="chip" name="roleIds_{{i}}" [appendTo]="'body'"
+                                    [panelStyle]="{ 'max-height': '300px', 'overflow': 'auto', 'z-index': 99999 }"
+                                    [disabled]="viewOnly"
+                                    [style]="{ width: '100%', wordBreak: 'break-word', whiteSpace: 'normal', overflow: 'visible' }"
+                                    (onFilter)="onRoleDropdownTypeahead($event)"></p-multiSelect>
+                            </td>
+                            <!-- Action Buttons -->
+                            <td style="border:1px solid #e0e0e0; padding:4px 8px; text-align:center;">
+                                <button pButton type="button" icon="pi pi-trash"
+                                    class="p-button-danger p-button-outlined" (click)="removeDetailRow(i)"
+                                    [disabled]="viewOnly"></button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div *ngIf="!viewOnly" class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+            <div class="sticky-actions-left flex gap-2">
+                <button pButton type="button" (click)="onCancel()" icon="pi pi-times" class="p-button-primary"
+                    [label]="t('buttons.cancel', 'Cancel')"></button>
+                <button pButton type="button" (click)="onReset()" icon="pi pi-refresh" class="p-button-primary"
+                    [label]="t('buttons.reset', 'Reset')"></button>
+            </div>
+            <div class="sticky-actions-right flex gap-2">
+                <button pButton type="button" (click)="addWorkEngine()"
+                    [label]="mode === 'edit' ? t('buttons.update', 'Update') : t('buttons.save', 'Save')"
+                    icon="pi pi-save" class="p-button-primary" [disabled]="!isFormValid()"></button>
+            </div>
+        </div>
+    </form>
+</ng-container>

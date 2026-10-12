@@ -1,0 +1,33 @@
+<p-card styleClass="widget-card">
+  <ng-template pTemplate="header">
+    <div class="widget-header">
+      <div class="widget-title">{{ title }}</div>
+      <div class="widget-filters">
+        <p-select 
+          [options]="personOptions" 
+          [(ngModel)]="selectedPerson" 
+          (onChange)="onFilterChange()"
+          placeholder="Person"
+          optionLabel="label"
+          optionValue="value"
+          [showClear]="true"
+          styleClass="widget-select">
+        </p-select>
+        <p-select 
+          [options]="campaignOptions" 
+          [(ngModel)]="selectedCampaign" 
+          (onChange)="onFilterChange()"
+          placeholder="Campaign"
+          optionLabel="label"
+          optionValue="value"
+          [showClear]="true"
+          styleClass="widget-select">
+        </p-select>
+      </div>
+    </div>
+  </ng-template>
+  
+  <div class="widget-content">
+    <p-chart type="bar" [data]="chartData" [options]="chartOptions" [style]="{height: '250px'}"></p-chart>
+  </div>
+</p-card>

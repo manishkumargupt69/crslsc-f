@@ -1,0 +1,111 @@
+// ===== COPIED FROM HUB-LOADING POPUP DIALOG & FORM FIELD STYLES =====
+.p-dialog {
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 8px 25px rgba(102,126,234,0.13);
+}
+.p-dialog .p-dialog-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  font-weight: 600;
+  font-size: 1.1rem;
+  padding: 1.2rem 1.7rem;
+  letter-spacing: 0.5px;
+}
+.p-dialog .p-dialog-content {
+  background: #f4f6fa;
+  padding: 2rem 2rem 1rem 2rem;
+}
+.p-dialog .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+@media (max-width: 900px) {
+  .p-dialog .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.p-dialog .form-row {
+  display: contents;
+}
+.p-dialog .p-field, .p-dialog .form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  background: #f8f9fa;
+  border-radius: 7px;
+  padding: 0.45rem 0.7rem 0.45rem 0.7rem;
+  border: 1px solid #e2e8f0;
+  font-size: 0.97rem;
+}
+.p-dialog .p-field label, .p-dialog .form-field label {
+  font-size: 0.97rem;
+  margin-bottom: 0.1rem;
+}
+.p-dialog .p-error {
+  color: #e53935;
+  font-size: 0.92rem;
+  margin-top: 0.2rem;
+}
+.p-dialog .p-button, .p-dialog .p-button-sm, .p-dialog .p-button-primary {
+  min-width: 100px;
+  font-size: 0.97rem;
+  border-radius: 6px;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+.p-dialog .p-button-primary {
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  color: #fff;
+}
+.p-dialog .p-button-primary:enabled:hover,
+.p-dialog .p-button-primary:focus {
+  background: linear-gradient(90deg, #5a67d8 0%, #6b21a8 100%);
+}
+.p-dialog .p-button-primary:disabled {
+  background: #b3d1f7;
+  color: #fff;
+  cursor: not-allowed;
+}
+.p-dialog .p-button-text {
+  background: transparent;
+  color: #667eea;
+  border: none;
+  box-shadow: none;
+}
+.p-dialog .p-button-text:enabled:hover,
+.p-dialog .p-button-text:focus {
+  background: #e3f2fd;
+}
+.p-dialog input[pInputText],
+.p-dialog p-dropdown,
+.p-dialog textarea[pInputTextarea] {
+  width: 100%;
+  box-sizing: border-box;
+}
+.p-dialog .p-button-sm.p-button-primary {
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  color: #fff;
+  font-size: 0.97rem;
+  padding: 0.45rem 1.2rem;
+  border-radius: 6px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px #667eea22;
+  margin-top: 12px;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.p-dialog .p-button-sm.p-button-primary:enabled:hover,
+.p-dialog .p-button-sm.p-button-primary:focus {
+  background: linear-gradient(90deg, #5a67d8 0%, #6b21a8 100%);
+  box-shadow: 0 4px 16px #764ba244;
+}
+.p-dialog .p-button-sm.p-button-primary:disabled {
+  background: #b3d1f7;
+  color: #fff;
+  cursor: not-allowed;
+  box-shadow: none;
+}

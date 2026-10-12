@@ -1,0 +1,120 @@
+    <p-dialog 
+      [(visible)]="visible" 
+      [modal]="true" 
+      [style]="{width: '500px', maxHeight: '85vh'}"
+      [draggable]="false"
+      [resizable]="false"
+      position="bottomright"
+      [showHeader]="false"
+      (onHide)="onClose.emit()">
+      
+      <!-- Custom Header -->
+      <div class="custom-header">
+        <div class="flex align-items-center gap-2">
+          <i class="pi pi-comments header-icon"></i>
+          <span class="header-title">Support Chat</span>
+        </div>
+        <button 
+          pButton 
+          icon="pi pi-times" 
+          class="p-button-rounded p-button-text p-button-plain"
+          (click)="visible = false; onClose.emit()">
+        </button>
+      </div>
+
+      <div class="chat-container" #chatContainer>
+        <div class="messages">
+          <div *ngFor="let message of messages" 
+               [class]="'message ' + message.sender">
+            
+            <!-- Regular Text Message -->
+            <div *ngIf="!message.type || message.type === 'text'" class="message-bubble">
+              <div [innerHTML]="message.text"></div>
+              <small class="message-time">
+                {{ message.timestamp | date:'short' }}
+              </small>
+            </div>
+
+            <!-- Category List -->
+            <div *ngIf="message.type === 'category-list'" class="categories-container">
+              <div class="categories-header">
+                <div class="categories-title">Please select a category</div>
+              </div>
+
+              <div class="categories-list">
+                <div *ngFor="let category of message.data" 
+                     class="category-item"
+                     (click)="selectCategory(category)">
+                  <div class="category-content">
+                    <div class="category-name">{{ category.name }}</div>
+                    <div class="category-desc">{{ category.description }}</div>
+                  </div>
+                  <i class="pi pi-chevron-right"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- FAQ List (Clickable Questions) -->
+            <div *ngIf="message.type === 'faq-list'" class="faq-container">
+              <div class="faq-header">
+                <div class="faq-title">FAQ</div>
+                <div class="language-toggle">
+                  <button 
+                    [class.active]="currentLanguage === 'en'"
+                    (click)="currentLanguage = 'en'">
+                    English
+                  </button>
+                  <button 
+                    [class.active]="currentLanguage === 'hi'"
+                    (click)="currentLanguage = 'hi'">
+                    हिंदी
+                  </button>
+                </div>
+              </div>
+
+              <div class="faq-list">
+                <div *ngFor="let faq of message.data" 
+                     class="faq-item"
+                     (click)="selectFaq(faq)">
+                  
+                  <div class="faq-question">
+                    <span>{{ currentLanguage === 'en' ? faq.question : faq.questionHindi }}</span>
+                    <i class="pi pi-chevron-right"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Loading indicator -->
+          <div *ngIf="isLoading" class="message bot">
+            <div class="message-bubble">
+              <i class="pi pi-spin pi-spinner"></i> Loading...
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ng-template pTemplate="footer">
+        <div class="chat-footer">
+          <textarea 
+            pInputTextarea 
+            [(ngModel)]="userMessage" 
+            placeholder="Type your message..."
+            (keydown.enter)="onKeyDown($event)"
+            [rows]="1"
+            [autoResize]="true"
+            [disabled]="isLoading"
+            class="message-input">
+          </textarea>
+          <button 
+            pButton 
+            icon="pi pi-send" 
+            class="p-button-rounded send-button"
+            (click)="sendMessage()"
+            [disabled]="!userMessage.trim() || isLoading"
+            [loading]="isLoading">
+          </button>
+        </div>
+      </ng-template>
+    </p-dialog>

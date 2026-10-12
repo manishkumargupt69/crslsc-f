@@ -1,0 +1,468 @@
+<div class="step-tools-verification">
+  <!-- Header -->
+  <div class="mb-3">
+    <h3 class="m-0 text-lg font-semibold text-primary">
+      <i class="pi pi-wrench mr-2"></i>
+      {{ t('group.toolsVerification', 'Tools Verification') }}
+    </h3>
+    <p class="m-0 text-sm text-color-secondary mt-1">
+      {{ t('info.toolsVerificationDesc', 'Review all tools and materials currently issued to this vehicle.') }}
+    </p>
+  </div>
+
+  <!-- Tools Table (using app-sortable-filter-table) -->
+  <div class="compact-table-container">
+    <app-sortable-filter-table
+      [data]="toolsList"
+      [columns]="tableColumns"
+      [cellTemplates]="cellTemplates"
+      [actionTemplate]="actionCol"
+      [actionHeader]="t('label.action', 'Action')"
+      [frozenActionColumn]="true"
+      [paginator]="toolsList.length > 10"
+      [rows]="10"
+      [rowsPerPageOptions]="[10, 20, 50]"
+      [download]="true"
+      [exportFileName]="'vehicle-tools'"
+      [emptyMessage]="t('info.noToolsIssued', 'No tools are currently issued to this vehicle.')">
+    </app-sortable-filter-table>
+  </div>
+
+  <!-- Action Column Template -->
+  <ng-template #actionCol let-tool let-rowIndex="rowIndex">
+    <button
+      pButton
+      type="button"
+      [icon]="tool.isVerified ? 'pi pi-pencil' : 'pi pi-check'"
+      [label]="tool.isVerified ? t('buttons.edit', 'Edit') : t('buttons.verify', 'Verify')"
+      [class]="tool.isVerified ? 'p-button-sm p-button-outlined p-button-secondary' : 'p-button-sm p-button-success p-button-outlined'"
+      [disabled]="isReadOnly"
+      (click)="openVerificationDialog(tool, rowIndex)">
+    </button>
+  </ng-template>
+
+  <!-- Cell Templates -->
+  <ng-template #itemNameCol let-tool>
+    <div>
+      <div class="font-medium text-color">
+        {{ tool.item?.nameCode || tool.item?.itemName || tool.toolName || tool.itemName || '—' }}
+      </div>
+      <div *ngIf="tool.item?.partModel" class="text-xs text-color-secondary mt-1">
+        <span class="font-semibold">{{ t('label.model', 'Model') }}:</span> {{ tool.item?.partModel }}
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template #serialNoCol let-tool>
+    <span *ngIf="tool.serialNo || tool.serialNumber" class="font-mono text-sm font-semibold text-color">
+      {{ tool.serialNo || tool.serialNumber }}
+    </span>
+    <span *ngIf="!tool.serialNo && !tool.serialNumber" class="text-color-secondary">—</span>
+  </ng-template>
+
+  <ng-template #itemSubGroupCol let-tool>
+    <span>{{ tool.itemSubGroup?.itemSubGroupName || tool.itemSubGroup?.nameCode || '—' }}</span>
+  </ng-template>
+
+  <ng-template #quantityCol let-tool>
+    <span class="font-semibold text-color">
+      {{ getToolEquipmentQty(tool) }}
+    </span>
+  </ng-template>
+
+  <ng-template #currentQtyCol let-tool>
+    <span
+      class="font-semibold"
+      [ngClass]="tool.isVerified && (tool.currentQty !== undefined && tool.currentQty !== null ? tool.currentQty : tool.quantity) < getToolEquipmentQty(tool) ? 'text-amber-600 font-bold' : 'text-color'">
+      {{ tool.currentQty !== undefined && tool.currentQty !== null
+        ? tool.currentQty
+        : ((getLatestVerificationHistory(tool)?.quantity) !== undefined && (getLatestVerificationHistory(tool)?.quantity) !== null
+          ? getLatestVerificationHistory(tool).quantity
+          : (tool.quantity !== undefined && tool.quantity !== null
+            ? tool.quantity
+            : '—')) }}
+    </span>
+  </ng-template>
+
+  <ng-template #uomCol let-tool>
+    <span class="text-color-secondary font-medium">
+      {{ tool.uom || tool.item?.uom || '—' }}
+    </span>
+  </ng-template>
+
+  <ng-template #statusCol let-tool>
+    <p-tag
+      *ngIf="tool.isVerified || (tool.verificationStatus && tool.verificationStatus !== 'PENDING')"
+      [severity]="getStatusSeverity(tool.verificationStatus)"
+      [value]="tool.verificationStatus || t('label.verified', 'Verified')">
+    </p-tag>
+    <p-tag
+      *ngIf="!tool.isVerified && (!tool.verificationStatus || tool.verificationStatus === 'PENDING')"
+      severity="secondary"
+      [value]="t('label.pending', 'Pending')">
+    </p-tag>
+  </ng-template>
+
+  <ng-template #historyCol let-tool>
+    <button
+      *ngIf="getHistoriesForTool(tool).length > 0; else noHistTpl"
+      pButton
+      type="button"
+      icon="pi pi-history"
+      [label]="t('buttons.history', 'History') + ' (' + getHistoriesForTool(tool).length + ')'"
+      class="p-button-sm p-button-outlined p-button-info"
+      [pTooltip]="t('tooltips.viewVerificationHistory', 'View Verification History')"
+      tooltipPosition="top"
+      (click)="openHistoryDialog(tool)">
+    </button>
+    <ng-template #noHistTpl>
+      <span class="text-color-secondary text-xs italic">
+        {{ t('label.noHistory', 'No history') }}
+      </span>
+    </ng-template>
+  </ng-template>
+
+  <!-- Tools Verification Modal Dialog -->
+  <p-dialog
+    [(visible)]="verificationDialogVisible"
+    [modal]="true"
+    [closable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '52rem', maxWidth: '95vw' }"
+    styleClass="tool-verification-dialog"
+    (onHide)="closeVerificationDialog()">
+
+    <!-- Custom Header -->
+    <ng-template pTemplate="header">
+      <div class="tool-dialog-header-content">
+        <div class="flex align-items-center gap-2">
+          <i class="pi pi-wrench text-primary text-xl"></i>
+          <span class="font-bold text-lg text-900">{{ t('dialogs.verifyTool', 'Verify Tool') }}</span>
+          <span *ngIf="toolsList.length > 0" class="step-counter-pill ml-2">
+            {{ t('label.itemProgress', 'Item {current} of {total}', { current: currentToolIndex + 1, total: toolsList.length }) }}
+          </span>
+        </div>
+      </div>
+    </ng-template>
+
+    <div *ngIf="currentTool" class="tool-dialog-body pt-1">
+      <!-- Tool Info Card (Left) -->
+      <div class="tool-info-card">
+        <!-- Item Name & Model -->
+        <div class="item-title-row">
+          <div class="item-icon-box">
+            <i class="pi pi-box"></i>
+          </div>
+          <div class="item-title-meta flex-1">
+            <span class="text-xs text-color-secondary uppercase font-bold tracking-wider mb-1">
+              {{ t('label.toolName', 'Item Name') }}
+            </span>
+            <div class="item-name-heading">
+              {{ currentTool.item?.nameCode || currentTool.item?.itemName || currentTool.itemName || currentTool.toolName || '—' }}
+            </div>
+            <div *ngIf="currentTool.item?.partModel" class="item-model-chip mt-1">
+              <span class="font-semibold">{{ t('label.model', 'Model') }}:</span> {{ currentTool.item?.partModel }}
+            </div>
+          </div>
+          <div class="item-status-meta">
+            <span class="status-label">{{ t('label.status', 'Status') }}</span>
+            <p-tag
+              [severity]="getStatusSeverity(currentTool.verificationStatus)"
+              [value]="currentTool.verificationStatus || (currentTool.isVerified ? t('label.verified', 'Verified') : t('label.pending', 'Pending'))">
+            </p-tag>
+            <button
+              *ngIf="getHistoriesForTool(currentTool).length > 0"
+              pButton
+              type="button"
+              icon="pi pi-history"
+              [label]="t('buttons.history', 'History') + ' (' + getHistoriesForTool(currentTool).length + ')'"
+              class="p-button-text p-button-info p-button-xs mt-1 block"
+              (click)="openHistoryDialog(currentTool)">
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-Box Details Grid -->
+        <div class="grid formgrid m-0">
+          <!-- Serial No -->
+          <div class="col-12 sm:col-6 p-2">
+            <div class="meta-cell">
+              <span class="meta-label">{{ t('label.serialNo', 'Serial No.') }}</span>
+              <span *ngIf="currentTool.serialNo || currentTool.serialNumber" class="serial-tag">
+                {{ currentTool.serialNo || currentTool.serialNumber }}
+              </span>
+              <span *ngIf="!currentTool.serialNo && !currentTool.serialNumber" class="text-color-secondary">—</span>
+            </div>
+          </div>
+
+          <!-- Equipment Quantity -->
+          <div class="col-12 sm:col-6 p-2">
+            <div class="meta-cell">
+              <span class="meta-label">{{ t('label.equipmentQuantity', 'Equipment Quantity') }}</span>
+              <div class="meta-value">
+                <span>{{ totalToolQty }}</span>
+                <span class="text-xs text-color-secondary font-medium ml-1">
+                  {{ currentTool.uom || currentTool.item?.uom || '' }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Item Sub Group -->
+          <div class="col-12 sm:col-6 p-2">
+            <div class="meta-cell">
+              <span class="meta-label">{{ t('label.itemSubGroup', 'Item Sub Group') }}</span>
+              <span class="meta-value">
+                {{ currentTool.itemSubGroup?.itemSubGroupName || currentTool.itemSubGroup?.nameCode || '—' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Item Group -->
+          <div class="col-12 sm:col-6 p-2">
+            <div class="meta-cell">
+              <span class="meta-label">{{ t('label.itemGroup', 'Item Group') }}</span>
+              <span class="meta-value">
+                {{ currentTool.itemGroup?.itemGroupName || currentTool.itemGroup?.nameCode || '—' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Issued Date (if present) -->
+          <div *ngIf="currentTool.issuedDate" class="col-12 p-2 border-top-1 surface-border mt-1">
+            <div class="meta-cell">
+              <span class="meta-label">{{ t('label.issuedDate', 'Issued Date') }}</span>
+              <span class="meta-value text-sm">
+                {{ currentTool.issuedDate | date:'medium' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Verification Form Inputs Card (Right) -->
+      <div class="verification-inputs-card">
+        <div class="section-banner">
+          <i class="pi pi-check-circle text-primary"></i>
+          <span>{{ t('label.verificationDetails', 'Verification Details') }}</span>
+        </div>
+
+        <!-- Verification Status -->
+        <div class="input-group-field mt-1">
+          <label class="field-title">
+            {{ t('label.verificationStatus', 'Verification Status') }} <span class="text-red-500">*</span>
+          </label>
+          <p-dropdown
+            [options]="verificationStatusOptions"
+            [(ngModel)]="selectedVerificationStatus"
+            (onChange)="onStatusChange($event.value)"
+            optionLabel="label"
+            optionValue="value"
+            [placeholder]="t('placeholder.selectStatus', 'Select Status')"
+            [disabled]="isReadOnly || isVerifying"
+            [appendTo]="'body'"
+            styleClass="w-full">
+          </p-dropdown>
+        </div>
+
+        <!-- Current Qty Input -->
+        <div class="input-group-field mt-3">
+          <div class="flex justify-content-between align-items-center mb-1">
+            <label class="field-title m-0">
+              {{ t('label.currentQty', 'Current Qty') }} <span class="text-red-500">*</span>
+            </label>
+            <span class="text-xs text-color-secondary font-medium">
+              {{ t('label.issuedQty', 'Issued') }}: {{ totalToolQty }} {{ currentTool.uom || currentTool.item?.uom || '' }}
+            </span>
+          </div>
+          <p-inputNumber
+            [(ngModel)]="currentQty"
+            (ngModelChange)="onCurrentQtyChange($event)"
+            [min]="0"
+            [max]="totalToolQty"
+            [disabled]="isReadOnly || isVerifying || selectedVerificationStatus === 'Missing'"
+            [showButtons]="true"
+            buttonLayout="horizontal"
+            spinnerMode="horizontal"
+            decrementButtonClass="p-button-secondary p-button-outlined"
+            incrementButtonClass="p-button-secondary p-button-outlined"
+            incrementButtonIcon="pi pi-plus"
+            decrementButtonIcon="pi pi-minus"
+            styleClass="w-full"
+            inputStyleClass="text-center font-bold">
+          </p-inputNumber>
+          <small *ngIf="currentQty < totalToolQty && selectedVerificationStatus !== 'Missing'" class="text-amber-600 block mt-1">
+            <i class="pi pi-info-circle mr-1 text-xs"></i>
+            {{ t('info.lessQtyMissingNotice', '{missingCount} item(s) will be marked as Missing.', { missingCount: totalToolQty - currentQty }) }}
+          </small>
+        </div>
+
+        <!-- Serial Numbers Selection (when available) -->
+        <div *ngIf="availableSerials.length > 0" class="input-group-field mt-3">
+          <div class="flex justify-content-between align-items-center mb-1">
+            <label class="field-title m-0">
+              {{ t('label.presentSerialNumbers', 'Present Serial Numbers') }}
+              <span *ngIf="currentQty > 0" class="text-red-500">*</span>
+            </label>
+            <span class="text-xs font-semibold" [ngClass]="selectedSerialNos.length === currentQty ? 'text-green-600' : 'text-amber-600'">
+              {{ selectedSerialNos.length }} / {{ currentQty }} {{ t('label.selected', 'Selected') }}
+            </span>
+          </div>
+
+          <div *ngIf="currentQty === 0" class="text-xs text-color-secondary py-1">
+            {{ t('info.allSerialsMarkedMissing', 'Quantity is 0. All serial numbers are marked as Missing.') }}
+          </div>
+
+          <div *ngIf="currentQty > 0" class="serial-chips-box">
+            <button
+              *ngFor="let serial of availableSerials"
+              type="button"
+              class="serial-chip-btn"
+              [class.is-selected]="selectedSerialNos.includes(serial)"
+              [disabled]="isReadOnly || isVerifying || (!selectedSerialNos.includes(serial) && selectedSerialNos.length >= currentQty)"
+              (click)="toggleSerialNo(serial)">
+              <i [class]="selectedSerialNos.includes(serial) ? 'pi pi-check' : 'pi pi-circle'"></i>
+              <span>{{ serial }}</span>
+            </button>
+          </div>
+          <small *ngIf="currentQty > 0 && selectedSerialNos.length !== currentQty" class="text-amber-600 block mt-1">
+            <i class="pi pi-exclamation-triangle mr-1 text-xs"></i>
+            {{ t('info.selectExactSerials', 'Please select exactly {count} serial number(s) present.', { count: currentQty }) }}
+          </small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <ng-template pTemplate="footer">
+      <div class="modal-footer-container">
+        <!-- Previous / Next non-closing navigation on the left -->
+        <div class="footer-left-group">
+          <button
+            pButton
+            type="button"
+            icon="pi pi-chevron-left"
+            [label]="t('buttons.previous', 'Previous')"
+            class="p-button-outlined p-button-secondary p-button-sm footer-nav-btn"
+            [disabled]="currentToolIndex === 0 || isVerifying"
+            (click)="goToPreviousTool()">
+          </button>
+
+          <button
+            pButton
+            type="button"
+            icon="pi pi-chevron-right"
+            iconPos="right"
+            [label]="t('buttons.next', 'Next')"
+            class="p-button-outlined p-button-secondary p-button-sm footer-nav-btn"
+            [disabled]="currentToolIndex >= toolsList.length - 1 || isVerifying"
+            (click)="goToNextTool()">
+          </button>
+        </div>
+
+        <!-- Verify button firmly placed on the right -->
+        <div class="footer-right-group">
+          <button
+            pButton
+            type="button"
+            icon="pi pi-check"
+            [label]="t('buttons.verify', 'Verify')"
+            class="p-button-success p-button-sm footer-verify-btn"
+            [loading]="isVerifying"
+            [disabled]="isReadOnly || !selectedVerificationStatus || (availableSerials.length > 0 && currentQty > 0 && selectedSerialNos.length !== currentQty)"
+            (click)="verifyCurrentTool()">
+          </button>
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Verification History Modal Dialog -->
+  <p-dialog
+    [(visible)]="historyDialogVisible"
+    [modal]="true"
+    [closable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '56rem', maxWidth: '95vw' }"
+    styleClass="verification-history-dialog"
+    (onHide)="closeHistoryDialog()">
+
+    <ng-template pTemplate="header">
+      <div class="flex align-items-center gap-2">
+        <i class="pi pi-history text-primary text-xl"></i>
+        <span class="font-bold text-lg text-900">
+          {{ t('dialogs.verificationHistory', 'Verification History') }}
+        </span>
+        <span *ngIf="selectedHistoryTool" class="text-color-secondary text-sm font-normal ml-2">
+          — {{ selectedHistoryTool.item?.nameCode || selectedHistoryTool.item?.itemName || selectedHistoryTool.itemName || '—' }}
+        </span>
+      </div>
+    </ng-template>
+
+    <div class="history-dialog-content pt-2">
+      <p-table
+        [value]="selectedHistoryTool?.verificationHistories || []"
+        [rows]="5"
+        [paginator]="(selectedHistoryTool?.verificationHistories?.length || 0) > 5"
+        styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped"
+        responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="min-width: 11rem">{{ t('label.verifiedAt', 'Date & Time') }}</th>
+            <th style="min-width: 8rem" class="text-center">{{ t('label.status', 'Status') }}</th>
+            <th style="min-width: 7rem" class="text-right">{{ t('label.verifiedQty', 'Verified Qty') }}</th>
+            <th style="min-width: 7rem" class="text-right">{{ t('label.issuedQty', 'Issued Qty') }}</th>
+            <th style="min-width: 9rem">{{ t('label.serialNo', 'Serial No.') }}</th>
+            <th style="min-width: 10rem">{{ t('label.verifiedBy', 'Verified By') }}</th>
+            <th style="min-width: 8rem">{{ t('label.remarks', 'Remarks') }}</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-hist>
+          <tr>
+            <td>
+              <span class="text-sm font-medium">{{ (hist.verifiedAt || hist.createdAt) | date:'medium' }}</span>
+            </td>
+            <td class="text-center">
+              <p-tag [severity]="getStatusSeverity(hist.verificationStatus)" [value]="hist.verificationStatus || t('label.verified', 'Verified')"></p-tag>
+            </td>
+            <td class="text-right font-bold text-color">
+              {{ hist.quantity !== undefined && hist.quantity !== null ? hist.quantity : '—' }}
+            </td>
+            <td class="text-right font-semibold text-color-secondary">
+              {{ hist.issueQty !== undefined && hist.issueQty !== null ? hist.issueQty : '—' }}
+            </td>
+            <td class="text-sm font-mono text-color">
+              {{ hist.serialNo || '—' }}
+            </td>
+            <td class="text-sm text-color">
+              {{ hist.verifiedBy || '—' }}
+            </td>
+            <td class="text-sm text-color-secondary">
+              {{ hist.remarks || '—' }}
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="7" class="text-center py-4 text-color-secondary">
+              {{ t('info.noVerificationHistory', 'No verification history recorded for this tool.') }}
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        type="button"
+        icon="pi pi-times"
+        [label]="t('buttons.close', 'Close')"
+        class="p-button-outlined p-button-secondary p-button-sm"
+        (click)="closeHistoryDialog()">
+      </button>
+    </ng-template>
+  </p-dialog>
+</div>

@@ -1,0 +1,57 @@
+<div class="panel-container">
+  <div class="flex justify-between items-center mb-4">
+    <h3 class="text-lg font-semibold text-gray-800 m-0">
+      {{ t('label.missedPreventiveSchedule', 'Missed Preventive Schedule') }}
+    </h3>
+  </div>
+
+  @if(!loading) {
+    <div class="compact-table-container">
+      <app-sortable-filter-table
+        [data]="missedItems"
+        [columns]="tableColumns"
+        [cellTemplates]="cellTemplates"
+        [actionTemplate]="actionCol"
+        [actionHeader]="t('label.action', 'Action')"
+        [emptyMessage]="t('label.noMissedPreventiveSchedule', 'No missed preventive maintenance items.')">
+      </app-sortable-filter-table>
+    </div>
+  }
+
+  <ng-template #actionCol let-item>
+    <button pButton type="button" icon="pi pi-reply" class="p-button-rounded p-button-success p-button-text p-button-sm"
+      pTooltip="{{ t('label.moveToWorkList', 'Move to Work List') }}" tooltipPosition="top"
+      (click)="moveToWorkList(item)"></button>
+  </ng-template>
+
+  <ng-template #snoCol let-item let-origIdx="origIdx">
+    <span class="font-medium text-gray-900">{{ origIdx + 1 }}</span>
+  </ng-template>
+
+  <ng-template #mandatoryCol let-item>
+    <span *ngIf="item?.mandatory === true || item?.get?.('mandatory')?.value === true" class="px-2 py-0.5 bg-red-100 text-red-800 rounded text-xs font-semibold">
+      {{ t('label.yes', 'Yes') }}
+    </span>
+    <span *ngIf="item?.mandatory !== true && item?.get?.('mandatory')?.value !== true" class="px-2 py-0.5 bg-gray-100 text-gray-700 rounded text-xs font-semibold">
+      {{ t('label.no', 'No') }}
+    </span>
+  </ng-template>
+
+  <ng-template #overdueKmCol let-item>
+    <span *ngIf="item.overdueKm !== null" [class.text-red-500]="item.overdueKm > 0">
+      {{ item.overdueKm }}
+    </span>
+    <span *ngIf="item.overdueKm === null" class="text-gray-400">-</span>
+  </ng-template>
+
+  <ng-template #overdueDaysCol let-item>
+    <span *ngIf="item.overdueDays !== null" [class.text-red-500]="item.overdueDays > 0">
+      {{ item.overdueDays }}
+    </span>
+    <span *ngIf="item.overdueDays === null" class="text-gray-400">-</span>
+  </ng-template>
+
+  <ng-template #reasonCol let-item>
+    <span class="text-sm text-gray-700">{{ item.reason || '—' }}</span>
+  </ng-template>
+</div>

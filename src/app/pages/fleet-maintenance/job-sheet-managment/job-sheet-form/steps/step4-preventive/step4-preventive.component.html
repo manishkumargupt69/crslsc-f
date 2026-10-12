@@ -1,0 +1,525 @@
+<div>
+  <!-- Header + Buttons -->
+  <div class="flex justify-between items-center mb-3">
+    <h4 class="font-bold text-lg m-0">{{ t('label.workList', 'Work List') }}</h4>
+    <div class="flex gap-2 items-center">
+      <button *ngIf="!isReadOnly" pButton type="button"
+        icon="pi pi-refresh" [label]="t('buttons.resyncPreventive', 'Resync Preventive')"
+        class="p-button p-button-outlined p-button-secondary p-button-sm"
+        [loading]="pmLoading" (click)="resyncPreventive()"
+        [pTooltip]="t('tooltips.resyncPreventive', 'Re-fetch preventive schedule and resync work items')"
+        tooltipPosition="left">
+      </button>
+      <button *ngIf="!isReadOnly" pButton type="button" icon="pi pi-plus" [label]="t('buttons.addManual', 'Add Manually')"
+        class="p-button p-button-primary p-button-sm" (click)="addManualRow()"></button>
+    </div>
+  </div>
+
+  <!-- PM Table -->
+  @if(!pmLoading){
+    <div class="compact-table-container">
+      <app-sortable-filter-table
+        [data]="pmTableData()"
+        [columns]="pmTableColumns"
+        [cellTemplates]="pmCellTemplates"
+        [actionTemplate]="!isReadOnly ? pmActions : null"
+        [actionHeader]="t('label.action', 'Action')"
+        [emptyMessage]="t('label.noPreventiveSchedule', 'No preventive maintenance items.')"
+        [frozenActionColumn]="true">
+      </app-sortable-filter-table>
+    </div>
+  }
+
+  <!-- Manage Mechanics Dialog Modal -->
+  <p-dialog [(visible)]="showManageMechanicsDialog" [modal]="true" [draggable]="false" [resizable]="false"
+    [style]="{ width: '850px', 'max-width': '95vw' }"
+    [header]="t('label.manageMechanicsFor', 'Manage Mechanics') + (activeWorkItemName ? ' — ' + activeWorkItemName : (activeWorkGroupName ? ' — ' + activeWorkGroupName : ''))"
+    appendTo=".layout-container">
+
+    <div class="flex flex-col gap-4">
+      <!-- Item Counter & Navigation Header -->
+      <div class="flex items-center justify-between bg-blue-50 border border-blue-200 px-3 py-2 rounded-md" *ngIf="pmTableData().length > 1">
+        <span class="text-xs font-semibold text-blue-800">
+          {{ t('label.item', 'Item') }} {{ activeWorkItemIndex + 1 }} {{ t('common.of', 'of') }} {{ pmTableData().length }}
+        </span>
+        <div class="flex items-center gap-1">
+          <button pButton type="button" icon="pi pi-chevron-left" [label]="t('buttons.previous', 'Previous')"
+            class="p-button-text p-button-sm text-xs py-1 px-2"
+            [disabled]="activeWorkItemIndex === 0 || mechanicLoading"
+            (click)="onPreviousWorkItem()"></button>
+          <button pButton type="button" icon="pi pi-chevron-right" iconPos="right" [label]="t('buttons.next', 'Next')"
+            class="p-button-text p-button-sm text-xs py-1 px-2"
+            [disabled]="activeWorkItemIndex === pmTableData().length - 1 || mechanicLoading"
+            (click)="onNextWorkItem()"></button>
+        </div>
+      </div>
+
+      <!-- Current Work Item Information Card -->
+      <div class="grid grid-cols-12 gap-y-1.5 text-xs bg-gray-50 p-3 rounded-md border border-gray-200 text-gray-800">
+        <div class="col-span-4 font-medium text-gray-600">{{ t('label.workGroup', 'Work Group') }}</div>
+        <div class="col-span-1 text-center">:</div>
+        <div class="col-span-7 font-semibold">{{ activeWorkGroupName || '—' }}</div>
+
+        <div class="col-span-4 font-medium text-gray-600">{{ t('label.workItem', 'Work Item') }}</div>
+        <div class="col-span-1 text-center">:</div>
+        <div class="col-span-7 font-semibold text-blue-700">{{ activeWorkItemName || '—' }}</div>
+      </div>
+
+      <!-- Selection Area (only if not ReadOnly) -->
+      <div *ngIf="!isReadOnly" class="bg-gray-50 p-4 border border-gray-200 rounded-lg flex flex-col gap-3">
+        <h5 class="font-bold text-sm text-gray-800 m-0">{{ t('label.assignNewMechanic', 'Assign New Mechanic') }}</h5>
+        <div class="flex gap-3 items-end">
+          <div class="flex-1 flex flex-col gap-1">
+            <label class="font-semibold text-xs text-gray-600">{{ t('label.mechanicName', 'Mechanic Name') }}</label>
+            <p-dropdown [options]="filteredMechanics" [(ngModel)]="selectedMechanicId"
+              [placeholder]="t('placeholder.selectMechanic', 'Select Mechanic')" appendTo="body"
+              styleClass="w-full p-inputtext-sm" [filter]="true" (onChange)="onMechanicSelect($event)"
+              [disabled]="mechanicLoading">
+              <ng-template let-option pTemplate="item">
+                <div class="flex justify-between items-center w-full gap-2">
+                  <span class="font-medium text-sm">{{ option.data?.name || option.data?.nameCode || option.label }}</span>
+                  <p-tag *ngIf="option.skillLevel" [value]="option.skillLevel" severity="success" styleClass="text-xs"></p-tag>
+                </div>
+              </ng-template>
+              <ng-template let-selectedOption pTemplate="selectedItem">
+                <div class="flex items-center gap-2" *ngIf="selectedOption">
+                  <span class="font-medium text-sm">{{ selectedOption.data?.name || selectedOption.data?.nameCode || selectedOption.label }}</span>
+                  <p-tag *ngIf="selectedOption.skillLevel" [value]="selectedOption.skillLevel" severity="success" styleClass="text-xs"></p-tag>
+                </div>
+              </ng-template>
+            </p-dropdown>
+          </div>
+          <button pButton type="button" [label]="t('buttons.add', 'Add')" icon="pi pi-plus"
+            class="p-button p-button-primary p-button-sm h-[38px]" [disabled]="!selectedMechanicId || mechanicLoading"
+            (click)="assignMechanic()"></button>
+        </div>
+
+        <!-- Selected Mechanic Preview Info -->
+        <div *ngIf="selectedMechanicDetails && selectedMechanicSkill" class="grid grid-cols-12 gap-2 p-2.5 bg-white border border-gray-200 rounded-md text-xs">
+          <div class="col-span-4 flex flex-col gap-0.5">
+            <span class="text-gray-500 font-medium">{{ t('label.skillLevel', 'Skill Level') }}:</span>
+            <div>
+              <p-tag [value]="selectedMechanicSkill.skillLevel?.codeValue || selectedMechanicSkill.skillLevel || '—'" severity="success" styleClass="text-xs"></p-tag>
+            </div>
+          </div>
+          <div class="col-span-4 flex flex-col gap-0.5">
+            <span class="text-gray-500 font-medium">{{ t('label.fromDate', 'From Date') }}:</span>
+            <span class="font-semibold text-gray-800">
+              {{ selectedMechanicSkill.fromDate ? (selectedMechanicSkill.fromDate | date:'dd/MM/yyyy') : '—' }}
+            </span>
+          </div>
+          <div class="col-span-4 flex flex-col gap-0.5">
+            <span class="text-gray-500 font-medium">{{ t('label.toDate', 'To Date') }}:</span>
+            <span class="font-semibold text-gray-800">
+              {{ selectedMechanicSkill.toDate ? (selectedMechanicSkill.toDate | date:'dd/MM/yyyy') : '—' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Assigned Mechanics List Table (scrollable so it never overflows the dialog) -->
+      <div class="compact-table-container" style="max-height: 280px; overflow-y: auto;">
+        <p-table [value]="getMechanicsForWorkItem(activeWorkItemId || '')"
+          styleClass="p-datatable-sm p-datatable-gridlines" responsiveLayout="scroll">
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width: 3rem" class="text-center">#</th>
+              <th>{{ t('label.mechanicName', 'Mechanic Name') }}</th>
+              <th>{{ t('label.skillLevel', 'Skill Level') }}</th>
+              <th>{{ t('label.fromDate', 'From Date') }}</th>
+              <th>{{ t('label.toDate', 'To Date') }}</th>
+              <th>{{ t('label.mechanicType', 'Type') }}</th>
+              <th>{{ t('label.phone', 'Phone') }}</th>
+              <th style="width: 4rem" class="text-center" *ngIf="!isReadOnly">{{ t('label.action', 'Action') }}</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-item let-rowIndex="rowIndex">
+            <tr>
+              <td class="text-center text-sm">{{ rowIndex + 1 }}</td>
+              <td>
+                <div class="truncate max-w-[150px]" [pTooltip]="item.value.name || ''" tooltipPosition="top">
+                  <span class="font-semibold text-sm">{{ item.value.name || '—' }}</span>
+                </div>
+              </td>
+              <td>
+                <p-tag *ngIf="item.value.skillLevel" [value]="item.value.skillLevel" severity="success"
+                  styleClass="text-xs"></p-tag>
+                <span *ngIf="!item.value.skillLevel" class="text-gray-400 text-xs">—</span>
+              </td>
+              <td class="text-sm">
+                <span *ngIf="item.value.fromDate">{{ item.value.fromDate | date:'dd/MM/yyyy' }}</span>
+                <span *ngIf="!item.value.fromDate" class="text-gray-400 text-xs">—</span>
+              </td>
+              <td class="text-sm">
+                <span *ngIf="item.value.toDate">{{ item.value.toDate | date:'dd/MM/yyyy' }}</span>
+                <span *ngIf="!item.value.toDate" class="text-gray-400 text-xs">—</span>
+              </td>
+              <td>
+                <p-tag *ngIf="item.value.mechanicType" [value]="item.value.mechanicType" severity="info"
+                  styleClass="text-xs"></p-tag>
+                <span *ngIf="!item.value.mechanicType" class="text-gray-400 text-xs">—</span>
+              </td>
+              <td class="text-sm">{{ item.value.phone || '—' }}</td>
+              <td class="text-center" *ngIf="!isReadOnly">
+                <button pButton type="button" icon="pi pi-trash"
+                  class="p-button-rounded p-button-danger p-button-text p-button-sm"
+                  [pTooltip]="t('buttons.delete', 'Delete')"
+                  tooltipPosition="top"
+                  (click)="removeMechanic(item)"></button>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td [attr.colspan]="isReadOnly ? 7 : 8" class="text-center p-6 text-gray-500 text-sm">
+                <div class="flex flex-col items-center gap-1">
+                  <i class="pi pi-users text-2xl text-gray-300"></i>
+                  <span>{{ t('label.noMechanicsAssigned', 'No mechanics assigned to this work item yet.') }}</span>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="flex justify-between items-center w-full">
+        <!-- Left: Previous / Next buttons -->
+        <div class="flex gap-2" *ngIf="pmTableData().length > 1">
+          <button pButton type="button" [label]="t('buttons.previous', 'Previous')" icon="pi pi-chevron-left"
+            class="p-button-outlined p-button-secondary p-button-sm" (click)="onPreviousWorkItem()"
+            [disabled]="activeWorkItemIndex === 0 || mechanicLoading"></button>
+          <button pButton type="button" [label]="t('buttons.next', 'Next')" icon="pi pi-chevron-right" iconPos="right"
+            class="p-button-outlined p-button-secondary p-button-sm" (click)="onNextWorkItem()"
+            [disabled]="activeWorkItemIndex === pmTableData().length - 1 || mechanicLoading"></button>
+        </div>
+        <div *ngIf="pmTableData().length <= 1"></div>
+
+        <!-- Right: Close button -->
+        <div>
+          <button pButton type="button" [label]="t('buttons.close', 'Close')" icon="pi pi-times"
+            class="p-button-outlined p-button-secondary p-button-sm" (click)="showManageMechanicsDialog = false"></button>
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Custom Column Cell Templates (Placed outside @if blocks so ViewChild captures them immediately) -->
+  <ng-template #lineNoCol let-row let-origIdx="origIdx">
+    <span class="text-sm">{{ origIdx + 1 }}</span>
+  </ng-template>
+
+  <ng-template #workGroupCol let-row>
+    <div [formGroup]="row" class="w-full p-fluid">
+      <app-lazy-dropdown *ngIf="!isReadOnly && row.get('additional')?.value && row.get('isEditing')?.value === true"
+        formControlName="workGroupId"
+        [endpoint]="workGroupEndpoint" [payload]="workGroupPayload"
+        [responseTransform]="workGroupResponseTransform"
+        [placeholder]="t('placeholder.selectWorkGroup', 'Select Group')"
+        [appendToBody]="true" [labelField]="'itemWorkSubGroup.codeValue'"
+        [selectedOptionData]="{ value: row.get('workGroupId')?.value, label: row.get('workGroupName')?.value }"
+        (optionSelect)="onRowWorkGroupChange($event, row)"></app-lazy-dropdown>
+      <span *ngIf="isReadOnly || !row.get('additional')?.value || row.get('isEditing')?.value !== true" class="text-sm">
+        {{ row.get('workGroupName')?.value || '—' }}
+      </span>
+    </div>
+  </ng-template>
+
+  <ng-template #workItemCol let-row>
+    <div [formGroup]="row" class="w-full p-fluid">
+      <app-lazy-dropdown *ngIf="!isReadOnly && row.get('additional')?.value && row.get('isEditing')?.value === true"
+        formControlName="workItemId"
+        [endpoint]="workItemEndpoint"
+        [payload]="getRowWorkItemPayload(row.get('workGroupId')?.value)"
+        [responseTransform]="workItemResponseTransform"
+        [placeholder]="t('placeholder.selectWorkItem', 'Select Item')"
+        [appendToBody]="true" [labelField]="'nameCode'"
+        [disabled]="!row.get('workGroupId')?.value"
+        [selectedOptionData]="{ value: row.get('workItemId')?.value, label: row.get('workItemName')?.value }"
+        (optionSelect)="onRowWorkItemChange($event, row)"></app-lazy-dropdown>
+      <span *ngIf="isReadOnly || !row.get('additional')?.value || row.get('isEditing')?.value !== true" class="text-sm">
+        {{ row.get('workItemName')?.value || '—' }}
+      </span>
+    </div>
+  </ng-template>
+
+  <ng-template #overdueKmCol let-row>
+    <span class="text-sm" [class.text-red-600]="row.get('overdueKm')?.value > 0"
+      [class.font-bold]="row.get('overdueKm')?.value > 0">
+      {{ row.get('overdueKm')?.value !== null && row.get('overdueKm')?.value !== undefined ? (row.get('overdueKm')?.value | number) : '—' }}
+    </span>
+  </ng-template>
+
+  <ng-template #overdueDaysCol let-row>
+    <span class="text-sm" [class.text-red-600]="row.get('overdueDays')?.value > 0"
+      [class.font-bold]="row.get('overdueDays')?.value > 0">
+      {{ row.get('overdueDays')?.value !== null && row.get('overdueDays')?.value !== undefined ? row.get('overdueDays')?.value : '—' }}
+    </span>
+  </ng-template>
+
+  <ng-template #isPreventiveCol let-row>
+    <span class="text-sm">
+      {{ row.get('isPreventive')?.value ? t('label.yes', 'Yes') : t('label.no', 'No') }}
+    </span>
+  </ng-template>
+
+  <ng-template #mandatoryCol let-row>
+    <span *ngIf="row?.get?.('mandatory')?.value === true || row?.mandatory === true" class="px-2 py-0.5 bg-red-100 text-red-800 rounded text-xs font-semibold">
+      {{ t('label.yes', 'Yes') }}
+    </span>
+    <span *ngIf="row?.get?.('mandatory')?.value !== true && row?.mandatory !== true" class="px-2 py-0.5 bg-gray-100 text-gray-700 rounded text-xs font-semibold">
+      {{ t('label.no', 'No') }}
+    </span>
+  </ng-template>
+
+  <ng-template #workStatusCol let-row>
+    <span class="text-sm font-medium">
+      {{ row.get('workStatus')?.value || '—' }}
+    </span>
+  </ng-template>
+
+  <ng-template #mechanicsCol let-row let-origIdx="origIdx">
+    <div class="flex flex-col items-center gap-1">
+      <!-- Count pill (only when at least one is assigned) -->
+      <span *ngIf="getMechanicsForWorkItem(row.get('workItemId')?.value).length > 0"
+        class="inline-flex items-center gap-1 text-xs bg-blue-100 text-blue-700 font-semibold rounded-full px-2 py-0.5">
+        <i class="pi pi-users" style="font-size: 0.65rem"></i>
+        {{ getMechanicsForWorkItem(row.get('workItemId')?.value).length }}
+      </span>
+      <button pButton type="button"
+        [icon]="isReadOnly ? 'pi pi-eye' : (getMechanicsForWorkItem(row.get('workItemId')?.value).length > 0 ? 'pi pi-pencil' : 'pi pi-user-plus')"
+        [label]="isReadOnly ? t('buttons.view', 'View') : (getMechanicsForWorkItem(row.get('workItemId')?.value).length > 0 ? t('buttons.manage', 'Manage') : t('buttons.assign', 'Assign'))"
+        class="p-button p-button-sm"
+        [ngClass]="getMechanicsForWorkItem(row.get('workItemId')?.value).length > 0 ? 'p-button-primary' : 'p-button-outlined p-button-secondary'"
+        (click)="openManageMechanics(row)">
+      </button>
+    </div>
+  </ng-template>
+
+  <ng-template #remarksCol let-row>
+    <div [formGroup]="row" class="w-full p-fluid">
+      <input *ngIf="!isReadOnly && (row.get('additional')?.value ? row.get('isEditing')?.value === true : true)" pInputText formControlName="remarks"
+        [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')" class="w-full p-inputtext-sm" />
+      <span *ngIf="isReadOnly || (row.get('additional')?.value && row.get('isEditing')?.value !== true)" class="text-sm">
+        {{ row.get('remarks')?.value || '—' }}
+      </span>
+    </div>
+  </ng-template>
+
+  <ng-template #audioCol let-row let-origIdx="origIdx">
+    <div class="flex justify-center items-center gap-2">
+      <!-- Read only mode -->
+      <ng-container *ngIf="isReadOnly">
+        <audio *ngIf="row.get('audioUrl')?.value" [src]="getAudioUrl(row.get('audioUrl')?.value)" controls class="h-8 w-36"></audio>
+        <span *ngIf="!row.get('audioUrl')?.value" class="text-gray-400 text-xs">{{ t('label.noAudio', 'No Audio') }}</span>
+      </ng-container>
+
+      <!-- Editable mode -->
+      <ng-container *ngIf="!isReadOnly">
+        <!-- If recording this specific row -->
+        <ng-container *ngIf="isRecording && (recordingRow === row || recordingRowIndex === origIdx)">
+          <button pButton type="button" icon="pi pi-stop-circle"
+            class="p-button-rounded p-button-danger p-button-sm"
+            [pTooltip]="t('buttons.stopRecording', 'Stop')" (click)="stopRecordingForRow(row)"></button>
+          <span class="text-red-500 text-xs font-semibold animate-pulse flex items-center gap-0.5">
+            <i class="pi pi-circle-fill" style="font-size: 0.4rem"></i> Rec...
+          </span>
+        </ng-container>
+
+        <!-- If not recording and audio URL is not set -->
+        <ng-container *ngIf="(!isRecording || (recordingRow !== row && recordingRowIndex !== origIdx)) && !row.get('audioUrl')?.value">
+          <button pButton type="button" icon="pi pi-microphone"
+            class="p-button-rounded p-button-outlined p-button-primary p-button-sm"
+            [disabled]="isRecording"
+            [pTooltip]="t('buttons.startRecording', 'Record')" (click)="startRecordingForRow(row, origIdx)"></button>
+          <span class="text-gray-400 text-xs">{{ t('label.noAudio', 'No Audio') }}</span>
+        </ng-container>
+
+        <!-- If audio URL is set -->
+        <ng-container *ngIf="row.get('audioUrl')?.value">
+          <audio [src]="getAudioUrl(row.get('audioUrl')?.value)" controls class="h-8 w-36"></audio>
+          <button pButton type="button" icon="pi pi-trash"
+            class="p-button-rounded p-button-text p-button-danger p-button-sm"
+            [pTooltip]="t('buttons.deleteRecording', 'Delete Recording')" (click)="deleteRecordingForRow(row)"></button>
+        </ng-container>
+      </ng-container>
+    </div>
+  </ng-template>
+
+  <ng-template #pmActions let-row let-origIdx="origIdx">
+    <div class="flex justify-center gap-1">
+      <ng-container *ngIf="!isReadOnly && row.get('additional')?.value && row.get('isPreventive')?.value !== true && row.get('isDriverComplaint')?.value !== true && row.get('remarks')?.value !== 'From Driver Complaint'">
+        <button *ngIf="row.get('isEditing')?.value === true" pButton type="button" icon="pi pi-check"
+          class="p-button-rounded p-button-success p-button-text p-button-sm"
+          [pTooltip]="t('buttons.save', 'Save')" (click)="toggleRowEdit(row)"></button>
+        <button *ngIf="row.get('isEditing')?.value !== true" pButton type="button" icon="pi pi-pencil"
+          class="p-button-rounded p-button-info p-button-text p-button-sm"
+          [pTooltip]="t('buttons.edit', 'Edit')" (click)="toggleRowEdit(row)"></button>
+      </ng-container>
+      <span [pTooltip]="getDeleteTooltip(row)" tooltipPosition="top" class="inline-flex">
+        <button pButton type="button" icon="pi pi-trash"
+          class="p-button-rounded p-button-danger p-button-text p-button-sm" (click)="onRemoveItem(row)"
+          [disabled]="isDeleteDisabled(row)"></button>
+      </span>
+    </div>
+  </ng-template>
+
+  <!-- Remove Preventive Work Item Reason Modal Dialog -->
+  <p-dialog [(visible)]="showRemoveReasonDialog" [modal]="true" [draggable]="false" [resizable]="false"
+    [style]="{ width: '480px', 'max-width': '95vw' }"
+    [header]="t('dialogs.removePreventiveItem', 'Remove Preventive Work Item')"
+    appendTo=".layout-container" (onHide)="cancelRemove()">
+
+    <div class="flex flex-col gap-3 pt-1">
+      <!-- Info banner of the item being removed -->
+      <div *ngIf="pendingRemoveRow" class="bg-gray-50 p-3 rounded-md border border-gray-200 text-xs text-gray-700 flex flex-col gap-1.5">
+        <div class="flex justify-between items-center">
+          <span class="font-medium text-gray-500">{{ t('label.workGroup', 'Work Group') }}:</span>
+          <span class="font-semibold text-gray-800">{{ pendingRemoveRow.get('workGroupName')?.value || '—' }}</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="font-medium text-gray-500">{{ t('label.workItem', 'Work Item') }}:</span>
+          <span class="font-semibold text-blue-700">{{ pendingRemoveRow.get('workItemName')?.value || '—' }}</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="removalReasonInput" class="text-xs font-semibold text-gray-700 flex items-center gap-1">
+          <span>{{ t('label.reason', 'Reason') }}</span>
+          <span class="text-red-500">*</span>
+        </label>
+        <textarea id="removalReasonInput" pTextarea [(ngModel)]="removalReason" rows="3"
+          [placeholder]="t('placeholder.enterRemovalReason', 'Enter reason for removal')"
+          class="w-full text-sm p-inputtext-sm"
+          [class.ng-dirty]="removalReasonSubmitted && !removalReason.trim()"
+          [class.ng-invalid]="removalReasonSubmitted && !removalReason.trim()"></textarea>
+        <small *ngIf="removalReasonSubmitted && !removalReason.trim()" class="text-red-500 text-xs">
+          {{ t('errorMessages.reasonRequired', 'Please enter a reason') }}
+        </small>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="flex justify-end gap-2">
+        <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+          class="p-button-outlined p-button-secondary p-button-sm" (click)="cancelRemove()"></button>
+        <button pButton type="button" [label]="t('buttons.submit', 'Submit')" icon="pi pi-check"
+          class="p-button-danger p-button-sm" (click)="confirmRemove()"></button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ── Warning Modal for Removing Driver Complaint Work Item ────────────────── -->
+  <p-dialog [(visible)]="showComplaintDeleteWarningDialog" [modal]="true" [draggable]="false" [resizable]="false"
+    [style]="{ width: '480px', maxWidth: '95vw' }"
+    [header]="t('dialogs.warning', 'Warning')"
+    appendTo=".layout-container" (onHide)="cancelComplaintRemove()">
+
+    <div class="flex flex-col gap-3 pt-1">
+      <!-- Info banner of the item being removed -->
+      <div *ngIf="pendingComplaintRemoveRow" class="bg-gray-50 p-3 rounded-md border border-gray-200 text-xs text-gray-700 flex flex-col gap-1.5">
+        <div class="flex justify-between items-center" *ngIf="pendingComplaintRemoveRow.get('workGroupName')?.value">
+          <span class="font-medium text-gray-500">{{ t('label.workGroup', 'Work Group') }}:</span>
+          <span class="font-semibold text-gray-800">{{ pendingComplaintRemoveRow.get('workGroupName')?.value }}</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="font-medium text-gray-500">{{ t('label.workItem', 'Work Item') }}:</span>
+          <span class="font-semibold text-blue-700">{{ pendingComplaintRemoveRow.get('workItemName')?.value || '—' }}</span>
+        </div>
+      </div>
+
+      <!-- Warning Alert Box -->
+      <div class="bg-amber-50 border border-amber-200 rounded-lg p-3.5 flex items-start gap-3">
+        <i class="pi pi-exclamation-triangle text-amber-500 text-xl mt-0.5 shrink-0"></i>
+        <span class="text-sm text-amber-900 leading-relaxed font-normal">
+          {{ t('dialogs.complaintWorkItemMaterialWarning', 'If any Materials have been added to this work item. Please remove the related materials after deleting this work item.') }}
+        </span>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="flex justify-end gap-2 pt-1">
+        <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+          class="p-button-outlined p-button-secondary p-button-sm" (click)="cancelComplaintRemove()"></button>
+        <button pButton type="button" [label]="t('buttons.proceed', 'Proceed')" icon="pi pi-check"
+          class="p-button-danger p-button-sm" (click)="confirmComplaintRemove()"></button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ── Duplicate Complaint Items Info Dialog ──────────────────────────────── -->
+  <p-dialog
+    [(visible)]="showDuplicatesDialog"
+    [modal]="true"
+    [closable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '38rem', maxWidth: '95vw' }"
+    [header]="t('dialogs.duplicateComplaintsTitle', 'Driver Complaints Already Covered')"
+    appendTo=".layout-container">
+
+    <div class="flex flex-col gap-3.5 pt-1">
+      <!-- Info message banner -->
+      <div class="bg-blue-50/90 border border-blue-200 rounded-lg p-3 flex items-start gap-2.5">
+        <i class="pi pi-info-circle text-blue-600 text-base mt-0.5 shrink-0"></i>
+        <span class="text-xs text-blue-950 leading-relaxed">
+          {{ t('dialogs.duplicateComplaintsInfo',
+            'The following driver complaint work items are already present in the preventive / work list and will be omitted to avoid duplication.') }}
+        </span>
+      </div>
+
+      <!-- Items list arranged vertically in cards -->
+      <div class="flex flex-col gap-2 max-h-[320px] overflow-y-auto pr-1">
+        @for (item of duplicateComplaintItems(); track item.workItemName; let i = $index) {
+          <div class="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50/80 transition-colors">
+            <div class="flex items-start gap-2.5 min-w-0 flex-1">
+              <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+                {{ i + 1 }}
+              </span>
+              <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+                <span class="font-semibold text-sm text-gray-800 break-words">
+                  {{ item.workItemName }}
+                </span>
+                @if (item.workGroupName) {
+                  <span class="text-xs text-gray-500 truncate flex items-center gap-1">
+                    <i class="pi pi-folder text-[10px] text-gray-400"></i>
+                    <span>{{ item.workGroupName }}</span>
+                  </span>
+                }
+              </div>
+            </div>
+
+            <div class="shrink-0">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border"
+                    [ngClass]="item.coveredBy === 'preventive'
+                      ? 'bg-blue-50 text-blue-700 border-blue-200'
+                      : 'bg-orange-50 text-orange-700 border-orange-200'">
+                <i class="pi" [ngClass]="item.coveredBy === 'preventive' ? 'pi-calendar' : 'pi-list'" style="font-size: 10px;"></i>
+                <span>
+                  @if (item.coveredBy === 'preventive') {
+                    {{ t('dialogs.coveredByPreventive', 'Preventive Schedule') }}
+                  } @else {
+                    {{ t('dialogs.coveredByWorkList', 'Work List') }}
+                  }
+                </span>
+              </span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="flex justify-end pt-2">
+        <button pButton type="button"
+          [label]="t('buttons.understood', 'Understood')"
+          icon="pi pi-check"
+          class="p-button-sm p-button-primary"
+          (click)="showDuplicatesDialog = false">
+        </button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+</div>

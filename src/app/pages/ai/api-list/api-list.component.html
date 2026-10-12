@@ -1,0 +1,270 @@
+<p-confirmDialog></p-confirmDialog>
+
+<app-master-list [tableKey]="'API-MODULE'" [rowData]="rowData" [columnDefs]="columnDefs" [defaultColDef]="defaultColDef"
+    [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit"
+    (add)="addData()" (edit)="editData($event)" (delete)="confirmDelete($event)" (view)="viewData($event)"
+    [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true" [button1Show]="showAssign"
+    [button1Label]="t('group.assignment', 'Assignment')" [button1Icon]="'pi pi-user'"
+    [button1Tooltip]="t('tooltips.assignApi', 'Assign API')" (button1Function)="assignApi($event)" [button2Show]="true"
+    [button2Label]="t('buttons.configuration', 'Configuration')" [button2Icon]="'pi pi-cog'"
+    [button2Tooltip]="t('tooltips.addConfiguration', 'Add Configuration')" (button2Function)="addConfig($event)"
+    [button3Show]="true" [button3Label]="t('buttons.scheduler', 'Scheduler')" [button3Icon]="'pi pi-calendar'"
+    [button3Tooltip]="t('tooltips.addScheduler', 'Add Scheduler')" (button3Function)="addScheduler($event)"
+    (selectionChange)="onSelectionChange($event)" [exportFn]="exportFn" [showPagination]="true"
+    [rowSelection]="'single'" (payloadChange)="onTablePayload($event)" [showAdd]="showAdd" [showEdit]="showEdit"
+    [showDelete]="showDelete" [showView]="showView" [moduleName]="moduleName" [componentName]="componentName">
+</app-master-list>
+
+<p-dialog [(visible)]="showAssignDialog" [modal]="true" [closable]="true" [dismissableMask]="true"
+    styleClass="assign-api-fullscreen-dialog" [header]="t('dialogs.assignApi', 'Assign API')"
+    (onHide)="closeAssignDialog()">
+    <div class="assignment-dialog-layout">
+        <div class="assignment-table-card assignment-table-card--side">
+            <div class="assignment-table-card__header">
+                <div>
+                    <div class="assignment-table-card__title">{{ t('label.assignedClients', 'Assigned Clients') }}</div>
+                    <div class="assignment-table-card__subtitle">
+                        {{ t('label.existingAssignmentData', 'Existing assignment data from this API module') }}
+                    </div>
+                </div>
+                <div class="assignment-table-card__actions">
+                    <span class="assignment-table-card__count">{{ assignmentRows.length }} {{ assignmentRows.length ===
+                        1 ? t('common.record', 'record') : t('common.records', 'records') }}</span>
+                    <button type="button" pButton [label]="t('buttons.addAssignment', 'Add Assignment')"
+                        icon="pi pi-plus" (click)="openAssignFormDialog()"></button>
+                </div>
+            </div>
+
+            <div class="assignment-table-wrapper" *ngIf="assignmentRows.length; else emptyAssignments">
+                <table class="assignment-table">
+                    <thead>
+                        <tr>
+                            <th>{{ t('label.apiName', 'API Name') }}</th>
+                            <th>{{ t('label.apiCode', 'API Code') }}</th>
+                            <th>{{ t('label.clientId', 'Client ID') }}</th>
+                            <th>{{ t('label.status', 'Status') }}</th>
+                            <th>{{ t('label.customConfig', 'Custom Config') }}</th>
+                            <th>{{ t('label.remarks', 'Remarks') }}</th>
+                            <th>{{ t('buttons.actions', 'Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let row of assignmentRows">
+                            <td>{{ row.apiName }}</td>
+                            <td>{{ row.apiCode }}</td>
+                            <td>{{ row.clientId }}</td>
+                            <td>
+                                <span class="assignment-status-badge"
+                                    [class.assignment-status-badge--inactive]="row.status !== 'ACTIVE'">
+                                    {{ row.status }}
+                                </span>
+                            </td>
+                            <td>{{ row.isCustomConfigAllowed ? t('label.allowed', 'Allowed') : t('label.notAllowed',
+                                'Not Allowed') }}</td>
+                            <td>{{ row.remarks }}</td>
+                            <td>
+                                <div style="display: flex; gap: 6px; align-items: center;">
+                                    <button type="button" pButton icon="pi pi-pencil" severity="secondary" [text]="true"
+                                        [rounded]="true" pTooltip="t('tooltips.editAssignment', 'Edit Assignment')"
+                                        tooltipPosition="top" (click)="editAssignment(row)">
+                                    </button>
+                                    <button type="button" pButton icon="pi pi-trash" severity="danger" [text]="true"
+                                        [rounded]="true" pTooltip="t('tooltips.deleteAssignment', 'Delete Assignment')"
+                                        tooltipPosition="top" (click)="confirmDeleteAssignment(row.assignmentId)">
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <ng-template #emptyAssignments>
+                <div class="assignment-empty-state">{{ t('label.noAssignmentData', 'No assignment data available for
+                    this API module.') }}</div>
+            </ng-template>
+        </div>
+    </div>
+</p-dialog>
+
+<p-dialog [(visible)]="showAssignFormDialog" [modal]="true" [closable]="true" [dismissableMask]="true"
+    [style]="{ width: '42rem', maxWidth: '95vw' }"
+    [header]="editingAssignmentId ? t('dialogs.editAssignment', 'Edit Assignment') : t('dialogs.addAssignment', 'Add Assignment')"
+    appendTo="body" (onHide)="closeAssignFormDialog()">
+    <form [formGroup]="assignForm" (ngSubmit)="submitAssignment()" class="grid grid-cols-12 gap-4 pt-2">
+        <div class="col-span-12 md:col-span-6">
+            <label for="assignApiId" class="block mb-2 font-medium">{{ t('label.apiList', 'API List') }} *</label>
+            <p-multiselect inputId="assignApiId" formControlName="apiIds" [options]="apiOptions" optionLabel="label"
+                optionValue="value" [placeholder]="t('placeholder.selectApis', 'Select API(s)')" [filter]="true"
+                [showClear]="!editingAssignmentId" [showToggleAll]="!editingAssignmentId" display="chip"
+                styleClass="w-full" [disabled]="!!editingAssignmentId">
+            </p-multiselect>
+            <small
+                *ngIf="!editingAssignmentId && assignForm.get('apiIds')?.invalid && assignForm.get('apiIds')?.touched"
+                class="text-red-500">
+                {{ t('errorMessages.apiSelectionRequired', 'API selection is required.') }}
+            </small>
+        </div>
+
+        <div class="col-span-12 md:col-span-6">
+            <label for="assignClientId" class="block mb-2 font-medium">{{ t('label.client', 'Client') }} *</label>
+            <p-dropdown inputId="assignClientId" formControlName="clientId" [options]="clientOptions"
+                optionLabel="label" optionValue="value" [placeholder]="t('placeholder.selectClient', 'Select Client')"
+                [filter]="true" [showClear]="true" styleClass="w-full">
+            </p-dropdown>
+            <small *ngIf="assignForm.get('clientId')?.invalid && assignForm.get('clientId')?.touched"
+                class="text-red-500">
+                {{ t('errorMessages.clientRequired', 'Client is required.') }}
+            </small>
+        </div>
+
+        <div class="col-span-12 md:col-span-6">
+            <label for="assignStatus" class="block mb-2 font-medium">{{ t('label.status', 'Status') }} *</label>
+            <p-dropdown inputId="assignStatus" formControlName="status" [options]="assignmentStatusOptions"
+                optionLabel="label" optionValue="value" [placeholder]="t('placeholder.selectStatus', 'Select Status')"
+                styleClass="w-full">
+            </p-dropdown>
+        </div>
+
+        <div class="col-span-12 md:col-span-6 flex items-end">
+            <div class="flex items-center gap-2 pt-2">
+                <p-checkbox inputId="isCustomConfigAllowed" formControlName="isCustomConfigAllowed" [binary]="true">
+                </p-checkbox>
+                <label for="isCustomConfigAllowed" class="font-medium">{{ t('label.isCustomConfigAllowed', 'Is Custom
+                    Config Allowed') }}</label>
+            </div>
+        </div>
+
+        <div class="col-span-12">
+            <label for="assignRemarks" class="block mb-2 font-medium">{{ t('label.remarks', 'Remarks') }}</label>
+            <textarea id="assignRemarks" pInputTextarea formControlName="remarks" rows="4" class="w-full"
+                [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')">
+      </textarea>
+        </div>
+
+        <div class="col-span-12 flex justify-end gap-2 pt-2">
+            <button type="button" pButton [label]="t('buttons.cancel', 'Cancel')" severity="secondary"
+                (click)="closeAssignFormDialog()"></button>
+            <button type="submit" pButton [label]="t('buttons.save', 'Save')" [loading]="assignSubmitting"></button>
+        </div>
+    </form>
+</p-dialog>
+
+<p-dialog [(visible)]="showConfigDialog" [modal]="true" [closable]="true" [dismissableMask]="true"
+    [style]="{ width: '46rem', maxWidth: '95vw' }"
+    [header]="(editingConfigId ? t('dialogs.updateConfiguration', 'Update Configuration') : t('dialogs.addConfiguration', 'Add Configuration')) + ' - (' + (selectedConfigRow?.category || selectedConfigRow?.moduleCode || t('label.selectedApiModule', 'Selected API Module')) + ')'"
+    (onHide)="closeConfigDialog()">
+    <form [formGroup]="configForm" (ngSubmit)="submitConfig()" class="grid grid-cols-12 gap-4 pt-2">
+        <div class="col-span-12 md:col-span-6">
+            <label for="configApiId" class="block mb-2 font-medium">{{ t('label.apiList', 'API List') }} *</label>
+            <p-dropdown inputId="configApiId" formControlName="apiId" [options]="configApiOptions" optionLabel="label"
+                optionValue="value" [placeholder]="t('placeholder.selectApi', 'Select API')" [filter]="true"
+                [showClear]="false" styleClass="w-full">
+            </p-dropdown>
+            <small *ngIf="configForm.get('apiId')?.invalid && configForm.get('apiId')?.touched" class="text-red-500">
+                {{ t('errorMessages.apiRequired', 'API is required.') }}
+            </small>
+        </div>
+
+        <div class="col-span-12 md:col-span-6">
+            <label for="configName" class="block mb-2 font-medium">{{ t('label.configName', 'Config Name') }} *</label>
+            <input id="configName" pInputText formControlName="configName" class="w-full"
+                [placeholder]="t('placeholder.enterConfigName', 'Enter config name')" />
+            <small *ngIf="configForm.get('configName')?.invalid && configForm.get('configName')?.touched"
+                class="text-red-500">
+                {{ t('errorMessages.configNameRequired', 'Config Name is required.') }}
+            </small>
+        </div>
+
+        <div class="col-span-12">
+            <label for="baseUrlOverride" class="block mb-2 font-medium">{{ t('label.baseUrlOverride', 'Base URL
+                Override') }}</label>
+            <input id="baseUrlOverride" pInputText formControlName="baseUrlOverride" class="w-full"
+                [placeholder]="t('placeholder.enterBaseUrlOverride', 'Enter base URL override')" />
+        </div>
+
+        <div class="col-span-12 md:col-span-6">
+            <label for="secretConfig" class="block mb-2 font-medium">{{ t('label.secretConfig', 'Secret Config')
+                }}</label>
+            <textarea id="secretConfig" pInputTextarea formControlName="secretConfig" rows="6" class="w-full"
+                [placeholder]="t('placeholder.secretConfigJsonSample', 'Enter JSON like {}')">
+      </textarea>
+        </div>
+
+        <div class="col-span-12 flex items-center gap-2 pt-2">
+            <p-checkbox inputId="configIsActive" formControlName="isActive" [binary]="true">
+            </p-checkbox>
+            <label for="configIsActive" class="font-medium">{{ t('label.isActive', 'Is Active') }}</label>
+        </div>
+
+        <div class="col-span-12 flex justify-end gap-2 pt-2">
+            <button type="button" pButton [label]="t('buttons.cancel', 'Cancel')" severity="secondary"
+                (click)="closeConfigDialog()"></button>
+            <button type="submit" pButton
+                [label]="editingConfigId ? t('buttons.updateConfig', 'Update Config') : t('buttons.addConfig', 'Add Config')"
+                [loading]="configSubmitting"></button>
+        </div>
+    </form>
+</p-dialog>
+
+<p-dialog [(visible)]="showScheduleDialog" [modal]="true" [closable]="true" [dismissableMask]="true"
+    [style]="{ width: '40rem', maxWidth: '95vw' }"
+    [header]="(editingScheduleId ? t('dialogs.updateScheduler', 'Update Scheduler') : t('dialogs.addScheduler', 'Add Scheduler')) + ' - (' + (selectedScheduleRow?.category || selectedScheduleRow?.moduleCode || t('label.selectedApiModule', 'Selected API Module')) + ')'"
+    (onHide)="closeScheduleDialog()">
+    <form [formGroup]="scheduleForm" (ngSubmit)="submitSchedule()" class="grid grid-cols-12 gap-4 pt-2">
+        <div class="col-span-12 md:col-span-6">
+            <label for="scheduleApiId" class="block mb-2 font-medium">{{ t('label.apiList', 'API List') }} *</label>
+            <p-dropdown inputId="scheduleApiId" formControlName="apiId" [options]="scheduleApiOptions"
+                optionLabel="label" optionValue="value" [placeholder]="t('placeholder.selectApi', 'Select API')"
+                [filter]="true" [showClear]="false" styleClass="w-full">
+            </p-dropdown>
+            <small *ngIf="scheduleForm.get('apiId')?.invalid && scheduleForm.get('apiId')?.touched"
+                class="text-red-500">
+                {{ t('errorMessages.apiRequired', 'API is required.') }}
+            </small>
+        </div>
+
+        <div class="col-span-12 md:col-span-6">
+            <label for="scheduleName" class="block mb-2 font-medium">{{ t('label.scheduleName', 'Schedule Name') }}
+                *</label>
+            <input id="scheduleName" pInputText formControlName="scheduleName" class="w-full"
+                [placeholder]="t('placeholder.enterScheduleName', 'Enter schedule name')" />
+            <small *ngIf="scheduleForm.get('scheduleName')?.invalid && scheduleForm.get('scheduleName')?.touched"
+                class="text-red-500">
+                {{ t('errorMessages.scheduleNameRequired', 'Schedule Name is required.') }}
+            </small>
+        </div>
+
+        <div class="col-span-12 md:col-span-6">
+            <label for="intervalMinutes" class="block mb-2 font-medium">{{ t('label.intervalMinutes', 'Interval
+                Minutes') }} *</label>
+            <input id="intervalMinutes" pInputText type="number" formControlName="intervalMinutes" class="w-full"
+                [placeholder]="t('placeholder.enterIntervalMinutes', 'Enter interval minutes')" />
+            <small *ngIf="scheduleForm.get('intervalMinutes')?.invalid && scheduleForm.get('intervalMinutes')?.touched"
+                class="text-red-500">
+                {{ t('errorMessages.intervalMinutesRequired', 'Interval Minutes is required and must be greater than
+                0.') }}
+            </small>
+        </div>
+
+        <div class="col-span-12 pt-2">
+            <div class="schedule-toggle-row">
+                <span class="schedule-toggle-label" [class.is-active]="!scheduleForm.get('isActive')?.value">{{
+                    t('label.off', 'OFF') }}</span>
+                <p-toggleswitch inputId="scheduleIsActive" formControlName="isActive"
+                    styleClass="schedule-toggle-switch">
+                </p-toggleswitch>
+                <span class="schedule-toggle-label" [class.is-active]="!!scheduleForm.get('isActive')?.value">{{
+                    t('label.on', 'ON') }}</span>
+            </div>
+        </div>
+
+        <div class="col-span-12 flex justify-end gap-2 pt-2">
+            <button type="button" pButton [label]="t('buttons.cancel', 'Cancel')" severity="secondary"
+                (click)="closeScheduleDialog()"></button>
+            <button type="submit" pButton
+                [label]="editingScheduleId ? t('buttons.updateSchedule', 'Update Schedule') : t('buttons.addSchedule', 'Add Schedule')"
+                [loading]="scheduleSubmitting"></button>
+        </div>
+    </form>
+</p-dialog>

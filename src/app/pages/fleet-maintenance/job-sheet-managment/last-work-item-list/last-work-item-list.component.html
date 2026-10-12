@@ -1,0 +1,56 @@
+<div class="card p-4 flex flex-col gap-4">
+  <!-- Title and Header Area -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-200 pb-4">
+    <div>
+      <h2 class="text-xl font-bold text-gray-900 m-0">{{ t('label.lastWorkItems', 'Last Work Items') }}</h2>
+      <p class="text-sm text-gray-500 m-0 mt-1">{{ t('info.selectVehicleToViewWorkItems', 'Select a vehicle to view its last work items') }}</p>
+    </div>
+
+    <!-- Dropdown Selector -->
+    <div class="flex flex-col gap-1 w-full md:w-80">
+      <label for="vehicleSelect" class="font-semibold text-sm text-gray-700">
+        {{ t('label.vehicle', 'Vehicle') }}
+      </label>
+      <app-lazy-dropdown
+        id="vehicleSelect"
+        [endpoint]="vehicleEndpoint"
+        [payload]="vehiclePayload"
+        [optionLabel]="'label'"
+        [optionValue]="'value'"
+        [labelField]="'vehicleNumber'"
+        [(ngModel)]="selectedVehicleId"
+        [selectedOptionData]="selectedVehicleOption"
+        [responseTransform]="vehicleResponseTransform"
+        [placeholder]="t('placeholder.selectVehicle', 'Select Vehicle')"
+        (optionSelect)="onVehicleOptionSelect($event)">
+      </app-lazy-dropdown>
+    </div>
+  </div>
+
+  <!-- Master List for Work Items -->
+  <app-master-list
+    *ngIf="selectedVehicleId"
+    [tableKey]="tableKey"
+    [rowData]="rowData"
+    [columnDefs]="columnDefs"
+    [totalItems]="totalItems"
+    [page]="lastPayload.page"
+    [limit]="lastPayload.limit"
+    [showActionToolbar]="true"
+    [showGlobalSearch]="false"
+    [showExportButtons]="true"
+    [showPagination]="true"
+    [exportFn]="exportFn"
+    (payloadChange)="onTablePayload($event)"
+    [showAdd]="false"
+    [showEdit]="false"
+    [showDelete]="false"
+    [showView]="false">
+  </app-master-list>
+
+  <!-- Empty State when No Vehicle is Selected -->
+  <div *ngIf="!selectedVehicleId" class="flex flex-col items-center justify-center p-8 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+    <i class="pi pi-search text-4xl text-gray-400 mb-2"></i>
+    <p class="text-gray-500 text-sm m-0">{{ t('info.selectVehicleToViewWorkItems', 'Select a vehicle to view its last work items') }}</p>
+  </div>
+</div>

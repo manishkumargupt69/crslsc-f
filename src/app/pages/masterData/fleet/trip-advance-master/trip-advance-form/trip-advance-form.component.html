@@ -1,0 +1,57 @@
+<form *ngIf="editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
+    <div class="card w-full mt-1.5 p-8">
+        <div class="grid grid-cols-12 gap-4">
+
+            <!-- Advance Type Dropdown -->
+            <div class="form-field col-span-3">
+                <label for="advanceTypeId" class="block text-gray-700 font-medium mb-2">
+                    {{ t('label.advanceType', 'Advance Type') }} <span class="text-red-500">*</span>
+                </label>
+                                <app-lazy-dropdown id="advanceTypeId" formControlName="advanceTypeId"
+                                    [endpoint]="endpoints.advanceType"
+                                    [payload]="{ filters: { codeType: 'TripAdvanceType' }, sortBy: 'codeValue', sortOrder: 'asc' }"
+                                    [optionLabel]="'codeValue'"
+                                    [labelField]="'codeValue'"
+                                    [optionValue]="'id'"
+                                    [selectedOptionData]="selectedAdvanceTypeOption"
+                                    [value]="editForm.get('advanceTypeId')?.value"
+                                    (valueChange)="editForm.get('advanceTypeId')?.setValue($event)"
+                                    [placeholder]="t('placeholder.advanceType', 'Select Trip Advance Type')"
+                                    class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem]">
+                                </app-lazy-dropdown>
+                <div *ngIf="editForm.get('advanceTypeId')?.invalid && editForm.get('advanceTypeId')?.touched"
+                    class="text-red-500 text-sm mt-1">
+                    {{ t('errorMessages.advanceTypeRequired', 'Advance Type is required.') }}
+                </div>
+            </div>
+
+            <!-- Description Input -->
+            <div class="form-field col-span-3">
+                <label for="description" class="block text-gray-700 font-medium mb-2">
+                    {{ t('label.description', 'Description') }}
+                </label>
+                <input pInputText id="description" type="text" formControlName="description"
+                    class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+                    style="min-height:2.5rem;"
+                    [placeholder]="t('placeholder.description', 'Enter description')"
+                    [readonly]="isReadOnly" />
+            </div>
+
+        </div>
+    </div>
+</form>
+
+<div *ngIf="!isReadOnly"
+    class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+    <div class="sticky-actions-left flex gap-2">
+        <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')"
+            icon="pi pi-times" class="p-button-primary"></button>
+        <button pButton type="reset" (click)="editForm.reset({ advanceTypeId: '', description: '' })"
+            [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh" class="p-button-primary"></button>
+    </div>
+    <div class="sticky-actions-right flex gap-2">
+        <button pButton type="button" (click)="onSubmit()"
+            [label]="addEditType === 'Save' ? t('buttons.save', 'Save') : t('buttons.update', 'Update')"
+            icon="pi pi-save" class="p-button-primary" [disabled]="!editForm.valid"></button>
+    </div>
+</div>

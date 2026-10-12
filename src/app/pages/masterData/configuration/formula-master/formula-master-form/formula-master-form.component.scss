@@ -1,0 +1,559 @@
+// ── Card wrapper ──────────────────────────────────────────────────────
+:host ::ng-deep .fm-main-card {
+  .p-card-body    { padding: 0.65rem; }
+  .p-card-content { padding: 0; }
+}
+
+// ── Form shell ────────────────────────────────────────────────────────
+.fm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// ── Two-column layout ─────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════
+.fm-layout-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+  align-items: start; // each panel only as tall as its content
+}
+
+// ── Left panel ────────────────────────────────────────────────────────
+.fm-left-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.65rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  background: var(--surface-card);
+}
+
+.fm-left-spacer {
+  display: none; // no longer needed - panel no longer stretches
+}
+
+.fm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.fm-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-color-secondary);
+}
+
+.required {
+  color: var(--red-500);
+  margin-left: 2px;
+}
+
+.fm-left-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.5rem;
+  background: var(--surface-ground);
+  border: 1px dashed var(--surface-border);
+  border-radius: var(--border-radius);
+  font-size: 0.72rem;
+  color: var(--text-color-secondary);
+  font-style: italic;
+
+  .pi {
+    font-size: 0.68rem;
+    color: var(--primary-color);
+    flex-shrink: 0;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// ── Calculator panel ──────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════
+.fm-calculator {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  background: var(--surface-card);
+  overflow: hidden;
+}
+
+// ── Screen row ────────────────────────────────────────────────────────
+.fm-calc-screen {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--surface-border);
+  background: var(--surface-ground);
+  flex-shrink: 0;
+}
+
+.fm-screen-label {
+  display: none; // removed — saves horizontal + vertical space
+}
+
+// ── COMPACT formula display — no wasted height ────────────────────────
+.fm-screen-display {
+  flex: 1;
+  height: 2rem;
+  min-height: 2rem;
+  max-height: 2rem;
+  padding: 0 0.6rem;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.22rem;
+  background: var(--surface-ground);
+  transition: background 0.15s, border-left 0.15s;
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  // Thin scrollbar for horizontal scroll
+  &::-webkit-scrollbar        { height: 2px; }
+  &::-webkit-scrollbar-track  { background: transparent; }
+  &::-webkit-scrollbar-thumb  {
+    background: var(--surface-300, #dee2e6);
+    border-radius: 2px;
+  }
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-300, #dee2e6) transparent;
+
+  &--active {
+    background: var(--surface-card);
+    border-left: 3px solid var(--primary-color);
+  }
+}
+
+.fm-screen-hint {
+  font-size: 0.74rem;
+  color: var(--text-color-secondary);
+  font-style: italic;
+  align-self: center;
+  white-space: nowrap;
+}
+
+.fm-add-btn.p-button {
+  border-radius: 0 !important;
+  min-width: 5rem;
+  align-self: stretch;
+  height: 2rem;
+  font-size: 0.8rem;
+  border-top: none;
+  border-bottom: none;
+  border-right: none;
+  flex-shrink: 0;
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// ── Scrollable key rows (operators & fields)
+// ══════════════════════════════════════════════════════════════════════
+
+.fm-calc-row-wrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-shrink: 0;
+
+  &::-webkit-scrollbar        { height: 3px; }
+  &::-webkit-scrollbar-track  { background: transparent; }
+  &::-webkit-scrollbar-thumb  {
+    background: var(--surface-300, #dee2e6);
+    border-radius: 2px;
+    &:hover { background: var(--surface-400, #adb5bd); }
+  }
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-300, #dee2e6) transparent;
+}
+
+.fm-calc-ops-wrap {
+  border-bottom: 1px solid var(--surface-border);
+  background: var(--surface-ground);
+}
+
+.fm-calc-nums-wrap {
+  border-bottom: 1px solid var(--surface-border);
+  background: var(--surface-50, #f8f9fa);
+}
+
+.fm-calc-fields-wrap {
+  flex: 1;
+  background: var(--surface-card);
+}
+
+.fm-calc-keys-inner {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.6rem;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+
+.fm-calc-fields-inner {
+  align-items: center;
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// ── Key base ──────────────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════
+.fm-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--border-radius);
+  border: 1px solid var(--surface-border);
+  background: var(--surface-card);
+  color: var(--text-color);
+  cursor: pointer;
+  outline: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  user-select: none;
+
+  &:active:not(:disabled) {
+    transform: scale(0.92);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+// ── Operator key (+  −  ×  ÷) ─────────────────────────────────────────
+.fm-key--op {
+  flex: 1 0 2rem;
+  height: 2.1rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-family: monospace;
+  background: #bfdbfe;
+  min-width: 2rem;
+
+  &:hover {
+    background: var(--primary-color);
+    color: var(--primary-color-text);
+    border-color: var(--primary-color);
+  }
+}
+
+// ── Utility key (backspace, clear) ────────────────────────────────────
+.fm-key--util {
+  flex: 0 0 3rem;
+  width: 3rem;
+  height: 2.1rem;
+  background: #ef4444;
+  color: #fff;
+
+  .pi { font-size: 0.78rem; }
+
+  &:hover:not(:disabled) {
+    background: var(--surface-300, #ff0000);
+    border-color: var(--surface-400, #ff005d);
+  }
+}
+
+.fm-key--danger {
+  &:hover:not(:disabled) {
+    background: var(--red-500, #ef4444) !important;
+    border-color: var(--red-500, #ef4444) !important;
+    color: #fff !important;
+  }
+}
+
+// ── Number key (0-9, .) ───────────────────────────────────────────────
+.fm-key--num {
+  flex: 1 0 1.8rem;
+  height: 1.85rem;
+  min-width: 1.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: monospace;
+  background: var(--surface-card);
+  border-color: var(--surface-300, #dee2e6);
+  color: var(--text-color);
+
+  &:hover {
+    background: var(--green-50, #f0fdf4);
+    color: var(--green-700, #15803d);
+    border-color: var(--green-300, #86efac);
+  }
+}
+
+// ── Number buffer commit key ──────────────────────────────────────────
+.fm-key--num-commit {
+  flex: 0 0 auto;
+  height: 1.85rem;
+  padding: 0 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--green-500, #22c55e);
+  color: #fff;
+  border-color: var(--green-600, #16a34a);
+  gap: 0.25rem;
+
+  .pi { font-size: 0.65rem; }
+
+  &:hover:not(:disabled) {
+    background: var(--green-600, #16a34a);
+    border-color: var(--green-700, #15803d);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+// ── Number buffer display (live preview) ─────────────────────────────
+.fm-num-buffer-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.45rem;
+  border-radius: 3px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-family: monospace;
+  background: var(--green-100, #dcfce7);
+  color: var(--green-800, #166534);
+  border: 1px dashed var(--green-400, #4ade80);
+  min-width: 1.5rem;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+// ── Field key ─────────────────────────────────────────────────────────
+.fm-key--field {
+  flex: 1 0 auto;
+  height: 1.9rem;
+  padding: 0 0.6rem;
+  font-size: 0.74rem;
+  font-weight: 500;
+  background: var(--surface-ground);
+  min-width: 3.5rem;
+
+  &:hover {
+    background: var(--primary-color);
+    color: var(--primary-color-text);
+    border-color: var(--primary-color);
+  }
+}
+
+// ── Rate button — hardcoded, always first ─────────────────────────────
+.fm-key--rate-btn {
+  flex: 0 0 auto;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  gap: 0.25rem;
+  padding: 0 0.65rem;
+  font-weight: 700;
+  font-size: 0.75rem;
+  background: var(--primary-50, #eff6ff);
+  color: var(--primary-700, #1d4ed8);
+  border-color: var(--primary-200, #bfdbfe);
+  box-shadow: 2px 0 4px rgba(0, 0, 0, 0.06);
+
+  .pi {
+    font-size: 0.65rem;
+    color: var(--primary-500, #6366f1);
+  }
+
+  &:hover {
+    background: var(--primary-color);
+    color: var(--primary-color-text);
+    border-color: var(--primary-color);
+    .pi { color: var(--primary-color-text); }
+  }
+}
+
+// ── Separator between Rate and config fields ──────────────────────────
+.fm-fields-sep {
+  display: inline-block;
+  width: 1px;
+  height: 1.4rem;
+  background: var(--surface-border);
+  flex-shrink: 0;
+  align-self: center;
+}
+
+// ── Placeholder when no doc type ──────────────────────────────────────
+.fm-fields-placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  color: var(--text-color-secondary);
+  font-style: italic;
+  padding: 0 0.25rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+
+  .pi { font-size: 0.68rem; }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// ── Formula chips ─────────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════
+.fm-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 3px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.5;
+  flex-shrink: 0;
+
+  &--sm {
+    font-size: 0.7rem;
+    padding: 0.06rem 0.32rem;
+  }
+
+  &--field {
+    background: var(--primary-50, #eff6ff);
+    color: var(--primary-700, #1d4ed8);
+    border: 1px solid var(--primary-200, #bfdbfe);
+  }
+
+  &--rate {
+    background: var(--primary-100, #dbeafe);
+    color: var(--primary-800, #1e40af);
+    border: 1px solid var(--primary-300, #93c5fd);
+    font-weight: 700;
+  }
+
+  &--operator {
+    background: var(--surface-200);
+    color: var(--text-color);
+    border: 1px solid var(--surface-400);
+    font-family: monospace;
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 0.08rem 0.35rem;
+  }
+
+  &--number {
+    background: var(--green-50, #f0fdf4);
+    color: var(--green-700, #15803d);
+    border: 1px solid var(--green-200, #bbf7d0);
+    font-family: monospace;
+    font-weight: 700;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// ── Saved formulas table section ──────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════
+.fm-saved-section {
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+}
+
+.fm-saved-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.65rem;
+  background: var(--surface-ground);
+  border-bottom: 1px solid var(--surface-border);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-color-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.fm-saved-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-color);
+  color: var(--primary-color-text);
+  font-size: 0.64rem;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 0.02rem 0.42rem;
+  min-width: 1.1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:host ::ng-deep .fm-table {
+  &.p-datatable {
+    .p-datatable-thead > tr > th {
+      padding: 0.3rem 0.55rem;
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+    .p-datatable-tbody > tr > td {
+      padding: 0.27rem 0.55rem;
+      font-size: 0.78rem;
+    }
+  }
+}
+
+.fm-editing-row {
+  background: var(--primary-50, #eff6ff) !important;
+}
+
+.fm-row-btn {
+  &.p-button {
+    width: 1.6rem !important;
+    height: 1.6rem !important;
+    padding: 0 !important;
+    .p-button-icon { font-size: 0.68rem; }
+  }
+}
+
+.fm-empty-msg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-size: 0.77rem;
+  color: var(--text-color-secondary);
+  font-style: italic;
+  padding: 0.6rem !important;
+  .pi { font-size: 0.72rem; }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// ── Action bar ────────────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════
+.fm-action-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--surface-border);
+}
+
+.fm-action-right {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+// ── Responsive ────────────────────────────────────────────────────────
+@media (max-width: 768px) {
+  .fm-layout-row {
+    grid-template-columns: 1fr;
+  }
+  .fm-add-btn.p-button {
+    min-width: 4rem;
+  }
+  .fm-key--rate-btn {
+    position: static;
+  }
+}

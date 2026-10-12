@@ -1,0 +1,33 @@
+<p-confirmDialog></p-confirmDialog>
+
+<app-master-list
+  [tableKey]="'AI-DOCUMENT-TYPE'"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  (add)="addData()"
+  (edit)="editData($event)"
+  (view)="viewData($event)"
+  (delete)="confirmDelete($event)"
+  [showActionToolbar]="true"
+  [showGlobalSearch]="true"
+  [showExportButtons]="true"
+  [showPagination]="true"
+  [exportFn]="exportFn"
+  (payloadChange)="onTablePayload($event)"
+  [showAdd]="showAdd"
+  [showEdit]="showEdit"
+  [showDelete]="showDelete"
+  [showView]="showView"
+  [moduleName]="moduleName"
+  [componentName]="componentName"
+  [button1Show]="showSubDocumentForm"
+  [button1Label]="t('buttons.subDocument', 'Sub Document')"
+  [button1Icon]="'pi pi-plus-circle'"
+  [button1Tooltip]="t('tooltips.addSubDocumentForSelectedDocType', 'Add Sub Document for selected Document Type')"
+  (button1Function)="onSubDocument($event)">
+</app-master-list>

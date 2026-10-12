@@ -1,0 +1,20 @@
+<app-master-list
+  [tableKey]="tableKey"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  (payloadChange)="onTablePayload($event)"
+  (add)="onAddAction()"
+  (edit)="onEditAction($event)"
+  (view)="onViewAction($event)"
+  (delete)="onDeleteAction($event)"
+  [button1Show]="true"
+  [button1Label]="t('buttons.dispatch', 'Dispatch')"
+  [button1Icon]="'pi pi-send'"
+  (button1Function)="onSendToVendor($event)"
+>
+</app-master-list>
+
+<p-confirmDialog></p-confirmDialog>

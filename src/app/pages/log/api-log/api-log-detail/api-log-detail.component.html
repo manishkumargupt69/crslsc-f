@@ -1,0 +1,78 @@
+<div class="api-log-detail">
+
+    <!-- Skeleton -->
+    <div *ngIf="isLoading">
+        <p-skeleton height="420px" borderRadius="8px" />
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="hasError && !isLoading"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem; gap: 0.75rem; margin: 2rem; border: 1.5px solid #fca5a5; border-radius: 8px; background-color: #fff5f5;">
+        <i class="pi pi-exclamation-circle" style="font-size: 2.5rem; color: #ef4444;"></i>
+        <span style="font-size: 1rem; font-weight: 500; color: #374151;">{{ errorMessage }}</span>
+    </div>
+
+    <!-- Table -->
+    <div *ngIf="!isLoading && !hasError && rowData.length > 0">
+        <p-table #dt [value]="rowData" [columns]="columns" [paginator]="true" [rows]="25"
+            [rowsPerPageOptions]="[10, 25, 50, 100]" [globalFilterFields]="globalFilterFields" [scrollable]="true"
+            scrollHeight="calc(100vh - 200px)" styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped"
+            [tableStyle]="{ 'min-width': '80rem' }"
+            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} records"
+            [showCurrentPageReport]="true">
+
+            <!-- Caption -->
+            <ng-template pTemplate="caption">
+                <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+
+                    <!-- API Name -->
+                    <span style="font-size: 1rem; font-weight: 600; color: #374151;">
+                        {{ apiName }}
+                    </span>
+
+                    <!-- Search — right side -->
+                    <p-iconfield>
+                        <p-inputicon styleClass="pi pi-search" />
+                        <input pInputText type="text" placeholder="Search across all columns..."
+                            (input)="dt.filterGlobal($any($event.target).value, 'contains')" />
+                    </p-iconfield>
+
+                </div>
+            </ng-template>
+
+            <!-- Header -->
+            <ng-template pTemplate="header" let-columns>
+                <tr>
+                    <th *ngFor="let col of columns" [pSortableColumn]="col.field" style="white-space: nowrap;">
+                        {{ col.header }}
+                        <p-sortIcon [field]="col.field" />
+                    </th>
+                </tr>
+            </ng-template>
+
+            <!-- Body -->
+            <ng-template pTemplate="body" let-row let-columns="columns">
+                <tr>
+                    <td *ngFor="let col of columns" style="white-space: nowrap;">
+                        {{ row[col.field] ?? '—' }}
+                    </td>
+                </tr>
+            </ng-template>
+
+            <!-- Empty -->
+            <ng-template pTemplate="emptymessage" let-columns>
+                <tr>
+                    <td [attr.colspan]="columns.length">
+                        <div
+                            style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem; gap: 0.75rem; color: #9ca3af;">
+                            <i class="pi pi-inbox" style="font-size: 2.5rem;"></i>
+                            <span style="font-size: 1rem; font-weight: 500;">No records found</span>
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+        </p-table>
+    </div>
+
+</div>

@@ -1,0 +1,822 @@
+:root {
+  --app-shell-background:
+    linear-gradient(180deg, #f4f7fb 0%, #edf2f7 100%);
+  --app-surface-base: rgba(255, 255, 255, 0.96);
+  --app-surface-elevated: #ffffff;
+  --app-surface-muted: #f8fafc;
+  --app-surface-contrast: #f1f5f9;
+  --app-border-soft: #d8e1ec;
+  --app-border-strong: #cbd5e1;
+  --app-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --app-shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.07);
+  --app-shadow-md: 0 10px 28px rgba(15, 23, 42, 0.1);
+  --app-radius-sm: 0.5rem;
+  --app-radius-md: 0.75rem;
+  --app-radius-lg: 0.9rem;
+  --app-control-height: 2.05rem;
+  --app-control-padding-x: 0.65rem;
+  --app-focus-ring: 0 0 0 0.14rem rgba(99, 102, 241, 0.14);
+  --app-content-gap: 0.65rem;
+  --app-card-padding: 0.75rem;
+  --app-table-cell-y: 0.45rem;
+  --app-table-cell-x: 0.6rem;
+}
+
+.app-dark {
+  --app-shell-background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
+  --app-surface-base: rgba(15, 23, 42, 0.88);
+  --app-surface-elevated: #172033;
+  --app-surface-muted: #0f172a;
+  --app-surface-contrast: #1e293b;
+  --app-border-soft: rgba(148, 163, 184, 0.2);
+  --app-border-strong: rgba(148, 163, 184, 0.32);
+  --app-shadow-xs: 0 1px 2px rgba(2, 6, 23, 0.35);
+  --app-shadow-sm: 0 12px 32px rgba(2, 6, 23, 0.35);
+  --app-shadow-md: 0 24px 56px rgba(2, 6, 23, 0.5);
+}
+
+body {
+  background: var(--app-shell-background);
+}
+
+.layout-content-wrapper {
+  background: transparent;
+}
+
+.layout-content-wrapper .layout-content {
+  padding: 0 0.65rem 0.12rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.layout-topbar {
+  height: 3.1rem;
+  backdrop-filter: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+.layout-topbar .layout-topbar-start {
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.layout-topbar .layout-topbar-end {
+  padding: 0 1rem;
+}
+
+.layout-topbar .layout-topbar-end .layout-topbar-actions-end .layout-topbar-items>li>div {
+  border: 1px solid var(--app-border-soft);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-sm);
+}
+
+.card,
+.p-card,
+.tabular-table-container,
+.transport-route-form,
+.api-docs-card,
+.p-panel,
+.p-accordion .p-accordion-tab {
+  border: 1px solid var(--app-border-soft);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface-base);
+  box-shadow: var(--app-shadow-xs);
+}
+
+.p-card .p-card-body,
+.p-card .p-card-content,
+.p-panel .p-panel-content {
+  padding: var(--app-card-padding);
+}
+
+.card {
+  padding: var(--app-card-padding) !important;
+}
+
+.card h1,
+.card h2,
+.card h3,
+.p-card h1,
+.p-card h2,
+.p-card h3 {
+  letter-spacing: -0.02em;
+}
+
+.form-grid,
+.grid.grid-cols-12 {
+  align-items: start;
+}
+
+.form-section,
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+label,
+.form-label,
+.p-floatlabel label,
+.p-field label,
+.col-form-label {
+  margin-bottom: 0;
+  letter-spacing: 0.01em;
+  font-size: 0.79rem;
+}
+
+.p-inputtext,
+.p-inputtextarea,
+.p-inputnumber,
+.p-inputnumber-input,
+.p-datepicker,
+.p-datepicker-input,
+.p-dropdown,
+.p-dropdown .p-dropdown-label,
+.p-select,
+.p-select-label,
+.p-multiselect,
+.p-multiselect-label,
+.p-autocomplete,
+.p-autocomplete-input,
+.p-password,
+.p-password-input,
+.p-cascadeselect,
+.p-treeselect,
+.p-inputwrapper,
+.p-inputchips,
+.p-inputotp-input {
+  border-radius: var(--app-radius-sm);
+}
+
+.p-inputtext,
+.p-inputnumber-input,
+.p-datepicker-input,
+.p-dropdown,
+.p-select,
+.p-multiselect,
+.p-autocomplete-input,
+.p-password-input,
+.p-inputchips,
+.p-inputwrapper,
+.p-cascadeselect,
+.p-treeselect {
+  min-height: var(--app-control-height);
+  border: 1px solid var(--app-border-soft);
+  background: var(--app-surface-elevated);
+  transition: border-color 0.12s ease;
+  box-shadow: none;
+}
+
+.p-dropdown,
+.p-select,
+.p-multiselect,
+.p-autocomplete,
+.p-password,
+.p-inputnumber,
+.p-cascadeselect,
+.p-treeselect {
+  display: flex;
+  align-items: center;
+}
+
+.p-inputtext,
+.p-inputtextarea,
+.p-inputnumber-input,
+.p-datepicker-input,
+.p-autocomplete-input,
+.p-password-input,
+.p-dropdown-label,
+.p-select-label,
+.p-multiselect-label,
+.p-inputchips-input,
+.p-inputchips-token {
+  padding-left: var(--app-control-padding-x);
+  padding-right: var(--app-control-padding-x);
+}
+
+textarea.p-inputtextarea,
+.p-inputtextarea {
+  min-height: 5rem;
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+  resize: vertical;
+}
+
+body .p-button.p-button-icon-only {
+  color: var(--topbar-menu-button-text-color) !important;
+  background: var(--topbar-menu-button-bg) !important;
+}
+
+.p-inputtext:hover,
+.p-inputnumber:hover .p-inputnumber-input,
+.p-datepicker:hover .p-datepicker-input,
+.p-dropdown:hover,
+.p-select:hover,
+.p-multiselect:hover,
+.p-autocomplete:hover .p-autocomplete-input,
+.p-password:hover .p-password-input,
+.p-inputchips:hover,
+.p-cascadeselect:hover,
+.p-treeselect:hover {
+  border-color: var(--app-border-strong);
+}
+
+.p-inputtext:focus,
+.p-inputtext:focus-visible,
+.p-inputnumber:focus-within,
+.p-datepicker:focus-within,
+.p-dropdown:focus-within,
+.p-select:focus-within,
+.p-multiselect:focus-within,
+.p-autocomplete:focus-within,
+.p-password:focus-within,
+.p-inputchips:focus-within,
+.p-cascadeselect:focus-within,
+.p-treeselect:focus-within {
+  border-color: var(--p-primary-color);
+  box-shadow: var(--app-focus-ring);
+  outline: none;
+}
+
+.p-disabled,
+.p-disabled .p-inputtext,
+.p-disabled .p-inputnumber-input,
+.p-disabled .p-dropdown-label,
+.p-disabled .p-select-label,
+.p-disabled .p-multiselect-label,
+input[readonly],
+textarea[readonly] {
+  background: var(--app-surface-contrast) !important;
+  color: var(--app-text-muted);
+}
+
+.p-button,
+body .p-button {
+  min-height: 1.95rem;
+  height: auto;
+  padding: 0.28rem 0.58rem !important;
+  border-radius: 0.5rem;
+  border-width: 1px;
+  box-shadow: none;
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease;
+  font-size: 12.5px;
+}
+
+/* ── Unified button hover (all variants, all contexts) ─────────────────────
+   --topbar-bg and --topbar-item-text-color are set per active theme on the
+   root .layout-container and cascade to every child component automatically.
+   Higher-specificity rules below (primary, dialog-cancel) refine as needed. */
+.p-button:not(:disabled):hover,
+body .p-button:not(:disabled):hover {
+  transform: translateY(-1px);
+  background: var(--topbar-menu-button-hover-bg) !important;
+  border-color: var(--topbar-menu-button-hover-bg) !important;
+  color: var(--topbar-menu-button-text-color) !important;
+}
+
+.p-button:not(:disabled):hover .p-button-icon,
+.p-button:not(:disabled):hover .p-button-label,
+.p-button:not(:disabled):hover i,
+body .p-button:not(:disabled):hover .p-button-icon,
+body .p-button:not(:disabled):hover .p-button-label,
+body .p-button:not(:disabled):hover i {
+  color: var(--topbar-menu-button-text-color) !important;
+}
+
+.p-button:active,
+body .p-button:active {
+  transform: translateY(0);
+}
+
+.p-button.p-button-icon-only,
+body .p-button.p-button-icon-only {
+  width: 35px;
+  min-width: 1rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.5rem !important;
+  color: var(--topbar-menu-button-text-color);
+}
+
+.p-button.p-button-outlined {
+  background: var(--topbar-menu-button-bg);
+  border-color: var(--topbar-menu-button-bg);
+  color: var(--topbar-menu-button-text-color);
+}
+
+.p-button.p-button-primary,
+body .p-button.p-button-primary,
+.p-buttonset .p-button.p-button-primary,
+.p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined),
+body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined) {
+  background: var(--topbar-menu-button-bg) !important;
+  border-color: var(--topbar-menu-button-bg) !important;
+  color: var(--topbar-menu-button-text-color) !important;
+}
+
+.p-button.p-button-primary .p-button-icon,
+.p-button.p-button-primary .p-button-label,
+.p-button.p-button-primary i,
+.p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined) .p-button-icon,
+.p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined) .p-button-label,
+.p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined) i {
+  color: var(--topbar-menu-button-text-color) !important;
+}
+
+/* Primary and default button hover — unified theme menu button hover gradient. */
+.p-button.p-button-primary:not(:disabled):hover,
+body .p-button.p-button-primary:not(:disabled):hover,
+.p-buttonset .p-button.p-button-primary:not(:disabled):hover,
+.p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined):not(:disabled):hover,
+body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined):not(:disabled):hover {
+  background: var(--topbar-menu-button-hover-bg) !important;
+  border-color: var(--topbar-menu-button-hover-bg) !important;
+  color: var(--topbar-menu-button-text-color) !important;
+}
+
+.p-button.p-button-primary:not(:disabled):hover .p-button-icon,
+.p-button.p-button-primary:not(:disabled):hover .p-button-label,
+.p-button.p-button-primary:not(:disabled):hover i,
+body .p-button.p-button-primary:not(:disabled):hover .p-button-icon,
+body .p-button.p-button-primary:not(:disabled):hover .p-button-label,
+body .p-button.p-button-primary:not(:disabled):hover i,
+.p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined):not(:disabled):hover .p-button-icon,
+.p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined):not(:disabled):hover .p-button-label,
+.p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined):not(:disabled):hover i {
+  color: var(--topbar-menu-button-text-color) !important;
+}
+
+.p-button.p-button-primary:disabled,
+body .p-button.p-button-primary:disabled,
+.p-button.p-button-primary.p-disabled,
+body .p-button.p-button-primary.p-disabled,
+.p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined):disabled,
+body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined):disabled,
+.p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined).p-disabled,
+body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-info):not(.p-button-warn):not(.p-button-warning):not(.p-button-help):not(.p-button-danger):not(.p-button-contrast):not(.p-button-text):not(.p-button-link):not(.p-button-outlined).p-disabled {
+  background: color-mix(in srgb, var(--topbar-menu-button-bg) 55%, #ffffff 45%) !important;
+  border-color: color-mix(in srgb, var(--topbar-menu-button-bg) 55%, #ffffff 45%) !important;
+  color: var(--topbar-menu-button-text-color) !important;
+  opacity: 0.7;
+}
+
+/* Sticky action bar button hover — same per-theme hover variables so the
+   hover is visibly different from the bar’s own topbar-bg background. */
+.dynamic-form-sticky-actions .p-button:not(:disabled):hover,
+.transport-route-form-sticky-actions .p-button:not(:disabled):hover,
+.sticky-form-actions .p-button:not(:disabled):hover,
+.form-actions .p-button:not(:disabled):hover,
+.dynamic-form-sticky-actions button:not(:disabled):hover,
+.transport-route-form-sticky-actions button:not(:disabled):hover,
+.sticky-form-actions button:not(:disabled):hover,
+.form-actions button:not(:disabled):hover {
+  background: var(--topbar-item-hover-bg) !important;
+  background-color: var(--topbar-item-hover-bg) !important;
+  border-color: var(--topbar-item-hover-bg) !important;
+  color: var(--topbar-item-hover-text-color) !important;
+}
+
+.dynamic-form-sticky-actions .p-button:not(:disabled):hover i,
+.dynamic-form-sticky-actions .p-button:not(:disabled):hover .p-button-icon,
+.dynamic-form-sticky-actions .p-button:not(:disabled):hover .p-button-label,
+.transport-route-form-sticky-actions .p-button:not(:disabled):hover i,
+.transport-route-form-sticky-actions .p-button:not(:disabled):hover .p-button-icon,
+.transport-route-form-sticky-actions .p-button:not(:disabled):hover .p-button-label,
+.sticky-form-actions .p-button:not(:disabled):hover i,
+.sticky-form-actions .p-button:not(:disabled):hover .p-button-icon,
+.sticky-form-actions .p-button:not(:disabled):hover .p-button-label,
+.form-actions .p-button:not(:disabled):hover i,
+.form-actions .p-button:not(:disabled):hover .p-button-icon,
+.form-actions .p-button:not(:disabled):hover .p-button-label {
+  color: var(--topbar-item-hover-text-color) !important;
+}
+
+// Do not globally override outlined button colors; let PrimeNG theme handle variants
+// (e.g. outlined success/danger). Sticky action bars have their own scoped styling.
+
+/* ── View toggle bars (tab/list/focus/side) — keep the SELECTED (non-outlined) button
+   bg and text colour stable on hover; unselected outlined buttons still get hover. ── */
+
+/* Selected (active) toggle button — thicker border at rest so it stands out. */
+.hub-layout-toggle-bar .p-button:not(.p-button-outlined),
+.view-switch .p-button:not(.p-button-outlined),
+.view-toggle-bar .p-button:not(.p-button-outlined) {
+  border-width: 2px !important;
+}
+
+.hub-layout-toggle-bar .p-button:not(.p-button-outlined):not(:disabled):hover,
+.view-switch .p-button:not(.p-button-outlined):not(:disabled):hover,
+.view-toggle-bar .p-button:not(.p-button-outlined):not(:disabled):hover {
+  background: var(--p-button-primary-background) !important;
+  background-color: var(--p-button-primary-background) !important;
+  border-color: var(--p-button-primary-border-color) !important;
+  border-width: 2px !important;
+  color: var(--p-button-primary-color) !important;
+  transform: none !important;
+}
+
+.hub-layout-toggle-bar .p-button:not(.p-button-outlined):not(:disabled):hover .p-button-icon,
+.hub-layout-toggle-bar .p-button:not(.p-button-outlined):not(:disabled):hover i,
+.view-switch .p-button:not(.p-button-outlined):not(:disabled):hover .p-button-icon,
+.view-switch .p-button:not(.p-button-outlined):not(:disabled):hover i,
+.view-toggle-bar .p-button:not(.p-button-outlined):not(:disabled):hover .p-button-icon,
+.view-toggle-bar .p-button:not(.p-button-outlined):not(:disabled):hover i {
+  color: var(--p-button-primary-color) !important;
+}
+
+.p-dialog-mask {
+  backdrop-filter: none;
+}
+
+.p-dialog,
+.p-confirm-dialog,
+.p-sidebar {
+  border: 1px solid var(--app-border-soft);
+  border-radius: var(--app-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--app-shadow-md);
+  background: var(--app-surface-elevated);
+}
+
+.p-dialog .p-dialog-header,
+.p-confirm-dialog .p-dialog-header,
+.p-sidebar .p-sidebar-header {
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--app-border-soft);
+  background: var(--app-surface-elevated);
+}
+
+.p-dialog .p-dialog-content,
+.p-confirm-dialog .p-dialog-content,
+.p-sidebar .p-sidebar-content {
+  padding: 0.8rem 0.9rem 0.9rem;
+  background: var(--app-surface-elevated);
+}
+
+.p-dialog .p-dialog-footer,
+.p-confirm-dialog .p-dialog-footer {
+  padding: 0.7rem 0.9rem 0.9rem;
+  border-top: 1px solid var(--app-border-soft);
+  background: var(--app-surface-elevated);
+}
+
+.p-confirm-dialog .p-confirm-dialog-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+}
+
+.p-dropdown-panel,
+.p-select-overlay,
+.p-multiselect-overlay,
+.p-autocomplete-panel,
+.p-datepicker-panel,
+.p-overlaypanel,
+.p-menu {
+  border: 1px solid var(--app-border-soft);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-md);
+  background: var(--app-surface-elevated);
+  max-width: calc(100vw - 1rem);
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+// Prevent dropdown/select overlays from causing horizontal page scroll on long labels/items,
+// especially when opened near the right edge of the viewport.
+.p-dropdown-panel .p-dropdown-item,
+.p-select-overlay .p-select-option,
+.p-multiselect-overlay .p-multiselect-item,
+.p-autocomplete-panel .p-autocomplete-item {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.p-dropdown-panel .p-dropdown-items-wrapper,
+.p-select-overlay .p-select-list-container,
+.p-multiselect-overlay .p-multiselect-items-wrapper,
+.p-autocomplete-panel .p-autocomplete-items-wrapper {
+  max-width: 100%;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+// Dynamic-form dropdown/multiselect panels: fix panel width to the trigger field width
+// so option text wraps instead of expanding the panel horizontally.
+// We use width: 0 (without !important) so that the resolved width is dictated by the
+// min-width or width inline style set dynamically by PrimeNG, which matches the trigger's width.
+// We also add a fallback min-width: 15rem (without !important) so that if inline styles
+// are absent or resolved late, the overlay is guaranteed not to render as a thin line.
+// Note: We avoid contain: inline-size here because it causes the browser to sometimes
+// render the overlay panel with a height of 0 (a thin line) due to layout containment.
+.df-select-panel {
+  width: 0;
+  min-width: 15rem;
+  overflow-x: hidden;
+
+  .p-dropdown-items-wrapper,
+  .p-select-list-container,
+  .p-multiselect-items-wrapper {
+    overflow-x: hidden;
+  }
+
+  .p-dropdown-item,
+  .p-select-option,
+  .p-multiselect-item {
+    white-space: normal !important;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Keep selected label text from expanding the page width.
+.p-dropdown .p-dropdown-label,
+.p-dropdown .p-select-label,
+.p-select .p-select-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-datatable,
+.p-table,
+.p-treetable,
+.ag-root-wrapper,
+.mat-mdc-table {
+  border: 1px solid var(--app-border-soft);
+  border-radius: var(--app-radius-lg);
+  overflow: hidden;
+  background: var(--app-surface-elevated);
+  box-shadow: var(--app-shadow-xs);
+}
+
+.p-datatable .p-datatable-header,
+.p-treetable .p-treetable-header,
+.p-table .p-table-header {
+  padding: 0.55rem 0.75rem;
+  background: var(--app-surface-elevated);
+  border-bottom: 1px solid var(--app-border-soft);
+}
+
+.p-datatable .p-datatable-thead>tr>th,
+.p-treetable .p-treetable-thead>tr>th,
+.p-table thead tr th,
+.mat-mdc-table .mat-mdc-header-row .mat-mdc-header-cell,
+.ag-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.p-datatable .p-datatable-tbody>tr,
+.p-treetable .p-treetable-tbody>tr,
+.p-table tbody tr {
+  transition: background-color 0.18s ease;
+}
+
+.p-datatable .p-datatable-tbody>tr:nth-child(even),
+.p-treetable .p-treetable-tbody>tr:nth-child(even),
+.p-table tbody tr:nth-child(even) {
+  background: rgba(148, 163, 184, 0.06);
+}
+
+.p-datatable .p-datatable-tbody>tr:hover,
+.p-treetable .p-treetable-tbody>tr:hover,
+.p-table tbody tr:hover,
+.ag-row-hover,
+.mat-mdc-row:hover {
+  background: rgba(99, 102, 241, 0.05) !important;
+}
+
+.p-datatable .p-datatable-tbody>tr>td,
+.p-treetable .p-treetable-tbody>tr>td,
+.p-table tbody tr td,
+.mat-mdc-cell,
+.ag-cell {
+  border-bottom: 1px solid var(--app-border-soft);
+}
+
+.p-datatable .p-datatable-thead>tr>th,
+.p-datatable .p-datatable-tbody>tr>td,
+.p-treetable .p-treetable-thead>tr>th,
+.p-treetable .p-treetable-tbody>tr>td,
+.p-table thead tr th,
+.p-table tbody tr td {
+  padding: var(--app-table-cell-y) var(--app-table-cell-x);
+}
+
+.p-paginator {
+  padding: 0.45rem 0.65rem;
+  border-top: 1px solid var(--app-border-soft);
+  background: var(--app-surface-elevated);
+}
+
+.ag-root-wrapper {
+  --ag-background-color: var(--app-surface-elevated);
+  --ag-foreground-color: var(--app-text-color);
+  --ag-row-hover-color: rgba(99, 102, 241, 0.05);
+  --ag-header-background-color: var(--topbar-bg);
+  --ag-header-foreground-color: var(--topbar-item-text-color);
+  --ag-border-color: var(--app-border-soft);
+  --ag-wrapper-border-radius: 1rem;
+  --ag-cell-horizontal-border: 1px solid var(--app-border-soft);
+  --ag-row-border-color: var(--app-border-soft);
+}
+
+.dynamic-form-sticky-actions,
+.transport-route-form-sticky-actions,
+.sticky-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 50;
+  padding: 0.3rem 0.65rem;
+  margin-top: 0.2rem;
+  margin-bottom: 0 !important;
+  background: color-mix(in srgb, var(--topbar-bg) 92%, #ffffff 8%);
+  border-top: 1px solid color-mix(in srgb, var(--topbar-bg) 78%, #ffffff 22%);
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: var(--app-radius-lg);
+}
+
+.dynamic-form-sticky-actions>div,
+.transport-route-form-sticky-actions>div,
+.sticky-form-actions>div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.dynamic-form-sticky-actions .p-button,
+.transport-route-form-sticky-actions .p-button,
+.sticky-form-actions .p-button {
+  background: var(--topbar-menu-button-bg) !important;
+  border-color: var(--topbar-menu-button-bg) !important;
+  color: var(--topbar-menu-button-text-color) !important;
+}
+
+.dynamic-form-sticky-actions .p-button.p-button-outlined,
+.transport-route-form-sticky-actions .p-button.p-button-outlined,
+.sticky-form-actions .p-button.p-button-outlined {
+  background: color-mix(in srgb, var(--topbar-menu-button-bg) 8%, #ffffff 92%) !important;
+  border-color: var(--topbar-menu-button-bg) !important;
+  color: var(--topbar-menu-button-text-color) !important;
+}
+
+.tabular-input-form,
+.api-docs-viewer,
+.state-block {
+  border: 1px solid var(--app-border-soft);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface-elevated);
+}
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.action-buttons .p-button {
+  box-shadow: none;
+}
+
+.p-tabview .p-tabview-nav,
+.p-tabs .p-tablist {
+  gap: 0.35rem;
+}
+
+.p-tabview .p-tabview-nav li .p-tabview-nav-link,
+.p-tabs .p-tab {
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.6rem 0.6rem 0 0;
+}
+
+.p-accordion .p-accordion-header .p-accordion-header-link,
+.p-panel .p-panel-header {
+  padding: 0.65rem 0.8rem;
+}
+
+.p-fieldset .p-fieldset-content {
+  padding: 0.7rem 0.8rem;
+}
+
+.p-toolbar,
+.p-message,
+.p-inline-message {
+  border-radius: var(--app-radius-md);
+}
+
+.p-toolbar {
+  padding: 0.5rem 0.7rem;
+}
+
+.w-full,
+.p-dropdown,
+.p-select,
+.p-multiselect,
+.p-inputnumber,
+.p-autocomplete,
+.p-datepicker,
+.p-password,
+.p-inputtext,
+.p-inputtextarea {
+  max-width: 100%;
+}
+
+.tabular-table-container,
+.p-datatable-wrapper,
+.ag-root-wrapper,
+.p-table-wrapper {
+  overflow: auto;
+}
+
+@media (max-width: 768px) {
+  .layout-content-wrapper .layout-content {
+    padding: 0 0.4rem 0.08rem;
+  }
+
+  .layout-topbar .layout-topbar-end {
+    padding: 0 0.65rem;
+  }
+
+  .dynamic-form-sticky-actions,
+  .transport-route-form-sticky-actions,
+  .sticky-form-actions {
+    gap: 0.45rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .card,
+  .p-card,
+  .tabular-table-container,
+  .transport-route-form,
+  .api-docs-card,
+  .p-panel,
+  .p-accordion .p-accordion-tab {
+    border-radius: 0.75rem;
+  }
+
+  .p-dialog,
+  .p-confirm-dialog {
+    width: calc(100vw - 0.8rem) !important;
+    max-width: calc(100vw - 0.8rem) !important;
+    margin: 0.4rem;
+  }
+
+  .p-dialog .p-dialog-content,
+  .p-confirm-dialog .p-dialog-content {
+    max-height: calc(100vh - 8rem);
+    overflow: auto;
+  }
+
+  .p-datatable .p-datatable-header,
+  .p-treetable .p-treetable-header,
+  .p-table .p-table-header,
+  .p-paginator {
+    padding-left: 0.55rem;
+    padding-right: 0.55rem;
+  }
+
+  .p-button,
+  body .p-button {
+    min-height: 1.9rem;
+    padding: 0.25rem 0.5rem !important;
+  }
+
+  .p-button .p-button-label {
+    white-space: nowrap;
+  }
+
+  .grid,
+  .form-grid {
+    gap: 0.55rem !important;
+  }
+
+  .layout-content table,
+  .layout-content .p-datatable,
+  .layout-content .p-table,
+  .layout-content .ag-root-wrapper {
+    font-size: 0.79rem;
+  }
+
+  .layout-content .card.w-full,
+  .layout-content .p-card {
+    padding: 0.55rem !important;
+  }
+
+  .p-dialog-maximized {
+    margin: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+  }
+}

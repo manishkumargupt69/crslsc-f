@@ -1,0 +1,93 @@
+<app-master-list [tableKey]="'EMPLOYEE'" [rowData]="rowData" [columnDefs]="columnDefs" [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit"
+  (add)="addData()" (edit)="editData($event)" (view)="viewData($event)" [showActionToolbar]="true"
+  [showGlobalSearch]="true" [showExportButtons]="true" [showPagination]="true" [exportFn]="exportFn"
+  (payloadChange)="onTablePayload($event)" (selectionChange)="onSelectionChange($event)" [showAdd]="showAdd" [showEdit]="showEdit" [showDelete]="false"
+  [showView]="showView" [moduleName]="moduleName" [componentName]="componentName"
+  [button1Show]="showToggleStatus"
+  [button1Label]="toggleButtonLabel"
+  [button1Icon]="toggleButtonIcon"
+  [button1Tooltip]="toggleButtonTooltip"
+  [button1Enable]="isCurrentActive"
+  (button1Function)="toggleActiveStatus($event)">
+</app-master-list>
+<p-confirmDialog></p-confirmDialog>
+
+<!-- Toggle Status Dialog -->
+<p-dialog
+  [(visible)]="toggleStatusDialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!toggleStatusSubmitting"
+  [dismissableMask]="!toggleStatusSubmitting"
+  [style]="{ width: '32rem' }"
+  [breakpoints]="{ '960px': '90vw', '640px': '95vw' }"
+  (onHide)="onToggleStatusDialogHide()"
+>
+  <ng-template pTemplate="header">
+    <div class="flex items-center gap-2 font-semibold text-lg">
+      <i class="pi pi-ban"></i>
+      <span>{{ t('dialogs.deactivateEmployee', 'Deactivate Employee') }}</span>
+    </div>
+  </ng-template>
+
+  <form [formGroup]="toggleStatusForm" (ngSubmit)="submitToggleStatus()" class="flex flex-col gap-3 py-2">
+    <div *ngIf="toggleStatusTarget" class="text-sm font-medium mb-1">
+      <label>{{ t('label.employee', 'Employee') }}: </label>
+      <span>{{ toggleStatusTarget?.name || toggleStatusTarget?.firstName || toggleStatusTarget?.employeeCode || '-' }}</span>
+    </div>
+
+    <!-- Reason Field -->
+    <div class="flex flex-col gap-1">
+      <label for="employeeToggleReason" class="text-sm font-medium">
+        {{ t('label.reason', 'Reason') }} <span style="color: red">*</span>
+      </label>
+      <input
+        pInputText
+        id="employeeToggleReason"
+        type="text"
+        formControlName="reason"
+        [placeholder]="t('placeholder.enterReason', 'Enter reason (e.g. Resigned)')"
+        [maxlength]="200"
+      />
+      <small class="p-error" *ngIf="toggleStatusForm.controls.reason.touched && toggleStatusForm.controls.reason.invalid">
+        {{ t('errorMessages.reasonIsRequired', 'Reason is required.') }}
+      </small>
+    </div>
+
+    <!-- Remark Field -->
+    <div class="flex flex-col gap-1">
+      <label for="employeeToggleRemark" class="text-sm font-medium">
+        {{ t('label.remark', 'Remark') }}
+      </label>
+      <input
+        pInputText
+        id="employeeToggleRemark"
+        type="text"
+        formControlName="remark"
+        [placeholder]="t('placeholder.enterRemarks', 'Enter remark (e.g. Employee relieved on notice)')"
+        [maxlength]="300"
+      />
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      [label]="t('buttons.cancel', 'Cancel')"
+      (click)="onToggleStatusDialogHide()"
+      [disabled]="toggleStatusSubmitting"
+    ></button>
+    <button
+      pButton
+      type="button"
+      [label]="t('buttons.deactivate', 'Deactivate')"
+      [icon]="'pi pi-ban'"
+      [loading]="toggleStatusSubmitting"
+      (click)="submitToggleStatus()"
+    ></button>
+  </ng-template>
+</p-dialog>

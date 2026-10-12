@@ -1,0 +1,98 @@
+:host {
+    display: block;
+    width: 100%;
+}
+
+:host ::ng-deep .pr-details-form {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.75rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+:host ::ng-deep .pr-details-form .form-field {
+    margin-bottom: 0.25rem;
+}
+
+:host ::ng-deep .pr-details-form .form-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #374151;
+}
+
+:host ::ng-deep .pr-details-form .p-inputtext,
+:host ::ng-deep .pr-details-form .p-inputnumber,
+:host ::ng-deep .pr-details-form .p-dropdown,
+:host ::ng-deep .pr-details-form .p-calendar,
+:host ::ng-deep .pr-details-form .p-inputwrapper,
+:host ::ng-deep .pr-details-form .p-inputtextarea {
+    width: 100%;
+}
+
+:host ::ng-deep .pr-details-form .p-inputtext,
+:host ::ng-deep .pr-details-form .p-dropdown,
+:host ::ng-deep .pr-details-form .p-inputtextarea {
+    min-height: 2.5rem;
+    font-size: 0.85rem;
+}
+
+:host ::ng-deep .pr-details-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+}
+
+:host ::ng-deep .pr-details-table {
+    width: 100%;
+    min-width: 1000px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+:host ::ng-deep .pr-details-table .p-datatable-thead>tr>th,
+:host ::ng-deep .pr-details-table .p-datatable-tbody>tr>td {
+    padding: 0.55rem 0.5rem;
+    vertical-align: top;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    white-space: normal;
+    word-break: break-word;
+}
+
+:host ::ng-deep .pr-details-table .p-datatable-thead>tr>th {
+    background: #f8fafc;
+    color: #111827;
+    font-weight: 600;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: nowrap;
+}
+
+:host ::ng-deep .pr-details-table .p-datatable-tbody>tr>td {
+    border-bottom: 1px solid #f1f5f9;
+}
+
+:host ::ng-deep .pr-details-table .p-button-sm {
+    min-width: 2rem;
+    padding: 0.35rem 0.5rem;
+}
+
+@media (max-width: 1024px) {
+    :host ::ng-deep .pr-details-form {
+        padding: 0.65rem;
+    }
+}
+
+@media (max-width: 640px) {
+    :host ::ng-deep .pr-details-form {
+        padding: 0.5rem;
+    }
+
+    :host ::ng-deep .pr-details-table {
+        min-width: 900px;
+    }
+}

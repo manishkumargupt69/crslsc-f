@@ -1,0 +1,170 @@
+<div class="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-2" style="overflow: hidden;">
+  <!-- =================== HEADER =================== -->
+  <div class="flex items-center justify-between bg-white rounded-xl shadow-sm px-5 py-2 mb-3 border">
+    <!-- Left Section -->
+    <div>
+      <h1 class="text-lg font-semibold text-slate-800 tracking-wide flex items-center gap-2 m-0">
+        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md">
+          <i class="pi pi-truck text-white text-xl"></i>
+        </div>
+        <div class="flex flex-col">
+          <span class="uppercase font-bold text-slate-800 text-base">Fleet Operation Dashboard</span>
+          <span class="text-xs text-slate-400 font-normal">Real-time fleet monitoring &amp; status tracking</span>
+        </div>
+      </h1>
+    </div>
+
+    <!-- Right Section -->
+    <div class="flex items-center gap-3">
+      <button
+        pButton
+        pRipple
+        type="button"
+        icon="pi pi-refresh"
+        class="p-button-rounded p-button-text p-button-secondary p-button-sm"
+        pTooltip="Refresh Dashboard"
+        tooltipPosition="bottom"
+        (click)="loadCardSummary()"
+      ></button>
+      <div class="hidden md:flex flex-col text-right border-l pl-3">
+        <p class="text-xs text-slate-400 m-0">Today</p>
+        <p class="text-sm font-medium text-slate-700 m-0">{{ todayDate }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== LOADING STATE =================== -->
+  <div *ngIf="isCardLoading" class="flex items-center justify-center py-10">
+    <div class="text-center">
+      <div class="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-orange-500 mb-3"></div>
+      <p class="text-slate-600 font-medium text-sm">Loading fleet metrics...</p>
+    </div>
+  </div>
+
+  <!-- =================== ERROR STATE =================== -->
+  <div *ngIf="cardError && !isCardLoading" class="bg-red-50 border-l-4 border-red-500 p-3 mb-4 rounded-lg shadow-sm">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-red-700 font-semibold m-0">Error Loading Data</p>
+        <p class="text-red-600 text-sm m-0">{{ cardError }}</p>
+      </div>
+      <button (click)="loadCardSummary()" class="text-red-600 hover:text-red-800 font-medium text-sm underline cursor-pointer bg-transparent border-0">
+        Try Again
+      </button>
+    </div>
+  </div>
+
+  <!-- =================== SUMMARY CARDS =================== -->
+  <div *ngIf="!isCardLoading" class="space-y-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <!-- Vehicle Without Challan Card -->
+      <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-200 p-4 border-l-4 border-orange-500 border border-slate-100 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Fleet Status</span>
+            <div class="w-11 h-11 rounded-full bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center shadow-sm">
+              <i class="pi pi-exclamation-triangle text-white text-lg"></i>
+            </div>
+          </div>
+          <div>
+            <p class="text-slate-700 text-sm font-semibold m-0">Vehicle Without Challan</p>
+            <div class="flex items-baseline gap-2 mt-1">
+              <p class="text-3xl font-extrabold text-orange-600 m-0">{{ totalWithoutChallan }}</p>
+              <span class="text-xs text-slate-400 font-medium">Vehicles</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100">
+          <button
+            pButton
+            pRipple
+            type="button"
+            label="View All Challan Vehicle"
+            icon="pi pi-list"
+            class="p-button-sm p-button-outlined p-button-warning w-full font-medium"
+            (click)="openModal()"
+          ></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== MODAL: VEHICLES WITHOUT CHALLAN =================== -->
+  <p-dialog
+    [(visible)]="isModalOpen"
+    [modal]="true"
+    [maximizable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '95vw', height: '92vh' }"
+    [breakpoints]="{ '960px': '98vw', '640px': '100vw' }"
+    styleClass="vehicle-without-challan-dialog"
+    (onHide)="closeModal()"
+  >
+    <!-- Modal Custom Header -->
+    <ng-template pTemplate="header">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center">
+          <i class="pi pi-truck text-lg"></i>
+        </div>
+        <div>
+          <h2 class="text-base font-bold text-slate-800 m-0 flex items-center gap-2">
+            Vehicles Without Challan
+            <span *ngIf="totalItems > 0" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800">
+              {{ totalItems }}
+            </span>
+          </h2>
+          <p class="text-xs text-slate-500 m-0">Detailed status of active vehicles without assigned challan</p>
+        </div>
+      </div>
+    </ng-template>
+
+    <!-- Modal Content -->
+    <div class="dialog-content-wrapper flex flex-col h-full">
+      <!-- Filter Chips Toolbar -->
+      <div class="flex items-center gap-2 flex-wrap bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 mb-2 flex-shrink-0">
+        <span class="text-xs font-semibold text-slate-500 mr-1 uppercase">Period:</span>
+        <button
+          *ngFor="let chip of filterChips"
+          pButton
+          pRipple
+          type="button"
+          [label]="chip.label"
+          [icon]="chip.icon || ''"
+          [class.p-button-warning]="selectedFilter === chip.value"
+          [class.p-button-outlined]="selectedFilter !== chip.value"
+          [class.p-button-secondary]="selectedFilter !== chip.value"
+          class="p-button-sm filter-chip-btn text-xs font-medium"
+          (click)="onFilterChange(chip.value)"
+        ></button>
+      </div>
+
+      <!-- Reusable Master List Table -->
+      <div class="flex-1 min-h-0 master-list-container">
+        <app-master-list
+          [tableKey]="'LATEST-VEHICLE-WITHOUT-CHALLAN'"
+          [rowData]="rowData"
+          [columnDefs]="columnDefs"
+          [defaultColDef]="defaultColDef"
+          [gridOptions]="gridOptions"
+          [totalItems]="totalItems"
+          [page]="lastPayload.page"
+          [limit]="lastPayload.limit"
+          [showActionToolbar]="true"
+          [showGlobalSearch]="true"
+          [showExportButtons]="true"
+          [showPagination]="true"
+          [exportFn]="exportFn"
+          (payloadChange)="onTablePayload($event)"
+          [showAdd]="false"
+          [showEdit]="false"
+          [showDelete]="false"
+          [showView]="false"
+          [moduleName]="moduleName"
+          [componentName]="componentName"
+        ></app-master-list>
+      </div>
+    </div>
+  </p-dialog>
+</div>

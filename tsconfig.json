@@ -1,102 +1,35 @@
 /* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
 /* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
 {
-  "compileOnSave": false,
-  "compilerOptions": {
-    "noImplicitOverride": true,
-    "noPropertyAccessFromIndexSignature": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "skipLibCheck": true,
-    "isolatedModules": true,
-    "experimentalDecorators": true,
-    "importHelpers": true,
-    "target": "ES2022",
-    "module": "preserve",
-    "paths": {
-      "@/*": [
-        "./src/app/*"
-      ],
-      "@app/*": [
-        "./src/app/*"
-      ],
-      "@/app/*": [
-        "./src/app/*"
-      ],
-      "@core": [
-        "./src/app/core/index.ts"
-      ],
-      "@core/*": [
-        "./src/app/core/*"
-      ],
-      "@/core/i18n": [
-        "./src/app/core/i18n/index.ts"
-      ],
-      "@/core/i18n/*": [
-        "./src/app/core/i18n/*"
-      ],
-      "@/routeEndPoint": [
-        "./src/app/routeEndPoint.ts"
-      ],
-      "@layout": [
-        "./src/app/pages/main/index.ts"
-      ],
-      "@layout/*": [
-        "./src/app/pages/main/*"
-      ],
-      "@/layout": [
-        "./src/app/pages/main/index.ts"
-      ],
-      "@/layout/*": [
-        "./src/app/pages/main/*"
-      ],
-      "@shared": [
-        "./src/app/shared/index.ts"
-      ],
-      "@shared/*": [
-        "./src/app/shared/*"
-      ],
-      "@/shared": [
-        "./src/app/shared/index.ts"
-      ],
-      "@/shared/*": [
-        "./src/app/shared/*"
-      ],
-      "@shared/dynamic-form": [
-        "./src/app/shared/components/dynamic-form/index.ts"
-      ],
-      "@shared/master-list": [
-        "./src/app/shared/components/master-list/index.ts"
-      ],
-      "@/shared/dynamic-form": [
-        "./src/app/shared/components/dynamic-form/index.ts"
-      ],
-      "@/shared/master-list": [
-        "./src/app/shared/components/master-list/index.ts"
-      ],
-      "@pages/*": [
-        "./src/app/pages/*"
-      ],
-      "@env/*": [
-        "./src/environment/*"
-      ],
-      "src/*": [
-        "./src/*"
-      ]
-    }
-  },
-  "angularCompilerOptions": {
-    "enableI18nLegacyMessageIdFormat": false,
-    "strictInjectionParameters": true,
-    "strictInputAccessModifiers": true
-  },
-  "files": [],
-  "references": [
-    {
-      "path": "./tsconfig.app.json"
+    "compileOnSave": false,
+    "compilerOptions": {
+        "outDir": "./dist/out-tsc",
+        "rootDir": "./src",
+        "strict": true,
+        "noImplicitOverride": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "noImplicitReturns": true,
+        "resolveJsonModule": true,
+        "noFallthroughCasesInSwitch": true,
+        "skipLibCheck": true,
+        "isolatedModules": true,
+        "esModuleInterop": true,
+        "experimentalDecorators": true,
+        "moduleResolution": "bundler",
+        "importHelpers": true,
+        "target": "ES2022",
+        "module": "ES2022",
+        "baseUrl": "./",
+        "paths": {
+            "@/*": [
+                "src/app/*"
+            ]
+        }
     },
-    {
-      "path": "./tsconfig.spec.json"
+    "angularCompilerOptions": {
+        "enableI18nLegacyMessageIdFormat": false,
+        "strictInjectionParameters": true,
+        "strictInputAccessModifiers": true,
+        "strictTemplates": true
     }
-  ]
 }

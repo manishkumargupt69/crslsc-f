@@ -1,0 +1,7 @@
+.vehicle-form-section-title { font-size: 1rem; font-weight: 600; margin: 0 0 1rem; }
+.vehicle-form-tabs { display: flex; gap: .25rem; overflow-x: auto; border-bottom: 1px solid var(--surface-border); }
+.vehicle-form-tabs button { border: 0; border-bottom: 2px solid transparent; background: transparent; padding: .75rem 1rem; white-space: nowrap; color: var(--text-color); cursor: pointer; }
+.vehicle-form-tabs button.active { border-bottom-color: var(--primary-color); color: var(--primary-color); font-weight: 600; }
+.vehicle-table { min-width: 100%; border-collapse: collapse; }
+.vehicle-table th, .vehicle-table td { padding: .5rem; vertical-align: top; }
+.vehicle-table th { white-space: nowrap; }

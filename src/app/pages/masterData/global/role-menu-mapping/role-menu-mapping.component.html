@@ -1,0 +1,70 @@
+<div class="card w-full mt-1.5 p-6">
+    <form [formGroup]="form">
+        <div class="scroll-body">
+            <div class="grid grid-cols-12 gap-4">
+                <!-- Role Dropdown -->
+                <div *ngIf="showRoleDropdown" class="col-span-12 md:col-span-4">
+                    <label for="mapcontrole" class="block text-gray-700 font-medium mb-2">{{t('label.roleName',
+                        'Role')}}</label>
+                    <p-dropdown id="mapcontrole" formControlName="mapcontrole" [options]="roleOptions"
+                        optionLabel="displayLabel" optionValue="id" [disabled]="selectedClientId && clientId===1000"
+                        [readonly]="selectedClientId && clientId===1000"
+                        placeholder="{{t('placeholder.selectRole', 'Select Role')}}" [filter]="clientId != 1000"
+                        (onFilter)="onRoleDropdownTypeahead($event)" [appendTo]="'body'"
+                        [style]="{ width: '100%', minHeight: '2.5rem' }"></p-dropdown>
+                </div>
+
+            </div>
+
+            <span style="color: red;" *ngIf="!showRoleDropdown">{{ t('info.onlyClientAdminAccess', 'Only Client Admin Can Access This Page') }}</span>
+
+            <!-- Tree Structure -->
+            <div class="col-span-12 md:col-span-6 mt-6" *ngIf="treeStructure.length">
+                <div class="tree-scroll">
+                    <p-tree [value]="treeStructure" class="w-full">
+                        <ng-template let-node pTemplate="default">
+                            <div class="flex items-center justify-between w-full px-2 py-2 gap-4 hover:bg-gray-50">
+                                <div class="flex-1 text-sm text-gray-800 flex items-center gap-2">
+                                    <p-checkbox [binary]="true" [ngModel]="isNodeChecked(node)"
+                                        [ngModelOptions]="{ standalone: true }" [disabled]="isCheckboxDisabled(node)"
+                                        (onChange)="onCheckboxChange(node, $event.checked, $event.originalEvent)"
+                                        (mousedown)="$event.stopPropagation()"
+                                        (click)="$event.stopPropagation()"></p-checkbox>
+                                    <span [class.text-gray-400]="isCheckboxDisabled(node)"
+                                        [class.cursor-not-allowed]="isCheckboxDisabled(node)">
+                                        {{ node.label }}
+                                    </span>
+                                </div>
+                                <div *ngIf="node?.data?.availableActions?.length && node.data.hasAccess"
+                                    class="tree-action-wrap min-w-[300px] max-w-sm" (click)="$event.stopPropagation()">
+                                    <p-multiSelect #actionDropdown
+                                        [options]="getActionOptions(node.data.availableActions)"
+                                        [(ngModel)]="node.data.assignedActions" [ngModelOptions]="{ standalone: true }"
+                                        (onChange)="onActionsChange(node)" display="chip"
+                                        placeholder="{{ t('placeholder.actions', 'Actions')}}" class="w-full"
+                                        [appendTo]="'body'"></p-multiSelect>
+                                </div>
+                            </div>
+                        </ng-template>
+                    </p-tree>
+                </div>
+            </div>
+        </div>
+
+        <!-- Buttons -->
+        <div *ngIf="showRoleDropdown" class="footer-actions">
+            <div class="flex gap-2">
+                <p-button type="button" label="{{ t('buttons.reset', 'Reset')}}" icon="pi pi-refresh"
+                    class="p-button-secondary" (click)="onReset()"></p-button>
+            </div>
+
+            <div class="flex gap-2">
+                <p-button *ngIf="embedMode" type="button" label="{{t('buttons.cancel', 'Cancel')}}"
+                    class="p-button-text" (click)="onCancel()"></p-button>
+                <p-button type="button" label="{{t('buttons.submit', 'Submit')}}" [disabled]="form.invalid"
+                    icon="pi pi-check" class="p-button-primary" (click)="submitForm()"></p-button>
+            </div>
+        </div>
+
+    </form>
+</div>

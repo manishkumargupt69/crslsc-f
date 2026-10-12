@@ -1,0 +1,44 @@
+<form *ngIf="editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
+	<div class="card w-full mt-1.5 p-8">
+		<div class="grid grid-cols-12 gap-4">
+			<div class="form-field col-span-4">
+				<label for="name" class="block text-gray-700 font-medium mb-2">
+					{{ t('label.oemName', 'OEM Name') }} <span class="text-red-500">*</span>
+				</label>
+				<input
+					pInputText
+					id="name"
+					type="text"
+					formControlName="name"
+					class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+					[placeholder]="t('placeholder.enterOemName', 'Enter OEM Name')"
+					[readonly]="isReadOnly"
+				/>
+				<div *ngIf="editForm.get('name')?.invalid && editForm.get('name')?.touched" class="text-red-500 text-sm mt-1">
+					<span *ngIf="editForm.get('name')?.errors?.['required']">{{ t('errorMessages.oemNameRequired', 'OEM Name is required') }}</span>
+					<span *ngIf="editForm.get('name')?.errors?.['pattern']">{{ t('errorMessages.oemNamePattern', 'OEM Name must be between 2 and 100 characters') }}</span>
+				</div>
+			</div>
+		</div>
+	</div>
+</form>
+
+<div *ngIf="!isReadOnly" class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+	<div class="sticky-actions-left flex gap-2">
+		<button pButton type="button" (click)="onCancel()" icon="pi pi-times" class="p-button-primary"
+			[label]="t('buttons.cancel', 'Cancel')"></button>
+		<button pButton type="button" (click)="onReset()" icon="pi pi-refresh" class="p-button-primary"
+			[label]="t('buttons.reset', 'Reset')"></button>
+	</div>
+	<div class="sticky-actions-right flex gap-2">
+		<button
+			pButton
+			type="button"
+			(click)="onSubmit()"
+			[label]="addEditType === 'Save' ? t('buttons.save', 'Save') : t('buttons.update', 'Update')"
+			icon="pi pi-save"
+			class="p-button-primary"
+			[disabled]="!editForm.valid">
+		</button>
+	</div>
+</div>

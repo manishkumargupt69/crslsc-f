@@ -1,505 +1,1217 @@
-/* ==========================================================================
-   CSRLSC Enterprise Design System & Global Styles
-   Angular 22 + PrimeNG 22 (Aura Preset) + AG Grid 36
-   ========================================================================== */
+/* Global Styles Entry Point */
+
+/* Tailwind CSS (only if configured properly) */
+@use './tailwind.css';
+
+/* Layout and Theme */
+@use './assets/layout/layout.scss';
+@use './styles/ui-refactor';
+@use './styles/rtl';
 
 /* PrimeIcons */
 @use 'primeicons/primeicons.css';
 
-#p-license-host {
-  display: none !important;
-  visibility: hidden !important;
+/* Universal scrollbar suppressor for mouse-wheel scrollable areas */
+.no-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+
+  &::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
 }
 
-/* ── Light Mode Design Tokens ────────────────────────────────────────────── */
+/* ── Rate-chart column filter popover (appended to body) ───────────── */
+.rc-filter-popover {
+  .p-popover-content {
+    padding: 0 !important;
+  }
+}
+
+.rc-filter-popup {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+
+  .rc-filter-popup-search {
+    padding: 0.5rem 0.5rem 0.25rem;
+    border-bottom: 1px solid #f3f4f6;
+
+    .rc-filter-search-input {
+      height: 1.875rem;
+      font-size: 0.8125rem;
+      padding: 0 0.5rem;
+      width: 100%;
+    }
+  }
+
+  .rc-filter-listbox {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+
+    .p-listbox-list-wrapper {
+      max-height: 200px;
+    }
+
+    .p-listbox-option {
+      font-size: 0.8125rem;
+      padding: 0.35rem 0.6rem;
+    }
+  }
+
+  .rc-filter-popup-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.35rem 0.6rem;
+    border-top: 1px solid #f3f4f6;
+    gap: 0.5rem;
+
+    .rc-filter-count {
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+
+    .rc-filter-clear-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #dc2626;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0.2rem 0.35rem;
+      border-radius: 4px;
+      white-space: nowrap;
+
+      &:hover {
+        background: #fef2f2;
+      }
+
+      &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+    }
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────── */
+
+.error-text {
+  color: #F25C05;
+  font-size: 0.8em;
+  margin-bottom: 2px;
+}
+
+.d-none {
+  display: none !important;
+}
+
+
+/* Fonts are self-hosted via @fontsource packages — loaded through angular.json styles */
+
 :root {
-  /* Typography */
-  --primary-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --app-body-font-size: 0.8125rem;
-  --app-label-font-size: 0.8125rem;
+  --primary-font: "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+  --app-text-color: #334155;
+  --app-text-muted: #475569;
+  --app-placeholder-color: #c7d2df;
+  --app-heading-color: #0f172a;
+  --app-body-font-size: 0.875rem;
+  --app-label-font-size: 0.875rem;
+  --app-table-font-size: 0.875rem;
   --app-body-font-weight: 400;
   --app-label-font-weight: 500;
   --app-button-font-weight: 500;
   --app-heading-font-weight: 600;
   --app-heading-strong-font-weight: 700;
-
-  /* Typography Colors */
-  --text-color: #0f172a;
-  --text-color-secondary: #64748b;
-  --text-muted: #94a3b8;
-  --app-text-color: var(--text-color);
-  --app-text-muted: var(--text-color-secondary);
-  --app-heading-color: var(--text-color);
-
-  /* Semantic Surfaces */
-  --surface-ground: #f4f6fb;
-  --surface-card: #ffffff;
-  --surface-overlay: #ffffff;
-  --surface-border: #e2e8f0;
-  --surface-hover: #f1f5f9;
-  --surface-active: #e0e7ff;
-  --surface-section: #f8fafc;
-
-  /* Brand Accents & Gradients (Home Page Reddish-Orange Theme) */
-  --primary-color: #ea580c;
-  --primary-hover: #c2410c;
-  --primary-active: #9a3412;
-  --primary-contrast: #ffffff;
-  --primary-gradient: linear-gradient(135deg, #ff5722 0%, #ff6a00 50%, #ea580c 100%);
-  --primary-glow: 0 4px 14px rgba(234, 88, 12, 0.35);
-  --accent-gradient: linear-gradient(135deg, #ff6a00 0%, #ea580c 100%);
-
-  /* Universal Action Button System */
-  --app-btn-bg: #ea580c;
-  --app-btn-bg-hover: #c2410c;
-  --app-btn-text: #ffffff;
-  --app-btn-border: #ea580c;
-  --app-btn-shadow: 0 2px 6px rgba(234, 88, 12, 0.25);
-
-  /* Semantic Statuses */
-  --success-color: #10b981;
-  --success-bg: rgba(16, 185, 129, 0.1);
-  --warning-color: #f59e0b;
-  --warning-bg: rgba(245, 158, 11, 0.1);
-  --danger-color: #ef4444;
-  --danger-bg: rgba(239, 68, 68, 0.1);
-  --info-color: #0ea5e9;
-  --info-bg: rgba(14, 165, 233, 0.1);
-
-  /* Shadows & Glassmorphism */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
-  --shadow-md: 0 4px 10px -1px rgba(0, 0, 0, 0.06), 0 2px 5px -2px rgba(0, 0, 0, 0.04);
-  --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.08), 0 4px 8px -4px rgba(0, 0, 0, 0.04);
-  --shadow-xl: 0 20px 30px -5px rgba(0, 0, 0, 0.1);
-  --glass-bg: rgba(255, 255, 255, 0.84);
-  --glass-border: rgba(226, 232, 240, 0.85);
-  --glass-blur: blur(14px);
-
-  /* AG Grid Quartz Theme (Light Mode) */
-  --ag-font-family: var(--primary-font);
-  --ag-font-size: 0.8125rem;
-  --ag-grid-size: 4px;
-  --ag-row-height: 34px;
-  --ag-header-height: 34px;
-  --ag-background-color: #ffffff;
-  --ag-header-background-color: #1e293b;
-  --ag-header-foreground-color: #f8fafc;
-  --ag-header-cell-hover-background-color: #283548;
-  --ag-header-cell-moving-background-color: #334155;
-  --ag-border-color: #e2e8f0;
-  --ag-row-border-color: #f1f5f9;
-  --ag-row-hover-color: #f8fafc;
-  --ag-selected-row-background-color: #eef2ff;
-  --ag-odd-row-background-color: #fcfdfe;
-  --ag-data-color: #1e293b;
-  --ag-card-radius: 8px;
-  --ag-cell-horizontal-border: 1px solid #e2e8f0;
+  --app-table-header-font-weight: 600;
+  --app-placeholder-font-weight: 400;
+  --app-body-line-height: 1.5;
+  --app-heading-line-height: 1.3;
+  --app-input-line-height: 1.4;
+  --app-table-line-height: 1.45;
+  --app-table-cell-padding-y: 0.625rem;
+  --app-table-cell-padding-x: 0.75rem;
+  --app-breakpoint-mobile: 576px;
+  --app-breakpoint-tablet: 768px;
+  --app-breakpoint-desktop: 1200px;
+  --app-page-max-width: 1440px;
+  --app-page-padding-x: clamp(0.35rem, 0.45vw + 0.2rem, 0.75rem);
+  --app-page-padding-y: clamp(0.2rem, 0.35vw + 0.12rem, 0.45rem);
+  --app-section-gap: clamp(0.3rem, 0.45vw + 0.15rem, 0.55rem);
+  --app-form-grid-gap: 0.9rem;
+  --app-form-grid-min: 15rem;
+  --app-form-grid-min-compact: 12rem;
+  --app-sticky-actions-offset: 0;
 }
 
-/* ── Dark Mode Design Tokens ─────────────────────────────────────────────── */
-html.app-dark,
-.app-dark {
-  /* Typography Colors */
-  --text-color: #f8fafc;
-  --text-color-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --app-text-color: var(--text-color);
-  --app-text-muted: var(--text-color-secondary);
-  --app-heading-color: var(--text-color);
-
-  /* Semantic Surfaces (Deep Obsidian & Midnight Slate) */
-  --surface-ground: #0a0e1a;
-  --surface-card: #121829;
-  --surface-overlay: #192138;
-  --surface-border: #1e293b;
-  --surface-hover: #1c263e;
-  --surface-active: #243252;
-  --surface-section: #0f1523;
-
-  /* Brand Accents & Gradients (Reddish-Orange Universal Theme) */
-  --primary-color: #ea580c;
-  --primary-hover: #ff6a00;
-  --primary-active: #c2410c;
-  --primary-contrast: #ffffff;
-  --primary-gradient: linear-gradient(135deg, #ff5722 0%, #ff6a00 50%, #ea580c 100%);
-  --primary-glow: 0 4px 16px rgba(234, 88, 12, 0.4);
-  --accent-gradient: linear-gradient(135deg, #ff6a00 0%, #ea580c 100%);
-
-  /* Universal Action Button System (Dark Mode) */
-  --app-btn-bg: #ea580c;
-  --app-btn-bg-hover: #ff6a00;
-  --app-btn-text: #ffffff;
-  --app-btn-border: #ea580c;
-  --app-btn-shadow: 0 2px 6px rgba(234, 88, 12, 0.35);
-
-  /* Semantic Statuses */
-  --success-color: #34d399;
-  --success-bg: rgba(52, 211, 153, 0.15);
-  --warning-color: #fbbf24;
-  --warning-bg: rgba(251, 191, 36, 0.15);
-  --danger-color: #f87171;
-  --danger-bg: rgba(248, 113, 113, 0.15);
-  --info-color: #38bdf8;
-  --info-bg: rgba(56, 189, 248, 0.15);
-
-  /* Shadows & Glassmorphism */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.7);
-  --shadow-xl: 0 20px 35px rgba(0, 0, 0, 0.85);
-  --glass-bg: rgba(18, 24, 41, 0.84);
-  --glass-border: rgba(30, 41, 59, 0.85);
-  --glass-blur: blur(14px);
-
-  /* AG Grid Quartz Theme (Dark Mode) */
-  --ag-background-color: #121829;
-  --ag-header-background-color: #0f1523;
-  --ag-header-foreground-color: #f8fafc;
-  --ag-header-cell-hover-background-color: #182238;
-  --ag-header-cell-moving-background-color: #1e293b;
-  --ag-border-color: #1e293b;
-  --ag-row-border-color: #172033;
-  --ag-row-hover-color: #192237;
-  --ag-selected-row-background-color: #1e2e50;
-  --ag-odd-row-background-color: #101625;
-  --ag-data-color: #f8fafc;
+@media (max-width: 1024px) {
+  :root {
+    --app-page-padding-x: 0.35rem;
+    --app-page-padding-y: 0.2rem;
+    --app-form-grid-gap: 0.8rem;
+  }
 }
 
-/* ── Global Document Reset & Base ────────────────────────────────────────── */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@media (max-width: 768px) {
+  :root {
+    --app-page-padding-x: 0.25rem;
+    --app-page-padding-y: 0.15rem;
+    --app-section-gap: 0.25rem;
+    --app-form-grid-gap: 0.75rem;
+    --app-form-grid-min: 100%;
+    --app-form-grid-min-compact: 100%;
+  }
 }
 
-html,
 body {
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
   font-family: var(--primary-font);
   font-size: var(--app-body-font-size);
   font-weight: var(--app-body-font-weight);
-  color: var(--text-color);
-  background-color: var(--surface-ground);
+  color: var(--app-text-color);
+  line-height: var(--app-body-line-height);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  text-rendering: optimizeLegibility;
 }
 
-/* ── Custom Scrollbar ────────────────────────────────────────────────────── */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+.app-page-shell,
+.booking-request-create-container,
+.layout-content-wrapper .layout-content>* {
+  min-width: 0;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+.layout-content-wrapper .layout-content {
+  padding:
+    clamp(0.08rem, 0.15vw + 0.04rem, 0.18rem) var(--app-page-padding-x) 0.08rem;
+  gap: var(--app-section-gap);
 }
 
-::-webkit-scrollbar-thumb {
-  background: var(--surface-border);
-  border-radius: 9999px;
-
-  &:hover {
-    background: var(--text-color-secondary);
-  }
+.app-page-shell,
+.booking-request-create-container {
+  width: 100%;
 }
 
-/* ── Focus Rings ─────────────────────────────────────────────────────────── */
-:focus-visible {
-  outline: 2px solid var(--primary-color);
-  outline-offset: 2px;
+.app-form-card,
+.booking-request-create-container .form-card .p-card,
+.dynamic-form-host .card,
+.card.w-full {
+  width: 100%;
+  max-width: 100%;
 }
 
-/* ── AG Grid Density, Header & Cell Typography ───────────────────────────── */
-.ag-theme-quartz,
-.ag-root-wrapper,
-ag-grid-angular {
-  --ag-font-family: var(--primary-font);
-  --ag-font-size: 0.875rem;
-  --ag-header-height: 40px;
-  --ag-row-height: 36px;
-
-  .ag-header {
-    background-color: #1e293b !important;
-    border-bottom: 1px solid var(--surface-border) !important;
-  }
-
-  .ag-header-cell,
-  .ag-header-cell-label,
-  .ag-header-cell-text {
-    color: #f8fafc !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.01em;
-  }
-
-  .ag-header-icon,
-  .ag-icon {
-    color: #94a3b8 !important;
-    font-size: 14px;
-  }
-
-  .ag-row {
-    background-color: var(--surface-card) !important;
-    color: var(--text-color) !important;
-    border-bottom: 1px solid var(--surface-border) !important;
-
-    &:hover {
-      background-color: var(--surface-hover) !important;
-    }
-
-    &.ag-row-selected {
-      background-color: var(--surface-active) !important;
-    }
-  }
-
-  .ag-cell {
-    color: var(--text-color) !important;
-    display: flex;
-    align-items: center;
-    line-height: normal;
-  }
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--app-form-grid-min)), 1fr));
+  gap: var(--app-form-grid-gap);
+  align-items: start;
 }
 
-/* ── Status Badges in AG Grid Tables ─────────────────────────────────────── */
-.status-badge {
+.form-grid--compact {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--app-form-grid-min-compact)), 1fr));
+}
+
+.form-field,
+.form-section,
+.input-group {
+  min-width: 0;
+}
+
+.form-field>label,
+.input-label,
+.form-label {
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.65rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  font-size: var(--app-label-font-size);
+  font-weight: var(--app-label-font-weight);
+  color: var(--app-text-muted);
+}
 
-  &.status-active {
-    background: rgba(16, 185, 129, 0.12);
-    color: #059669;
-    border: 1px solid rgba(16, 185, 129, 0.3);
+.required,
+.required-mark {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.error-message,
+.error-text,
+.form-error,
+.p-error,
+small.p-error,
+.invalid-feedback,
+.field-error {
+  font-size: 0.785rem;
+  line-height: 1.35;
+  color: #dc2626 !important;
+  font-weight: 500;
+  margin-top: 0.25rem;
+  display: block;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.dynamic-form-sticky-actions,
+.transport-route-form-sticky-actions,
+.sticky-form-actions {
+  bottom: var(--app-sticky-actions-offset);
+}
+
+.dynamic-form-sticky-actions,
+.transport-route-form-sticky-actions,
+.sticky-form-actions,
+.booking-request-create-container .dynamic-form-sticky-actions,
+.booking-request-create-container .transport-route-form-sticky-actions,
+.booking-request-create-container .sticky-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.dynamic-form-sticky-actions.split-actions,
+.transport-route-form-sticky-actions.split-actions,
+.sticky-form-actions.split-actions,
+.booking-request-create-container .dynamic-form-sticky-actions.split-actions,
+.booking-request-create-container .transport-route-form-sticky-actions.split-actions,
+.booking-request-create-container .sticky-form-actions.split-actions {
+  justify-content: space-between;
+}
+
+.dynamic-form-sticky-actions .sticky-actions-left,
+.dynamic-form-sticky-actions .sticky-actions-right,
+.transport-route-form-sticky-actions .sticky-actions-left,
+.transport-route-form-sticky-actions .sticky-actions-right,
+.sticky-form-actions .sticky-actions-left,
+.sticky-form-actions .sticky-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.dynamic-form-sticky-actions.split-actions .sticky-actions-right,
+.transport-route-form-sticky-actions.split-actions .sticky-actions-right,
+.sticky-form-actions.split-actions .sticky-actions-right {
+  margin-left: auto;
+}
+
+.dynamic-form-sticky-actions .p-button,
+.dynamic-form-sticky-actions button,
+.transport-route-form-sticky-actions .p-button,
+.transport-route-form-sticky-actions button,
+.sticky-form-actions .p-button,
+.sticky-form-actions button,
+.form-actions .p-button,
+.form-actions button {
+  flex-shrink: 0;
+}
+
+/* Improve contrast for PrimeNG text buttons (commonly used for Cancel actions in dialogs). */
+.p-dialog .p-dialog-footer .p-button.p-button-text,
+.p-confirm-dialog .p-dialog-footer .p-button.p-button-text,
+.p-dynamic-dialog .p-dialog-footer .p-button.p-button-text {
+  background: #dc2626 !important;
+  /* red */
+  border: 1px solid #b91c1c !important;
+  color: #ffffff !important;
+}
+
+.p-dialog .p-dialog-footer .p-button.p-button-text:enabled:hover,
+.p-confirm-dialog .p-dialog-footer .p-button.p-button-text:enabled:hover,
+.p-dynamic-dialog .p-dialog-footer .p-button.p-button-text:enabled:hover,
+.p-dialog .p-dialog-footer .p-button.p-button-text:focus,
+.p-confirm-dialog .p-dialog-footer .p-button.p-button-text:focus,
+.p-dynamic-dialog .p-dialog-footer .p-button.p-button-text:focus {
+  background: #b91c1c !important;
+  /* darker red */
+  border-color: #991b1b !important;
+  color: #ffffff !important;
+}
+
+.p-dialog .p-dialog-footer .p-button.p-button-text .p-button-icon,
+.p-confirm-dialog .p-dialog-footer .p-button.p-button-text .p-button-icon,
+.p-dynamic-dialog .p-dialog-footer .p-button.p-button-text .p-button-icon {
+  color: inherit !important;
+}
+
+/* Fix low-contrast secondary buttons (light background + white text) globally. */
+.p-button.p-button-secondary:not(.p-button-text):not(.p-button-outlined) {
+  background: #6b7280 !important;
+  border-color: #4b5563 !important;
+  color: #ffffff !important;
+}
+
+.p-button.p-button-secondary:not(.p-button-text):not(.p-button-outlined):enabled:hover,
+.p-button.p-button-secondary:not(.p-button-text):not(.p-button-outlined):focus {
+  background: #4b5563 !important;
+  border-color: #374151 !important;
+  color: #ffffff !important;
+}
+
+.p-button.p-button-secondary:not(.p-button-text):not(.p-button-outlined) .p-button-icon {
+  color: inherit !important;
+}
+
+.tabular-table-container,
+.table-responsive-shell {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tabular-table-container .p-datatable,
+.table-responsive-shell table,
+.table-responsive-shell .ag-root-wrapper {
+  min-width: 40rem;
+}
+
+.stepper-container {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.stepper {
+  min-width: max-content;
+}
+
+.dynamic-form-host .card,
+.booking-request-create-container .form-card .p-card {
+  padding: clamp(0.6rem, 1vw, 0.9rem);
+}
+
+.dynamic-form-host .grid.grid-cols-12,
+.booking-request-create-container .form-grid {
+  row-gap: var(--app-form-grid-gap);
+}
+
+.dynamic-form-host .tabular-input-form .grid.grid-cols-12 {
+  row-gap: 0.75rem;
+}
+
+.dynamic-form-host .p-datepicker,
+.dynamic-form-host .p-dropdown,
+.dynamic-form-host .p-select,
+.dynamic-form-host .p-multiselect,
+.dynamic-form-host .p-inputtext,
+.dynamic-form-host .p-inputtextarea,
+.booking-request-create-container .p-datepicker,
+.booking-request-create-container .p-dropdown,
+.booking-request-create-container .p-select,
+.booking-request-create-container .p-multiselect,
+.booking-request-create-container .p-inputtext,
+.booking-request-create-container .p-inputtextarea {
+  width: 100% !important;
+  max-width: 100%;
+}
+
+.dynamic-form-host .tabular-input-form,
+.booking-request-create-container .step-panel,
+.booking-request-create-container .invoice-item,
+.booking-request-create-container .charge-item {
+  border-radius: var(--app-radius-lg);
+}
+
+[app-footer] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.15rem 0.55rem;
+  color: var(--topbar-item-text-color);
+  border: 1px solid color-mix(in srgb, var(--topbar-menu-button-bg) 18%, transparent);
+  font-size: 0.74rem;
+  min-height: 1.55rem;
+  line-height: 1;
+  background-color: color-mix(in srgb, var(--topbar-bg) 80%, white 40%);
+  overflow: hidden;
+  flex-wrap: nowrap;
+}
+
+.app-footer__text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 1.1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+
+.app-footer__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+  height: 100%;
+}
+
+.app-footer__icon-btn {
+  width: 1.35rem !important;
+  min-width: 1.35rem !important;
+  height: 1.35rem !important;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--primary-color);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.app-footer__icon-btn:hover,
+.app-footer__icon-btn:focus,
+.app-footer__icon-btn:focus-visible {
+  background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+  border: none;
+  border-radius: 999px;
+  box-shadow: none;
+  outline: none;
+  color: color-mix(in srgb, var(--primary-color) 85%, black 15%);
+  transform: translateY(-1px);
+}
+
+.app-footer__icon-btn:active {
+  background: color-mix(in srgb, var(--primary-color) 22%, transparent);
+  border: none;
+  border-radius: 999px;
+  box-shadow: none;
+  outline: none;
+  color: color-mix(in srgb, var(--primary-color) 82%, black 18%);
+  transform: translateY(0) scale(0.92);
+}
+
+p,
+span,
+div,
+a,
+button,
+input,
+textarea,
+select,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+label,
+td,
+th,
+li {
+  font-family: var(--primary-font);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--app-heading-color);
+  letter-spacing: -0.01em;
+  line-height: var(--app-heading-line-height);
+}
+
+h1,
+h2 {
+  font-weight: var(--app-heading-strong-font-weight);
+}
+
+h3,
+h4,
+h5,
+h6 {
+  font-weight: var(--app-heading-font-weight);
+}
+
+i {
+  font-family: inherit !important;
+}
+
+.pi {
+  font-family: 'primeicons' !important;
+}
+
+.material-icons {
+  font-family: 'Material Icons' !important;
+}
+
+.fa,
+.fas,
+.far,
+.fab {
+  font-family: 'Font Awesome 5 Free' !important;
+}
+
+.p-button-label,
+.p-inputtext,
+.p-dropdown-label {
+  font-family: var(--primary-font);
+  font-size: var(--app-body-font-size);
+  font-weight: var(--app-body-font-weight);
+  color: var(--topbar-menu-button-text-color);
+}
+
+.p-inputchips {
+  height: calc(2.5rem + 1px);
+  min-height: calc(2.5rem + 1px);
+}
+
+.p-inputchips .p-inputchips-input {
+  height: calc(2.5rem - 1px);
+  min-height: calc(2.5rem - 1px);
+  align-items: center;
+  padding: 0 0.75rem;
+}
+
+.p-inputchips .p-inputchips-input-item {
+  display: flex;
+  align-items: center;
+  min-height: calc(2.5rem - 1px);
+}
+
+.p-inputchips .p-inputchips-input-item input {
+  height: 100%;
+  min-height: 100%;
+  font-family: var(--primary-font);
+  font-size: var(--app-body-font-size);
+  line-height: var(--app-input-line-height);
+}
+
+.p-button,
+.p-button .p-button-label,
+button,
+[type='button'],
+[type='submit'],
+[type='reset'] {
+  font-weight: var(--app-button-font-weight);
+  letter-spacing: 0.01em;
+}
+
+.ag-cell,
+.ag-header-cell-text {
+  font-family: var(--primary-font);
+  font-size: var(--app-table-font-size);
+  color: var(--app-text-color);
+}
+
+.ag-cell {
+  font-weight: var(--app-body-font-weight);
+}
+
+.ag-header-cell-text {
+  font-weight: var(--app-table-header-font-weight);
+  color: var(--topbar-item-text-color) !important;
+}
+
+label,
+.p-floatlabel label,
+.p-field label,
+.form-label,
+.col-form-label {
+  font-size: var(--app-label-font-size);
+  font-weight: var(--app-label-font-weight);
+  color: var(--app-text-muted);
+}
+
+input,
+textarea,
+select,
+.p-inputtext,
+.p-dropdown-label,
+.p-multiselect-label,
+.p-datepicker-input,
+.p-inputnumber-input {
+  color: var(--app-text-color);
+  font-weight: var(--app-body-font-weight);
+  line-height: var(--app-input-line-height);
+}
+
+input::placeholder,
+input[type='text']::placeholder,
+input[type='search']::placeholder,
+input[type='email']::placeholder,
+input[type='number']::placeholder,
+input[type='tel']::placeholder,
+input[type='url']::placeholder,
+input[type='password']::placeholder,
+textarea::placeholder,
+textarea.p-inputtextarea::placeholder,
+.p-inputtext::placeholder,
+input.p-inputtext::placeholder,
+textarea.p-inputtext::placeholder,
+.p-inputtextarea::placeholder,
+.p-filled input::placeholder,
+.p-filled .p-inputtext::placeholder,
+.p-inputtext::placeholder,
+.p-datepicker-input::placeholder,
+.p-inputnumber-input::placeholder {
+  color: var(--app-placeholder-color) !important;
+  font-weight: var(--app-placeholder-font-weight);
+  opacity: 1;
+}
+
+.p-inputwrapper .p-placeholder,
+.p-dropdown-label.p-placeholder,
+.p-multiselect-label.p-placeholder,
+.p-datepicker .p-inputtext::placeholder,
+.p-autocomplete-input::placeholder,
+.p-password-input::placeholder {
+  color: var(--app-placeholder-color) !important;
+  font-weight: var(--app-placeholder-font-weight);
+}
+
+td,
+.p-datatable-tbody>tr>td,
+.p-treetable-tbody>tr>td,
+.p-table-tbody>tr>td {
+  font-size: var(--app-table-font-size);
+  font-weight: var(--app-body-font-weight);
+  color: var(--app-text-color);
+  line-height: var(--app-table-line-height);
+}
+
+th,
+.p-datatable-thead>tr>th,
+.p-treetable-thead>tr>th,
+.p-table-thead>tr>th {
+  font-size: var(--app-table-font-size);
+  font-weight: var(--app-table-header-font-weight);
+  line-height: var(--app-table-line-height);
+  letter-spacing: 0.01em;
+}
+
+.p-datatable-thead>tr>th,
+.p-datatable-tbody>tr>td,
+.p-treetable-thead>tr>th,
+.p-treetable-tbody>tr>td,
+.p-table-thead>tr>th,
+.p-table-tbody>tr>td,
+table th,
+table td {
+  padding: var(--app-table-cell-padding-y) var(--app-table-cell-padding-x);
+}
+
+.snackbar-light {
+  background: #fff !important;
+  color: #222 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 1rem;
+  text-align: center;
+  z-index: 9999 !important;
+}
+
+.snackbar-on-top {
+  z-index: 9999 !important;
+}
+
+::ng-deep .mat-mdc-snack-bar-container.snackbar-on-top {
+  z-index: 9999 !important;
+}
+
+.cdk-overlay-container .mat-mdc-snack-bar-container {
+  z-index: 9999 !important;
+}
+
+.mat-mdc-snack-bar-container .mat-mdc-button.mat-mdc-snack-bar-action:not(:disabled) {
+  --mat-text-button-state-layer-color: rgb(255, 0, 0) !important;
+}
+
+.layout-sidebar {
+  top: 3.2rem;
+  height: calc(100dvh - 5.1rem); /* Precisely touches the footer */
+  // z-index: 1101 !important;
+}
+
+.p-multiselect-panel,
+.p-dropdown-panel {
+  max-width: 90vw !important;
+}
+
+.max-w-8xl {
+  max-width: 92rem;
+}
+
+.ag-cell .ag-cell-value {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.ag-cell:hover .ag-cell-value {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  text-overflow: unset !important;
+  margin-right: 0rem !important;
+}
+
+.ag-cell-wrapper {
+  align-items: unset !important;
+}
+
+.ag-cell::-webkit-scrollbar {
+  height: 0 !important;
+}
+
+.ag-cell::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+.ag-cell::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.25) !important;
+  border-radius: 8px !important;
+}
+
+.p-dropdown-panel {
+  z-index: 9999 !important;
+  max-width: calc(100vw - 1rem);
+  overflow-x: hidden;
+}
+
+.p-paginator .p-dropdown .p-dropdown-panel {
+  max-height: 200px !important;
+}
+
+.ag-header {
+  background-color: var(--topbar-bg) !important;
+  color: var(--topbar-item-text-color) !important;
+}
+
+.ag-header-cell-resize {
+  background-color: var(--topbar-menu-button-text-color) !important;
+  color: var(--topbar-item-text-color) !important;
+  width: 0.21rem !important;
+  margin: 0.1rem !important;
+}
+
+// Avoid overriding PrimeNG semantic button variants globally (secondary/success/etc).
+// Theme/Ultima layer controls these; feature-specific styling should be scoped.
+
+.tabular-table-container {
+  overflow-x: auto;
+  width: 100%;
+  display: block;
+}
+
+.tabular-table-container .p-datatable-table {
+  min-width: max-content;
+}
+
+.tabular-table-container .p-datatable-thead>tr>th {
+  white-space: nowrap;
+}
+
+.tabular-table-container .p-datatable-tbody>tr>td {
+  white-space: normal;
+  word-break: break-word;
+  max-width: 250px;
+}
+
+@media (max-width: 1024px) {
+  .booking-request-create-container .header-content {
+    padding-inline: var(--app-page-padding-x);
+    gap: 1rem;
   }
 
-  &.status-inactive {
-    background: rgba(100, 116, 139, 0.12);
-    color: #64748b;
-    border: 1px solid rgba(100, 116, 139, 0.3);
+  .tabular-table-container .p-datatable,
+  .table-responsive-shell table,
+  .table-responsive-shell .ag-root-wrapper {
+    min-width: 34rem;
   }
 }
 
-html.app-dark,
-.app-dark {
-  .status-badge {
-    &.status-active {
-      background: rgba(16, 185, 129, 0.22);
-      color: #34d399;
-      border-color: rgba(16, 185, 129, 0.4);
+.p-button {
+  height: 2rem;
+  border-radius: 6px;
+  font-size: 14px;
+  min-width: 1rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.5rem !important;
+}
+
+body .p-button {
+  height: 2rem;
+  border-radius: 6px;
+  font-size: 14px;
+  min-width: 1rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.5rem !important;
+}
+
+body .p-button.p-button-icon-only {
+  width: 35px;
+  min-width: 1rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.5rem !important;
+  color: var(--topbar-menu-button-bg);
+}
+
+::ng-deep {
+
+  .p-datatable {
+    .p-datatable-thead>tr>th {
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
+      white-space: nowrap !important;
     }
 
-    &.status-inactive {
-      background: rgba(148, 163, 184, 0.18);
-      color: #94a3b8;
-      border-color: rgba(148, 163, 184, 0.3);
-    }
-  }
-
-  /* PrimeNG Select & Paginator in Dark Mode */
-  .p-select,
-  .topbar-p-select,
-  .p-paginator .p-select,
-  .p-paginator-rpp-dropdown {
-    background: var(--surface-card) !important;
-    border-color: var(--surface-border) !important;
-    color: var(--text-color) !important;
-
-    .p-select-label,
-    span {
-      color: var(--text-color) !important;
+    .p-datatable-thead>tr>th.p-frozen-column {
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
     }
 
-    .p-select-dropdown,
-    i {
-      color: var(--text-color-secondary) !important;
-    }
-  }
-
-  .p-select-overlay,
-  .p-select-panel,
-  .p-select-list-container {
-    background: var(--surface-overlay) !important;
-    border: 1px solid var(--surface-border) !important;
-
-    .p-select-option {
-      color: var(--text-color) !important;
-
-      &:hover,
-      &.p-focus {
-        background: var(--surface-hover) !important;
-      }
-
-      &.p-select-option-selected {
-        background: var(--surface-active) !important;
-        color: var(--primary-color) !important;
-      }
-    }
-  }
-
-  .p-paginator {
-    background: var(--surface-section) !important;
-    color: var(--text-color) !important;
-    border-color: var(--surface-border) !important;
-
-    .p-paginator-page,
-    .p-paginator-next,
-    .p-paginator-prev,
-    .p-paginator-first,
-    .p-paginator-last {
-      color: var(--text-color-secondary) !important;
+    .p-datatable-thead>tr>th.p-sortable-column {
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
 
       &:hover {
-        background: var(--surface-hover) !important;
-        color: var(--text-color) !important;
-      }
-
-      &.p-paginator-page-selected {
-        background: var(--primary-color) !important;
-        color: #ffffff !important;
+        background-color: var(--topbar-bg) !important;
+        color: var(--topbar-item-text-color) !important;
       }
     }
-  }
-}
 
-/* ── Universal Action Button Standards ──────────────────────────────────── */
-/* Applies universally to PrimeNG dialog action footers, confirm dialogs, and standard form actions */
-.p-dialog .p-dialog-footer button,
-.p-dialog .p-dialog-footer .p-button,
-.p-confirmdialog .p-dialog-footer button,
-.p-confirmdialog .p-dialog-footer .p-button,
-.settings-dialog-footer button,
-.settings-dialog-footer .p-button,
-.alias-dialog-footer button,
-.alias-dialog-footer .p-button {
-  background: var(--app-btn-bg) !important;
-  border: 1px solid var(--app-btn-border) !important;
-  color: var(--app-btn-text) !important;
-  border-radius: 6px !important;
-  font-family: var(--primary-font) !important;
-  font-weight: 500 !important;
-  font-size: 0.8125rem !important;
-  box-shadow: var(--app-btn-shadow) !important;
-  transition: all 0.15s ease !important;
-
-  .p-button-icon,
-  .p-button-label,
-  i,
-  span {
-    color: var(--app-btn-text) !important;
-  }
-
-  &:hover:not(:disabled) {
-    background: var(--app-btn-bg-hover) !important;
-    border-color: var(--app-btn-bg-hover) !important;
-    color: var(--app-btn-text) !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(234, 88, 12, 0.35) !important;
-
-    .p-button-icon,
-    .p-button-label,
-    i,
-    span {
-      color: var(--app-btn-text) !important;
+    .p-datatable-thead>tr>th .p-column-filter {
+      background-color: transparent !important;
     }
   }
 
-  &:active:not(:disabled) {
-    background: var(--primary-active) !important;
-    border-color: var(--primary-active) !important;
-    transform: translateY(0);
+  .p-treetable {
+    .p-treetable-thead>tr>th {
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
+    }
+
+    .p-treetable-thead>tr>th.p-sortable-column {
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
+
+      &:hover {
+        background-color: var(--topbar-bg) !important;
+        color: var(--topbar-item-text-color) !important;
+      }
+    }
   }
 
-  &:disabled {
-    opacity: 0.45 !important;
-    cursor: not-allowed !important;
-    box-shadow: none !important;
+  .p-table {
+    thead tr th {
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
+    }
   }
-}
 
-/* ── Common Enterprise Density & Space Optimization ──────────────────────── */
-/* 4) Violet: No descriptions/subtitles across all pages and forms to reclaim lost vertical space */
-.page-subtitle,
-.form-subtitle,
-.section-card-subtitle,
-.group-desc,
-.settings-description {
-  display: none !important;
-}
+  .p-orderlist {
+    .p-orderlist-header {
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
+    }
+  }
 
-/* 3) Orange: Compact page headers to prevent space loss */
-.page-header {
-  margin: 0 0 0.25rem 0 !important;
-  padding: 0 !important;
-  gap: 0 !important;
-
-  .header-titles {
-    .page-title {
-      font-size: 1.15rem !important;
-      font-weight: 700 !important;
-      line-height: 1.2 !important;
-      margin: 0 !important;
-      letter-spacing: -0.01em !important;
+  .p-picklist {
+    .p-picklist-header {
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
     }
   }
 }
 
-/* ── Universal Form Shell & Dynamic Form Layout ───────────────────────────── */
-app-form-shell,
-app-dynamic-form {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 0% !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  width: 100% !important;
-  overflow: hidden !important;
+table {
+  thead {
+    tr {
+      th {
+        background-color: var(--topbar-bg) !important;
+        color: var(--topbar-item-text-color) !important;
+      }
+    }
+  }
+
+  th {
+    background-color: var(--topbar-bg) !important;
+    color: var(--topbar-item-text-color) !important;
+  }
 }
 
-/* Ensure form shell card always fills height and anchors sticky footer at bottom */
-.form-shell-card {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 0% !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  width: 100% !important;
+.table {
+  thead {
+    th {
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
+    }
+  }
+
+  th {
+    background-color: var(--topbar-bg) !important;
+    color: var(--topbar-item-text-color) !important;
+  }
 }
 
-.form-shell-body {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
+.mat-table {
+  .mat-header-cell {
+    background-color: var(--topbar-bg) !important;
+    color: var(--topbar-item-text-color) !important;
+  }
 }
 
-.form-shell-sticky-actions {
-  flex-shrink: 0 !important;
-  position: sticky !important;
-  bottom: 0 !important;
-  z-index: 10 !important;
-  margin-top: auto !important;
+::ng-deep {
+  .p-datatable-scrollable .p-datatable-thead {
+    tr>th {
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
+    }
+  }
+
+  .p-datatable .p-datatable-thead>tr>th.p-sticky-column {
+    background-color: var(--topbar-bg) !important;
+    color: var(--topbar-item-text-color) !important;
+  }
 }
 
-/* ── Universal PrimeNG Overlay Elevation & Dropdown Floating ──────────────── */
-/* Ensures all dropdowns, datepickers, and overlays float cleanly above sticky footers universally */
-.p-select-overlay,
-.p-multiselect-overlay,
-.p-datepicker-panel,
-.p-dropdown-panel,
-.p-select-panel,
-.p-autocomplete-panel,
-.p-overlay,
-.p-popover,
-.p-menu-overlay,
-.p-contextmenu {
+table {
+
+  thead.sticky th,
+  th.sticky {
+    background-color: var(--topbar-bg) !important;
+    color: var(--topbar-item-text-color) !important;
+  }
+}
+
+@media (max-width: 768px) {
+
+  .dynamic-form-sticky-actions,
+  .booking-request-create-container .dynamic-form-sticky-actions,
+  .form-actions {
+    justify-content: stretch;
+  }
+
+  .dynamic-form-sticky-actions.split-actions {
+    justify-content: stretch;
+  }
+
+  .dynamic-form-sticky-actions .sticky-actions-left,
+  .dynamic-form-sticky-actions .sticky-actions-right {
+    width: 100%;
+  }
+
+  .dynamic-form-sticky-actions .p-button,
+  .dynamic-form-sticky-actions button,
+  .form-actions .p-button,
+  .form-actions button {
+    width: 100%;
+  }
+
+  .booking-request-create-container .step-content,
+  .booking-request-create-container .step-panel,
+  .card,
+  .p-card {
+    min-width: 0;
+  }
+
+  .layout-content-wrapper .layout-content {
+    padding: 0.08rem 0.25rem 0.05rem;
+    gap: 0.2rem;
+  }
+
+  .tabular-table-container .p-datatable,
+  .table-responsive-shell table,
+  .table-responsive-shell .ag-root-wrapper {
+    min-width: 30rem;
+  }
+
+  ::ng-deep {
+    .p-datatable-responsive .p-datatable-thead>tr>th {
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
+      white-space: nowrap !important;
+    }
+  }
+
+  table.table-responsive {
+    thead th {
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
+    }
+  }
+
+  [app-footer] {
+    justify-content: space-between;
+    padding: 0.2rem 0.5rem;
+  }
+
+  .app-footer__text {
+    flex-basis: auto;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 0.68rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    text-overflow: clip;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .app-footer__text::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-footer__actions {
+    gap: 0.35rem;
+  }
+}
+
+.cdk-overlay-container {
   z-index: 99999 !important;
 }
 
+.mat-mdc-snack-bar-container {
+  z-index: 99999 !important;
+}
 
+.p-dialog-mask {
+  z-index: 1000 !important;
+}
+
+.p-dialog {
+  z-index: 1001 !important;
+}
+
+th,
+.th,
+[role="columnheader"] {
+  background-color: var(--topbar-bg) !important;
+  color: var(--topbar-item-text-color) !important;
+}
+
+.grid-header,
+.table-header-cell {
+  background-color: var(--topbar-bg) !important;
+  color: var(--topbar-item-text-color) !important;
+}
+
+
+/* ============================================================
+   TRACKING MODULE — Additions below (do not modify above)
+   ============================================================ */
+
+// Ensure the tracking page fills the layout content area fully.
+// Your layout.scss likely already sets html/body height — this
+// targets the router-outlet content wrapper specifically.
+.layout-main-container,
+.layout-content {
+  // Allow tracking page to be full height inside the shell
+  display: flex;
+  flex-direction: column;
+}
+
+// ── Leaflet map z-index fixes ─────────────────────────────────────────────
+// Keeps map controls below PrimeNG overlays (dropdowns, tooltips, dialogs)
+
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 400 !important; // below PrimeNG overlays (1000+)
+}
+
+.leaflet-pane {
+  z-index: 200 !important;
+}
+
+.leaflet-control {
+  z-index: 400 !important;
+}
+
+// PrimeNG overlays should naturally appear above the map because Leaflet panes/controls
+// are forced below typical overlay z-index levels above. Avoid global z-index overrides
+// here because they can break stacking across forms (dropdowns/datepicker overlapping
+// other inputs and sticky action bars).
+
+// ── Tracking page full height inside app layout ───────────────────────────
+// The app-tracking component uses height:100% which needs a parent with
+// an explicit height. This targets the router outlet wrapper.
+
+app-tracking {
+  display: flex;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+// Allow selecting/copying text from dropdowns and AG Grid cells
+.p-dropdown .p-dropdown-label,
+.p-multiselect .p-multiselect-label,
+.p-select .p-select-label {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.ag-root-wrapper,
+.ag-cell,
+.ag-header-cell,
+.ag-group-value {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.p-tooltip {
+  max-width: 400px !important;
+}
+
+.p-tooltip .p-tooltip-text {
+  white-space: normal !important;
+  word-break: break-word !important;
+  max-width: 400px !important;
+  font-size: 0.75rem !important;
+  line-height: 1.4 !important;
+  padding: 0.4rem 0.6rem !important;
+}
+
+// If you used tooltipStyleClass="error-tooltip"
+.error-tooltip {
+  max-width: 400px !important;
+}
+
+.error-tooltip .p-tooltip-text {
+  white-space: normal !important;
+  word-break: break-word !important;
+  max-width: 400px !important;
+  font-size: 0.75rem !important;
+  line-height: 1.4 !important;
+  padding: 0.4rem 0.6rem !important;
+}
+
+/* Global scrollbar hiding utility */
+.no-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+
+  &::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+}

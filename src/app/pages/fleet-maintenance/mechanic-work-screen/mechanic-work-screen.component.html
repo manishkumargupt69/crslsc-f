@@ -1,0 +1,597 @@
+
+<app-master-list
+  [tableKey]="tableKey"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [totalItems]="totalItems"
+  [showActionToolbar]="true"
+  [showAdd]="false"
+  [showEdit]="false"
+  [showDelete]="false"
+  [showView]="false"
+  [showGlobalSearch]="true"
+  [showExportButtons]="false"
+  [showPagination]="true"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  (payloadChange)="onTablePayload($event)"
+  
+  [button1Show]="true"
+  [button1Label]="t('buttons.start', 'Start')"
+  [button1Icon]="'pi pi-play'"
+  [button1Tooltip]="t('buttons.start', 'Start')"
+  [button1Enable]="button1Enable"
+  (button1Function)="onStartAction()"
+  
+  [button2Show]="true"
+  [button2Label]="t('buttons.end', 'End')"
+  [button2Icon]="'pi pi-stop'"
+  [button2Tooltip]="t('buttons.end', 'End')"
+  [button2Enable]="button2Enable"
+  (button2Function)="onEndAction()"
+  
+  [button3Show]="true"
+  [button3Label]="t('buttons.hold', 'Hold')"
+  [button3Icon]="'pi pi-pause'"
+  [button3Tooltip]="t('buttons.hold', 'Hold')"
+  [button3Enable]="button3Enable"
+  (button3Function)="onHoldAction()"
+  
+  [button4Show]="true"
+  [button4Label]="t('buttons.resume', 'Resume')"
+  [button4Icon]="'pi pi-play-circle'"
+  [button4Tooltip]="t('buttons.resume', 'Resume')"
+  [button4Enable]="button4Enable"
+  (button4Function)="onResumeAction()"
+
+  [button5Show]="true"
+  [button5Label]="t('buttons.view', 'View')"
+  [button5Icon]="'pi pi-eye'"
+  [button5Tooltip]="t('buttons.view', 'View Details')"
+  [button5Enable]="button5Enable"
+  (button5Function)="onViewAction()"
+  
+  (selectionChange)="onSelectionChanged($event)">
+</app-master-list>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     DETAIL VIEW DIALOG
+═══════════════════════════════════════════════════════════════ -->
+<p-dialog
+  [header]="t('dialogs.taskDetail', 'Mechanic Task Details')"
+  [(visible)]="showDetailDialog"
+  [modal]="true"
+  [closable]="true"
+  [style]="{ width: '680px', maxHeight: '90vh' }"
+  [contentStyle]="{ overflow: 'auto' }"
+  (onHide)="closeDetailDialog()">
+
+  <!-- Loading state -->
+  <div *ngIf="isLoadingDetail" class="flex flex-col items-center justify-center py-12 gap-3">
+    <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
+    <span class="text-sm text-gray-500">{{ t('label.loading', 'Loading details...') }}</span>
+  </div>
+
+  <!-- Detail content -->
+  <div *ngIf="!isLoadingDetail && detailData" class="flex flex-col gap-5 p-1">
+
+    <!-- ── Status Badge ─────────────────────────────────────────── -->
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i class="pi pi-wrench text-primary text-lg"></i>
+        <span class="font-bold text-base">{{ detailData.workItem?.itemName || detailData.workItem?.nameCode || '—' }}</span>
+      </div>
+      <span class="px-3 py-1 rounded-full text-xs font-semibold"
+        [ngClass]="{
+          'bg-green-100 text-green-700':  getStatusClass(detailData.status?.codeValue) === 'success',
+          'bg-blue-100 text-blue-700':    getStatusClass(detailData.status?.codeValue) === 'info',
+          'bg-yellow-100 text-yellow-700':getStatusClass(detailData.status?.codeValue) === 'warning',
+          'bg-red-100 text-red-700':      getStatusClass(detailData.status?.codeValue) === 'danger',
+          'bg-gray-100 text-gray-600':    getStatusClass(detailData.status?.codeValue) === 'secondary'
+        }">
+        {{ detailData.status?.codeValue || '—' }}
+      </span>
+    </div>
+
+    <!-- ── Job Sheet Info ──────────────────────────────────────── -->
+    <div class="border border-gray-200 rounded-lg overflow-hidden">
+      <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
+        <span class="font-semibold text-sm text-gray-700">
+          <i class="pi pi-file mr-2"></i>{{ t('label.jobSheetInfo', 'Job Sheet Information') }}
+        </span>
+      </div>
+      <div class="grid grid-cols-2 gap-0">
+        <div class="px-4 py-3 border-b border-gray-100">
+          <div class="text-xs text-gray-500">{{ t('label.jobSheetNumber', 'Job Sheet No.') }}</div>
+          <div class="font-semibold text-sm mt-0.5">{{ detailData.jobSheet?.jobSheetNumber || '—' }}</div>
+        </div>
+        <div class="px-4 py-3 border-b border-gray-100 border-l border-gray-100">
+          <div class="text-xs text-gray-500">{{ t('label.vehicleNumber', 'Vehicle No.') }}</div>
+          <div class="font-semibold text-sm mt-0.5">{{ detailData.jobSheet?.vehicleNumber || '—' }}</div>
+        </div>
+        <div class="px-4 py-3 border-b border-gray-100">
+          <div class="text-xs text-gray-500">{{ t('label.location', 'Location') }}</div>
+          <div class="text-sm mt-0.5">{{ detailData.jobSheet?.locationName || '—' }}</div>
+        </div>
+        <div class="px-4 py-3 border-b border-gray-100 border-l border-gray-100">
+          <div class="text-xs text-gray-500">{{ t('label.vehicleInDate', 'Vehicle In Date') }}</div>
+          <div class="text-sm mt-0.5">{{ (detailData.jobSheet?.vehicleInDate | date:'dd MMM yyyy') || '—' }}</div>
+        </div>
+        <div class="px-4 py-3">
+          <div class="text-xs text-gray-500">{{ t('label.workSubGroup', 'Work Sub Group') }}</div>
+          <div class="text-sm mt-0.5">{{ detailData.workSubGroup?.itemWorkSubGroup?.codeValue || '—' }}</div>
+        </div>
+        <div class="px-4 py-3 border-l border-gray-100">
+          <div class="text-xs text-gray-500">{{ t('label.workItem', 'Work Item Code') }}</div>
+          <div class="text-sm mt-0.5">{{ detailData.workItem?.itemCode || '—' }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Timeline ───────────────────────────────────────────── -->
+    <div class="border border-gray-200 rounded-lg overflow-hidden">
+      <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
+        <span class="font-semibold text-sm text-gray-700">
+          <i class="pi pi-clock mr-2"></i>{{ t('label.timeline', 'Timeline') }}
+        </span>
+      </div>
+      <div class="grid grid-cols-2 gap-0">
+        <div class="px-4 py-3 border-b border-gray-100">
+          <div class="flex items-center gap-1.5 text-xs text-gray-500">
+            <i class="pi pi-play-circle text-green-500"></i>{{ t('label.startDate', 'Start') }}
+          </div>
+          <div class="text-sm font-medium mt-0.5">{{ detailData.startDate || '—' }}</div>
+        </div>
+        <div class="px-4 py-3 border-b border-gray-100 border-l border-gray-100">
+          <div class="flex items-center gap-1.5 text-xs text-gray-500">
+            <i class="pi pi-pause text-yellow-500"></i>{{ t('label.holdDate', 'Hold') }}
+          </div>
+          <div class="text-sm font-medium mt-0.5">{{ detailData.holdDate || '—' }}</div>
+        </div>
+        <div class="px-4 py-3">
+          <div class="flex items-center gap-1.5 text-xs text-gray-500">
+            <i class="pi pi-play text-blue-500"></i>{{ t('label.resumeDate', 'Resume') }}
+          </div>
+          <div class="text-sm font-medium mt-0.5">{{ detailData.resumeDate || '—' }}</div>
+        </div>
+        <div class="px-4 py-3 border-l border-gray-100">
+          <div class="flex items-center gap-1.5 text-xs text-gray-500">
+            <i class="pi pi-stop-circle text-red-500"></i>{{ t('label.endDate', 'End') }}
+          </div>
+          <div class="text-sm font-medium mt-0.5">{{ detailData.endDate || '—' }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Instruction Audio ──────────────────────────────────── -->
+    <div class="border border-gray-200 rounded-lg overflow-hidden">
+      <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
+        <span class="font-semibold text-sm text-gray-700 flex items-center">
+          <i class="pi pi-volume-up mr-2 text-primary"></i>
+          {{ t('label.instructionAudio', 'Instruction Audio') }}
+          <span class="ml-2 bg-gray-200 text-gray-700 text-xs font-semibold rounded-full px-2 py-0.5">
+            {{ instructionAudioFiles.length }}
+          </span>
+        </span>
+      </div>
+
+      <div class="p-3 flex flex-col gap-2" *ngIf="instructionAudioFiles.length > 0">
+        <div *ngFor="let audio of instructionAudioFiles" class="flex items-center justify-center p-2 bg-gray-50 rounded-lg border border-gray-200">
+          <audio controls [src]="getAudioSource(audio)" class="w-full h-9"></audio>
+        </div>
+      </div>
+      
+      <div *ngIf="instructionAudioFiles.length === 0" class="px-4 py-6 text-center text-gray-400 text-sm">
+        <i class="pi pi-inbox text-2xl block mb-2"></i>
+        {{ t('label.noInstructionAudio', 'No instruction audio available') }}
+      </div>
+    </div>
+
+    <!-- ── Documents ──────────────────────────────────────────── -->
+    <div class="border border-gray-200 rounded-lg overflow-hidden">
+      <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
+        <span class="font-semibold text-sm text-gray-700">
+          <i class="pi pi-paperclip mr-2"></i>
+          {{ t('label.attachments', 'Attachments') }}
+          <span class="ml-2 bg-gray-200 text-gray-600 text-xs rounded-full px-2 py-0.5">
+            {{ (detailData.documents || []).length }}
+          </span>
+        </span>
+      </div>
+
+      <div class="p-4" *ngIf="detailData.documents && detailData.documents.length > 0">
+        <app-simple-document-upload
+          [config]="{ multipleFiles: true, maxFileSize: 5242880, showDelete: false }"
+          [existingFiles]="detailData.documents"
+          [isReadOnly]="true">
+        </app-simple-document-upload>
+      </div>
+
+      <!-- No documents -->
+      <div *ngIf="!detailData.documents || detailData.documents.length === 0" class="px-4 py-6 text-center text-gray-400 text-sm">
+        <i class="pi pi-inbox text-2xl block mb-2"></i>
+        {{ t('label.noAttachments', 'No attachments uploaded') }}
+      </div>
+    </div>
+
+    <!-- ── Created info ───────────────────────────────────────── -->
+    <div class="text-xs text-gray-400 text-right">
+      {{ t('label.createdAt', 'Created') }}: {{ detailData.createdAt || '—' }}
+    </div>
+
+  </div>
+
+  <!-- Empty state -->
+  <div *ngIf="!isLoadingDetail && !detailData" class="py-8 text-center text-gray-400">
+    <i class="pi pi-exclamation-circle text-3xl mb-2 block"></i>
+    {{ t('label.noData', 'No details available') }}
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end">
+      <button pButton type="button"
+        [label]="t('buttons.close', 'Close')"
+        icon="pi pi-times"
+        class="p-button-text"
+        (click)="closeDetailDialog()">
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     START DIALOG
+═══════════════════════════════════════════════════════════════ -->
+<p-dialog
+  [header]="t('dialogs.startWork', 'Start Work Item')"
+  [(visible)]="showStartDialog"
+  [modal]="true"
+  [closable]="true"
+  [style]="{ width: '540px' }"
+  (onHide)="closeStartDialog()">
+  
+  <form [formGroup]="startForm" class="flex flex-col gap-4 p-2">
+    <!-- Start Date & Time -->
+    <div class="flex flex-col gap-2">
+      <label for="startDate" class="font-semibold text-sm">
+        {{ t('label.startDate', 'Start Date') }} <span class="text-red-500">*</span>
+      </label>
+      <input
+        type="datetime-local"
+        id="startDate"
+        formControlName="startDate"
+        class="p-inputtext w-full"
+        [max]="maxStartDateStr"
+        style="width: 100%;">
+
+      <small
+        class="text-red-500"
+        *ngIf="startForm.get('startDate')?.invalid && (startForm.get('startDate')?.touched || startForm.get('startDate')?.dirty)">
+        {{ t('errorMessages.startDateRequired', 'Please select start date') }}
+      </small>
+    </div>
+
+    <!-- Remarks -->
+    <div class="flex flex-col gap-2">
+      <label for="startRemarks" class="font-semibold text-sm">
+        {{ t('label.remark', 'Remark') }}
+      </label>
+      <textarea
+        id="startRemarks"
+        pTextarea
+        formControlName="remarks"
+        rows="2"
+        [placeholder]="t('placeholder.enterRemarksOptional', 'Enter remarks (optional)')"
+        class="w-full">
+      </textarea>
+    </div>
+
+    <!-- File Attachments -->
+    <div class="flex flex-col gap-2">
+      <label class="font-semibold text-sm">
+        {{ t('label.attachments', 'Attachments') }}
+      </label>
+      <app-simple-document-upload
+        [config]="fileUploadConfig"
+        [existingFiles]="[]"
+        [isReadOnly]="false"
+        [disabled]="false"
+        (filesChange)="onStartFilesChange($event)">
+      </app-simple-document-upload>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.cancel', 'Cancel')"
+        icon="pi pi-times"
+        class="p-button-text"
+        (click)="closeStartDialog()">
+      </button>
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.submit', 'Submit')"
+        icon="pi pi-check"
+        [disabled]="startForm.invalid"
+        (click)="submitStart()">
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     HOLD DIALOG
+═══════════════════════════════════════════════════════════════ -->
+<p-dialog
+  [header]="t('dialogs.holdWork', 'Hold Work Item')"
+  [(visible)]="showHoldDialog"
+  [modal]="true"
+  [closable]="true"
+  [style]="{ width: '540px' }"
+  (onHide)="closeHoldDialog()">
+  
+  <form [formGroup]="holdForm" class="flex flex-col gap-4 p-2">
+    <!-- Reason -->
+    <div class="flex flex-col gap-2">
+      <label for="holdRemarks" class="font-semibold text-sm">
+        {{ t('label.reason', 'Reason') }} <span class="text-red-500">*</span>
+      </label>
+      <textarea
+        id="holdRemarks"
+        pTextarea
+        formControlName="remarks"
+        rows="3"
+        [placeholder]="t('placeholder.enterHoldReason', 'Enter reason for hold')"
+        class="w-full">
+      </textarea>
+      <small
+        class="text-red-500"
+        *ngIf="holdForm.get('remarks')?.touched && holdForm.get('remarks')?.invalid">
+        {{ t('errorMessages.holdReasonRequired', 'Hold reason is required') }}
+      </small>
+    </div>
+
+    <!-- File Attachments -->
+    <div class="flex flex-col gap-2">
+      <label class="font-semibold text-sm">
+        {{ t('label.attachments', 'Attachments') }}
+      </label>
+      <app-simple-document-upload
+        [config]="fileUploadConfig"
+        [existingFiles]="[]"
+        [isReadOnly]="false"
+        [disabled]="false"
+        (filesChange)="onHoldFilesChange($event)">
+      </app-simple-document-upload>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.cancel', 'Cancel')"
+        icon="pi pi-times"
+        class="p-button-text"
+        (click)="closeHoldDialog()">
+      </button>
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.submit', 'Submit')"
+        icon="pi pi-check"
+        [disabled]="holdForm.invalid"
+        (click)="submitHold()">
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     RESUME DIALOG
+═══════════════════════════════════════════════════════════════ -->
+<p-dialog
+  [header]="t('dialogs.resumeWork', 'Resume Work Item')"
+  [(visible)]="showResumeDialog"
+  [modal]="true"
+  [closable]="true"
+  [style]="{ width: '540px' }"
+  (onHide)="closeResumeDialog()">
+  
+  <form [formGroup]="resumeForm" class="flex flex-col gap-4 p-2">
+    <!-- Remarks -->
+    <div class="flex flex-col gap-2">
+      <label for="resumeRemarks" class="font-semibold text-sm">
+        {{ t('label.remark', 'Remark') }}
+      </label>
+      <textarea
+        id="resumeRemarks"
+        pTextarea
+        formControlName="remarks"
+        rows="2"
+        [placeholder]="t('placeholder.enterRemarksOptional', 'Enter remarks (optional)')"
+        class="w-full">
+      </textarea>
+    </div>
+
+    <!-- File Attachments -->
+    <div class="flex flex-col gap-2">
+      <label class="font-semibold text-sm">
+        {{ t('label.attachments', 'Attachments') }}
+      </label>
+      <app-simple-document-upload
+        [config]="fileUploadConfig"
+        [existingFiles]="[]"
+        [isReadOnly]="false"
+        [disabled]="false"
+        (filesChange)="onResumeFilesChange($event)">
+      </app-simple-document-upload>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.cancel', 'Cancel')"
+        icon="pi pi-times"
+        class="p-button-text"
+        (click)="closeResumeDialog()">
+      </button>
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.submit', 'Submit')"
+        icon="pi pi-check"
+        [disabled]="resumeForm.invalid"
+        (click)="submitResume()">
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     END DIALOG
+═══════════════════════════════════════════════════════════════ -->
+<p-dialog
+  [header]="t('dialogs.endWork', 'End Work Item')"
+  [(visible)]="showEndDialog"
+  [modal]="true"
+  [closable]="!isLoadingMaterials"
+  [style]="{ width: materialsList && materialsList.length > 0 ? '640px' : '540px' }"
+  (onHide)="closeEndDialog()">
+  
+  <form [formGroup]="endForm" class="flex flex-col gap-4 p-2">
+    <!-- Loading materials indicator -->
+    <div *ngIf="isLoadingMaterials" class="flex flex-col items-center justify-center py-8 gap-2">
+      <i class="pi pi-spin pi-spinner text-3xl text-blue-500"></i>
+      <span class="text-sm text-gray-500">{{ t('label.loading', 'Loading Materials...') }}</span>
+    </div>
+
+    <ng-container *ngIf="!isLoadingMaterials">
+      <!-- Materials List Table -->
+      <div *ngIf="materialsList && materialsList.length > 0" class="flex flex-col gap-2">
+        <label class="font-semibold text-sm block">
+          {{ t('label.materials', 'Material Requirements') }}
+        </label>
+        <div class="overflow-x-auto border border-gray-200 rounded-md">
+          <p-table [value]="materialsFormArray.controls" styleClass="p-datatable-sm p-datatable-gridlines" responsiveLayout="scroll">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>{{ t('label.itemName', 'Item Name') }}</th>
+                <th class="text-right" style="width: 120px;">{{ t('label.issuedQty', 'Issued Qty') }}</th>
+                <th style="width: 130px;">{{ t('label.consumedQty', 'Consumed Qty') }} <span class="text-red-500">*</span></th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-control let-i="rowIndex">
+              <tr [formGroup]="$any(control)">
+                <td>
+                  <div class="font-medium text-sm text-gray-900">{{ control.get('itemName').value }}</div>
+                  <div class="text-xs text-gray-500">{{ control.get('itemCode').value }}</div>
+                </td>
+                <td class="text-right text-sm">{{ control.get('issuedQty').value }}</td>
+                <td>
+                  <p-inputNumber
+                    formControlName="consumedQty"
+                    [min]="0"
+                    mode="decimal"
+                    [useGrouping]="false"
+                    [placeholder]="t('placeholder.enterConsumedQty', 'Enter consumed qty')"
+                    styleClass="w-full p-inputtext-sm">
+                  </p-inputNumber>
+                  <small class="text-red-500 block mt-1" *ngIf="control.get('consumedQty').touched && control.get('consumedQty').invalid">
+                    {{ t('errorMessages.required', 'Required') }}
+                  </small>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
+
+      <!-- End Date & Time -->
+      <div class="flex flex-col gap-2">
+        <label for="endDate" class="font-semibold text-sm">
+          {{ t('label.endDate', 'End Date') }} <span class="text-red-500">*</span>
+        </label>
+        <p-calendar
+          id="endDate"
+          formControlName="endDate"
+          [showTime]="true"
+          [hourFormat]="'12'"
+          [showIcon]="true"
+          [showOnFocus]="false"
+          dateFormat="dd-M-yy"
+          [appendTo]="'body'"
+          [maxDate]="maxDate"
+          [placeholder]="t('placeholder.selectEndDate', 'Select End Date')"
+          styleClass="w-full"
+          [style]="{ width: '100%' }">
+        </p-calendar>
+        <small
+          class="text-red-500"
+          *ngIf="endForm.get('endDate')?.touched && endForm.get('endDate')?.invalid">
+          {{ t('errorMessages.endDateRequired', 'Please select end date') }}
+        </small>
+      </div>
+
+      <!-- Remarks -->
+      <div class="flex flex-col gap-2">
+        <label for="endRemarks" class="font-semibold text-sm">
+          {{ t('label.remarks', 'Remarks') }}
+        </label>
+        <textarea
+          id="endRemarks"
+          pTextarea
+          formControlName="remarks"
+          rows="2"
+          [placeholder]="t('placeholder.enterRemarksOptional', 'Enter remarks (optional)')"
+          class="w-full">
+        </textarea>
+      </div>
+
+      <!-- File Attachments -->
+      <div class="flex flex-col gap-2">
+        <label class="font-semibold text-sm">
+          {{ t('label.attachments', 'Attachments') }}
+        </label>
+        <app-simple-document-upload
+          [config]="fileUploadConfig"
+          [existingFiles]="[]"
+          [isReadOnly]="false"
+          [disabled]="false"
+          (filesChange)="onEndFilesChange($event)">
+        </app-simple-document-upload>
+      </div>
+    </ng-container>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.cancel', 'Cancel')"
+        icon="pi pi-times"
+        class="p-button-text"
+        [disabled]="isLoadingMaterials"
+        (click)="closeEndDialog()">
+      </button>
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.submit', 'Submit')"
+        icon="pi pi-check"
+        [disabled]="endForm.invalid || isLoadingMaterials"
+        (click)="submitEnd()">
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>

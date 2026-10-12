@@ -1,0 +1,675 @@
+<div class="card w-full mt-1.5 p-8">
+  <form [formGroup]="jobForm">
+    <!-- Form Fields Grid -->
+    <div class="form-group">
+
+      <div class="form-field">
+        <label for="jobNameId">{{ t('label.jobName', 'Job Name') }}<span class="required">*</span></label>
+        <app-lazy-dropdown
+          formControlName="jobNameId"
+          endpoint="quick/search-generalCode"
+          [payload]="quickCodeLazyPayload"
+          labelField="codeValue"
+          optionLabel="codeValue"
+          optionValue="id"
+          [placeholder]="t('placeholder.selectJobName', 'Select Job Name')"
+          [disabled]="viewOnly"
+          [selectedOptionData]="jobNameSelectedOption">
+        </app-lazy-dropdown>
+        <div *ngIf="jobForm.get('jobNameId')?.invalid && jobForm.get('jobNameId')?.touched" class="error-text">{{ t('errorMessages.jobNameRequired', 'Job Name is required.') }}</div>
+      </div>
+
+      <div class="form-field">
+        <label for="jobType">{{ t('label.jobType', 'Job Type') }}<span class="required">*</span></label>
+        <p-dropdown [options]="jobTypeOptions" formControlName="jobType" [placeholder]="t('placeholder.selectJobType', 'Select Job Type')" inputId="jobType"
+          [appendTo]="'body'" [showClear]="true" class="w-full">
+        </p-dropdown>
+      </div>
+
+      <div class="form-field" *ngIf="jobForm.get('jobType')?.value === 'NON_TRANSPORT'">
+        <label for="jobLocation">{{ t('label.jobLocation', 'Job Location') }}<span class="required">*</span></label>
+        <p-dropdown [options]="jobLocationOptions" formControlName="jobLocation" [placeholder]="t('placeholder.selectJobLocation', 'Select Job Location')" inputId="jobLocation"
+          [appendTo]="'body'" [showClear]="true" class="w-full">
+        </p-dropdown>
+      </div>
+
+      <div class="form-field">
+        <label for="purposeId">{{ t('label.jobPurpose', 'Job Purpose') }}</label>
+        <app-lazy-dropdown
+          formControlName="purposeId"
+          endpoint="quick/search-generalCode"
+          [payload]="purposeLazyPayload"
+          labelField="codeValue"
+          optionLabel="codeValue"
+          optionValue="id"
+          [placeholder]="t('placeholder.selectJobPurpose', 'Select Job Purpose')"
+          [disabled]="viewOnly"
+          [selectedOptionData]="purposeSelectedOption"
+          (optionSelect)="onPurposeOptionSelect($event)">
+        </app-lazy-dropdown>
+        <div *ngIf="jobForm.get('purposeId')?.invalid && jobForm.get('purposeId')?.touched" class="error-text">{{ t('errorMessages.jobPurposeRequired', 'Job Purpose is required.') }}</div>
+      </div>
+
+      <div class="form-field">
+        <label for="descriptions">{{ t('label.description', 'Description') }}</label>
+        <input pInputText id="descriptions" formControlName="descriptions" [placeholder]="t('label.description', 'Description')" class="w-full" />
+      </div>
+
+      <div class="form-field">
+        <label for="sequence">{{ t('label.sequence', 'Sequence') }}</label>
+        <input pInputText type="number" min="1" id="sequence" formControlName="sequence" [placeholder]="t('label.sequence', 'Sequence')"
+          class="w-full" />
+      </div>
+
+      <div class="form-field">
+        <label for="timeDuration">{{ t('label.timeDurationHrs', 'Time Duration (Hrs.)') }}</label>
+        <input pInputText type="number" min="0" step="0.1" id="timeDuration" formControlName="timeDuration"
+          [placeholder]="t('placeholder.enterTimeDuration', 'Enter Time Duration')" class="w-full" [readonly]="viewOnly" />
+      </div>
+      <div class="form-field" (click)="toggleCheckbox('mandatory')">
+        <label for="mandatory">{{ t('label.mandatory', 'Mandatory') }}</label>
+        <p-checkbox id="mandatory" formControlName="mandatory" binary="true"
+        (click)="$event.stopPropagation()"></p-checkbox>
+      </div>
+    </div>
+
+    <div class="flex justify-between items-center mb-6 gap-4">
+      <!-- Checkboxes Group -->
+      <div class="flex gap-12 flex-wrap items-center">
+        <div class="flex items-center gap-2 cursor-pointer" (click)="toggleCheckbox('resources')">
+          <p-checkbox id="resources" formControlName="resources" binary="true"
+            (click)="$event.stopPropagation()"></p-checkbox>
+          <i class="pi pi-users"></i>
+          <span class="text-sm font-medium whitespace-nowrap">{{ t('label.resources', 'Resources') }}</span>
+        </div>
+
+        <div class="flex items-center gap-2 cursor-pointer" (click)="toggleCheckbox('materials')">
+          <p-checkbox id="materials" formControlName="materials" binary="true"
+            (click)="$event.stopPropagation()"></p-checkbox>
+          <i class="pi pi-box"></i>
+          <span class="text-sm font-medium whitespace-nowrap">{{ t('label.materials', 'Materials') }}</span>
+        </div>
+
+        <div class="flex items-center gap-2 cursor-pointer" (click)="toggleCheckbox('equipments')">
+          <p-checkbox id="equipments" formControlName="equipments" binary="true"
+            (click)="$event.stopPropagation()"></p-checkbox>
+          <i class="pi pi-cog"></i>
+          <span class="text-sm font-medium whitespace-nowrap">{{ t('label.equipments', 'Equipments') }}</span>
+        </div>
+
+        <div class="flex items-center gap-2 cursor-pointer" (click)="toggleCheckbox('instructions')">
+          <p-checkbox id="instructions" formControlName="instructions" binary="true"
+            (click)="$event.stopPropagation()"></p-checkbox>
+          <i class="pi pi-list"></i>
+          <span class="text-sm font-medium whitespace-nowrap">{{ t('label.instructions', 'Instructions') }}</span>
+        </div>
+
+      </div>
+
+      <!-- View Toggle Button - Only show if any detail section is enabled -->
+      <div *ngIf="hasDetailSections" class="flex-shrink-0">
+        <button pButton type="button" [icon]="viewMode === 'list' ? 'pi pi-table' : 'pi pi-list'"
+          [label]="viewMode === 'list' ? t('buttons.tab', 'Tab') : t('buttons.list', 'List')" class="p-button-outlined p-button-secondary"
+          (click)="toggleViewMode()">
+        </button>
+      </div>
+
+    </div>
+
+    <!-- ============================================ -->
+    <!-- LIST VIEW - Uses templates -->
+    <!-- ============================================ -->
+    <ng-container *ngIf="viewMode === 'list'">
+
+      <!-- Resource Section -->
+      <div *ngIf="jobForm.get('resources')?.value === true" class="equipment-details-section">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+          <div
+            class="flex justify-between items-center px-6 py-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-200">
+            <h3 class="text-lg font-semibold text-gray-800 tracking-tight flex items-center gap-2">
+              <i class="pi pi-users"></i>
+              {{ t('label.humanResourceDetails', 'Human Resource Details') }}
+            </h3>
+            <button pButton type="button" [label]="t('buttons.addResource', 'Add Resource')" icon="pi pi-plus"
+              class="p-button-primary p-button-sm shadow-sm hover:shadow-md transition-shadow duration-200"
+              (click)="addResourceRow()" [disabled]="false && viewOnly">
+            </button>
+          </div>
+          <ng-container *ngTemplateOutlet="resourcesTable"></ng-container>
+        </div>
+      </div>
+
+      <!-- Material Issue Section -->
+      <div *ngIf="jobForm.get('materials')?.value === true" class="equipment-details-section">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+          <div
+            class="flex justify-between items-center px-6 py-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-200">
+            <h3 class="text-lg font-semibold text-gray-800 tracking-tight flex items-center gap-2">
+              <i class="pi pi-box"></i>
+              {{ t('label.materialDetails', 'Material Details') }}
+            </h3>
+            <button pButton type="button" [label]="t('buttons.addMaterial', 'Add Material')" icon="pi pi-plus"
+              class="p-button-primary p-button-sm shadow-sm hover:shadow-md transition-shadow duration-200"
+              (click)="addMaterialIssueRow()" [disabled]="false && viewOnly">
+            </button>
+          </div>
+          <ng-container *ngTemplateOutlet="materialsTable"></ng-container>
+        </div>
+      </div>
+
+      <!-- Equipment Details Section -->
+      <div *ngIf="jobForm.get('equipments')?.value === true" class="equipment-details-section">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+          <div
+            class="flex justify-between items-center px-6 py-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-200">
+            <h3 class="text-lg font-semibold text-gray-800 tracking-tight flex items-center gap-2">
+              <i class="pi pi-cog"></i>
+              {{ t('label.equipmentDetails', 'Equipment Details') }}
+            </h3>
+            <button pButton type="button" [label]="t('buttons.addEquipment', 'Add Equipment')" icon="pi pi-plus"
+              class="p-button-primary p-button-sm shadow-sm hover:shadow-md transition-shadow duration-200"
+              (click)="addEquipmentRow()" [disabled]="false && viewOnly">
+            </button>
+          </div>
+          <ng-container *ngTemplateOutlet="equipmentTable"></ng-container>
+        </div>
+      </div>
+
+      <!-- Instruction Section -->
+      <div *ngIf="jobForm.get('instructions')?.value === true" class="equipment-details-section">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+          <div
+            class="flex justify-between items-center px-6 py-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-200">
+            <h3 class="text-lg font-semibold text-gray-800 tracking-tight flex items-center gap-2">
+              <i class="pi pi-list"></i>
+              {{ t('label.instructionsDetails', 'Instructions Details') }}
+            </h3>
+            <button pButton type="button" [label]="t('buttons.addInstruction', 'Add Instruction')" icon="pi pi-plus"
+              class="p-button-primary p-button-sm shadow-sm hover:shadow-md transition-shadow duration-200"
+              (click)="addInstructionRow()" [disabled]="false && viewOnly">
+            </button>
+          </div>
+          <ng-container *ngTemplateOutlet="instructionsTable"></ng-container>
+        </div>
+      </div>
+
+    </ng-container>
+
+    <!-- ============================================ -->
+    <!-- TAB VIEW - Uses same templates -->
+    <!-- ============================================ -->
+    <ng-container *ngIf="viewMode === 'tabs' && hasDetailSections">
+      <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden mt-6">
+        <p-tabView>
+
+          <!-- Human Resources Tab -->
+          <p-tabPanel *ngIf="jobForm.get('resources')?.value === true">
+            <ng-template pTemplate="header">
+              <i class="pi pi-users mr-2"></i>
+              <span>{{ t('label.humanResourceDetails', 'Human Resource Details') }}</span>
+            </ng-template>
+            <div class="flex justify-end mb-4">
+              <button pButton type="button" [label]="t('buttons.addResource', 'Add Resource')" icon="pi pi-plus"
+                class="p-button-primary p-button-sm shadow-sm hover:shadow-md transition-shadow duration-200"
+                (click)="addResourceRow()" [disabled]="false && viewOnly">
+              </button>
+            </div>
+            <ng-container *ngTemplateOutlet="resourcesTable"></ng-container>
+          </p-tabPanel>
+
+          <!-- Materials Tab -->
+          <p-tabPanel *ngIf="jobForm.get('materials')?.value === true">
+            <ng-template pTemplate="header">
+              <i class="pi pi-box mr-2"></i>
+              <span>{{ t('label.materialDetails', 'Material Details') }}</span>
+            </ng-template>
+            <div class="flex justify-end mb-4">
+              <button pButton type="button" [label]="t('buttons.addMaterial', 'Add Material')" icon="pi pi-plus"
+                class="p-button-primary p-button-sm shadow-sm hover:shadow-md transition-shadow duration-200"
+                (click)="addMaterialIssueRow()" [disabled]="false && viewOnly">
+              </button>
+            </div>
+            <ng-container *ngTemplateOutlet="materialsTable"></ng-container>
+          </p-tabPanel>
+
+          <!-- Equipment Tab -->
+          <p-tabPanel *ngIf="jobForm.get('equipments')?.value === true">
+            <ng-template pTemplate="header">
+              <i class="pi pi-cog mr-2"></i>
+              <span>{{ t('label.equipmentDetails', 'Equipment Details') }}</span>
+            </ng-template>
+            <div class="flex justify-end mb-4">
+              <button pButton type="button" [label]="t('buttons.addEquipment', 'Add Equipment')" icon="pi pi-plus"
+                class="p-button-primary p-button-sm shadow-sm hover:shadow-md transition-shadow duration-200"
+                (click)="addEquipmentRow()" [disabled]="false && viewOnly">
+              </button>
+            </div>
+            <ng-container *ngTemplateOutlet="equipmentTable"></ng-container>
+          </p-tabPanel>
+
+          <!-- Instructions Tab -->
+          <p-tabPanel *ngIf="jobForm.get('instructions')?.value === true">
+            <ng-template pTemplate="header">
+              <i class="pi pi-list mr-2"></i>
+              <span>{{ t('label.instructionsDetails', 'Instructions Details') }}</span>
+            </ng-template>
+            <div class="flex justify-end mb-4">
+              <button pButton type="button" [label]="t('buttons.addInstruction', 'Add Instruction')" icon="pi pi-plus"
+                class="p-button-primary p-button-sm shadow-sm hover:shadow-md transition-shadow duration-200"
+                (click)="addInstructionRow()" [disabled]="false && viewOnly">
+              </button>
+            </div>
+            <ng-container *ngTemplateOutlet="instructionsTable"></ng-container>
+          </p-tabPanel>
+
+        </p-tabView>
+      </div>
+    </ng-container>
+
+
+
+    <!-- ============================================ -->
+    <!-- REUSABLE TEMPLATES FOR ALL SECTIONS -->
+    <!-- ============================================ -->
+
+    <!-- Template for Human Resources Table -->
+    <ng-template #resourcesTable>
+      <div class="overflow-auto max-h-[400px] scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+        <table class="min-w-full divide-y divide-gray-200 w-max">
+          <thead class="bg-blue-600 sticky top-0 z-10 shadow-sm" *ngIf="jobResources.controls.length > 0">
+            <tr>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[200px]">
+                {{ t('label.resourceType', 'Resource Type') }}
+              </th>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[150px]">
+                {{ t('label.baseUom', 'Base UOM') }}
+              </th>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[150px]">
+                {{ t('label.baseQuantity', 'Base Quantity') }}
+              </th>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[200px]">
+                {{ t('label.role', 'Role') }}
+              </th>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[120px]">
+                {{ t('label.quantity', 'Quantity') }}
+              </th>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[150px]">
+                {{ t('label.remarks', 'Remarks') }}
+              </th>
+              <th
+                class="px-4 py-3 text-center text-xs font-semibold text-white uppercase tracking-wider whitespace-nowrap min-w-[100px]">
+                {{ t('label.action', 'Action') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody formArrayName="jobResources" class="bg-white divide-y divide-gray-200">
+            <tr *ngFor="let row of jobResources.controls; let i = index" [formGroupName]="i"
+              class="hover:bg-gray-50 transition-colors duration-150">
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[200px]">
+                <p-dropdown [options]="resourceTypeOptions" formControlName="resourceType" [optionLabel]="'label'"
+                  [optionValue]="'value'" [placeholder]="t('placeholder.selectResource', 'Select Resource')" [showClear]="!viewOnly" [filter]="true"
+                  name="resourceType_{{i}}" [appendTo]="'body'"
+                  [panelStyle]="{ 'max-height': '300px', 'overflow': 'auto', 'z-index': 99999 }" [disabled]="viewOnly"
+                  styleClass="w-full min-w-[180px]">
+                </p-dropdown>
+              </td>
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[150px]">
+                <app-lazy-dropdown
+                  formControlName="baseUom"
+                  endpoint="uom/search-uom"
+                  [payload]="lazyPayloads.uom"
+                  labelField="options"
+                  optionLabel="label"
+                  optionValue="value"
+                  [responseTransform]="uomResponseTransform"
+                  [placeholder]="t('placeholder.selectBaseUom', 'Select Base UOM')"
+                  [disabled]="viewOnly"
+                  [selectedOptionData]="resourceRowOptions[i]?.uom">
+                </app-lazy-dropdown>
+              </td>
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[150px]">
+                <input type="number" min="1" formControlName="baseQty" name="baseQty_{{i}}"
+                  class="w-full min-w-[130px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  [placeholder]="t('placeholder.enterBaseQty', 'Enter Base Qty')" />
+              </td>
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[200px]">
+                <app-lazy-dropdown
+                  formControlName="roleId"
+                  endpoint="role/search-role"
+                  [payload]="lazyPayloads.role"
+                  labelField="nameCode"
+                  optionLabel="nameCode"
+                  optionValue="id"
+                  [placeholder]="t('placeholder.selectRole', 'Select Role')"
+                  [disabled]="viewOnly"
+                  [selectedOptionData]="resourceRowOptions[i]?.role">
+                </app-lazy-dropdown>
+              </td>
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[120px]">
+                <input type="number" min="1" formControlName="qty" name="qty_{{i}}"
+                  class="w-full min-w-[100px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  [placeholder]="t('placeholder.enterResourceQty', 'Enter Resource Qty')" />
+              </td>
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[150px]">
+                <input type="text" formControlName="remark" name="remark_{{i}}"
+                  class="w-full min-w-[130px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')" />
+              </td>
+              <td class="px-4 py-3 text-center min-w-[100px]">
+                <button pButton type="button" icon="pi pi-trash"
+                  class="p-button-danger p-button-outlined hover:scale-105 transition-transform duration-200"
+                  (click)="removeResourceRow(i)" [disabled]="viewOnly">
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="jobResources.controls.length === 0">
+              <td colspan="7" class="px-4 py-8 text-center">
+                <div class="flex flex-col items-center justify-center text-gray-500">
+                  <svg class="w-12 h-12 mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                    </path>
+                  </svg>
+                  <p class="text-sm font-medium">{{ t('info.noResourcesAdded', 'No resources added yet') }}</p>
+                  <p class="text-xs mt-1">{{ t('info.clickAddResourceToGetStarted', 'Click "Add Resource" to get started') }}</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-template>
+
+    <!-- Template for Materials Table -->
+    <ng-template #materialsTable>
+      <div class="overflow-auto max-h-[400px] scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+        <table class="min-w-full divide-y divide-gray-200 w-max">
+          <thead class="bg-blue-600 sticky top-0 z-10 shadow-sm" *ngIf="materialIssues.controls.length > 0">
+            <tr>
+              <th *ngIf="materialField.type === 'Cleaning'"
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[200px]">
+                {{materialField.label}}
+              </th>
+              <th *ngIf="materialField.type === 'Packing'"
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[200px]">
+                {{materialField.label}}
+              </th>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[200px]">
+                {{ t('label.item', 'Item') }}
+              </th>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[120px]">
+                {{ t('label.uomHeader', 'UOM') }}
+              </th>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[120px]">
+                {{ t('label.quantity', 'Quantity') }}
+              </th>
+              <th
+                class="px-4 py-3 text-center text-xs font-semibold text-white uppercase tracking-wider whitespace-nowrap min-w-[100px]">
+                {{ t('label.action', 'Action') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody formArrayName="materialIssues" class="bg-white divide-y divide-gray-200">
+            <tr *ngFor="let row of materialIssues.controls; let i = index" [formGroupName]="i"
+              class="hover:bg-gray-50 transition-colors duration-150">
+              <td *ngIf="materialField.type === 'Cleaning'" class="px-4 py-3 border-r border-gray-200 min-w-[200px]">
+                <app-lazy-dropdown
+                  formControlName="buildingConfigurationId"
+                  endpoint="quick/search-generalCode"
+                  [payload]="lazyPayloads.buildingConfig"
+                  labelField="codeValue"
+                  optionLabel="codeValue"
+                  optionValue="id"
+                  [placeholder]="t('common.select', 'Select') + ' ' + materialField.label"
+                  [disabled]="viewOnly"
+                  [selectedOptionData]="materialRowOptions[i]?.buildingConfig">
+                </app-lazy-dropdown>
+              </td>
+              <td *ngIf="materialField.type === 'Packing'" class="px-4 py-3 border-r border-gray-200 min-w-[200px]">
+                <app-lazy-dropdown
+                  formControlName="articleId"
+                  endpoint="article/search-article"
+                  [payload]="lazyPayloads.article"
+                  labelField="nameCode"
+                  optionLabel="nameCode"
+                  optionValue="id"
+                  [placeholder]="t('common.select', 'Select') + ' ' + materialField.label"
+                  [disabled]="viewOnly"
+                  [selectedOptionData]="materialRowOptions[i]?.article">
+                </app-lazy-dropdown>
+              </td>
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[200px]">
+                <app-lazy-dropdown
+                  formControlName="itemId"
+                  endpoint="item/search-item"
+                  [payload]="itemLazyPayload"
+                  labelField="nameCode"
+                  optionLabel="nameCode"
+                  optionValue="id"
+                  [placeholder]="t('placeholder.selectItem', 'Select Item')"
+                  [disabled]="viewOnly"
+                  [selectedOptionData]="materialRowOptions[i]?.item"
+                  (optionSelect)="onItemSelect($event, i)">
+                </app-lazy-dropdown>
+              </td>
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[120px]">
+                <input type="text" readonly formControlName="uom" name="uom_{{i}}"
+                  class="w-full min-w-[100px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  [placeholder]="t('placeholder.enterUom', 'Enter UOM')" />
+              </td>
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[120px]">
+                <input type="number" formControlName="quantity" name="quantity_{{i}}"
+                  class="w-full min-w-[100px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  [placeholder]="t('placeholder.enterQuantity', 'Enter Quantity')" />
+              </td>
+              <td class="px-4 py-3 text-center min-w-[100px]">
+                <button pButton type="button" icon="pi pi-trash"
+                  class="p-button-danger p-button-outlined hover:scale-105 transition-transform duration-200"
+                  (click)="removeMaterialIssueRow(i)" [disabled]="viewOnly">
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="materialIssues.controls.length === 0">
+              <td colspan="6" class="px-4 py-8 text-center">
+                <div class="flex flex-col items-center justify-center text-gray-500">
+                  <svg class="w-12 h-12 mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                    </path>
+                  </svg>
+                  <p class="text-sm font-medium">{{ t('info.noMaterialIssuesAdded', 'No material issues added yet') }}</p>
+                  <p class="text-xs mt-1">{{ t('info.clickAddMaterialToGetStarted', 'Click "Add Material" to get started') }}</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-template>
+
+    <!-- Template for Equipment Table -->
+    <ng-template #equipmentTable>
+      <div class="overflow-auto max-h-[400px] scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+        <table class="min-w-full divide-y divide-gray-200 w-max">
+          <thead class="bg-blue-600 sticky top-0 z-10 shadow-sm" *ngIf="jobEquipment.controls.length > 0">
+            <tr>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[250px]">
+                {{ t('label.equipmentItem', 'Equipment') }}
+              </th>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[250px]">
+                {{ t('label.location', 'Location') }}
+              </th>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[120px]">
+                {{ t('label.quantity', 'Quantity') }}
+              </th>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[300px]">
+                {{ t('label.remarks', 'Remarks') }}
+              </th>
+              <th
+                class="px-4 py-3 text-center text-xs font-semibold text-white uppercase tracking-wider whitespace-nowrap min-w-[100px]">
+                {{ t('label.action', 'Action') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody formArrayName="jobEquipment" class="bg-white divide-y divide-gray-200">
+            <tr *ngFor="let row of jobEquipment.controls; let i = index" [formGroupName]="i"
+              class="hover:bg-gray-50 transition-colors duration-150">
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[250px]">
+                <app-lazy-dropdown
+                  formControlName="equipmentId"
+                  endpoint="item/search-item"
+                  [payload]="lazyPayloads.equipment"
+                  labelField="nameCode"
+                  optionLabel="nameCode"
+                  optionValue="id"
+                  [placeholder]="t('placeholder.selectEquipment', 'Select Equipment')"
+                  [disabled]="viewOnly"
+                  [selectedOptionData]="equipmentRowOptions[i]?.equipment">
+                </app-lazy-dropdown>
+              </td>
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[250px]">
+                <app-lazy-dropdown
+                  formControlName="locationId"
+                  endpoint="quick/search-generalCode"
+                  [payload]="lazyPayloads.location"
+                  labelField="codeValue"
+                  optionLabel="codeValue"
+                  optionValue="id"
+                  [placeholder]="t('placeholder.selectLocation', 'Select Location')"
+                  [disabled]="viewOnly"
+                  [selectedOptionData]="equipmentRowOptions[i]?.location">
+                </app-lazy-dropdown>
+              </td>
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[120px]">
+                <input type="number" min="1" formControlName="quantity" name="quantity_{{i}}"
+                  class="w-full min-w-[100px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  [placeholder]="t('placeholder.enterQuantity', 'Enter Quantity')" />
+              </td>
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[300px]">
+                <input type="text" formControlName="remark" name="remark_{{i}}"
+                  class="w-full min-w-[280px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')" />
+              </td>
+              <td class="px-4 py-3 text-center min-w-[100px]">
+                <button pButton type="button" icon="pi pi-trash"
+                  class="p-button-danger p-button-outlined hover:scale-105 transition-transform duration-200"
+                  (click)="removeEquipmentRow(i)" [disabled]="viewOnly">
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="jobEquipment.controls.length === 0">
+              <td colspan="5" class="px-4 py-8 text-center">
+                <div class="flex flex-col items-center justify-center text-gray-500">
+                  <svg class="w-12 h-12 mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                    </path>
+                  </svg>
+                  <p class="text-sm font-medium">{{ t('info.noEquipmentAdded', 'No equipment added yet') }}</p>
+                  <p class="text-xs mt-1">{{ t('info.clickAddEquipmentToGetStarted', 'Click "Add Equipment" to get started') }}</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-template>
+
+    <!-- Template for Instructions Table -->
+    <ng-template #instructionsTable>
+      <div class="overflow-auto max-h-[400px] scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+        <table class="min-w-full divide-y divide-gray-200 w-max">
+          <thead class="bg-blue-600 sticky top-0 z-10 shadow-sm" *ngIf="jobInstruction.controls.length > 0">
+            <tr>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[250px]">
+                {{ t('label.instructions', 'Instructions') }}
+              </th>
+              <th
+                class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider border-r border-blue-500 whitespace-nowrap min-w-[350px]">
+                {{ t('label.description', 'Descriptions') }}
+              </th>
+              <th
+                class="px-4 py-3 text-center text-xs font-semibold text-white uppercase tracking-wider whitespace-nowrap min-w-[100px]">
+                {{ t('label.action', 'Action') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody formArrayName="jobInstruction" class="bg-white divide-y divide-gray-200">
+            <tr *ngFor="let row of jobInstruction.controls; let i = index" [formGroupName]="i"
+              class="hover:bg-gray-50 transition-colors duration-150">
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[250px]">
+                <app-lazy-dropdown
+                  formControlName="instructionId"
+                  endpoint="instruction/search-instruction"
+                  [payload]="lazyPayloads.instruction"
+                  labelField="nameCode"
+                  optionLabel="nameCode"
+                  optionValue="id"
+                  [placeholder]="t('placeholder.selectInstruction', 'Select Instruction')"
+                  [disabled]="viewOnly"
+                  [selectedOptionData]="instructionRowOptions[i]?.instruction"
+                  (optionSelect)="onInstructionSelect($event, i)">
+                </app-lazy-dropdown>
+              </td>
+              <td class="px-4 py-3 border-r border-gray-200 min-w-[350px]">
+                <input type="text" formControlName="description" name="description_{{i}}"
+                  class="w-full min-w-[330px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  [placeholder]="t('placeholder.enterDescriptions', 'Enter Descriptions')" />
+              </td>
+              <td class="px-4 py-3 text-center min-w-[100px]">
+                <button pButton type="button" icon="pi pi-trash"
+                  class="p-button-danger p-button-outlined hover:scale-105 transition-transform duration-200"
+                  (click)="removeInstructionRow(i)" [disabled]="viewOnly">
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="jobInstruction.controls.length === 0">
+              <td colspan="3" class="px-4 py-8 text-center">
+                <div class="flex flex-col items-center justify-center text-gray-500">
+                  <svg class="w-12 h-12 mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                    </path>
+                  </svg>
+                  <p class="text-sm font-medium">{{ t('info.noInstructionsAdded', 'No instructions added yet') }}</p>
+                  <p class="text-xs mt-1">{{ t('info.clickAddInstructionToGetStarted', 'Click "Add Instruction" to get started') }}</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-template>
+
+  </form>
+</div>
+
+<!-- Form Action Buttons -->
+<div class="job-form-sticky-actions mt-8 flex justify-between items-center gap-4" *ngIf="!viewOnly">
+  <div class="flex gap-2">
+    <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" class="p-button-primary"
+      (click)="cancelEdit()"></button>
+    <button pButton type="button" [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh" class="p-button-primary"
+      (click)="resetForm()"></button>
+  </div>
+  <div>
+    <button pButton type="button" [disabled]="isSubmitDisabled()" [label]="submitButtonLabel" icon="pi pi-save"
+      class="p-button-primary" (click)="saveJob(false)"></button>
+    <button pButton type="button" [disabled]="isSubmitDisabled()" [label]="submitAndExitButtonLabel" icon="pi pi-save"
+      class="p-button-primary" (click)="saveJob(true)"></button>
+  </div>
+</div>

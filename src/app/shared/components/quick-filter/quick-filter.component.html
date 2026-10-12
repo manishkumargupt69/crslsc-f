@@ -1,0 +1,36 @@
+<div class="quick-filter-wrapper flex items-center gap-1.5 w-full min-w-0 relative">
+  <div #scrollContainer class="quick-filter-bar flex-1 min-w-0" (wheel)="onWheel($event)" (scroll)="checkScroll()">
+    <button *ngFor="let option of options" class="quick-filter-pill" [class.active]="isActive(option)"
+      (click)="select(option)" type="button">
+      {{ option.label }}
+    </button>
+  </div>
+
+  @if (hasOverflow) {
+    <div class="quick-filter-more-wrapper shrink-0 relative" (mouseenter)="onEllipseHover(true)" (mouseleave)="onEllipseHover(false)">
+      <button type="button" class="quick-filter-ellipse-btn" (click)="toggleMoreDropdown($event)"
+        pTooltip="More filters (hover to view, scroll with mouse)" tooltipPosition="bottom">
+        <i class="pi pi-ellipsis-h text-xs"></i>
+      </button>
+
+      @if (showMoreDropdown) {
+        <div class="quick-filter-dropdown shadow-lg" (mouseenter)="onDropdownHover(true)" (mouseleave)="onDropdownHover(false)">
+          <div class="quick-filter-dropdown-header">
+            <span>All Filters ({{ options.length }})</span>
+          </div>
+          <div class="quick-filter-dropdown-list">
+            <button *ngFor="let option of options" type="button"
+              class="quick-filter-dropdown-item"
+              [class.active]="isActive(option)"
+              (click)="selectFromDropdown(option)">
+              <span class="truncate">{{ option.label }}</span>
+              @if (isActive(option)) {
+                <i class="pi pi-check text-xs text-primary ml-auto"></i>
+              }
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,19 @@
+:host ::ng-deep .dispatch-modal {
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+
+  .p-dialog-content {
+    flex: 1 1 auto;
+    max-height: calc(85vh - 130px);
+    overflow-y: auto;
+  }
+
+  &.p-dialog-maximized {
+    max-height: 100vh;
+
+    .p-dialog-content {
+      max-height: calc(100vh - 130px);
+    }
+  }
+}

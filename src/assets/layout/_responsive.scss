@@ -1,0 +1,270 @@
+@use '_sass_variables' as *;
+
+@media screen and (min-width: $breakpoint) {
+    .layout-container {
+        &.layout-static {
+            .layout-sidebar {
+                transition: transform 0.3s cubic-bezier(0, 0, 0.2, 1);
+            }
+
+            .layout-content-wrapper {
+                margin-left: 17rem;
+                transition: margin-left 0.3s cubic-bezier(0, 0, 0.2, 1);
+            }
+
+            .layout-topbar {
+                .layout-menu-button {
+                    i {
+                        transform: rotate(180deg);
+                    }
+                }
+            }
+        }
+
+        &.layout-static-inactive {
+            .layout-sidebar {
+                transform: translateX(-100%);
+            }
+
+            .layout-content-wrapper {
+                margin-left: 0;
+            }
+
+            .layout-topbar {
+                .layout-menu-button {
+                    i {
+                        transform: rotate(0deg);
+                    }
+                }
+            }
+        }
+
+        &.layout-overlay {
+            .layout-content-wrapper {
+                margin-left: 0;
+            }
+
+            .layout-sidebar {
+                z-index: 999;
+                transform: translateX(-100%);
+                transition: transform 0.3s cubic-bezier(0, 0, 0.2, 1);
+            }
+
+            &.layout-overlay-active {
+                .layout-sidebar {
+                    transform: translateX(0);
+                }
+
+                .layout-topbar {
+                    .layout-menu-button {
+                        i {
+                            transform: rotate(180deg);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@media screen and (max-width: ($breakpoint - 1)) {
+    .app-config-button {
+        display: none;
+    }
+
+    .app-config-mobile-button {
+        display: inline-block;
+        margin-left: auto;
+    }
+
+    .blocked-scroll {
+        overflow: hidden;
+    }
+
+    .layout-container {
+        .layout-content-wrapper {
+            margin-left: 0;
+        }
+
+        .layout-sidebar {
+            z-index: 999;
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0, 0, 0.2, 1);
+        }
+
+        &.layout-mobile-active {
+            .layout-sidebar {
+                transform: translateX(0);
+            }
+
+            .layout-mask {
+                display: block;
+                animation: px-mask-in 0.3s cubic-bezier(0, 0, 0.2, 1);
+            }
+
+            .layout-topbar {
+                .layout-menu-button {
+                    i {
+                        transform: rotate(180deg);
+                    }
+                }
+            }
+        }
+
+        .layout-mask {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 998;
+            width: 100%;
+            height: 100%;
+            background-color: var(--maskbg);
+        }
+
+        &.layout-topbar-menu-active {
+            .layout-topbar {
+                .layout-topbar-end {
+                    display: flex;
+                    flex-direction: column-reverse;
+                    align-items: stretch;
+                    position: fixed;
+                    top: 4rem;
+                    width: 100%;
+                    background-color: var(--topbar-bg);
+                    padding-left: 0;
+
+                    .layout-topbar-items {
+                        justify-content: space-between;
+                        align-items: center;
+                        height: 3rem;
+                        padding: 0 1rem;
+
+                        > li:has(.app-config-button) {
+                            display: none;
+                        }
+
+                        > li {
+                            position: static;
+
+                            > div {
+                                left: 1rem;
+                                right: 1rem;
+                            }
+                        }
+                    }
+                }
+
+                .layout-topbar-actions-start {
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    height: 3rem;
+                }
+            }
+        }
+    }
+
+    .layout-topbar {
+        display: flex;
+        flex-direction: column;
+
+        .layout-topbar-start {
+            padding: 0 1rem;
+            width: 100%;
+            height: 4rem;
+            justify-content: start;
+
+            .layout-menu-button {
+                position: relative;
+                margin-top: 0;
+                margin-left: 1rem;
+                top: auto;
+            }
+
+            .layout-topbar-mobile-button {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin-left: 1rem;
+                transition: background-color var(--layout-section-transition-duration);
+
+                &:hover {
+                    background-color: var(--topbar-bg);
+                }
+            }
+        }
+
+        .layout-topbar-end {
+            display: none;
+        }
+    }
+}
+
+@media screen and (max-width: 768px) {
+    .layout-topbar {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        height: 3.2rem;
+        min-height: 3.2rem;
+
+        .layout-topbar-start {
+            padding: 0 0.45rem;
+            width: auto;
+            flex: 1 1 auto;
+            min-width: 0;
+            height: 3.2rem;
+            justify-content: space-between;
+            gap: 0.35rem;
+
+            .layout-topbar-logo {
+                min-width: 0;
+                max-width: calc(100% - 6rem);
+                overflow: hidden;
+            }
+
+            .layout-menu-button,
+            .app-config-mobile-button,
+            .layout-topbar-mobile-button {
+                flex-shrink: 0;
+            }
+
+            .layout-menu-button {
+                margin-left: 0.25rem;
+            }
+
+            .layout-topbar-mobile-button {
+                margin-left: 0.25rem;
+            }
+        }
+    }
+
+    .layout-container.layout-topbar-menu-active {
+        .layout-topbar {
+            .layout-topbar-end {
+                .layout-topbar-items {
+                    height: auto;
+                    min-height: 3rem;
+                    padding-top: 0.3rem;
+                    padding-bottom: 0.3rem;
+
+                    > li:first-child {
+                        flex: 1 1 auto;
+                        min-width: 0;
+                        overflow-x: auto;
+                        overflow-y: hidden;
+                        white-space: nowrap;
+                        scrollbar-width: none;
+                        -ms-overflow-style: none;
+                    }
+
+                    > li:first-child::-webkit-scrollbar {
+                        display: none;
+                    }
+                }
+            }
+        }
+    }
+}
+
