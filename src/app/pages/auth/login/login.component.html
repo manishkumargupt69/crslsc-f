@@ -110,7 +110,7 @@
     <!-- Right Column: Glassmorphism Login Credentials Card -->
     <section class="login-card-column" id="loginCard">
       <div class="glass-login-card">
-        <!-- Card Header Branding: Dynamic Logo (adopts natural shape without box) or Glass Placeholder -->
+        <!-- Card Header Branding: Centered Logo & Tagline -->
         <div class="card-brand-header">
           <div class="card-logo-badge" [class.has-custom-logo]="brand.hasLogo()">
             <img *ngIf="brand.hasLogo()" [src]="brand.logoUrl()" [alt]="brand.appName() || 'Brand Logo'"
@@ -120,11 +120,11 @@
             </div>
           </div>
           <h2 *ngIf="brand.appName()" class="card-brand-title">{{ brand.appName() }}</h2>
-        </div>
 
-        <!-- Tagline: Company Motto -->
-        <div class="card-tagline-micro">
-          DEFINE &bull; MEASURE &bull; ELEVATE
+          <!-- Tagline: Company Motto -->
+          <div class="card-tagline-micro">
+            DEFINE &bull; MEASURE &bull; ELEVATE
+          </div>
         </div>
 
         <!-- Auth Method Tabs (Password / OTP / MPIN) -->

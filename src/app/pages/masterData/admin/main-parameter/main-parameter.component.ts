@@ -66,12 +66,35 @@ export class MainParameterComponent implements OnInit, OnDestroy {
     return {
       page: this.lastPayload.page,
       limit: this.lastPayload.limit,
-      ...(this.lastPayload.search ? { search: { name: this.lastPayload.search } } : {}),
-      sortBy: this.lastPayload.sortBy || 'createdAt',
-      sortOrder: this.lastPayload.sortOrder || 'desc',
+      ...(this.lastPayload.search ? { search: this.lastPayload.search } : {}),
+      sortBy: this.lastPayload.sortBy,
+      sortOrder: this.lastPayload.sortOrder,
       ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}),
+      include: {
+        ...this.mainParameterService.defaultInclude,
+        ...(this.lastPayload.include || {})
+      },
       ...extra
     };
+  }
+
+  private mapRelationLabel(relation: any): string {
+    if (!relation) return '';
+    if (Array.isArray(relation)) {
+      return relation
+        .map((r) =>
+          typeof r === 'object' && r !== null
+            ? r.codeValue || r.codeDescription || r.name || r.nameCode || r.label || ''
+            : String(r)
+        )
+        .filter(Boolean)
+        .join(', ');
+    }
+    if (typeof relation === 'string') return relation;
+    if (typeof relation === 'object') {
+      return relation.codeValue || relation.codeDescription || relation.name || relation.nameCode || relation.label || '';
+    }
+    return String(relation);
   }
 
   exportFn = (payload: any) => {
@@ -83,14 +106,11 @@ export class MainParameterComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe((params: any) => {
+      this.moduleName = params['moduleName'] || sessionStorage.getItem('currentModule') || '';
+      this.componentName = params['componentName'] || sessionStorage.getItem('currentComponent') || '';
       if (params['moduleName'] && params['componentName']) {
-        this.moduleName = params['moduleName'];
-        this.componentName = params['componentName'];
         sessionStorage.setItem('currentModule', this.moduleName);
         sessionStorage.setItem('currentComponent', this.componentName);
-      } else {
-        this.moduleName = sessionStorage.getItem('currentModule') || 'config';
-        this.componentName = sessionStorage.getItem('currentComponent') || 'MainParameter';
       }
     });
 
@@ -123,14 +143,46 @@ export class MainParameterComponent implements OnInit, OnDestroy {
     }
   }
 
-  getData(payload: any) {
+  getData(payload?: any) {
+    if (payload) {
+      this.lastPayload = { ...this.lastPayload, ...payload };
+    }
     this.mainParameterService
       .getMainParameters(this.buildPayload())
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (response: any) => {
-          this.rowData = response?.data?.data || [];
-          this.totalItems = response?.data?.totalRecords || 0;
+          const list = response?.data?.data || (Array.isArray(response?.data) ? response.data : []);
+          this.rowData = list.map((item: any) => ({
+            ...item,
+            mainParameter: this.mapRelationLabel(item.mainParameter),
+            parameterType: this.mapRelationLabel(item.parameterType),
+            domain: this.mapRelationLabel(item.domain),
+            apiSource: this.mapRelationLabel(item.apiSource),
+            responseType: this.mapRelationLabel(item.responseType),
+            service: this.mapRelationLabel(item.service),
+            subService: this.mapRelationLabel(item.subService),
+            source: this.mapRelationLabel(item.source),
+            overallGroupingValue: this.mapRelationLabel(item.overallGroupingValue),
+            specialCommodityValue: this.mapRelationLabel(item.specialCommodityValue),
+            productCategory: this.mapRelationLabel(item.productCategory),
+            country: typeof item.country === 'object' ? (item.country?.name || item.country?.nameCode) : item.country,
+            state: typeof item.state === 'object' ? (item.state?.name || item.state?.nameCode) : item.state,
+            _rawRelations: {
+              mainParameter: item.mainParameter,
+              parameterType: item.parameterType,
+              domain: item.domain,
+              apiSource: item.apiSource,
+              responseType: item.responseType,
+              service: item.service,
+              subService: item.subService,
+              source: item.source,
+              overallGroupingValue: item.overallGroupingValue,
+              specialCommodityValue: item.specialCommodityValue,
+              productCategory: item.productCategory
+            }
+          }));
+          this.totalItems = response?.data?.totalRecords || response?.totalRecords || list.length;
         },
         error: () => {
           this.rowData = [];
@@ -140,51 +192,59 @@ export class MainParameterComponent implements OnInit, OnDestroy {
   }
 
   addData() {
+    const info = {
+      master: 'mainParameter',
+      initialValue: {},
+      returnUrl: this.router.url
+    };
     this.router.navigate(['/masterData/admin/main-parameter/main-parameter-form'], {
-      info: {
-        master: 'mainParameter',
-        initialValue: {},
-        returnUrl: this.router.url
-      }
+      info,
+      state: { info }
     });
   }
 
   editData(row: any) {
-    if (!row) {
+    const target = row || (this.lastSelectedRows.length > 0 ? this.lastSelectedRows[0] : null);
+    if (!target) {
       this.utilityService.showWarn(
         this.t('errorMessages.selectRowToEdit', 'Please select a row to edit.')
       );
       return;
     }
-    const selected = Array.isArray(row) ? row[0] : row;
-    if (!this.commonFunctionService.canEditByClientId(selected?.clientId)) {
+    const selected = Array.isArray(target) ? target[0] : target;
+    if (selected?.clientId != null && !this.commonFunctionService.canEditByClientId(selected?.clientId)) {
       this.utilityService.showWarn(
         this.t('errorMessages.notAllowedToEdit', 'You are not allowed to edit this record.')
       );
       return;
     }
+    const info = {
+      master: 'mainParameter',
+      initialValue: selected,
+      returnUrl: this.router.url
+    };
     this.router.navigate(['/masterData/admin/main-parameter/main-parameter-form'], {
-      info: {
-        master: 'mainParameter',
-        initialValue: selected,
-        returnUrl: this.router.url
-      }
+      info,
+      state: { info }
     });
   }
 
   viewData(row: any) {
-    if (!row) {
+    const target = row || (this.lastSelectedRows.length > 0 ? this.lastSelectedRows[0] : null);
+    if (!target) {
       this.getData(this.lastPayload);
       return;
     }
-    const selected = Array.isArray(row) ? row[0] : row;
+    const selected = Array.isArray(target) ? target[0] : target;
+    const info = {
+      master: 'mainParameter',
+      initialValue: selected,
+      returnUrl: this.router.url,
+      viewOnly: true
+    };
     this.router.navigate(['/masterData/admin/main-parameter/main-parameter-form'], {
-      info: {
-        master: 'mainParameter',
-        initialValue: selected,
-        returnUrl: this.router.url,
-        viewOnly: true
-      }
+      info,
+      state: { info }
     });
   }
 

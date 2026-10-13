@@ -13,7 +13,7 @@ export const BRAND_CONFIG: BrandConfig = {
   appFullName: '', // Removed per request
   tagline: 'DEFINE • MEASURE • ELEVATE',
   logoUrl: '/images/logo.png', // Dynamic upload target - renders blank frosted glass template when empty
-  faviconUrl: 'favicon.png',
+  faviconUrl: '/favicon.png',
   poweredBy: 'CSRLSC',
   year: 2026
 };

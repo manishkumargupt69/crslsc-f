@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewEncapsulation, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewEncapsulation, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -10,6 +10,7 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { DatePickerModule } from 'primeng/datepicker';
 import { TooltipModule } from 'primeng/tooltip';
 import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.component';
+import { LazyMultiselectDropdownComponent } from '@/shared/lazy-multiselect-dropdown/lazy-multiselect-dropdown.component';
 import { UtilityService } from '@/layout/service/utility.service';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { QUICK_CODE_ENDPOINTS, COUNTRY_ENDPOINTS, STATE_ENDPOINTS } from '@/apiEndPoint';
@@ -28,7 +29,8 @@ import { MainParameter, MainParameterPayload } from '../models/main-parameter.mo
     RadioButtonModule,
     DatePickerModule,
     TooltipModule,
-    LazyDropdownComponent
+    LazyDropdownComponent,
+    LazyMultiselectDropdownComponent
   ],
   templateUrl: './main-parameter-form.component.html',
   styleUrl: './main-parameter-form.component.scss',
@@ -40,9 +42,22 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly mainParameterService = inject(MainParameterService);
   private readonly utilityService = inject(UtilityService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
   readonly translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
+
+  private readonly navigationInfo: any;
+
+  constructor() {
+    const nav = this.router.getCurrentNavigation();
+    this.navigationInfo =
+      nav?.extras?.info ||
+      (nav?.extras?.state as any)?.info ||
+      window.history.state?.info ||
+      window.history.state ||
+      {};
+  }
 
   form!: FormGroup;
   isAddMode = true;
@@ -142,7 +157,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
   selectedCountryData: any = null;
   selectedStateData: any = null;
   selectedApiSourceData: any = null;
-  selectedResponseTypeData: any = null;
+  selectedResponseTypeData: any[] = [];
   selectedServiceData: any = null;
   selectedSubServiceData: any = null;
   selectedSourceData: any = null;
@@ -157,78 +172,62 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
 
   private initForm(): void {
     this.form = this.fb.group({
-      parameterCode: [{ value: '', disabled: true }],
+      parameterCode: [{ value: null, disabled: true }],
       mainParameterId: [null, Validators.required],
-      subParameter: ['', Validators.required],
+      subParameter: [null, Validators.required],
       weightage: [null, [Validators.min(0), Validators.max(100)]],
       parameterTypeId: [null, Validators.required],
-      parameterAssessment: [''],
+      parameterAssessment: [null],
       lastDateAmendment: [null],
-      hintForParameter: [''],
+      hintForParameter: [null],
       domainId: [null],
-      countryId: [null],
-      stateId: [null],
-      mandatory: ['No', Validators.required],
+      country: [null],
+      state: [null],
+      mandatory: [null, Validators.required],
       apiSourceId: [null],
-      apiUrl: [''],
-      responseTypeId: [null],
+      apiUrl: [null],
+      responseTypeId: [[]],
       serviceId: [null],
       subServiceId: [null],
-      auditTaskApplicable: ['No', Validators.required],
-      dataAnalysisApplicable: ['No', Validators.required],
-      complianceAmendments: ['No', Validators.required],
+      auditTaskApplicable: [null, Validators.required],
+      dataAnalysisApplicable: [null, Validators.required],
+      complianceAmendments: [null, Validators.required],
       sourceId: [null],
       overallGroupingValueId: [null],
-      transport: ['No', Validators.required],
-      warehouse: ['No', Validators.required],
-      accessDataFromApi: ['N/A', Validators.required],
-      questions: [''],
-      standardMandatory: ['Standard', Validators.required],
+      transport: [null, Validators.required],
+      warehouse: [null, Validators.required],
+      accessDataFromApi: [null, Validators.required],
+      questions: [null],
+      standardMandatory: [null, Validators.required],
       specialCommodityValueId: [null],
       productCategoryId: [null],
-      activeStatus: [{ value: null, disabled: true }]
+      isActive: [true]
     });
-
-    // Country -> State dependency
-    this.form
-      .get('countryId')
-      ?.valueChanges.pipe(takeUntil(this.destroy$))
-      .subscribe((countryId: string | null) => {
-        if (countryId) {
-          this.statePayload = {
-            sortBy: 'nameCode',
-            sortOrder: 'asc',
-            filters: { countryId }
-          };
-        } else {
-          this.statePayload = {
-            sortBy: 'nameCode',
-            sortOrder: 'asc',
-            filters: {}
-          };
-        }
-
-        if (!this.isPopulating) {
-          this.form.patchValue({ stateId: null }, { emitEvent: false });
-          this.selectedStateData = null;
-        }
-      });
   }
 
   private resolveNavigationState(): void {
     const nav = this.router.getCurrentNavigation();
-    const navInfo = (nav?.extras?.info as any) || (window.history.state?.info as any) || window.history.state;
+    const navInfo =
+      this.navigationInfo ||
+      nav?.extras?.info ||
+      (nav?.extras?.state as any)?.info ||
+      window.history.state?.info ||
+      window.history.state ||
+      {};
 
     this.returnUrl = navInfo?.returnUrl || '/masterData/admin/main-parameter';
     this.viewOnly = !!navInfo?.viewOnly;
 
     const initialValue: any = navInfo?.initialValue || navInfo?.row || {};
+    const id = initialValue?.id || this.route.snapshot.queryParams['id'] || this.route.snapshot.params['id'];
 
-    if (initialValue?.id) {
-      this.recordId = initialValue.id;
+    if (id) {
+      this.recordId = id;
       this.isAddMode = false;
-      this.populateForm(initialValue);
-      this.loadDetail(initialValue.id);
+      if (initialValue && typeof initialValue === 'object' && Object.keys(initialValue).length > 1) {
+        this.populateForm(initialValue);
+      }
+      this.loadDetail(id);
     } else {
       this.isAddMode = true;
       this.recordId = null;
@@ -237,6 +236,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     if (this.viewOnly) {
       this.form.disable({ emitEvent: false });
     }
+    this.cdr.markForCheck();
   }
 
   private loadDetail(id: string): void {
@@ -245,186 +245,285 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
-          const detail = res?.data?.data || res?.data;
+          const detail = res?.data?.data || (res?.data?.id ? res.data : (res?.id ? res : res?.data));
           if (detail) {
             this.populateForm(detail);
           }
         },
-        error: () => {
-          // Keep current populated initialValue
+        error: (err: any) => {
+          this.utilityService.showError(
+            err?.error?.message || this.t('errorMessages.loadFailed', 'Failed to load details.')
+          );
         }
       });
   }
 
+  private getDropdownOption(id?: string, relation?: any, existing?: any): any {
+    if (!id && !relation && !existing) return null;
+    const optionId = id || relation?.id || existing?.id;
+    let label = typeof relation === 'object' && relation !== null
+      ? (relation.codeValue || relation.codeDescription || relation.name || relation.label)
+      : (typeof relation === 'string' && relation.trim() ? relation.trim() : null);
+
+    if (!label && existing && (existing.id === optionId || !optionId) && existing.codeValue) {
+      label = existing.codeValue;
+    }
+
+    if (!optionId && !label) return null;
+    return { id: optionId, codeValue: label || null };
+  }
+
+  private resolveMissingQuickCodeLabels(): void {
+    const missing: { key: string; id: string }[] = [];
+    const fields = [
+      { key: 'selectedMainParameterData', data: this.selectedMainParameterData },
+      { key: 'selectedParameterTypeData', data: this.selectedParameterTypeData },
+      { key: 'selectedDomainData', data: this.selectedDomainData },
+      { key: 'selectedApiSourceData', data: this.selectedApiSourceData },
+      { key: 'selectedServiceData', data: this.selectedServiceData },
+      { key: 'selectedSubServiceData', data: this.selectedSubServiceData },
+      { key: 'selectedSourceData', data: this.selectedSourceData },
+      { key: 'selectedOverallGroupingData', data: this.selectedOverallGroupingData },
+      { key: 'selectedSpecialCommodityData', data: this.selectedSpecialCommodityData },
+      { key: 'selectedProductCategoryData', data: this.selectedProductCategoryData }
+    ];
+
+    for (const f of fields) {
+      if (f.data?.id && !f.data?.codeValue) {
+        missing.push({ key: f.key, id: f.data.id });
+      }
+    }
+
+    if (missing.length === 0) return;
+
+    const ids = Array.from(new Set(missing.map((m) => m.id)));
+    this.mainParameterService
+      .getQuickCodesByIds(ids)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          const items: any[] = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+          if (!items || items.length === 0) return;
+
+          const idMap = new Map<string, string>();
+          for (const item of items) {
+            const lbl = item.codeValue || item.codeDescription || item.name || '';
+            if (item.id && lbl) {
+              idMap.set(item.id, lbl);
+            }
+          }
+
+          for (const m of missing) {
+            const resolvedLabel = idMap.get(m.id);
+            if (resolvedLabel) {
+              (this as any)[m.key] = { id: m.id, codeValue: resolvedLabel };
+            }
+          }
+
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
+  private getGeoOption(geo: any): any {
+    if (!geo) return null;
+    const name = typeof geo === 'object' ? (geo.name || geo.nameCode) : geo;
+    return { name };
+  }
+
+  private parseBoolean(val: any): boolean | null {
+    if (val === null || val === undefined) return null;
+    if (typeof val === 'boolean') return val;
+    if (val === 1 || val === '1' || val === 'true') return true;
+    if (val === 0 || val === '0' || val === 'false') return false;
+    return null;
+  }
+
+  private normalizeAccessDataFromApi(val: any): string | null {
+    if (val === null || val === undefined) return null;
+    const str = String(val).trim();
+    if (str === '1' || str.toLowerCase() === 'yes') return '1';
+    if (str === '0' || str.toLowerCase() === 'no') return '0';
+    if (str.toLowerCase() === 'n/a' || str.toLowerCase() === 'na') return 'N/A';
+    return str;
+  }
+
+  private normalizeStandardMandatory(val: any): string | null {
+    if (val === null || val === undefined) return null;
+    const str = String(val).trim();
+    if (str === '0' || str.toLowerCase() === 'standard') return '0';
+    if (str === '1' || str.toLowerCase() === 'mandatory') return '1';
+    return str;
+  }
+
   private populateForm(data: any): void {
+    if (!data) return;
     this.isPopulating = true;
 
-    // Seed lazy dropdown labels
-    if (data.mainParameterId) {
-      this.selectedMainParameterData = {
-        id: data.mainParameterId,
-        codeValue: data.mainParameter || data.mainParameterValue || ''
-      };
-    }
-    if (data.parameterTypeId) {
-      this.selectedParameterTypeData = {
-        id: data.parameterTypeId,
-        codeValue: data.parameterType || data.parameterTypeValue || ''
-      };
-    }
-    if (data.domainId) {
-      this.selectedDomainData = {
-        id: data.domainId,
-        codeValue: data.domain || data.domainValue || ''
-      };
-    }
-    if (data.countryId) {
-      this.selectedCountryData = {
-        id: data.countryId,
-        nameCode: data.country || data.countryName || ''
-      };
-      this.statePayload = {
-        sortBy: 'nameCode',
-        sortOrder: 'asc',
-        filters: { countryId: data.countryId }
-      };
-    }
-    if (data.stateId) {
-      this.selectedStateData = {
-        id: data.stateId,
-        nameCode: data.state || data.stateName || ''
-      };
-    }
-    if (data.apiSourceId) {
-      this.selectedApiSourceData = {
-        id: data.apiSourceId,
-        codeValue: data.apiSource || data.apiSourceValue || ''
-      };
-    }
-    if (data.responseTypeId) {
-      this.selectedResponseTypeData = {
-        id: data.responseTypeId,
-        codeValue: data.responseType || data.responseTypeValue || ''
-      };
-    }
-    if (data.serviceId) {
-      this.selectedServiceData = {
-        id: data.serviceId,
-        codeValue: data.service || data.serviceValue || ''
-      };
-    }
-    if (data.subServiceId) {
-      this.selectedSubServiceData = {
-        id: data.subServiceId,
-        codeValue: data.subService || data.subServiceValue || ''
-      };
-    }
-    if (data.sourceId) {
-      this.selectedSourceData = {
-        id: data.sourceId,
-        codeValue: data.source || data.sourceValue || ''
-      };
-    }
-    if (data.overallGroupingValueId) {
-      this.selectedOverallGroupingData = {
-        id: data.overallGroupingValueId,
-        codeValue: data.overallGroupingValue || data.overallGroupingValueText || ''
-      };
-    }
-    if (data.specialCommodityValueId) {
-      this.selectedSpecialCommodityData = {
-        id: data.specialCommodityValueId,
-        codeValue: data.specialCommodityValue || data.specialCommodityValueText || ''
-      };
-    }
-    if (data.productCategoryId) {
-      this.selectedProductCategoryData = {
-        id: data.productCategoryId,
-        codeValue: data.productCategory || data.productCategoryText || ''
-      };
-    }
+    const rawR = data._rawRelations || {};
+    this.selectedMainParameterData = this.getDropdownOption(
+      data.mainParameterId,
+      data.mainParameter || rawR.mainParameter,
+      this.selectedMainParameterData
+    );
+    this.selectedParameterTypeData = this.getDropdownOption(
+      data.parameterTypeId,
+      data.parameterType || rawR.parameterType,
+      this.selectedParameterTypeData
+    );
+    this.selectedDomainData = this.getDropdownOption(
+      data.domainId,
+      data.domain || rawR.domain,
+      this.selectedDomainData
+    );
+    this.selectedApiSourceData = this.getDropdownOption(
+      data.apiSourceId,
+      data.apiSource || rawR.apiSource,
+      this.selectedApiSourceData
+    );
+    const responseTypeList = Array.isArray(data.responseType)
+      ? data.responseType
+      : data.responseType
+      ? [data.responseType]
+      : Array.isArray(rawR.responseType)
+      ? rawR.responseType
+      : rawR.responseType
+      ? [rawR.responseType]
+      : [];
+
+    this.selectedResponseTypeData = responseTypeList.map((item: any) => ({
+      id: typeof item === 'object' ? item.id : item,
+      codeValue: typeof item === 'object' ? (item.codeValue || item.codeDescription || item.name || '') : ''
+    }));
+
+    const responseTypeIds = Array.isArray(data.responseTypeId)
+      ? data.responseTypeId
+      : this.selectedResponseTypeData.map((o: any) => o.id).filter(Boolean);
+
+    this.selectedServiceData = this.getDropdownOption(
+      data.serviceId,
+      data.service || rawR.service,
+      this.selectedServiceData
+    );
+    this.selectedSubServiceData = this.getDropdownOption(
+      data.subServiceId,
+      data.subService || rawR.subService,
+      this.selectedSubServiceData
+    );
+    this.selectedSourceData = this.getDropdownOption(
+      data.sourceId,
+      data.source || rawR.source,
+      this.selectedSourceData
+    );
+    this.selectedOverallGroupingData = this.getDropdownOption(
+      data.overallGroupingValueId,
+      data.overallGroupingValue || rawR.overallGroupingValue,
+      this.selectedOverallGroupingData
+    );
+    this.selectedSpecialCommodityData = this.getDropdownOption(
+      data.specialCommodityValueId,
+      data.specialCommodityValue || rawR.specialCommodityValue,
+      this.selectedSpecialCommodityData
+    );
+    this.selectedProductCategoryData = this.getDropdownOption(
+      data.productCategoryId,
+      data.productCategory || rawR.productCategory,
+      this.selectedProductCategoryData
+    );
+
+    this.selectedCountryData = this.getGeoOption(data.country);
+    this.selectedStateData = this.getGeoOption(data.state);
 
     const lastAmendmentDate = data.lastDateAmendment ? new Date(data.lastDateAmendment) : null;
 
     this.form.patchValue(
       {
-        parameterCode: data.parameterCode || '',
-        mainParameterId: data.mainParameterId || null,
-        subParameter: data.subParameter || '',
-        weightage: data.weightage !== undefined && data.weightage !== null ? Number(data.weightage) : null,
-        parameterTypeId: data.parameterTypeId || null,
-        parameterAssessment: data.parameterAssessment || '',
+        parameterCode: data.parameterCode,
+        mainParameterId: this.selectedMainParameterData?.id || data.mainParameterId,
+        subParameter: data.subParameter,
+        weightage: data.weightage != null ? Number(data.weightage) : null,
+        parameterTypeId: this.selectedParameterTypeData?.id || data.parameterTypeId,
+        parameterAssessment: data.parameterAssessment,
         lastDateAmendment: lastAmendmentDate,
-        hintForParameter: data.hintForParameter || '',
-        domainId: data.domainId || null,
-        countryId: data.countryId || null,
-        stateId: data.stateId || null,
-        mandatory: this.normalizeRadioBoolean(data.mandatory, 'No'),
-        apiSourceId: data.apiSourceId || null,
-        apiUrl: data.apiUrl || '',
-        responseTypeId: data.responseTypeId || null,
-        serviceId: data.serviceId || null,
-        subServiceId: data.subServiceId || null,
-        auditTaskApplicable: this.normalizeRadioBoolean(data.auditTaskApplicable, 'No'),
-        dataAnalysisApplicable: this.normalizeRadioBoolean(data.dataAnalysisApplicable, 'No'),
-        complianceAmendments: this.normalizeRadioBoolean(data.complianceAmendments, 'No'),
-        sourceId: data.sourceId || null,
-        overallGroupingValueId: data.overallGroupingValueId || null,
-        transport: this.normalizeRadioBoolean(data.transport, 'No'),
-        warehouse: this.normalizeRadioBoolean(data.warehouse, 'No'),
-        accessDataFromApi: data.accessDataFromApi || 'N/A',
-        questions: data.questions || '',
-        standardMandatory: data.standardMandatory || 'Standard',
-        specialCommodityValueId: data.specialCommodityValueId || null,
-        productCategoryId: data.productCategoryId || null,
-        activeStatus: data.activeStatus || null
+        hintForParameter: data.hintForParameter,
+        domainId: this.selectedDomainData?.id || data.domainId,
+        country: typeof data.country === 'object' ? (data.country?.name || data.country?.nameCode) : data.country,
+        state: typeof data.state === 'object' ? (data.state?.name || data.state?.nameCode) : data.state,
+        mandatory: this.parseBoolean(data.mandatory),
+        apiSourceId: this.selectedApiSourceData?.id || data.apiSourceId,
+        apiUrl: data.apiUrl,
+        responseTypeId: responseTypeIds,
+        serviceId: this.selectedServiceData?.id || data.serviceId,
+        subServiceId: this.selectedSubServiceData?.id || data.subServiceId,
+        auditTaskApplicable: this.parseBoolean(data.auditTaskApplicable),
+        dataAnalysisApplicable: this.parseBoolean(data.dataAnalysisApplicable),
+        complianceAmendments: this.parseBoolean(data.complianceAmendments),
+        sourceId: this.selectedSourceData?.id || data.sourceId,
+        overallGroupingValueId: this.selectedOverallGroupingData?.id || data.overallGroupingValueId,
+        transport: this.parseBoolean(data.transport),
+        warehouse: this.parseBoolean(data.warehouse),
+        accessDataFromApi: this.normalizeAccessDataFromApi(data.accessDataFromApi),
+        questions: data.questions,
+        standardMandatory: this.normalizeStandardMandatory(data.standardMandatory),
+        specialCommodityValueId: this.selectedSpecialCommodityData?.id || data.specialCommodityValueId,
+        productCategoryId: this.selectedProductCategoryData?.id || data.productCategoryId,
+        isActive: this.parseBoolean(data.isActive) ?? true
       },
       { emitEvent: false }
     );
 
-    this.isPopulating = false;
-  }
+    if (this.viewOnly) {
+      this.form.disable({ emitEvent: false });
+    }
 
-  private normalizeRadioBoolean(val: any, fallback: 'Yes' | 'No'): 'Yes' | 'No' {
-    if (val === true || val === 'Yes' || val === 'true') return 'Yes';
-    if (val === false || val === 'No' || val === 'false') return 'No';
-    return fallback;
+    this.isPopulating = false;
+    this.resolveMissingQuickCodeLabels();
+    this.cdr.markForCheck();
   }
 
   private buildPayload(): MainParameterPayload {
     const raw = this.form.getRawValue();
-    return {
-      parameterCode: raw.parameterCode || undefined,
-      mainParameterId: raw.mainParameterId || null,
-      subParameter: (raw.subParameter || '').trim(),
-      weightage: raw.weightage !== null && raw.weightage !== undefined ? Number(raw.weightage) : null,
-      parameterTypeId: raw.parameterTypeId || null,
-      parameterAssessment: (raw.parameterAssessment || '').trim(),
-      lastDateAmendment: raw.lastDateAmendment instanceof Date ? raw.lastDateAmendment.toISOString() : raw.lastDateAmendment || null,
-      hintForParameter: (raw.hintForParameter || '').trim(),
-      domainId: raw.domainId || null,
-      countryId: raw.countryId || null,
-      stateId: raw.stateId || null,
+    const payload: MainParameterPayload = {
+      mainParameterId: raw.mainParameterId,
+      subParameter: raw.subParameter,
+      weightage: raw.weightage,
+      parameterTypeId: raw.parameterTypeId,
+      parameterAssessment: raw.parameterAssessment,
+      lastDateAmendment: raw.lastDateAmendment instanceof Date ? raw.lastDateAmendment.toISOString() : raw.lastDateAmendment,
+      hintForParameter: raw.hintForParameter,
+      domainId: raw.domainId,
+      country: raw.country,
+      state: raw.state,
       mandatory: raw.mandatory,
-      apiSourceId: raw.apiSourceId || null,
-      apiUrl: (raw.apiUrl || '').trim(),
-      responseTypeId: raw.responseTypeId || null,
-      serviceId: raw.serviceId || null,
-      subServiceId: raw.subServiceId || null,
+      apiSourceId: raw.apiSourceId,
+      apiUrl: raw.apiUrl,
+      responseTypeId: Array.isArray(raw.responseTypeId)
+        ? raw.responseTypeId
+        : raw.responseTypeId
+        ? [raw.responseTypeId]
+        : [],
+      serviceId: raw.serviceId,
+      subServiceId: raw.subServiceId,
       auditTaskApplicable: raw.auditTaskApplicable,
       dataAnalysisApplicable: raw.dataAnalysisApplicable,
       complianceAmendments: raw.complianceAmendments,
-      sourceId: raw.sourceId || null,
-      overallGroupingValueId: raw.overallGroupingValueId || null,
+      sourceId: raw.sourceId,
+      overallGroupingValueId: raw.overallGroupingValueId,
       transport: raw.transport,
       warehouse: raw.warehouse,
       accessDataFromApi: raw.accessDataFromApi,
-      questions: (raw.questions || '').trim(),
+      questions: raw.questions,
       standardMandatory: raw.standardMandatory,
-      specialCommodityValueId: raw.specialCommodityValueId || null,
-      productCategoryId: raw.productCategoryId || null,
-      activeStatus: null
+      specialCommodityValueId: raw.specialCommodityValueId,
+      productCategoryId: raw.productCategoryId,
+      isActive: raw.isActive
     };
+
+    if (this.isAddMode && raw.parameterCode) {
+      payload.parameterCode = raw.parameterCode;
+    }
+
+    return payload;
   }
 
   save(exitAfterSave: boolean = false): void {
@@ -494,19 +593,15 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     }
   }
 
+  onResponseTypeSelect(items: any[]): void {
+    this.selectedResponseTypeData = items || [];
+  }
+
   onReset(): void {
     if (this.viewOnly) return;
     this.form.reset({
-      parameterCode: '',
-      mandatory: 'No',
-      auditTaskApplicable: 'No',
-      dataAnalysisApplicable: 'No',
-      complianceAmendments: 'No',
-      transport: 'No',
-      warehouse: 'No',
-      accessDataFromApi: 'N/A',
-      standardMandatory: 'Standard',
-      activeStatus: null
+      responseTypeId: [],
+      isActive: true
     });
     this.selectedMainParameterData = null;
     this.selectedParameterTypeData = null;
@@ -514,7 +609,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     this.selectedCountryData = null;
     this.selectedStateData = null;
     this.selectedApiSourceData = null;
-    this.selectedResponseTypeData = null;
+    this.selectedResponseTypeData = [];
     this.selectedServiceData = null;
     this.selectedSubServiceData = null;
     this.selectedSourceData = null;
