@@ -53,12 +53,15 @@ export class AuthService {
   }
 
   private getUpdatedThemeConfig(config: any, user: any) {
+    const isLegacyTheme = (val?: string) => !val || val === 'jivonex';
+    const isLegacyPrimary = (val?: string) => !val || val === 'cyan';
+
     return {
       ...config,
-      primary: user?.primary || config.primary,
+      primary: isLegacyPrimary(user?.primary) ? config.primary : user.primary,
       surface: user?.surface || config.surface,
-      menuTheme: user?.menuTheme || config.menuTheme || 'jivonex',
-      topbarTheme: user?.topbarTheme || config.topbarTheme || 'jivonex',
+      menuTheme: isLegacyTheme(user?.menuTheme) ? config.menuTheme : user.menuTheme,
+      topbarTheme: isLegacyTheme(user?.topbarTheme) ? config.topbarTheme : user.topbarTheme,
       fontFamily: user?.fontFamily || config.fontFamily,
       darkTheme: user?.darkTheme !== undefined ? user.darkTheme : config.darkTheme,
       menuMode: user?.menuMode || config.menuMode,

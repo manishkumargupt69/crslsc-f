@@ -47,12 +47,12 @@ export interface TabCloseEvent {
 export class LayoutService {
     _config: layoutConfig = {
         fontFamily: DEFAULT_ERP_FONT_FAMILY,
-        primary: 'cyan',
+        primary: 'orange',
         surface: null,
         darkTheme: false,
         menuMode: 'static',
-        menuTheme: 'jivonex',
-        topbarTheme: 'jivonex',
+        menuTheme: 'sunset',
+        topbarTheme: 'sunset',
         menuProfilePosition: 'end'
     };
 

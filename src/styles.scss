@@ -431,13 +431,14 @@ small.p-error,
   align-items: center;
   justify-content: space-between;
   gap: 0.45rem;
-  padding: 0.15rem 0.55rem;
-  color: var(--topbar-item-text-color);
-  border: 1px solid color-mix(in srgb, var(--topbar-menu-button-bg) 18%, transparent);
-  font-size: 0.74rem;
-  min-height: 1.55rem;
-  line-height: 1;
-  background-color: color-mix(in srgb, var(--topbar-bg) 80%, white 40%);
+  padding: 0.2rem 0.75rem;
+  color: #334155 !important;
+  font-weight: 500;
+  border-top: 1px solid rgba(214, 204, 192, 0.9);
+  font-size: 0.76rem;
+  min-height: 1.65rem;
+  line-height: 1.2;
+  background-color: #f7f3ec;
   overflow: hidden;
   flex-wrap: nowrap;
 }
@@ -453,6 +454,19 @@ small.p-error,
   text-overflow: ellipsis;
   min-width: 0;
   flex: 1 1 18rem;
+  color: #334155 !important;
+  font-weight: 500;
+
+  a {
+    color: #ea580c !important;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: #c2410c !important;
+      text-decoration: underline;
+    }
+  }
 }
 
 .app-footer__actions {
@@ -802,13 +816,14 @@ table td {
 }
 
 .ag-header {
-  background-color: var(--topbar-bg) !important;
-  color: var(--topbar-item-text-color) !important;
+  background: var(--topbar-bg) !important;
+  background-color: #ea580c !important;
+  color: var(--topbar-item-text-color, #ffffff) !important;
 }
 
 .ag-header-cell-resize {
-  background-color: var(--topbar-menu-button-text-color) !important;
-  color: var(--topbar-item-text-color) !important;
+  background-color: var(--topbar-menu-button-text-color, #ffffff) !important;
+  color: var(--topbar-item-text-color, #ffffff) !important;
   width: 0.21rem !important;
   margin: 0.1rem !important;
 }
@@ -1044,16 +1059,18 @@ table {
 
   ::ng-deep {
     .p-datatable-responsive .p-datatable-thead>tr>th {
-      background-color: var(--topbar-bg) !important;
-      color: var(--topbar-item-text-color) !important;
+      background: var(--topbar-bg) !important;
+      background-color: #ea580c !important;
+      color: var(--topbar-item-text-color, #ffffff) !important;
       white-space: nowrap !important;
     }
   }
 
   table.table-responsive {
     thead th {
-      background-color: var(--topbar-bg) !important;
-      color: var(--topbar-item-text-color) !important;
+      background: var(--topbar-bg) !important;
+      background-color: #ea580c !important;
+      color: var(--topbar-item-text-color, #ffffff) !important;
     }
   }
 

@@ -1,21 +1,24 @@
 :root {
   --app-shell-background:
-    linear-gradient(180deg, #f4f7fb 0%, #edf2f7 100%);
-  --app-surface-base: rgba(255, 255, 255, 0.96);
+    radial-gradient(1200px 600px at 90% -10%, rgba(255, 106, 0, 0.08) 0%, transparent 65%),
+    radial-gradient(800px 450px at 2% 25%, rgba(251, 146, 60, 0.05) 0%, transparent 55%),
+    radial-gradient(1000px 600px at 50% 100%, rgba(255, 181, 76, 0.04) 0%, transparent 60%),
+    linear-gradient(180deg, #faf7f2 0%, #f6f2ea 45%, #f2ede3 100%);
+  --app-surface-base: #ffffff;
   --app-surface-elevated: #ffffff;
-  --app-surface-muted: #f8fafc;
-  --app-surface-contrast: #f1f5f9;
-  --app-border-soft: #d8e1ec;
-  --app-border-strong: #cbd5e1;
-  --app-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --app-shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.07);
-  --app-shadow-md: 0 10px 28px rgba(15, 23, 42, 0.1);
+  --app-surface-muted: #fbf9f6;
+  --app-surface-contrast: #f4f0e7;
+  --app-border-soft: rgba(226, 218, 208, 0.8);
+  --app-border-strong: rgba(214, 204, 192, 0.95);
+  --app-shadow-xs: 0 1px 3px rgba(180, 83, 9, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --app-shadow-sm: 0 4px 16px rgba(180, 83, 9, 0.06), 0 2px 4px rgba(0, 0, 0, 0.02);
+  --app-shadow-md: 0 10px 30px rgba(180, 83, 9, 0.08), 0 4px 8px rgba(0, 0, 0, 0.03);
   --app-radius-sm: 0.5rem;
   --app-radius-md: 0.75rem;
   --app-radius-lg: 0.9rem;
   --app-control-height: 2.05rem;
   --app-control-padding-x: 0.65rem;
-  --app-focus-ring: 0 0 0 0.14rem rgba(99, 102, 241, 0.14);
+  --app-focus-ring: 0 0 0 0.16rem rgba(255, 106, 0, 0.22);
   --app-content-gap: 0.65rem;
   --app-card-padding: 0.75rem;
   --app-table-cell-y: 0.45rem;
@@ -23,16 +26,19 @@
 }
 
 .app-dark {
-  --app-shell-background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
-  --app-surface-base: rgba(15, 23, 42, 0.88);
-  --app-surface-elevated: #172033;
-  --app-surface-muted: #0f172a;
-  --app-surface-contrast: #1e293b;
-  --app-border-soft: rgba(148, 163, 184, 0.2);
-  --app-border-strong: rgba(148, 163, 184, 0.32);
-  --app-shadow-xs: 0 1px 2px rgba(2, 6, 23, 0.35);
-  --app-shadow-sm: 0 12px 32px rgba(2, 6, 23, 0.35);
-  --app-shadow-md: 0 24px 56px rgba(2, 6, 23, 0.5);
+  --app-shell-background:
+    radial-gradient(1000px 500px at 90% -10%, rgba(255, 106, 0, 0.12) 0%, transparent 65%),
+    radial-gradient(800px 400px at 5% 30%, rgba(234, 88, 12, 0.08) 0%, transparent 55%),
+    linear-gradient(180deg, #0a0e17 0%, #0f1420 50%, #141b2b 100%);
+  --app-surface-base: rgba(15, 20, 32, 0.88);
+  --app-surface-elevated: #161f30;
+  --app-surface-muted: #0a0e17;
+  --app-surface-contrast: #1e283d;
+  --app-border-soft: rgba(255, 106, 0, 0.18);
+  --app-border-strong: rgba(255, 106, 0, 0.3);
+  --app-shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --app-shadow-sm: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --app-shadow-md: 0 24px 56px rgba(0, 0, 0, 0.6);
 }
 
 body {
@@ -81,7 +87,91 @@ body {
   border: 1px solid var(--app-border-soft);
   border-radius: var(--app-radius-lg);
   background: var(--app-surface-base);
-  box-shadow: var(--app-shadow-xs);
+  box-shadow: 0 4px 18px -2px rgba(180, 83, 9, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+/* Subtle Graphical Route Aura on Header Cards (matching example) */
+.card:first-child,
+.master-header-card,
+.form-header-card {
+  background:
+    radial-gradient(450px 200px at 98% 30%, rgba(255, 106, 0, 0.07) 0%, rgba(255, 181, 76, 0.03) 60%, transparent 80%),
+    #ffffff;
+}
+
+/* Graphical Form Section Groups */
+.dynamic-form-v2 .bg-white,
+.card > ng-container .bg-white,
+.card .rounded-lg.border {
+  border: 1px solid rgba(226, 218, 208, 0.85) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 10px rgba(180, 83, 9, 0.03) !important;
+  background: #ffffff !important;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    border-color: rgba(255, 106, 0, 0.35) !important;
+    box-shadow: 0 4px 16px rgba(255, 106, 0, 0.06) !important;
+  }
+}
+
+/* Input field focus styles matching sunset theme */
+.p-inputtext:focus,
+.p-inputtextarea:focus,
+.p-dropdown:not(.p-disabled).p-focus,
+.p-select:not(.p-disabled).p-focus,
+.p-multiselect:not(.p-disabled).p-focus {
+  border-color: #ff6a00 !important;
+  box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.16) !important;
+}
+
+/* Enhanced Graphical Sticky Actions Toolbar (matching example screenshot) */
+.dynamic-form-sticky-actions,
+.transport-route-form-sticky-actions,
+.sticky-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border-top: 1px solid rgba(226, 218, 208, 0.85) !important;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.04) !important;
+  border-radius: var(--app-radius-lg) !important;
+  padding: 0.45rem 1rem !important;
+
+  .p-button,
+  button[pbutton] {
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    transition: all 0.15s ease !important;
+  }
+
+  .p-button:not(.p-button-outlined) {
+    background: linear-gradient(135deg, #ff6a00 0%, #ea580c 100%) !important;
+    border: none !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 12px rgba(255, 106, 0, 0.35) !important;
+
+    &:hover {
+      background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;
+      box-shadow: 0 5px 16px rgba(255, 106, 0, 0.45) !important;
+      transform: translateY(-1px);
+    }
+  }
+
+  .p-button.p-button-outlined {
+    background: #ffffff !important;
+    border: 1px solid rgba(203, 213, 225, 0.9) !important;
+    color: #475569 !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+
+    &:hover {
+      background: #f8fafc !important;
+      border-color: #ff6a00 !important;
+      color: #ea580c !important;
+    }
+  }
 }
 
 .p-card .p-card-body,
@@ -300,9 +390,15 @@ body .p-button.p-button-icon-only {
 }
 
 .p-button.p-button-outlined {
-  background: var(--topbar-menu-button-bg);
-  border-color: var(--topbar-menu-button-bg);
-  color: var(--topbar-menu-button-text-color);
+  background: #ffffff !important;
+  border: 1px solid var(--topbar-menu-button-bg) !important;
+  color: var(--topbar-menu-button-bg) !important;
+
+  &:hover {
+    background: var(--topbar-menu-button-bg) !important;
+    border-color: var(--topbar-menu-button-bg) !important;
+    color: var(--topbar-menu-button-text-color) !important;
+  }
 }
 
 .p-button.p-button-primary,
@@ -622,53 +718,41 @@ body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-inf
   --ag-background-color: var(--app-surface-elevated);
   --ag-foreground-color: var(--app-text-color);
   --ag-row-hover-color: rgba(99, 102, 241, 0.05);
-  --ag-header-background-color: var(--topbar-bg);
-  --ag-header-foreground-color: var(--topbar-item-text-color);
+  --ag-header-background-color: #ea580c;
+  --ag-header-foreground-color: #ffffff;
   --ag-border-color: var(--app-border-soft);
   --ag-wrapper-border-radius: 1rem;
   --ag-cell-horizontal-border: 1px solid var(--app-border-soft);
   --ag-row-border-color: var(--app-border-soft);
 }
 
-.dynamic-form-sticky-actions,
-.transport-route-form-sticky-actions,
-.sticky-form-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 50;
-  padding: 0.3rem 0.65rem;
-  margin-top: 0.2rem;
-  margin-bottom: 0 !important;
-  background: color-mix(in srgb, var(--topbar-bg) 92%, #ffffff 8%);
-  border-top: 1px solid color-mix(in srgb, var(--topbar-bg) 78%, #ffffff 22%);
-  box-shadow: none;
-  backdrop-filter: none;
-  border-radius: var(--app-radius-lg);
+.ag-header,
+.ag-theme-quartz .ag-header,
+.ag-theme-alpine .ag-header {
+  background: var(--topbar-bg) !important;
+  background-color: #ea580c !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2) !important;
 }
 
-.dynamic-form-sticky-actions>div,
-.transport-route-form-sticky-actions>div,
-.sticky-form-actions>div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
+.ag-header-cell,
+.ag-header-group-cell {
+  background: transparent !important;
+  color: #ffffff !important;
 }
 
-.dynamic-form-sticky-actions .p-button,
-.transport-route-form-sticky-actions .p-button,
-.sticky-form-actions .p-button {
-  background: var(--topbar-menu-button-bg) !important;
-  border-color: var(--topbar-menu-button-bg) !important;
-  color: var(--topbar-menu-button-text-color) !important;
+.ag-header-cell-text,
+.ag-header-group-cell-text,
+.ag-header-cell-label {
+  color: #ffffff !important;
+  font-weight: 600 !important;
 }
 
-.dynamic-form-sticky-actions .p-button.p-button-outlined,
-.transport-route-form-sticky-actions .p-button.p-button-outlined,
-.sticky-form-actions .p-button.p-button-outlined {
-  background: color-mix(in srgb, var(--topbar-menu-button-bg) 8%, #ffffff 92%) !important;
-  border-color: var(--topbar-menu-button-bg) !important;
-  color: var(--topbar-menu-button-text-color) !important;
+.ag-header-icon,
+.ag-sort-indicator-icon,
+.ag-header-cell-resize {
+  color: rgba(255, 255, 255, 0.9) !important;
 }
+
 
 .tabular-input-form,
 .api-docs-viewer,

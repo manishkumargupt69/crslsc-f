@@ -315,6 +315,7 @@ export class AppConfigurator implements OnInit, OnDestroy {
     ];
 
     menuThemes = [
+        { name: 'sunset', color: '#ff6a00' },
         { name: 'jivonex', color: '#0c3155' },
         { name: 'light', color: '#FDFEFF' },
         { name: 'dark', color: '#434B54' },
@@ -331,6 +332,7 @@ export class AppConfigurator implements OnInit, OnDestroy {
     ];
 
     topbarThemes = [
+        { name: 'sunset', color: '#ff6a00' },
         { name: 'jivonex', color: '#0c3155' },
         { name: 'deeppurple', color: '#5D2971' },
         { name: 'darkcyanblue', color: '#27586B' },
