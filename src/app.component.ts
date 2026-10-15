@@ -79,6 +79,10 @@ export class AppComponent implements OnInit {
     private getUpdatedThemeConfig(config: any, user: any) {
         const isLegacyTheme = (val?: string) => !val || val === 'jivonex';
         const isLegacyPrimary = (val?: string) => !val || val === 'cyan';
+        const savedLoginTheme = localStorage.getItem('login_theme');
+        const darkThemeVal = savedLoginTheme !== null
+            ? savedLoginTheme === 'dark'
+            : (user?.darkTheme !== undefined ? user.darkTheme : config.darkTheme);
 
         return {
             ...config,
@@ -87,7 +91,7 @@ export class AppComponent implements OnInit {
             fontFamily: normalizeFontFamily(user?.fontFamily || config.fontFamily),
             menuTheme: isLegacyTheme(user?.menuTheme) ? config.menuTheme : user.menuTheme,
             topbarTheme: isLegacyTheme(user?.topbarTheme) ? config.topbarTheme : user.topbarTheme,
-            darkTheme: user?.darkTheme !== undefined ? user.darkTheme : config.darkTheme,
+            darkTheme: darkThemeVal,
             menuMode: user?.menuMode || config.menuMode,
             menuProfilePosition: user?.menuProfilePosition || config.menuProfilePosition,
         };

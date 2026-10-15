@@ -8,7 +8,7 @@ export class ProjectNameService {
   private masterDataService = inject(MasterDataService);
   private sessionFacade = inject(SessionFacade);
   private readonly STORAGE_KEY = 'projectName';
-  private readonly DEFAULT_PROJECT_NAME = 'LOGIMIND';
+  private readonly DEFAULT_PROJECT_NAME = 'CSRLSC';
   private hasAttemptedReloadFetch = false;
 
   // Signal for reactive project name

@@ -45,11 +45,28 @@ export interface TabCloseEvent {
     providedIn: 'root'
 })
 export class LayoutService {
+    private static getInitialDarkTheme(): boolean {
+        try {
+            const saved = localStorage.getItem('login_theme');
+            if (saved !== null) {
+                return saved === 'dark';
+            }
+            const userData = localStorage.getItem('userData');
+            if (userData) {
+                const parsed = JSON.parse(userData);
+                if (parsed.darkTheme !== undefined) {
+                    return !!parsed.darkTheme;
+                }
+            }
+        } catch (_) {}
+        return false;
+    }
+
     _config: layoutConfig = {
         fontFamily: DEFAULT_ERP_FONT_FAMILY,
         primary: 'orange',
         surface: null,
-        darkTheme: false,
+        darkTheme: LayoutService.getInitialDarkTheme(),
         menuMode: 'static',
         menuTheme: 'sunset',
         topbarTheme: 'sunset',
@@ -113,6 +130,8 @@ export class LayoutService {
     private initialized = false;
 
     constructor() {
+        this.toggleDarkMode(this._config);
+
         effect(() => {
             const config = this.layoutConfig();
             if (config) {

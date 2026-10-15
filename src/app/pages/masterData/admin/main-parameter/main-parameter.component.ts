@@ -62,19 +62,25 @@ export class MainParameterComponent implements OnInit, OnDestroy {
     }
   };
 
-  buildPayload(extra = {}) {
+  buildPayload(extra: any = {}) {
+    const mergedFilters = {
+      ...(this.lastPayload.filters || {}),
+      ...(extra?.filters || {})
+    };
+
     return {
-      page: this.lastPayload.page,
-      limit: this.lastPayload.limit,
+      page: extra?.page ?? this.lastPayload.page,
+      limit: extra?.limit ?? this.lastPayload.limit,
       ...(this.lastPayload.search ? { search: this.lastPayload.search } : {}),
       sortBy: this.lastPayload.sortBy,
       sortOrder: this.lastPayload.sortOrder,
-      ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}),
+      ...(Object.keys(mergedFilters).length > 0 ? { filters: mergedFilters } : {}),
       include: {
         ...this.mainParameterService.defaultInclude,
         ...(this.lastPayload.include || {})
       },
-      ...extra
+      ...extra,
+      ...(Object.keys(mergedFilters).length > 0 ? { filters: mergedFilters } : {})
     };
   }
 
@@ -98,7 +104,12 @@ export class MainParameterComponent implements OnInit, OnDestroy {
   }
 
   exportFn = (payload: any) => {
-    const selectedIds = this.lastSelectedRows.map((r: any) => r?.id).filter(Boolean);
+    const rows = Array.isArray(this.lastSelectedRows)
+      ? this.lastSelectedRows
+      : this.lastSelectedRows
+        ? [this.lastSelectedRows]
+        : [];
+    const selectedIds = rows.map((r: any) => r?.id).filter(Boolean);
     const extraFilters = selectedIds.length > 0 ? { filters: { id: { in: selectedIds } } } : {};
     const finalPayload = this.buildPayload({ ...payload, ...extraFilters });
     return this.mainParameterService.getMainParameters(finalPayload);
@@ -123,8 +134,14 @@ export class MainParameterComponent implements OnInit, OnDestroy {
     this.getData(this.lastPayload);
   }
 
-  onSelectionChange(rows: MainParameter[]) {
-    this.lastSelectedRows = rows || [];
+  onSelectionChange(rows: any) {
+    if (Array.isArray(rows)) {
+      this.lastSelectedRows = rows;
+    } else if (rows) {
+      this.lastSelectedRows = [rows];
+    } else {
+      this.lastSelectedRows = [];
+    }
   }
 
   setToolbarPermissions() {

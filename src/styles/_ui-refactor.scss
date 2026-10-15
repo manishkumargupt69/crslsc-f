@@ -23,19 +23,23 @@
   --app-card-padding: 0.75rem;
   --app-table-cell-y: 0.45rem;
   --app-table-cell-x: 0.6rem;
+  --app-text-color: #1e293b;
+  --app-text-muted: #64748b;
 }
 
 .app-dark {
   --app-shell-background:
     radial-gradient(1000px 500px at 90% -10%, rgba(255, 106, 0, 0.12) 0%, transparent 65%),
     radial-gradient(800px 400px at 5% 30%, rgba(234, 88, 12, 0.08) 0%, transparent 55%),
-    linear-gradient(180deg, #0a0e17 0%, #0f1420 50%, #141b2b 100%);
-  --app-surface-base: rgba(15, 20, 32, 0.88);
-  --app-surface-elevated: #161f30;
-  --app-surface-muted: #0a0e17;
-  --app-surface-contrast: #1e283d;
+    linear-gradient(180deg, #090d16 0%, #0e1422 50%, #121a2b 100%);
+  --app-surface-base: #111827;
+  --app-surface-elevated: #162032;
+  --app-surface-muted: #0d131f;
+  --app-surface-contrast: #1a253a;
   --app-border-soft: rgba(255, 106, 0, 0.18);
-  --app-border-strong: rgba(255, 106, 0, 0.3);
+  --app-border-strong: rgba(255, 106, 0, 0.32);
+  --app-text-color: #f1f5f9;
+  --app-text-muted: #94a3b8;
   --app-shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.45);
   --app-shadow-sm: 0 12px 32px rgba(0, 0, 0, 0.45);
   --app-shadow-md: 0 24px 56px rgba(0, 0, 0, 0.6);
@@ -96,17 +100,17 @@ body {
 .form-header-card {
   background:
     radial-gradient(450px 200px at 98% 30%, rgba(255, 106, 0, 0.07) 0%, rgba(255, 181, 76, 0.03) 60%, transparent 80%),
-    #ffffff;
+    var(--app-surface-base);
 }
 
 /* Graphical Form Section Groups */
 .dynamic-form-v2 .bg-white,
 .card > ng-container .bg-white,
 .card .rounded-lg.border {
-  border: 1px solid rgba(226, 218, 208, 0.85) !important;
+  border: 1px solid var(--app-border-soft) !important;
   border-radius: 12px !important;
   box-shadow: 0 2px 10px rgba(180, 83, 9, 0.03) !important;
-  background: #ffffff !important;
+  background: var(--app-surface-elevated) !important;
   transition: box-shadow 0.2s ease, border-color 0.2s ease;
 
   &:hover {
@@ -132,7 +136,7 @@ body {
   position: sticky;
   bottom: 0;
   z-index: 50;
-  background: rgba(255, 255, 255, 0.96) !important;
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
   border-top: 1px solid rgba(226, 218, 208, 0.85) !important;
@@ -161,7 +165,7 @@ body {
   }
 
   .p-button.p-button-outlined {
-    background: #ffffff !important;
+    background: var(--app-surface-base) !important;
     border: 1px solid rgba(203, 213, 225, 0.9) !important;
     color: #475569 !important;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
@@ -390,14 +394,26 @@ body .p-button.p-button-icon-only {
 }
 
 .p-button.p-button-outlined {
-  background: #ffffff !important;
+  background: var(--app-surface-base) !important;
   border: 1px solid var(--topbar-menu-button-bg) !important;
   color: var(--topbar-menu-button-bg) !important;
+
+  .p-button-label,
+  .p-button-icon,
+  i {
+    color: var(--topbar-menu-button-bg) !important;
+  }
 
   &:hover {
     background: var(--topbar-menu-button-bg) !important;
     border-color: var(--topbar-menu-button-bg) !important;
     color: var(--topbar-menu-button-text-color) !important;
+
+    .p-button-label,
+    .p-button-icon,
+    i {
+      color: var(--topbar-menu-button-text-color) !important;
+    }
   }
 }
 
@@ -688,7 +704,7 @@ body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-inf
 .p-table tbody tr:hover,
 .ag-row-hover,
 .mat-mdc-row:hover {
-  background: rgba(99, 102, 241, 0.05) !important;
+  background: rgba(255, 106, 0, 0.12) !important;
 }
 
 .p-datatable .p-datatable-tbody>tr>td,
@@ -715,9 +731,10 @@ body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-inf
 }
 
 .ag-root-wrapper {
-  --ag-background-color: var(--app-surface-elevated);
+  --ag-background-color: var(--app-surface-base);
+  --ag-odd-row-background-color: var(--app-surface-elevated);
   --ag-foreground-color: var(--app-text-color);
-  --ag-row-hover-color: rgba(99, 102, 241, 0.05);
+  --ag-row-hover-color: rgba(255, 106, 0, 0.12);
   --ag-header-background-color: #ea580c;
   --ag-header-foreground-color: #ffffff;
   --ag-border-color: var(--app-border-soft);
@@ -902,5 +919,459 @@ body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-inf
     width: 100vw !important;
     max-width: 100vw !important;
     height: 100vh !important;
+  }
+}
+
+/* ==========================================================================
+   SUNSET THEMED DARK MODE ENHANCEMENTS (.app-dark)
+   Eliminates black-and-white clashing and unifies the warm Sunset theme across
+   forms, AG Grid tables, master lists, inputs, dialogs, and sticky action bars.
+   ========================================================================== */
+.app-dark {
+  color-scheme: dark;
+  color: var(--app-text-color);
+
+  /* --- Form Cards & Containers --- */
+  .card,
+  .p-card,
+  .master-header-card,
+  .form-header-card,
+  .tabular-table-container,
+  .transport-route-form,
+  .api-docs-card,
+  .p-panel,
+  .p-accordion .p-accordion-tab {
+    background: #111827 !important;
+    border-color: rgba(255, 106, 0, 0.18) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  .card:first-child,
+  .master-header-card,
+  .form-header-card {
+    background:
+      radial-gradient(450px 200px at 98% 30%, rgba(255, 106, 0, 0.12) 0%, rgba(234, 88, 12, 0.05) 60%, transparent 80%),
+      #111827 !important;
+  }
+
+  /* Form Section Groups (Dynamic form & Reactive form containers) */
+  .dynamic-form-v2 .bg-white,
+  .card > ng-container .bg-white,
+  .card .rounded-lg.border,
+  .card .bg-white,
+  .form-section-card {
+    background: #162032 !important;
+    border: 1px solid rgba(255, 106, 0, 0.2) !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28) !important;
+
+    &:hover {
+      border-color: rgba(255, 106, 0, 0.4) !important;
+      box-shadow: 0 6px 22px rgba(255, 106, 0, 0.09) !important;
+    }
+  }
+
+  /* Section and Group Headers */
+  .dynamic-form-v2 h3,
+  .card h3,
+  .card .underline.text-grey-800,
+  .card h1,
+  .card h2,
+  .p-card h1,
+  .p-card h2,
+  .p-card h3 {
+    color: #fdba74 !important;
+    text-decoration-color: rgba(255, 106, 0, 0.45) !important;
+  }
+
+  /* Form Labels & Asterisks */
+  label,
+  .form-label,
+  .p-floatlabel label,
+  .p-field label,
+  .col-form-label,
+  .text-gray-700,
+  .text-gray-600,
+  .text-gray-800 {
+    color: #cbd5e1 !important;
+  }
+
+  span[style*="color: rgb(5, 4, 4)"],
+  span[style*="color: rgb(5,4,4)"],
+  span[style*="color: red"],
+  span[style*="color:red"],
+  span[style*="color: black"],
+  span[style*="color:black"] {
+    color: #ff6a00 !important;
+  }
+
+  /* Form Input Fields (Inset Slate Surface with Sunset Focus) */
+  .p-inputtext,
+  .p-inputtextarea,
+  .p-inputnumber-input,
+  .p-datepicker-input,
+  .p-dropdown,
+  .p-select,
+  .p-multiselect,
+  .p-autocomplete-input,
+  .p-password-input,
+  .p-inputchips,
+  .p-treeselect,
+  .p-cascadeselect {
+    background: #0f172a !important;
+    border: 1px solid rgba(255, 106, 0, 0.22) !important;
+    color: #f1f5f9 !important;
+
+    &::placeholder {
+      color: #64748b !important;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: rgba(255, 106, 0, 0.45) !important;
+    }
+
+    &:focus,
+    &:focus-within {
+      border-color: #ff6a00 !important;
+      box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.22) !important;
+    }
+  }
+
+  .p-dropdown .p-dropdown-label,
+  .p-select .p-select-label,
+  .p-multiselect .p-multiselect-label {
+    color: #f1f5f9 !important;
+  }
+
+  .p-dropdown .p-dropdown-trigger,
+  .p-select .p-select-dropdown,
+  .p-multiselect .p-multiselect-dropdown,
+  .p-datepicker .p-datepicker-trigger {
+    color: #ff9142 !important;
+  }
+
+  /* Overlays, Dropdowns, Datepickers & Autocomplete Panels */
+  .p-dropdown-panel,
+  .p-select-overlay,
+  .p-multiselect-overlay,
+  .p-autocomplete-panel,
+  .p-datepicker-panel,
+  .p-overlaypanel,
+  .p-menu {
+    background: #162032 !important;
+    border: 1px solid rgba(255, 106, 0, 0.28) !important;
+    color: #f1f5f9 !important;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6) !important;
+
+    .p-dropdown-item,
+    .p-select-option,
+    .p-multiselect-item,
+    .p-autocomplete-item {
+      color: #e2e8f0 !important;
+
+      &:not(.p-disabled):hover,
+      &.p-focus {
+        background: rgba(255, 106, 0, 0.16) !important;
+        color: #ff9142 !important;
+      }
+
+      &.p-highlight,
+      &.p-select-option-selected {
+        background: rgba(255, 106, 0, 0.28) !important;
+        color: #ffffff !important;
+      }
+    }
+
+    .p-dropdown-header,
+    .p-select-header,
+    .p-multiselect-header {
+      background: #111827 !important;
+      border-bottom: 1px solid rgba(255, 106, 0, 0.18) !important;
+      color: #e2e8f0 !important;
+    }
+  }
+
+  /* Sticky Actions Toolbar (Bottom of Forms) */
+  .dynamic-form-sticky-actions,
+  .transport-route-form-sticky-actions,
+  .sticky-form-actions {
+    background: rgba(17, 24, 39, 0.94) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border-top: 1px solid rgba(255, 106, 0, 0.25) !important;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.5) !important;
+
+    .p-button.p-button-outlined {
+      background: rgba(255, 255, 255, 0.05) !important;
+      border: 1px solid rgba(255, 106, 0, 0.45) !important;
+      color: #fdba74 !important;
+
+      &:hover {
+        background: rgba(255, 106, 0, 0.2) !important;
+        border-color: #ff6a00 !important;
+        color: #ffffff !important;
+      }
+    }
+  }
+
+  /* Outlined & Text Buttons Across Dark Mode */
+  .p-button.p-button-outlined {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 106, 0, 0.45) !important;
+    color: #fdba74 !important;
+
+    .p-button-label,
+    .p-button-icon,
+    i {
+      color: #fdba74 !important;
+    }
+
+    &:not(:disabled):hover {
+      background: rgba(255, 106, 0, 0.2) !important;
+      border-color: #ff6a00 !important;
+      color: #ffffff !important;
+
+      .p-button-label,
+      .p-button-icon,
+      i {
+        color: #ffffff !important;
+      }
+    }
+  }
+
+  .p-button.p-button-text {
+    color: #fdba74 !important;
+
+    &:not(:disabled):hover {
+      background: rgba(255, 106, 0, 0.15) !important;
+      color: #ffffff !important;
+    }
+  }
+
+  /* Dialogs and Confirmation Modals */
+  .p-dialog,
+  .p-confirm-dialog {
+    background: #131b2c !important;
+    border: 1px solid rgba(255, 106, 0, 0.25) !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7) !important;
+
+    .p-dialog-header,
+    .p-confirm-dialog-header {
+      background: #162032 !important;
+      border-bottom: 1px solid rgba(255, 106, 0, 0.2) !important;
+      color: #f8fafc !important;
+
+      .p-dialog-title {
+        color: #fdba74 !important;
+      }
+
+      .p-dialog-header-icon {
+        color: #94a3b8 !important;
+
+        &:hover {
+          color: #ff6a00 !important;
+          background: rgba(255, 106, 0, 0.15) !important;
+        }
+      }
+    }
+
+    .p-dialog-content {
+      background: #131b2c !important;
+      color: #e2e8f0 !important;
+    }
+
+    .p-dialog-footer {
+      background: #162032 !important;
+      border-top: 1px solid rgba(255, 106, 0, 0.2) !important;
+    }
+  }
+
+  /* ==========================================================
+     AG GRID & TABLES (NO MORE BLACK AND WHITE ZEBRA ROWS!)
+     Both odd and even rows use cohesive deep slate & navy tones
+     ========================================================== */
+  .ag-theme-quartz,
+  .ag-root-wrapper {
+    --ag-background-color: #111827 !important;
+    --ag-odd-row-background-color: #162032 !important;
+    --ag-foreground-color: #f1f5f9 !important;
+    --ag-header-background-color: #ea580c !important;
+    --ag-header-foreground-color: #ffffff !important;
+    --ag-border-color: rgba(255, 106, 0, 0.16) !important;
+    --ag-row-border-color: rgba(255, 106, 0, 0.1) !important;
+    --ag-cell-horizontal-border: 1px solid rgba(255, 106, 0, 0.1) !important;
+    --ag-row-hover-color: rgba(255, 106, 0, 0.15) !important;
+    --ag-selected-row-background-color: rgba(255, 106, 0, 0.24) !important;
+
+    background-color: #111827 !important;
+    color: #f1f5f9 !important;
+    border: 1px solid rgba(255, 106, 0, 0.18) !important;
+
+    .ag-root,
+    .ag-body-viewport,
+    .ag-center-cols-viewport,
+    .ag-center-cols-container {
+      background-color: #111827 !important;
+      color: #f1f5f9 !important;
+    }
+
+    /* Even rows: rich base dark slate */
+    .ag-row,
+    .ag-row-even {
+      background-color: #111827 !important;
+      color: #f1f5f9 !important;
+      border-bottom: 1px solid rgba(255, 106, 0, 0.1) !important;
+    }
+
+    /* Odd rows: elevated sunset dark slate (NEVER stark white!) */
+    .ag-row-odd {
+      background-color: #162032 !important;
+      color: #f1f5f9 !important;
+      border-bottom: 1px solid rgba(255, 106, 0, 0.1) !important;
+    }
+
+    /* Hover effect matching Sunset theme */
+    .ag-row:hover,
+    .ag-row.ag-row-hover {
+      background-color: rgba(255, 106, 0, 0.16) !important;
+    }
+
+    /* Selected row */
+    .ag-row-selected,
+    .ag-row.ag-row-selected {
+      background-color: rgba(255, 106, 0, 0.24) !important;
+    }
+
+    .ag-cell {
+      color: #f1f5f9 !important;
+      border-right: 1px solid rgba(255, 106, 0, 0.08) !important;
+    }
+
+    .ag-cell-value,
+    .ag-group-value {
+      color: #f1f5f9 !important;
+    }
+
+    /* Checkbox inside AG Grid rows and header */
+    .ag-checkbox-input-wrapper {
+      background-color: #162032 !important;
+      border: 1px solid rgba(255, 106, 0, 0.45) !important;
+      border-radius: 4px !important;
+
+      &.ag-checked {
+        background-color: #ea580c !important;
+        border-color: #ea580c !important;
+
+        &::after {
+          color: #ffffff !important;
+        }
+      }
+    }
+  }
+
+  /* PrimeNG Checkboxes */
+  .p-checkbox .p-checkbox-box {
+    background: #162032 !important;
+    border: 1px solid rgba(255, 106, 0, 0.45) !important;
+
+    &.p-highlight {
+      background: #ea580c !important;
+      border-color: #ea580c !important;
+      color: #ffffff !important;
+    }
+  }
+
+  /* Master List Toolbar & Search Controls */
+  .master-list-search .global-search-input {
+    background: #111827 !important;
+    border: 1px solid rgba(255, 106, 0, 0.25) !important;
+    color: #f1f5f9 !important;
+
+    &::placeholder {
+      color: #64748b !important;
+    }
+
+    &:focus {
+      border-color: #ff6a00 !important;
+      box-shadow: 0 0 0 2px rgba(255, 106, 0, 0.25) !important;
+    }
+  }
+
+  .master-list-sort-hint {
+    background: #162032 !important;
+    border: 1px solid rgba(255, 106, 0, 0.25) !important;
+    color: #fdba74 !important;
+
+    i {
+      color: #ff6a00 !important;
+    }
+  }
+
+  .master-list-sort-toggle {
+    color: #cbd5e1 !important;
+  }
+
+  .master-list-sort-toggle__track {
+    background: #334155 !important;
+  }
+
+  .master-list-sort-toggle--on .master-list-sort-toggle__track {
+    background: #ea580c !important;
+  }
+
+  .master-list-sort-clear.p-button {
+    color: #94a3b8 !important;
+
+    &:enabled:hover {
+      background: rgba(255, 106, 0, 0.2) !important;
+      color: #ff9142 !important;
+    }
+  }
+
+  /* Master List Footer & Export Dropdowns */
+  .master-list-footer {
+    background: transparent !important;
+  }
+
+  .export-wrapper .dropdown-menu {
+    background: #162032 !important;
+    border: 1px solid rgba(255, 106, 0, 0.28) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
+    color: #f1f5f9 !important;
+
+    li {
+      color: #e2e8f0 !important;
+
+      &:hover {
+        background: rgba(255, 106, 0, 0.18) !important;
+        color: #ff9142 !important;
+      }
+    }
+  }
+
+  /* Breadcrumb in Dark Mode */
+  .layout-topbar-sunset .layout-breadcrumb-container {
+    border-bottom: 1px solid rgba(255, 106, 0, 0.15) !important;
+
+    .layout-breadcrumb ol {
+      color: #94a3b8 !important;
+
+      a {
+        color: #94a3b8 !important;
+
+        &:hover {
+          color: #ff9142 !important;
+        }
+      }
+
+      .pi-angle-right {
+        color: rgba(255, 106, 0, 0.4) !important;
+      }
+
+      li:last-child {
+        a, span {
+          color: #fdba74 !important;
+        }
+      }
+    }
   }
 }

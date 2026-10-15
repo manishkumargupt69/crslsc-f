@@ -15,13 +15,26 @@
 .hero-backdrop-image {
   position: absolute;
   inset: 0;
-  background-image: url('/images/sunset-alpine-highway.jpg');
   background-size: cover;
   background-position: center top;
   background-repeat: no-repeat;
   z-index: 1;
-  transform: scale(1.01);
-  transition: filter 0.4s ease-in-out;
+  transition: opacity 0.65s cubic-bezier(0.4, 0, 0.2, 1), filter 0.4s ease-in-out;
+  will-change: opacity;
+
+  // Day backdrop: Sunset Alpine Highway (Untouched)
+  &.day-backdrop {
+    background-image: url('/images/sunset-alpine-highway.jpg');
+    opacity: 1;
+  }
+
+  // Night backdrop: Moonlight Alpine Highway (Crisp HD version)
+  &.night-backdrop {
+    background-image: url('/images/moonlight-alpine-highway.jpg');
+    background-position: center top;
+    opacity: 0;
+    filter: contrast(1.05) brightness(1.02);
+  }
 }
 
 .hero-backdrop-overlay {
@@ -36,6 +49,41 @@
   );
   z-index: 2;
   pointer-events: none;
+  transition: background 0.65s ease;
+}
+
+// Night mode state overrides
+.csrlsc-login-root.night-mode,
+.csrlsc-login-root.dark-mode {
+  .hero-backdrop-image.day-backdrop {
+    opacity: 0;
+  }
+
+  .hero-backdrop-image.night-backdrop {
+    opacity: 1;
+  }
+
+  .hero-backdrop-overlay {
+    background: linear-gradient(
+      90deg,
+      rgba(4, 7, 14, 0.56) 0%,
+      rgba(4, 7, 14, 0.14) 36%,
+      rgba(4, 7, 14, 0.38) 72%,
+      rgba(4, 7, 14, 0.84) 100%
+    );
+  }
+
+  .action-theme-btn {
+    background: rgba(15, 23, 42, 0.8);
+    color: #facc15;
+    border-color: rgba(250, 204, 21, 0.4);
+
+    &:hover {
+      border-color: #fde047;
+      color: #fde047;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+    }
+  }
 }
 
 // ==================== 2. 60fps Golden / Red Particle Canvas ====================

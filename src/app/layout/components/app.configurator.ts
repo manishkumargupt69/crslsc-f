@@ -297,6 +297,9 @@ export class AppConfigurator implements OnInit, OnDestroy {
 
         // 3. Persist merged theme into userData so reloads pick up the new theme.
         try {
+            if (themeData.darkTheme !== undefined) {
+                localStorage.setItem('login_theme', themeData.darkTheme ? 'dark' : 'light');
+            }
             const loginInfo = this.authService.getLoginInfo();
             const userData = loginInfo?.userData ?? {};
             const merged = { ...userData, ...themeData };
@@ -557,9 +560,12 @@ export class AppConfigurator implements OnInit, OnDestroy {
     }
 
     set darkTheme(_val: boolean) {
+        try {
+            localStorage.setItem('login_theme', _val ? 'dark' : 'light');
+        } catch (_) {}
         this.layoutService.layoutConfig.update((config) => ({
             ...config,
-            menuTheme: _val ? 'dark' : 'light',
+            menuTheme: config.menuTheme === 'sunset' ? 'sunset' : (_val ? 'dark' : 'light'),
             darkTheme: _val
         }));
         this.updateUserThemeSettings();
@@ -614,16 +620,29 @@ export class AppConfigurator implements OnInit, OnDestroy {
     }
 
     updateUserThemeSettings() {
+        const isDark = this.layoutService.layoutConfig().darkTheme;
         const themeData: CtxThemePayload = {
             primary: this.layoutService.layoutConfig().primary,
             surface: this.layoutService.layoutConfig().surface,
             menuTheme: this.layoutService.layoutConfig().menuTheme,
             topbarTheme: this.layoutService.layoutConfig().topbarTheme,
-            darkTheme: this.layoutService.layoutConfig().darkTheme,
+            darkTheme: isDark,
             menuMode: this.layoutService.layoutConfig().menuMode,
             menuProfilePosition: this.layoutService.layoutConfig().menuProfilePosition,
             fontFamily: this.layoutService.layoutConfig().fontFamily
         };
+
+        try {
+            localStorage.setItem('login_theme', isDark ? 'dark' : 'light');
+            const loginInfo = this.authService.getLoginInfo();
+            const userData = loginInfo?.userData;
+            if (userData) {
+                const merged = { ...userData, ...themeData };
+                localStorage.setItem('userData', JSON.stringify(merged));
+                sessionStorage.setItem('userData', JSON.stringify(merged));
+            }
+        } catch (_) {}
+
         this.userService.updateUser(this.userId, themeData).subscribe({
             next: (res) => {
                 const loginInfo = this.authService.getLoginInfo();
