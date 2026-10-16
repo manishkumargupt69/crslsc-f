@@ -2655,6 +2655,14 @@ export class MasterListComponent implements OnInit, OnChanges, OnDestroy {
         } else if (matchedColDef?.valueFormatter) {
           const baseFmt = matchedColDef.valueFormatter;
           valueFormatter = (params: any) => typeof baseFmt === 'function' ? baseFmt(params) : params.value;
+        } else {
+          valueFormatter = (params: any) => {
+            const val = params.value;
+            if (val && typeof val === 'object' && !Array.isArray(val)) {
+              return val.codeValue || val.codeDescription || val.name || val.nameCode || val.label || '';
+            }
+            return val;
+          };
         }
 
         if (setting.masked) {
@@ -2699,7 +2707,15 @@ export class MasterListComponent implements OnInit, OnChanges, OnDestroy {
               if (val == null) return '';
               return this.extractAllValuesAsString(val);
             }
-          } : {}),
+          } : {
+            filterValueGetter: (params: any) => {
+              const val = params.data ? params.data[setting.field] : null;
+              if (val && typeof val === 'object' && !Array.isArray(val)) {
+                return val.codeValue || val.codeDescription || val.name || val.nameCode || val.label || '';
+              }
+              return val != null ? String(val) : '';
+            }
+          }),
           ...(setting.isEditable && (setting.isDate || setting.isDateTime) ? {
             cellEditor: 'dateCellEditor',
             cellEditorParams: {
@@ -2707,7 +2723,7 @@ export class MasterListComponent implements OnInit, OnChanges, OnDestroy {
               isDate: !!setting.isDate
             }
           } : {}),
-          ...(valueFormatter ? { valueFormatter } : {}),
+          valueFormatter,
           width: setting.width ?? 250,
           minWidth,
           resizable: true,
@@ -2785,7 +2801,10 @@ export class MasterListComponent implements OnInit, OnChanges, OnDestroy {
                 }
                 return null;
               }
-              return String(params.value);
+            if (params.value != null && typeof params.value === 'object' && !Array.isArray(params.value)) {
+              return params.value.codeValue || params.value.codeDescription || params.value.name || params.value.nameCode || params.value.label || '';
+            }
+            return String(params.value);
             }
             return null;
           },
@@ -2855,7 +2874,6 @@ export class MasterListComponent implements OnInit, OnChanges, OnDestroy {
             }
           }),
 
-          ...(valueFormatter && { valueFormatter }),
         };
 
         return colDef;
