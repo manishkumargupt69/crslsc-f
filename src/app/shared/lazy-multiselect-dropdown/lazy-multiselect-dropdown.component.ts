@@ -556,4 +556,8 @@ export class LazyMultiselectDropdownComponent
     if (!this.maxVisibleChips) return 0;
     return Math.max(0, this.selectedOptions.length - this.maxVisibleChips);
   }
+
+  trackByOptionValue = (index: number, option: any): any => {
+    return this.getValueByPath(option, this.optionValue) || index;
+  };
 }

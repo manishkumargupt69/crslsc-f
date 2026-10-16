@@ -77,14 +77,21 @@ export class AppComponent implements OnInit {
     }
 
     private getUpdatedThemeConfig(config: any, user: any) {
+        const isLegacyTheme = (val?: string) => !val || val === 'jivonex';
+        const isLegacyPrimary = (val?: string) => !val || val === 'cyan';
+        const savedLoginTheme = localStorage.getItem('login_theme');
+        const darkThemeVal = savedLoginTheme !== null
+            ? savedLoginTheme === 'dark'
+            : (user?.darkTheme !== undefined ? user.darkTheme : config.darkTheme);
+
         return {
             ...config,
-            primary: user?.primary || config.primary,
+            primary: isLegacyPrimary(user?.primary) ? config.primary : user.primary,
             surface: user?.surface || config.surface,
             fontFamily: normalizeFontFamily(user?.fontFamily || config.fontFamily),
-            menuTheme: user?.menuTheme || config.menuTheme || 'jivonex',
-            topbarTheme: user?.topbarTheme || config.topbarTheme || 'jivonex',
-            darkTheme: user?.darkTheme !== undefined ? user.darkTheme : config.darkTheme,
+            menuTheme: isLegacyTheme(user?.menuTheme) ? config.menuTheme : user.menuTheme,
+            topbarTheme: isLegacyTheme(user?.topbarTheme) ? config.topbarTheme : user.topbarTheme,
+            darkTheme: darkThemeVal,
             menuMode: user?.menuMode || config.menuMode,
             menuProfilePosition: user?.menuProfilePosition || config.menuProfilePosition,
         };

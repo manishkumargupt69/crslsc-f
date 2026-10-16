@@ -19,11 +19,13 @@ describe('MainParameterFormComponent', () => {
     serviceSpy = jasmine.createSpyObj('MainParameterService', [
       'createMainParameter',
       'updateMainParameter',
-      'getMainParameterDetail'
+      'getMainParameterDetail',
+      'getQuickCodesByIds'
     ]);
     serviceSpy.createMainParameter.and.returnValue(of({ data: { id: 'created-id' } }));
     serviceSpy.updateMainParameter.and.returnValue(of({ data: { id: 'updated-id' } }));
     serviceSpy.getMainParameterDetail.and.returnValue(of({ data: { data: {} } }));
+    serviceSpy.getQuickCodesByIds.and.returnValue(of({ data: { data: [] } }));
 
     routerSpy = jasmine.createSpyObj('Router', ['getCurrentNavigation', 'navigateByUrl']);
     utilitySpy = jasmine.createSpyObj('UtilityService', ['showWarn', 'showSuccess', 'showError']);
@@ -59,8 +61,8 @@ describe('MainParameterFormComponent', () => {
     expect(controls['lastDateAmendment']).toBeDefined();
     expect(controls['hintForParameter']).toBeDefined();
     expect(controls['domainId']).toBeDefined();
-    expect(controls['countryId']).toBeDefined();
-    expect(controls['stateId']).toBeDefined();
+    expect(controls['country']).toBeDefined();
+    expect(controls['state']).toBeDefined();
     expect(controls['mandatory']).toBeDefined();
     expect(controls['apiSourceId']).toBeDefined();
     expect(controls['apiUrl']).toBeDefined();
@@ -79,15 +81,15 @@ describe('MainParameterFormComponent', () => {
     expect(controls['standardMandatory']).toBeDefined();
     expect(controls['specialCommodityValueId']).toBeDefined();
     expect(controls['productCategoryId']).toBeDefined();
-    expect(controls['activeStatus']).toBeDefined();
+    expect(controls['isActive']).toBeDefined();
   });
 
   it('should keep parameterCode disabled as server-generated field', () => {
     expect(component.form.get('parameterCode')?.disabled).toBeTrue();
   });
 
-  it('should keep activeStatus disabled pending backend codeType contract', () => {
-    expect(component.form.get('activeStatus')?.disabled).toBeTrue();
+  it('should initialize isActive as true by default', () => {
+    expect(component.form.get('isActive')?.value).toBeTrue();
   });
 
   it('should configure exact 11 Quick Code codeType filters matching the workbook', () => {
@@ -110,14 +112,6 @@ describe('MainParameterFormComponent', () => {
     expect(component.stateEndpoint).toBe(STATE_ENDPOINTS.GET_ALL);
   });
 
-  it('should update statePayload and clear stateId when country changes', () => {
-    component.form.patchValue({ stateId: 'state-old' });
-    component.form.patchValue({ countryId: 'country-ind' });
-
-    expect(component.statePayload.filters).toEqual({ countryId: 'country-ind' });
-    expect(component.form.get('stateId')?.value).toBeNull();
-  });
-
   it('should mark all controls touched and warn when saving an invalid form', () => {
     component.form.patchValue({
       mainParameterId: null,
@@ -137,19 +131,117 @@ describe('MainParameterFormComponent', () => {
       mainParameterId: 'mp-1',
       subParameter: 'Valid Sub Parameter',
       parameterTypeId: 'pt-1',
-      mandatory: 'Yes',
-      auditTaskApplicable: 'No',
-      dataAnalysisApplicable: 'No',
-      complianceAmendments: 'No',
-      transport: 'Yes',
-      warehouse: 'No',
-      accessDataFromApi: 'Yes',
-      standardMandatory: 'Standard'
+      country: 'India',
+      state: 'All',
+      mandatory: true,
+      auditTaskApplicable: false,
+      dataAnalysisApplicable: false,
+      complianceAmendments: false,
+      transport: true,
+      warehouse: false,
+      accessDataFromApi: '0',
+      standardMandatory: '0',
+      isActive: true
     });
 
     component.save(false);
 
-    expect(serviceSpy.createMainParameter).toHaveBeenCalled();
+    expect(serviceSpy.createMainParameter).toHaveBeenCalledWith(jasmine.objectContaining({
+      mainParameterId: 'mp-1',
+      subParameter: 'Valid Sub Parameter',
+      parameterTypeId: 'pt-1',
+      country: 'India',
+      state: 'All',
+      mandatory: true,
+      auditTaskApplicable: false,
+      dataAnalysisApplicable: false,
+      complianceAmendments: false,
+      transport: true,
+      warehouse: false,
+      accessDataFromApi: '0',
+      standardMandatory: '0',
+      isActive: true
+    }));
     expect(utilitySpy.showSuccess).toHaveBeenCalled();
+  });
+
+  it('should unwrap relation objects and populate values directly', () => {
+    const apiDetail = {
+      id: 'param-123',
+      parameterCode: 'ALLDC02181',
+      mainParameterId: 'mp-uuid',
+      mainParameter: {
+        id: 'mp-uuid',
+        codeType: 'PARAM_TYPE',
+        codeValue: 'REG_COMPLIANCE',
+        codeDescription: 'Regulatory Compliance'
+      },
+      subParameter: 'BSI standards',
+      weightage: 10,
+      parameterTypeId: 'pt-uuid',
+      parameterType: {
+        id: 'pt-uuid',
+        codeValue: 'ISO_STANDARDS'
+      },
+      country: 'India',
+      state: 'All',
+      mandatory: true,
+      auditTaskApplicable: false,
+      transport: true,
+      warehouse: true,
+      accessDataFromApi: '0',
+      standardMandatory: '0',
+      isActive: true
+    };
+
+    (component as any).populateForm(apiDetail);
+
+    expect(component.selectedMainParameterData).toEqual({
+      id: 'mp-uuid',
+      codeValue: 'REG_COMPLIANCE'
+    });
+    expect(component.selectedParameterTypeData).toEqual({
+      id: 'pt-uuid',
+      codeValue: 'ISO_STANDARDS'
+    });
+    expect(component.selectedCountryData).toEqual({ name: 'India' });
+    expect(component.selectedStateData).toEqual({ name: 'All' });
+    expect(component.form.get('country')?.value).toBe('India');
+    expect(component.form.get('state')?.value).toBe('All');
+    expect(component.form.get('mandatory')?.value).toBeTrue();
+    expect(component.form.get('auditTaskApplicable')?.value).toBeFalse();
+    expect(component.form.get('transport')?.value).toBeTrue();
+    expect(component.form.get('warehouse')?.value).toBeTrue();
+    expect(component.form.get('accessDataFromApi')?.value).toBe('0');
+    expect(component.form.get('standardMandatory')?.value).toBe('0');
+    expect(component.form.get('isActive')?.value).toBeTrue();
+  });
+
+  it('should resolve edit navigation state, switch mode, and trigger loadDetail', () => {
+    (component as any).navigationInfo = {
+      initialValue: { id: 'edit-123', subParameter: 'Existing Parameter' }
+    };
+
+    (component as any).resolveNavigationState();
+
+    expect(component.isAddMode).toBeFalse();
+    expect(component.recordId).toBe('edit-123');
+    expect(serviceSpy.getMainParameterDetail).toHaveBeenCalledWith('edit-123');
+    expect(component.form.get('subParameter')?.value).toBe('Existing Parameter');
+  });
+
+  it('should resolve viewOnly navigation state, disable form, and mark view mode', () => {
+    (component as any).navigationInfo = {
+      initialValue: { id: 'view-456', subParameter: 'Readonly Parameter' },
+      viewOnly: true
+    };
+
+    (component as any).resolveNavigationState();
+
+    expect(component.viewOnly).toBeTrue();
+    expect(component.isAddMode).toBeFalse();
+    expect(component.recordId).toBe('view-456');
+    expect(component.form.disabled).toBeTrue();
+    expect(component.form.get('subParameter')?.value).toBe('Readonly Parameter');
   });
 });

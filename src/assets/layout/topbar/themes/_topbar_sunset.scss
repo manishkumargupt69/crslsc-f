@@ -1,0 +1,81 @@
+.layout-topbar-sunset {
+    /* Sunset Brand Hero Gradient matching example */
+    --topbar-bg: linear-gradient(90deg, #ff5722 0%, #ff6a00 45%, #f97316 100%);
+    --topbar-start-bg: transparent;
+    --topbar-border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+
+    /* High-contrast crisp white typography and icons */
+    --topbar-item-text-color: #ffffff;
+    --topbar-item-muted-text-color: rgba(255, 255, 255, 0.85);
+
+    /* Interactive Item Hover */
+    --topbar-item-hover-bg: rgba(255, 255, 255, 0.18);
+    --topbar-item-hover-text-color: #ffffff;
+
+    /* Menu / Action Buttons across TMS (Primary theme color) */
+    --topbar-menu-button-bg: #ea580c;
+    --topbar-menu-button-hover-bg: #c2410c;
+    --topbar-menu-button-text-color: #ffffff;
+    --topbar-menu-button-shadow: 0 2px 8px rgba(234, 88, 12, 0.25);
+
+    /* Warm Sunset Accent (Badges, Notification Dots) */
+    --topbar-accent-badge-bg: #ffffff;
+    --topbar-accent-badge-text: #ff5722;
+
+    .layout-topbar {
+        background: var(--topbar-bg) !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.18) !important;
+        box-shadow: 0 4px 20px rgba(234, 88, 12, 0.22) !important;
+
+        .layout-menu-button {
+            background: rgba(255, 255, 255, 0.22) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.3) !important;
+
+            &:hover {
+                background: rgba(255, 255, 255, 0.35) !important;
+                color: #ffffff !important;
+            }
+        }
+
+        .layout-topbar-start {
+            background: transparent !important;
+            border-right: 1px solid rgba(255, 255, 255, 0.14) !important;
+
+            .brand-title {
+                color: #ffffff !important;
+            }
+        }
+
+        .layout-topbar-center {
+            .topbar-datetime {
+                color: rgba(255, 255, 255, 0.95) !important;
+                font-weight: 500;
+            }
+        }
+
+        .selected-company {
+            color: #ffffff !important;
+        }
+
+        .app-config-button,
+        .layout-topbar-mobile-button,
+        .layout-topbar-items > li > a {
+            color: #ffffff !important;
+            transition: all 0.2s ease;
+
+            &:hover {
+                background: rgba(255, 255, 255, 0.2) !important;
+                color: #ffffff !important;
+                transform: translateY(-1px);
+            }
+        }
+    }
+}
+
+.app-dark .layout-topbar-sunset,
+.layout-topbar-sunset.layout-topbar-dark {
+    --topbar-menu-button-bg: #ea580c;
+    --topbar-menu-button-hover-bg: #c2410c;
+    --topbar-menu-button-text-color: #ffffff;
+}

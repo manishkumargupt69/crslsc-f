@@ -100,6 +100,33 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.syncViewFromRoute();
+    try {
+      const savedTheme = localStorage.getItem('login_theme');
+      if (savedTheme) {
+        const isDark = savedTheme === 'dark';
+        if (this.layoutService.layoutConfig().darkTheme !== isDark) {
+          this.layoutService.layoutConfig.update(prev => ({
+            ...prev,
+            darkTheme: isDark
+          }));
+        }
+      } else {
+        const rawUserData = localStorage.getItem('userData');
+        if (rawUserData) {
+          const parsed = JSON.parse(rawUserData);
+          if (parsed.darkTheme !== undefined) {
+            const isDark = !!parsed.darkTheme;
+            localStorage.setItem('login_theme', isDark ? 'dark' : 'light');
+            if (this.layoutService.layoutConfig().darkTheme !== isDark) {
+              this.layoutService.layoutConfig.update(prev => ({
+                ...prev,
+                darkTheme: isDark
+              }));
+            }
+          }
+        }
+      }
+    } catch (_) {}
   }
 
   initializeForms() {
@@ -461,9 +488,14 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
 
   private async handleLoginSuccess(res: any) {
     const proceedWithLogin = async (updatedLoginData: any) => {
+      const activeDarkTheme = this.layoutService.layoutConfig().darkTheme;
       if (updatedLoginData?.userData) {
+        updatedLoginData.userData.darkTheme = activeDarkTheme;
         sessionStorage.setItem('userData', JSON.stringify(updatedLoginData.userData));
       }
+      try {
+        localStorage.setItem('login_theme', activeDarkTheme ? 'dark' : 'light');
+      } catch (_) {}
       await this.authService.saveLoginInfo(updatedLoginData);
       void this.fcmMessaging.enableForLoggedInUser();
       // Check if vendor
@@ -1045,10 +1077,21 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
   }
 
   toggleDarkMode(): void {
+    const isDark = !this.layoutService.layoutConfig().darkTheme;
     this.layoutService.layoutConfig.update(prev => ({
       ...prev,
-      darkTheme: !prev.darkTheme
+      darkTheme: isDark
     }));
+    try {
+      localStorage.setItem('login_theme', isDark ? 'dark' : 'light');
+      const rawUserData = localStorage.getItem('userData');
+      if (rawUserData) {
+        const parsed = JSON.parse(rawUserData);
+        parsed.darkTheme = isDark;
+        localStorage.setItem('userData', JSON.stringify(parsed));
+        sessionStorage.setItem('userData', JSON.stringify(parsed));
+      }
+    } catch (_) {}
   }
 
   ngOnDestroy(): void {
