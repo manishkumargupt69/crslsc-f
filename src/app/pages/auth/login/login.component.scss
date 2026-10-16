@@ -24,13 +24,11 @@
 
   // Day backdrop: Sunset Alpine Highway (Untouched)
   &.day-backdrop {
-    background-image: url('/images/sunset-alpine-highway.jpg');
     opacity: 1;
   }
 
   // Night backdrop: Moonlight Alpine Highway (Crisp HD version)
   &.night-backdrop {
-    background-image: url('/images/moonlight-alpine-highway.jpg');
     background-position: center top;
     opacity: 0;
     filter: contrast(1.05) brightness(1.02);

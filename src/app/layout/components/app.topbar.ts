@@ -77,7 +77,7 @@ import { BrandService } from '@/core/services/brand.service';
             <div class="layout-topbar-actions-end">
                 <ul class="layout-topbar-items">
                     <li ngi>
-                        <marquee *ngIf="selectedCompany?.length" class="selected-company" [pTooltip]="tr('label.company', 'Company')" style="font-weight: 500; display: flex; align-items: center; font-size: 1rem">
+                        <marquee *ngIf="selectedCompany.length" class="selected-company" [pTooltip]="tr('label.company', 'Company')" style="font-weight: 500; display: flex; align-items: center; font-size: 1rem">
                             <i class="pi pi-building" style="font-size: 0.7rem;">&nbsp;&nbsp;</i>{{ selectedCompany }}
                         </marquee>
                         <span class="selected-company" [pTooltip]="tr('label.userName', 'User Name')" style="font-size: 0.8rem">
@@ -117,7 +117,7 @@ import { BrandService } from '@/core/services/brand.service';
                 </div>
                 <div class="min-w-0 flex-1">
                     <div class="font-semibold text-sm truncate text-gray-800">{{ userName || tr('common.user', 'User') }}</div>
-                    <div *ngIf="clientName?.length" class="text-xs text-gray-500 truncate flex items-center gap-1 mt-0.5">
+                    <div *ngIf="clientName.length" class="text-xs text-gray-500 truncate flex items-center gap-1 mt-0.5">
                         <i class="pi pi-building text-xs"></i>
                         <span>{{ clientName }}</span>
                     </div>
