@@ -1,6 +1,7 @@
-<div class="csrlsc-login-root" [class.dark-mode]="layoutService.isDarkTheme() || true">
-  <!-- Cinematic Mountain Highway Viaduct Backdrop with Flying Cargo Plane -->
-  <div class="hero-backdrop-image"></div>
+<div class="csrlsc-login-root" [class.dark-mode]="layoutService.isDarkTheme()" [class.night-mode]="layoutService.isDarkTheme()" [class.day-mode]="!layoutService.isDarkTheme()">
+  <!-- Cinematic Mountain Highway Viaduct Backdrops (Day: Sunset, Night: Moonlight) -->
+  <div class="hero-backdrop-image day-backdrop"></div>
+  <div class="hero-backdrop-image night-backdrop"></div>
   <div class="hero-backdrop-overlay"></div>
 
   <!-- 60fps Interactive Golden/Red Constellation Canvas Engine -->
@@ -34,7 +35,7 @@
       <button type="button" class="nav-item">Contact Us</button>
     </nav>
 
-    <!-- Right Controls: Language & Theme Toggle (Button Removed) -->
+    <!-- Right Controls: Language & Theme Toggle -->
     <div class="topbar-actions">
       <button type="button" class="action-lang-btn">
         <i class="pi pi-globe"></i>
@@ -42,8 +43,13 @@
         <i class="pi pi-chevron-down text-xs"></i>
       </button>
 
-      <button type="button" class="action-theme-btn" (click)="toggleDarkMode()" aria-label="Toggle Theme">
-        <i class="pi pi-moon"></i>
+      <button
+        type="button"
+        class="action-theme-btn"
+        (click)="toggleDarkMode()"
+        [title]="layoutService.isDarkTheme() ? t('tooltips.switchToDayMode', 'Switch to Day Mode') : t('tooltips.switchToNightMode', 'Switch to Night Mode')"
+        [attr.aria-label]="layoutService.isDarkTheme() ? t('tooltips.switchToDayMode', 'Switch to Day Mode') : t('tooltips.switchToNightMode', 'Switch to Night Mode')">
+        <i [class]="layoutService.isDarkTheme() ? 'pi pi-sun' : 'pi pi-moon'"></i>
       </button>
     </div>
   </header>
@@ -110,7 +116,7 @@
     <!-- Right Column: Glassmorphism Login Credentials Card -->
     <section class="login-card-column" id="loginCard">
       <div class="glass-login-card">
-        <!-- Card Header Branding: Dynamic Logo (adopts natural shape without box) or Glass Placeholder -->
+        <!-- Card Header Branding: Centered Logo & Tagline -->
         <div class="card-brand-header">
           <div class="card-logo-badge" [class.has-custom-logo]="brand.hasLogo()">
             <img *ngIf="brand.hasLogo()" [src]="brand.logoUrl()" [alt]="brand.appName() || 'Brand Logo'"
@@ -120,11 +126,11 @@
             </div>
           </div>
           <h2 *ngIf="brand.appName()" class="card-brand-title">{{ brand.appName() }}</h2>
-        </div>
 
-        <!-- Tagline: Company Motto -->
-        <div class="card-tagline-micro">
-          DEFINE &bull; MEASURE &bull; ELEVATE
+          <!-- Tagline: Company Motto -->
+          <div class="card-tagline-micro">
+            DEFINE &bull; MEASURE &bull; ELEVATE
+          </div>
         </div>
 
         <!-- Auth Method Tabs (Password / OTP / MPIN) -->

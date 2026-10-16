@@ -32,12 +32,18 @@
 /* ===== Chips area ===== */
 .lms-chips-area {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.25rem;
   flex: 1;
   min-width: 0;
   padding: 0.125rem 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .lms-placeholder {
@@ -47,7 +53,9 @@
 
 .lms-chip {
   display: inline-flex;
+  flex-direction: row;
   align-items: center;
+  flex-shrink: 0;
   gap: 0.25rem;
   background: #ede9fe;
   color: #6366f1;
@@ -180,8 +188,9 @@
 }
 
 .lms-item {
-  display: flex;
-  align-items: center;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
   gap: 0.5rem;
   padding: 0.45rem 0.75rem;
   font-size: 0.875rem;
@@ -197,6 +206,9 @@
 }
 
 .lms-checkbox {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   flex-shrink: 0;
   color: #6366f1;
   font-size: 0.9rem;
@@ -206,6 +218,7 @@
 
 .lms-item-label {
   flex: 1;
+  display: inline-block;
 }
 
 /* ===== States ===== */

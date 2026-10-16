@@ -36,8 +36,12 @@ export class SessionFacade {
   }
 
   clear(): void {
+    const savedLoginTheme = localStorage.getItem('login_theme');
     localStorage.clear();
     sessionStorage.clear();
+    if (savedLoginTheme) {
+      localStorage.setItem('login_theme', savedLoginTheme);
+    }
     this.mobileNumber = null;
     this.otpExpiry = null;
   }

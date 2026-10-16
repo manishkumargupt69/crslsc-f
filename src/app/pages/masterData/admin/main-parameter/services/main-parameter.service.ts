@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService } from '@/core/api/api-client.service';
-import { MAIN_PARAMETER_ENDPOINTS } from '@/apiEndPoint';
+import { MAIN_PARAMETER_ENDPOINTS, QUICK_CODE_ENDPOINTS } from '@/apiEndPoint';
 import { MainParameter, MainParameterPayload, MainParameterFilterPayload } from '../models/main-parameter.model';
 
 @Injectable({
@@ -10,6 +10,20 @@ import { MainParameter, MainParameterPayload, MainParameterFilterPayload } from 
 export class MainParameterService {
   private readonly apiClient = inject(ApiClientService);
 
+  readonly defaultInclude = {
+    mainParameter: true,
+    parameterType: true,
+    domain: true,
+    apiSource: true,
+    responseType: true,
+    service: true,
+    subService: true,
+    source: true,
+    overallGroupingValue: true,
+    specialCommodityValue: true,
+    productCategory: true
+  };
+
   getMainParameters(payload: MainParameterFilterPayload = {}): Observable<{ data: { data: MainParameter[]; totalRecords: number } }> {
     return this.apiClient.post<{ data: { data: MainParameter[]; totalRecords: number } }>(
       MAIN_PARAMETER_ENDPOINTS.GET_ALL,
@@ -17,11 +31,25 @@ export class MainParameterService {
     );
   }
 
-  getMainParameterDetail(id: string, payload: any = {}): Observable<{ data: { data: MainParameter } }> {
-    return this.apiClient.post<{ data: { data: MainParameter } }>(
+  getMainParameterDetail(id: string, payload?: any): Observable<{ data: { data: MainParameter } | MainParameter }> {
+    const finalPayload = {
+      ...payload,
+      include: {
+        ...this.defaultInclude,
+        ...(payload?.include || {})
+      }
+    };
+    return this.apiClient.post<{ data: { data: MainParameter } | MainParameter }>(
       `${MAIN_PARAMETER_ENDPOINTS.GET_DETAIL}/${id}`,
-      payload
+      finalPayload
     );
+  }
+
+  getQuickCodesByIds(ids: string[]): Observable<any> {
+    return this.apiClient.post(QUICK_CODE_ENDPOINTS.GET_ALL, {
+      filters: { id: { in: ids } },
+      limit: ids.length
+    });
   }
 
   createMainParameter(data: MainParameterPayload): Observable<any> {

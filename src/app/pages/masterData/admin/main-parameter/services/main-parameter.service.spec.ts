@@ -42,7 +42,15 @@ describe('MainParameterService', () => {
     apiClientSpy.post.and.returnValue(of(mockResponse));
 
     service.getMainParameterDetail('123').subscribe((res) => {
-      expect(apiClientSpy.post).toHaveBeenCalledWith(`${MAIN_PARAMETER_ENDPOINTS.GET_DETAIL}/123`, {});
+      expect(apiClientSpy.post).toHaveBeenCalledWith(
+        `${MAIN_PARAMETER_ENDPOINTS.GET_DETAIL}/123`,
+        jasmine.objectContaining({
+          include: jasmine.objectContaining({
+            mainParameter: true,
+            parameterType: true
+          })
+        })
+      );
       expect(res).toEqual(mockResponse as any);
       done();
     });
@@ -52,7 +60,7 @@ describe('MainParameterService', () => {
     const mockResponse = { status: 'success', data: { id: 'new-id' } };
     apiClientSpy.post.and.returnValue(of(mockResponse));
 
-    const payload = { subParameter: 'New Sub', mandatory: 'Yes' };
+    const payload = { subParameter: 'New Sub', mandatory: true };
     service.createMainParameter(payload).subscribe((res) => {
       expect(apiClientSpy.post).toHaveBeenCalledWith(MAIN_PARAMETER_ENDPOINTS.ADD, payload);
       expect(res).toEqual(mockResponse);

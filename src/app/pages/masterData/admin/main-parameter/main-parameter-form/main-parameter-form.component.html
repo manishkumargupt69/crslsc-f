@@ -213,17 +213,17 @@
 
           <!-- 10. Country -->
           <div class="flex flex-col gap-1">
-            <label for="countryId" class="text-sm font-medium">
+            <label for="country" class="text-sm font-medium">
               {{ t('label.country', 'Country') }}
             </label>
             <app-lazy-dropdown
-              id="countryId"
-              formControlName="countryId"
+              id="country"
+              formControlName="country"
               [endpoint]="countryEndpoint"
               [payload]="countryPayload"
-              [optionLabel]="'nameCode'"
-              [optionValue]="'id'"
-              [labelField]="'nameCode'"
+              [optionLabel]="'name'"
+              [optionValue]="'name'"
+              [labelField]="'name'"
               [placeholder]="t('placeholder.selectCountry', 'Select Country')"
               [disabled]="viewOnly"
               [readonly]="viewOnly"
@@ -233,17 +233,17 @@
 
           <!-- 11. State -->
           <div class="flex flex-col gap-1">
-            <label for="stateId" class="text-sm font-medium">
+            <label for="state" class="text-sm font-medium">
               {{ t('label.state', 'State') }}
             </label>
             <app-lazy-dropdown
-              id="stateId"
-              formControlName="stateId"
+              id="state"
+              formControlName="state"
               [endpoint]="stateEndpoint"
               [payload]="statePayload"
-              [optionLabel]="'nameCode'"
-              [optionValue]="'id'"
-              [labelField]="'nameCode'"
+              [optionLabel]="'name'"
+              [optionValue]="'name'"
+              [labelField]="'name'"
               [placeholder]="t('placeholder.selectState', 'Select State')"
               [disabled]="viewOnly"
               [readonly]="viewOnly"
@@ -419,19 +419,21 @@
             <label for="responseTypeId" class="text-sm font-medium">
               {{ t('label.responseType', 'Response Type') }}
             </label>
-            <app-lazy-dropdown
+            <app-lazy-multiselect-dropdown
               id="responseTypeId"
               formControlName="responseTypeId"
               [endpoint]="quickCodeEndpoint"
               [payload]="responseTypePayload"
-              [optionLabel]="'codeValue'"
-              [optionValue]="'id'"
-              [labelField]="'codeValue'"
+              optionLabel="codeValue"
+              optionValue="id"
+              labelField="codeValue"
               [placeholder]="t('placeholder.selectResponseType', 'Select Response Type')"
               [disabled]="viewOnly"
               [readonly]="viewOnly"
-              [selectedOptionData]="selectedResponseTypeData"
-            ></app-lazy-dropdown>
+              [selectedOptionsData]="selectedResponseTypeData"
+              (optionSelect)="onResponseTypeSelect($event)"
+              class="w-full"
+            ></app-lazy-multiselect-dropdown>
           </div>
 
           <!-- 25. Access Data From API (Yes/No/N/A) -->
@@ -443,7 +445,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="accessDataFromApi"
-                  value="Yes"
+                  value="1"
                   formControlName="accessDataFromApi"
                   inputId="accessApiYes"
                   [disabled]="viewOnly"
@@ -453,7 +455,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="accessDataFromApi"
-                  value="No"
+                  value="0"
                   formControlName="accessDataFromApi"
                   inputId="accessApiNo"
                   [disabled]="viewOnly"
@@ -505,7 +507,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="mandatory"
-                  value="Yes"
+                  [value]="true"
                   formControlName="mandatory"
                   inputId="mandatoryYes"
                   [disabled]="viewOnly"
@@ -515,7 +517,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="mandatory"
-                  value="No"
+                  [value]="false"
                   formControlName="mandatory"
                   inputId="mandatoryNo"
                   [disabled]="viewOnly"
@@ -534,7 +536,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="standardMandatory"
-                  value="Standard"
+                  value="0"
                   formControlName="standardMandatory"
                   inputId="stdMandStandard"
                   [disabled]="viewOnly"
@@ -544,7 +546,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="standardMandatory"
-                  value="Mandatory"
+                  value="1"
                   formControlName="standardMandatory"
                   inputId="stdMandMandatory"
                   [disabled]="viewOnly"
@@ -563,7 +565,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="auditTaskApplicable"
-                  value="Yes"
+                  [value]="true"
                   formControlName="auditTaskApplicable"
                   inputId="auditYes"
                   [disabled]="viewOnly"
@@ -573,7 +575,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="auditTaskApplicable"
-                  value="No"
+                  [value]="false"
                   formControlName="auditTaskApplicable"
                   inputId="auditNo"
                   [disabled]="viewOnly"
@@ -592,7 +594,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="dataAnalysisApplicable"
-                  value="Yes"
+                  [value]="true"
                   formControlName="dataAnalysisApplicable"
                   inputId="dataAnalysisYes"
                   [disabled]="viewOnly"
@@ -602,7 +604,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="dataAnalysisApplicable"
-                  value="No"
+                  [value]="false"
                   formControlName="dataAnalysisApplicable"
                   inputId="dataAnalysisNo"
                   [disabled]="viewOnly"
@@ -621,7 +623,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="complianceAmendments"
-                  value="Yes"
+                  [value]="true"
                   formControlName="complianceAmendments"
                   inputId="complianceYes"
                   [disabled]="viewOnly"
@@ -631,7 +633,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="complianceAmendments"
-                  value="No"
+                  [value]="false"
                   formControlName="complianceAmendments"
                   inputId="complianceNo"
                   [disabled]="viewOnly"
@@ -650,7 +652,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="transport"
-                  value="Yes"
+                  [value]="true"
                   formControlName="transport"
                   inputId="transportYes"
                   [disabled]="viewOnly"
@@ -660,7 +662,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="transport"
-                  value="No"
+                  [value]="false"
                   formControlName="transport"
                   inputId="transportNo"
                   [disabled]="viewOnly"
@@ -679,7 +681,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="warehouse"
-                  value="Yes"
+                  [value]="true"
                   formControlName="warehouse"
                   inputId="warehouseYes"
                   [disabled]="viewOnly"
@@ -689,7 +691,7 @@
               <div class="flex items-center gap-1">
                 <p-radioButton
                   name="warehouse"
-                  value="No"
+                  [value]="false"
                   formControlName="warehouse"
                   inputId="warehouseNo"
                   [disabled]="viewOnly"
@@ -699,22 +701,33 @@
             </div>
           </div>
 
-          <!-- 30. Active Status -->
-          <div class="flex flex-col gap-1">
-            <label for="activeStatus" class="text-sm font-medium">
+          <!-- 30. Active (isActive) -->
+          <div class="flex flex-col gap-2">
+            <label class="text-sm font-medium">
               {{ t('label.activeStatus', 'Active Status') }}
             </label>
-            <input
-              pInputText
-              id="activeStatus"
-              formControlName="activeStatus"
-              [placeholder]="t('placeholder.activeStatusPendingBackend', 'Pending backend contract')"
-              [pTooltip]="t('tooltips.activeStatusPending', 'Active Status codeType is not defined in Quick Code workbook; disabled pending backend contract specification.')"
-              class="w-full opacity-60 cursor-not-allowed"
-            />
-            <small class="text-xs text-muted-color">
-              {{ t('info.pendingBackendContract', 'Pending codeType contract') }}
-            </small>
+            <div class="flex items-center gap-4">
+              <div class="flex items-center gap-1">
+                <p-radioButton
+                  name="isActive"
+                  [value]="true"
+                  formControlName="isActive"
+                  inputId="isActiveYes"
+                  [disabled]="viewOnly"
+                ></p-radioButton>
+                <label for="isActiveYes" class="text-sm cursor-pointer">{{ t('buttons.yes', 'Yes') }}</label>
+              </div>
+              <div class="flex items-center gap-1">
+                <p-radioButton
+                  name="isActive"
+                  [value]="false"
+                  formControlName="isActive"
+                  inputId="isActiveNo"
+                  [disabled]="viewOnly"
+                ></p-radioButton>
+                <label for="isActiveNo" class="text-sm cursor-pointer">{{ t('buttons.no', 'No') }}</label>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -726,7 +739,7 @@
           type="button"
           icon="pi pi-times"
           [label]="t('buttons.cancel', 'Cancel')"
-          class="p-button-outlined p-button-secondary"
+          class="p-button-secondary"
           (click)="onCancel()"
         ></button>
 
@@ -736,7 +749,7 @@
           type="button"
           icon="pi pi-refresh"
           [label]="t('buttons.reset', 'Reset')"
-          class="p-button-outlined p-button-warning"
+          class="p-button-warning"
           (click)="onReset()"
         ></button>
 

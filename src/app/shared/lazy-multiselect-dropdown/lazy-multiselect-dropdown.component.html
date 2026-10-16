@@ -52,9 +52,10 @@
   <div
     *ngIf="isOpen"
     #panelRef
-    class="lms-panel"
+    class="lms-panel lazy-dropdown-panel"
     [class.open-above]="openAbove"
-    [ngStyle]="appendToBody ? panelPosition : {}">
+    [ngStyle]="appendToBody ? panelPosition : {}"
+    (click)="$event.stopPropagation()">
 
     <!-- Search -->
     <div class="lms-search">
@@ -82,7 +83,7 @@
     <div class="lms-list" (scroll)="onScroll($event)">
 
       <div
-        *ngFor="let option of options"
+        *ngFor="let option of options; trackBy: trackByOptionValue"
         class="lms-item"
         [class.selected]="isSelected(option)"
         (click)="toggleOption(option)">
