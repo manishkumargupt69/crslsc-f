@@ -129,5 +129,16 @@ export const GLOBAL_ROUTES: Routes = [
     data: { breadcrumb: 'Inventory Status Form' },
     loadComponent: () => import('@/shared/master-form.component').then((m) => m.MasterFormComponent),
     canActivate: [FormAccessGuard]
+  },
+  {
+    path: 'shipper',
+    data: { breadcrumb: 'Shipper Master' },
+    loadComponent: () => import('@/pages/masterData/global/shipper/shipper.component').then((m) => m.ShipperComponent)
+  },
+  {
+    path: 'shipper/shipper-form',
+    data: { breadcrumb: 'Shipper Master Form' },
+    loadComponent: () => import('@/pages/masterData/global/shipper/shipper-form/shipper-form.component').then((m) => m.ShipperFormComponent),
+    canActivate: [FormAccessGuard]
   }
 ];

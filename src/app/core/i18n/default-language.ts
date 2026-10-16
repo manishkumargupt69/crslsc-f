@@ -371,7 +371,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "updateFeedback": "Update Feedback",
         "viewCall": "Call Details",
         "enquiryEscalationAnalysis": "Enquiry Escalation Analysis",
-        "viewRating": "Call Rating"
+        "viewRating": "Call Rating",
+        "confirmDeleteContact": "Are you sure you want to delete this contact?",
+        "deleteContactHeader": "Delete Contact"
     },
     "tabs": {
         "mechanicAssign": "Mechanic Assign",
@@ -621,7 +623,10 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "unstar": "Unstar",
         "star": "Star",
         "openChat": "Open Chat",
-        "insights": "Insights"
+        "insights": "Insights",
+        "goToList": "Go to List",
+        "addContact": "Add Contact",
+        "updateContact": "Update Contact"
     },
     "group": {
         "tyres": "Tyres",
@@ -1139,7 +1144,12 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "enterIntervalMinutes": "Enter interval in minutes",
         "enterFeedback": "Enter feedback details...",
         "messageAi": "Message AI…",
-        "searchConversations": "Search conversations…"
+        "searchConversations": "Search conversations…",
+        "selectShipperType": "--Select Shipper Type--",
+        "enterCompanyName": "Enter Company Name",
+        "enterCin": "Enter CIN",
+        "selectDomainType": "Select Domain Type",
+        "enterContactName": "Contact Name"
     },
     "label": {
         "mainParameterTitle": "Main Parameter",
@@ -2761,7 +2771,13 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "scheduleFromDate": "Schedule From Date",
         "scheduleToDate": "Schedule To Date",
         "dayDiffrance": "Day Difference",
-        "dayDifference": "Day Difference"
+        "dayDifference": "Day Difference",
+        "shipperMaster": "Shipper Master",
+        "shipperType": "Shipper Type",
+        "companyName": "Company Name",
+        "registeredAddress": "Registered Address",
+        "shipperContacts": "Shipper Contacts",
+        "contactName": "Contact Name"
     },
 
     "errorMessages": {
@@ -3623,7 +3639,22 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "aliasUpdatedSuccessfully": "Alias updated successfully",
         "roleMenuMappingSavedSuccess": "Role menu mapping saved successfully.",
         "formReset": "Form reset to loaded data.",
-        "formCleared": "Form cleared."
+        "formCleared": "Form cleared.",
+        "shipperTypeRequired": "Shipper Type is required.",
+        "companyNameRequired": "Company Name is required.",
+        "cinRequired": "CIN is required.",
+        "expiryDateRequired": "Expiry Date is required.",
+        "domainRequired": "Domain is required.",
+        "serviceRequired": "Service is required.",
+        "subServiceRequired": "Sub Service is required.",
+        "contactRoleRequired": "Role is required.",
+        "contactNameRequired": "Contact name is required.",
+        "contactPhoneRequired": "Phone number is required.",
+        "contactEmailRequired": "Email is required.",
+        "contactEmailInvalid": "Please enter a valid email address.",
+        "shipperSavedSuccess": "Shipper saved successfully.",
+        "shipperUpdatedSuccess": "Shipper updated successfully.",
+        "atLeastOneContactRequired": "Please add at least one contact."
     },
     "meta": {
         "lang": "en",
