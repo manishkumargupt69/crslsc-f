@@ -1,0 +1,242 @@
+.layout-menu-sunset {
+    /* Surface / Container (Warm linen/sand tone, NOT plain white) */
+    --menu-bg: #f4ede2;
+    --inline-menu-border-color: #dfd3c2;
+
+    /* Category / Section Headers ("OPERATIONS", "MASTER DATA") */
+    --root-menuitem-text-color: #78716c;
+
+    /* Default Items */
+    --menuitem-text-color: #292524;
+    --menuitem-icon-color: #57534e;
+
+    /* Hover State */
+    --menuitem-hover-bg: rgba(255, 106, 0, 0.1);
+    --menuitem-hover-text-color: #ea580c;
+
+    /* Active / Selected Item */
+    --active-menuitem-text-color: #c2410c;
+    --active-menuitem-bg: rgba(255, 106, 0, 0.12);
+    --active-menuitem-border: 3px solid #ff6a00;
+
+    /* Accents & Badges */
+    --menu-badge-bg: #ff6a00;
+    --menu-badge-text-color: #ffffff;
+    --menu-tree-line-color: rgba(214, 204, 192, 0.85);
+
+    .layout-sidebar {
+        background: var(--menu-bg) !important;
+        border-right: 1px solid var(--inline-menu-border-color) !important;
+        box-shadow: 2px 0 16px rgba(0, 0, 0, 0.04) !important;
+
+        .search-container {
+            background: var(--menu-bg) !important;
+            border-bottom: 1px solid var(--inline-menu-border-color) !important;
+
+            .search-input {
+                background: rgba(255, 255, 255, 0.9) !important;
+                border: 1px solid #dcd0be !important;
+                color: #1e293b !important;
+                border-radius: 8px !important;
+
+                &::placeholder {
+                    color: #8c8275 !important;
+                }
+
+                &:focus {
+                    border-color: #ff6a00 !important;
+                    box-shadow: 0 0 0 2px rgba(255, 106, 0, 0.16) !important;
+                }
+            }
+        }
+
+        .layout-menu-profile {
+            background: rgba(255, 255, 255, 0.45) !important;
+            border-top: 1px solid var(--inline-menu-border-color) !important;
+
+            button {
+                color: #292524 !important;
+            }
+        }
+
+        .layout-menu {
+            padding: 0.4rem 0.2rem;
+
+            .layout-root-menuitem > .layout-menuitem-root-text {
+                color: var(--root-menuitem-text-color);
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                font-size: 0.72rem;
+            }
+
+            /* Category cards (e.g. Global, Geo Master) - remove cutting line and dot */
+            > li.layout-root-menuitem > ul > li::after {
+                display: none !important;
+            }
+            > li.layout-root-menuitem > ul > li > a::before {
+                display: none !important;
+            }
+
+            /* Active root parent category (e.g. "Master Data" filled orange pill like example) */
+            li.active-menuitem > a {
+                background: linear-gradient(135deg, #ff6a00 0%, #ea580c 100%) !important;
+                color: #ffffff !important;
+                border-radius: 8px !important;
+                box-shadow: 0 4px 14px rgba(255, 106, 0, 0.28) !important;
+                border: none !important;
+                margin: 0.25rem 0.65rem !important;
+                padding: 0.6rem 0.95rem !important;
+                transform: none !important;
+
+                .layout-menuitem-icon,
+                .layout-submenu-toggler {
+                    color: #ffffff !important;
+                    opacity: 1 !important;
+                }
+            }
+
+            /* Sub-items (nested inside parent) */
+            ul {
+                padding: 0.2rem 0;
+
+                /* Vertical connection line: shifted to the far left, light subtle tone */
+                li::after {
+                    left: 0.65rem !important;
+                    background: var(--menu-tree-line-color) !important;
+                    width: 1.5px !important;
+                }
+
+                a {
+                    color: var(--menuitem-text-color);
+                    margin: 0.15rem 0.65rem 0.15rem 1.15rem;
+                    border-radius: 6px;
+                    padding: 0.52rem 0.85rem 0.52rem 1.85rem !important;
+                    border-left: 3px solid transparent;
+                    transition: all 0.15s ease;
+
+                    .layout-menuitem-icon {
+                        color: var(--menuitem-icon-color);
+                    }
+
+                    /* Dot positioned cleanly to the left of the icon and text */
+                    &::before {
+                        content: '';
+                        position: absolute;
+                        left: 0.65rem !important;
+                        top: 50% !important;
+                        transform: translateY(-50%) !important;
+                        width: 6px !important;
+                        height: 6px !important;
+                        border-radius: 50% !important;
+                        background: currentColor !important;
+                        opacity: 0.45 !important;
+                        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+                        transition: all 0.15s ease !important;
+                    }
+
+                    &:hover {
+                        background: var(--menuitem-hover-bg) !important;
+                        color: var(--menuitem-hover-text-color) !important;
+                        transform: translateX(2px);
+
+                        .layout-menuitem-icon {
+                            color: #ff6a00 !important;
+                        }
+
+                        &::before {
+                            opacity: 1 !important;
+                            transform: translateY(-50%) scale(1.3) !important;
+                            background: #ff6a00 !important;
+                            box-shadow: 0 2px 5px rgba(255, 106, 0, 0.35) !important;
+                        }
+                    }
+                }
+
+                /* Active leaf sub-item (e.g. "Role Menu Mapping") */
+                li.active-menuitem > a {
+                    background: rgba(255, 106, 0, 0.1) !important;
+                    color: #ea580c !important;
+                    font-weight: 600 !important;
+                    border-radius: 6px !important;
+                    border-left: 3px solid #ff6a00 !important;
+                    box-shadow: none !important;
+                    margin: 0.15rem 0.65rem 0.15rem 1.15rem !important;
+                    padding: 0.52rem 0.85rem 0.52rem 1.85rem !important;
+
+                    .layout-menuitem-icon {
+                        color: #ff6a00 !important;
+                        opacity: 1 !important;
+                    }
+
+                    .layout-submenu-toggler {
+                        color: #ea580c !important;
+                    }
+
+                    &::before {
+                        opacity: 1 !important;
+                        background: #ea580c !important;
+                        box-shadow: 0 2px 5px rgba(255, 106, 0, 0.35) !important;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* Dark mode sunset menu */
+.app-dark .layout-menu-sunset,
+.layout-menu-sunset.layout-sidebar-dark {
+    --menu-bg: #0f1420;
+    --inline-menu-border-color: rgba(255, 106, 0, 0.2);
+    --root-menuitem-text-color: #fdba74;
+    --menuitem-text-color: #cbd5e1;
+    --menuitem-icon-color: #94a3b8;
+    --menuitem-hover-bg: rgba(255, 106, 0, 0.15);
+    --menuitem-hover-text-color: #ff9142;
+    --active-menuitem-text-color: #ffffff;
+    --active-menuitem-bg: rgba(255, 106, 0, 0.22);
+    --active-menuitem-border: 3px solid #ff6a00;
+    --menu-tree-line-color: rgba(255, 106, 0, 0.22);
+
+    .layout-sidebar {
+        .search-container {
+            .search-input {
+                background: #161f30 !important;
+                border-color: rgba(255, 106, 0, 0.25) !important;
+                color: #f1f5f9 !important;
+            }
+        }
+
+        .layout-menu {
+            > li.layout-root-menuitem > ul > li::after {
+                display: none !important;
+            }
+            > li.layout-root-menuitem > ul > li > a::before {
+                display: none !important;
+            }
+
+            ul li::after {
+                background: var(--menu-tree-line-color) !important;
+            }
+
+            ul a {
+                color: #cbd5e1;
+
+                &:hover {
+                    background: rgba(255, 106, 0, 0.14) !important;
+                    color: #ff9142 !important;
+                }
+            }
+
+            ul li.active-menuitem > a {
+                background: rgba(255, 106, 0, 0.22) !important;
+                color: #ffffff !important;
+                border-left-color: #ff6a00 !important;
+
+                .layout-menuitem-icon {
+                    color: #ff9142 !important;
+                }
+            }
+        }
+    }
+}

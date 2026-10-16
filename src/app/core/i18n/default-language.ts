@@ -96,6 +96,8 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "noActiveSessions": "No active sessions found."
     },
     "tooltips": {
+        "switchToDayMode": "Switch to Day Mode",
+        "switchToNightMode": "Switch to Night Mode",
         "activeStatusPending": "Active Status codeType is not defined in Quick Code workbook; disabled pending backend contract specification.",
         "clickToToggleApiList": "Click to toggle API list",
         "markActive": "Mark Active",
