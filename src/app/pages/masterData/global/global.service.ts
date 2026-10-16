@@ -13,7 +13,9 @@ import {
   DEFAULT_COMPONENT_ENDPOINTS,
   SLA_MASTER_ENDPOINTS,
   STOCK_STATUS_ENDPOINTS,
-  INVENTORY_STATUS_ENDPOINTS
+  INVENTORY_STATUS_ENDPOINTS,
+  SHIPPER_ENDPOINTS,
+  COUNTRY_ENDPOINTS
 } from '@/apiEndPoint';
 import { HttpHeaders } from '@angular/common/http';
 
@@ -187,5 +189,30 @@ export class GlobalService {
 
   deleteInventoryStatus(ids: string[]): Observable<any> {
     return this.apiClient.delete(INVENTORY_STATUS_ENDPOINTS.DELETE, 'api', { body: { ids } });
+  }
+
+  // Shipper
+  getShipper(payload: any): Observable<any> {
+    return this.apiClient.post(SHIPPER_ENDPOINTS.GET_ALL, payload);
+  }
+
+  addShipper(payload: any): Observable<any> {
+    return this.apiClient.post(SHIPPER_ENDPOINTS.ADD, payload);
+  }
+
+  updateShipper(id: string, payload: any): Observable<any> {
+    return this.apiClient.put(`${SHIPPER_ENDPOINTS.UPDATE}/${id}`, payload);
+  }
+
+  getShipperDetail(id: string, payload: any): Observable<any> {
+    return this.apiClient.post(`${SHIPPER_ENDPOINTS.GET_DETAIL}/${id}`, payload);
+  }
+
+  deleteShipper(ids: string[]): Observable<any> {
+    return this.apiClient.delete(SHIPPER_ENDPOINTS.DELETE, 'api', { body: { ids } });
+  }
+
+  getCountry(payload: any): Observable<any> {
+    return this.apiClient.post(COUNTRY_ENDPOINTS.GET_ALL, payload);
   }
 }
