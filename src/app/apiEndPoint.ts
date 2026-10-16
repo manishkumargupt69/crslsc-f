@@ -244,6 +244,15 @@ export const CLIENT_ENDPOINTS = {
     LOGO_SIGNED_URL: `client/logo-signed-url`
 };
 
+export const SHIPPER_ENDPOINTS = {
+    ADD: `shipper/add-shipper`,
+    GET_ALL: `shipper/search-shipper`,
+    UPDATE: `shipper/update-shipper`,
+    DELETE: `shipper/delete-shipper`,
+    GET_DETAIL: `shipper/details-shipper`
+};
+
+
 export const COMPANY_ENDPOINTS = {
     ADD: `company/add-company`,
     GET_ALL: `company/search-company`,

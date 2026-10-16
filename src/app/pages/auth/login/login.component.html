@@ -1,7 +1,7 @@
 <div class="csrlsc-login-root" [class.dark-mode]="layoutService.isDarkTheme()" [class.night-mode]="layoutService.isDarkTheme()" [class.day-mode]="!layoutService.isDarkTheme()">
   <!-- Cinematic Mountain Highway Viaduct Backdrops (Day: Sunset, Night: Moonlight) -->
-  <div class="hero-backdrop-image day-backdrop"></div>
-  <div class="hero-backdrop-image night-backdrop"></div>
+  <div class="hero-backdrop-image day-backdrop" [style.backgroundImage]="'url(images/sunset-alpine-highway.jpg)'"></div>
+  <div class="hero-backdrop-image night-backdrop" [style.backgroundImage]="'url(images/moonlight-alpine-highway.jpg)'"></div>
   <div class="hero-backdrop-overlay"></div>
 
   <!-- 60fps Interactive Golden/Red Constellation Canvas Engine -->
