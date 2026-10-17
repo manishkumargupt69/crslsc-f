@@ -18,6 +18,12 @@ import {
   COUNTRY_ENDPOINTS
 } from '@/apiEndPoint';
 import { HttpHeaders } from '@angular/common/http';
+import {
+  CreateShipperPayload,
+  UpdateShipperPayload,
+  ShipperSearchPayload,
+  ShipperDetailPayload
+} from './shipper/shipper.model';
 
 @Injectable({
   providedIn: 'root'
@@ -192,24 +198,31 @@ export class GlobalService {
   }
 
   // Shipper
-  getShipper(payload: any): Observable<any> {
+  getShipper(payload: ShipperSearchPayload): Observable<any> {
     return this.apiClient.post(SHIPPER_ENDPOINTS.GET_ALL, payload);
   }
 
-  addShipper(payload: any): Observable<any> {
+  addShipper(payload: CreateShipperPayload): Observable<any> {
     return this.apiClient.post(SHIPPER_ENDPOINTS.ADD, payload);
   }
 
-  updateShipper(id: string, payload: any): Observable<any> {
+  updateShipper(id: string, payload: UpdateShipperPayload): Observable<any> {
     return this.apiClient.put(`${SHIPPER_ENDPOINTS.UPDATE}/${id}`, payload);
   }
 
-  getShipperDetail(id: string, payload: any): Observable<any> {
+  getShipperDetail(id: string, payload: ShipperDetailPayload = {}): Observable<any> {
     return this.apiClient.post(`${SHIPPER_ENDPOINTS.GET_DETAIL}/${id}`, payload);
   }
 
-  deleteShipper(ids: string[]): Observable<any> {
-    return this.apiClient.delete(SHIPPER_ENDPOINTS.DELETE, 'api', { body: { ids } });
+  deleteShipper(ids: string[] | string): Observable<any> {
+    const idList = Array.isArray(ids) ? ids : [ids];
+    const targetId = idList[0] || '';
+    return this.apiClient.delete(`${SHIPPER_ENDPOINTS.DELETE}/${targetId}`, 'api', {
+      body: {
+        id: targetId,
+        ids: idList
+      }
+    });
   }
 
   getCountry(payload: any): Observable<any> {

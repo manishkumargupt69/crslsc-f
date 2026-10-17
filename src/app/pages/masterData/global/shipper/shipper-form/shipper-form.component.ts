@@ -1,7 +1,7 @@
 import { Component, OnInit, AfterViewInit, ViewChild, TemplateRef, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -13,6 +13,7 @@ import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.comp
 import { SortableFilterTableComponent, SortableFilterColumn } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { UtilityService } from '@/layout/service/utility.service';
+import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { GlobalService } from '../../global.service';
 import {
   COUNTRY_ENDPOINTS,
@@ -22,17 +23,14 @@ import {
   QUICK_CODE_ENDPOINTS,
   ROLE_ENDPOINTS
 } from '@/apiEndPoint';
+import {
+  CreateShipperPayload,
+  UpdateShipperPayload,
+  ShipperDetailPayload,
+  ShipperContactItem
+} from '../shipper.model';
 
-export interface ShipperContact {
-  id?: string;
-  roleId: string;
-  roleName: string;
-  contactName: string;
-  countryCallingCode?: string;
-  countryId?: string | null;
-  phone: string;
-  email: string;
-}
+export type ShipperContact = ShipperContactItem;
 
 @Component({
   selector: 'app-shipper-form',
@@ -56,11 +54,29 @@ export interface ShipperContact {
 export class ShipperFormComponent implements OnInit, AfterViewInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly utilityService = inject(UtilityService);
   private readonly globalService = inject(GlobalService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly commonFunctionService = inject(CommonFunctionService);
   readonly translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
+
+  get isSuperAdmin(): boolean {
+    if (this.commonFunctionService.isCurrentUserSuperAdmin()) {
+      return true;
+    }
+    try {
+      const userDataStr = sessionStorage.getItem('userData') || localStorage.getItem('userData');
+      if (userDataStr) {
+        const userData = JSON.parse(userDataStr);
+        return userData?.isSuperAdmin === true || Number(userData?.clientId) === 1000;
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  }
 
   @ViewChild('sortableTable') sortableTable!: SortableFilterTableComponent;
   @ViewChild('lineNoCol', { static: false }) lineNoCol!: TemplateRef<any>;
@@ -78,7 +94,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   isExiting = false;
   returnUrl = '/masterData/global/shipper';
 
-  contacts: ShipperContact[] = [];
+  contacts: ShipperContactItem[] = [];
   editingContactIndex: number | null = null;
   showDeleteContactDialog = false;
   contactToDeleteIndex: number | null = null;
@@ -374,16 +390,20 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     const navigation = this.router.getCurrentNavigation();
     const info = navigation?.extras?.info as any;
     const state = window.history.state || {};
+    const routeParamId = this.route.snapshot.params['id'];
+    const queryParamId = this.route.snapshot.queryParams['id'];
 
     const initialValue = info?.initialValue || state.initialValue || {};
+    const targetId = routeParamId || queryParamId || initialValue?.id;
 
     this.returnUrl = info?.returnUrl || state.returnUrl || this.returnUrl;
-    this.isReadOnly = !!info?.viewOnly || !!state.viewOnly;
+    const isExplicitReadOnly = !!info?.viewOnly || !!state.viewOnly || this.route.snapshot.queryParams['viewOnly'] === 'true';
+    this.isReadOnly = isExplicitReadOnly || !this.isSuperAdmin;
 
-    if (initialValue?.id) {
-      this.shipperId = initialValue.id;
+    if (targetId) {
+      this.shipperId = targetId;
       this.addEditType = 'Update';
-      this.loadShipperDetail(initialValue);
+      this.loadShipperDetail(initialValue?.id ? initialValue : { id: targetId });
     }
     if (this.isReadOnly) {
       this.form.disable({ emitEvent: false });
@@ -392,9 +412,14 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   }
 
   private loadShipperDetail(initial: any): void {
-    this.patchFormValues(initial);
+    if (initial && Object.keys(initial).length > 1) {
+      this.patchFormValues(initial);
+    }
 
-    this.globalService.getShipperDetail(initial.id, {
+    const id = initial?.id || this.shipperId;
+    if (!id) return;
+
+    const detailPayload: ShipperDetailPayload = {
       include: {
         shipperType: { select: { id: true, codeValue: true } },
         country: { select: { id: true, name: true, nameCode: true } },
@@ -410,12 +435,17 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
           }
         }
       }
-    }).subscribe({
+    };
+
+    this.globalService.getShipperDetail(id, detailPayload).subscribe({
       next: (res: any) => {
         const data = res?.data?.data || res?.data;
         if (data) {
           this.patchFormValues(data);
         }
+      },
+      error: (err: any) => {
+        this.utilityService.showError(err?.error?.message || this.t('errorMessages.failedToLoadShipper', 'Failed to load shipper details.'));
       }
     });
   }
@@ -479,7 +509,8 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       }));
     }
 
-    if (this.isReadOnly) {
+    if (this.isReadOnly || !this.isSuperAdmin) {
+      this.isReadOnly = true;
       this.form.disable({ emitEvent: false });
       this.contactForm.disable({ emitEvent: false });
     }
@@ -540,6 +571,12 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
 
   // Contact Sub-table Actions
   addOrUpdateContact(): void {
+    if (this.isReadOnly || !this.isSuperAdmin) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.onlySuperAdminCanAddOrEditShipper', 'Only Super Admin can add or edit shipper records.')
+      );
+      return;
+    }
     this.contactForm.markAllAsTouched();
     if (this.contactForm.invalid) {
       this.utilityService.showWarn(this.t('errorMessages.fillRequiredFields', 'Please fill all required contact fields.'));
@@ -547,7 +584,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     }
 
     const value = this.contactForm.value;
-    const contactItem: ShipperContact = {
+    const contactItem: ShipperContactItem = {
       roleId: value.roleId,
       roleName: value.roleName || this.selectedContactRoleOption?.nameCode || this.selectedContactRoleOption?.name || '',
       contactName: (value.contactName || '').trim(),
@@ -573,7 +610,10 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     this.cdr.markForCheck();
   }
 
-  editContact(contact: ShipperContact, index: number): void {
+  editContact(contact: ShipperContactItem, index: number): void {
+    if (this.isReadOnly || !this.isSuperAdmin) {
+      return;
+    }
     this.editingContactIndex = index;
     this.contactForm.patchValue({
       roleId: contact.roleId,
@@ -597,11 +637,17 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   }
 
   confirmDeleteContact(index: number): void {
+    if (this.isReadOnly || !this.isSuperAdmin) {
+      return;
+    }
     this.contactToDeleteIndex = index;
     this.showDeleteContactDialog = true;
   }
 
   handleDeleteContactConfirmed(): void {
+    if (this.isReadOnly || !this.isSuperAdmin) {
+      return;
+    }
     if (this.contactToDeleteIndex !== null && this.contactToDeleteIndex >= 0) {
       this.contacts = this.contacts.filter((_, idx) => idx !== this.contactToDeleteIndex);
       if (this.editingContactIndex === this.contactToDeleteIndex) {
@@ -638,6 +684,9 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
 
   // Form Reset
   onReset(): void {
+    if (this.isReadOnly || !this.isSuperAdmin) {
+      return;
+    }
     this.form.reset({
       shipperTypeId: null,
       companyName: '',
@@ -667,7 +716,12 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
 
   // Save and Save & Exit Submission
   onSave(isExit: boolean = false): void {
-    if (this.isReadOnly) return;
+    if (this.isReadOnly || !this.isSuperAdmin) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.onlySuperAdminCanAddOrEditShipper', 'Only Super Admin can add or edit shipper records.')
+      );
+      return;
+    }
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.utilityService.showWarn(this.t('errorMessages.formInvalid', 'Please fill all required fields correctly.'));
@@ -680,24 +734,45 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     }
 
     const formVal = this.form.value;
-    const payload = {
-      ...formVal,
-      expiryDate: formVal.expiryDate instanceof Date ? formVal.expiryDate.toISOString() : formVal.expiryDate,
-      contacts: this.contacts.map(c => ({
-        ...(c.id ? { id: c.id } : {}),
-        roleId: c.roleId,
-        contactName: c.contactName,
-        countryCallingCode: c.countryCallingCode || '',
-        phone: c.phone,
-        email: c.email
-      }))
+    const expiryDateIso = formVal.expiryDate
+      ? (formVal.expiryDate instanceof Date
+          ? formVal.expiryDate.toISOString()
+          : new Date(formVal.expiryDate).toISOString())
+      : '';
+
+    const baseData = {
+      companyName: (formVal.companyName || '').trim(),
+      cin: (formVal.cin || '').trim().toUpperCase(),
+      shipperTypeId: formVal.shipperTypeId,
+      address: (formVal.address || '').trim(),
+      countryId: formVal.countryId,
+      stateId: formVal.stateId,
+      cityId: formVal.cityId,
+      postalCodeId: formVal.postalCodeId,
+      expiryDate: expiryDateIso,
+      domainId: formVal.domainId,
+      serviceId: formVal.serviceId,
+      subServiceId: formVal.subServiceId,
+      isActive: formVal.isActive !== undefined ? !!formVal.isActive : true
     };
 
     this.isSubmitting = true;
     this.isExiting = isExit;
 
     if (this.addEditType === 'Update' && this.shipperId) {
-      this.globalService.updateShipper(this.shipperId, payload).subscribe({
+      const updatePayload: UpdateShipperPayload = {
+        ...baseData,
+        contacts: this.contacts.map(c => ({
+          ...(c.id ? { id: c.id } : {}),
+          roleId: c.roleId,
+          contactName: c.contactName,
+          countryCallingCode: c.countryCallingCode || '',
+          phone: c.phone,
+          email: c.email
+        }))
+      };
+
+      this.globalService.updateShipper(this.shipperId, updatePayload).subscribe({
         next: () => {
           this.isSubmitting = false;
           this.utilityService.showSuccess(this.t('errorMessages.shipperUpdatedSuccess', 'Shipper updated successfully.'));
@@ -711,7 +786,18 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
         }
       });
     } else {
-      this.globalService.addShipper(payload).subscribe({
+      const addPayload: CreateShipperPayload = {
+        ...baseData,
+        contacts: this.contacts.map(c => ({
+          roleId: c.roleId,
+          contactName: c.contactName,
+          countryCallingCode: c.countryCallingCode || '',
+          phone: c.phone,
+          email: c.email
+        }))
+      };
+
+      this.globalService.addShipper(addPayload).subscribe({
         next: (res: any) => {
           this.isSubmitting = false;
           this.utilityService.showSuccess(this.t('errorMessages.shipperSavedSuccess', 'Shipper saved successfully.'));

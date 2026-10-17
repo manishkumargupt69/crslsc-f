@@ -252,7 +252,7 @@
       </h3>
 
       <!-- Contact Entry Row (Add / Edit contact input controls) -->
-      <div *ngIf="!isReadOnly" [formGroup]="contactForm" class="contact-form-inputs mb-4">
+      <div *ngIf="!isReadOnly && isSuperAdmin" [formGroup]="contactForm" class="contact-form-inputs mb-4">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start w-full">
 
           <!-- 1) Role (From Role Master) -->
@@ -374,7 +374,7 @@
           [data]="contacts"
           [columns]="tableColumns"
           [cellTemplates]="cellTemplatesMap"
-          [actionTemplate]="!isReadOnly ? actionCol : null"
+          [actionTemplate]="(!isReadOnly && isSuperAdmin) ? actionCol : null"
           [actionHeader]="t('label.actions', 'Actions')"
           [paginator]="contacts.length > 5"
           [rows]="5"
@@ -392,14 +392,14 @@
       <div class="flex items-center gap-4">
         <!-- Is Active Checkbox -->
         <div class="flex items-center gap-2">
-          <p-checkbox id="isActive" formControlName="isActive" [binary]="true" [disabled]="isReadOnly"></p-checkbox>
+          <p-checkbox id="isActive" formControlName="isActive" [binary]="true" [disabled]="isReadOnly || !isSuperAdmin"></p-checkbox>
           <label for="isActive" class="font-medium cursor-pointer text-gray-700 m-0 select-none">
             {{ t('label.isActive', 'Is Active') }}
           </label>
         </div>
 
         <!-- Reset Button on Left Side -->
-        <button *ngIf="!isReadOnly" pButton type="button" (click)="onReset()"
+        <button *ngIf="!isReadOnly && isSuperAdmin" pButton type="button" (click)="onReset()"
           icon="pi pi-refresh"
           [label]="t('buttons.reset', 'Reset')"
           class="p-button-outlined p-button-secondary">
@@ -408,14 +408,14 @@
 
       <!-- Right Side: Save & Save and Exit Buttons -->
       <div class="flex items-center gap-3">
-        <button *ngIf="!isReadOnly" pButton type="button" (click)="onSave(false)"
+        <button *ngIf="!isReadOnly && isSuperAdmin" pButton type="button" (click)="onSave(false)"
           icon="pi pi-check"
           [label]="addEditType === 'Save' ? t('buttons.save', 'Save') : t('buttons.update', 'Update')"
           [loading]="isSubmitting && !isExiting"
           class="p-button-outlined p-button-primary">
         </button>
 
-        <button *ngIf="!isReadOnly" pButton type="button" (click)="onSave(true)"
+        <button *ngIf="!isReadOnly && isSuperAdmin" pButton type="button" (click)="onSave(true)"
           icon="pi pi-save"
           [label]="t('buttons.saveAndExit', 'Save & Exit')"
           [loading]="isSubmitting && isExiting"
