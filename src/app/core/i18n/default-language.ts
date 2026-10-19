@@ -3654,7 +3654,11 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "contactEmailInvalid": "Please enter a valid email address.",
         "shipperSavedSuccess": "Shipper saved successfully.",
         "shipperUpdatedSuccess": "Shipper updated successfully.",
-        "atLeastOneContactRequired": "Please add at least one contact."
+        "shipperDeletedSuccess": "Shipper deleted successfully.",
+        "failedToLoadShipper": "Failed to load shipper details.",
+        "atLeastOneContactRequired": "Please add at least one contact.",
+        "onlySuperAdminCanAddOrEditShipper": "Only Super Admin can add or edit shipper records.",
+        "onlySuperAdminCanDeleteShipper": "Only Super Admin can delete shipper records."
     },
     "meta": {
         "lang": "en",
