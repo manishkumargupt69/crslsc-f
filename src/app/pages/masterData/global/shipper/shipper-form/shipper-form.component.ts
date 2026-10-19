@@ -78,6 +78,10 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     return false;
   }
 
+  get showIsActive(): boolean {
+    return this.addEditType === 'Update' || this.isReadOnly;
+  }
+
   @ViewChild('sortableTable') sortableTable!: SortableFilterTableComponent;
   @ViewChild('lineNoCol', { static: false }) lineNoCol!: TemplateRef<any>;
   @ViewChild('actionCol', { static: false }) actionCol!: TemplateRef<any>;
@@ -736,8 +740,8 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     const formVal = this.form.value;
     const expiryDateIso = formVal.expiryDate
       ? (formVal.expiryDate instanceof Date
-          ? formVal.expiryDate.toISOString()
-          : new Date(formVal.expiryDate).toISOString())
+        ? formVal.expiryDate.toISOString()
+        : new Date(formVal.expiryDate).toISOString())
       : '';
 
     const baseData = {
@@ -753,7 +757,9 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       domainId: formVal.domainId,
       serviceId: formVal.serviceId,
       subServiceId: formVal.subServiceId,
-      isActive: formVal.isActive !== undefined ? !!formVal.isActive : true
+      isActive: this.addEditType === 'Update'
+        ? (formVal.isActive !== undefined ? !!formVal.isActive : true)
+        : true
     };
 
     this.isSubmitting = true;

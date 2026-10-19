@@ -268,6 +268,7 @@
               [disabled]="viewOnly"
               [readonly]="viewOnly"
               [selectedOptionData]="selectedServiceData"
+              (optionSelect)="onServiceSelect($event)"
             ></app-lazy-dropdown>
           </div>
 
@@ -279,15 +280,16 @@
             <app-lazy-dropdown
               id="subServiceId"
               formControlName="subServiceId"
-              [endpoint]="quickCodeEndpoint"
+              [endpoint]="subServiceEndpoint"
               [payload]="subServicePayload"
-              [optionLabel]="'codeValue'"
+              [optionLabel]="'name'"
               [optionValue]="'id'"
-              [labelField]="'codeValue'"
+              [labelField]="'name'"
               [placeholder]="t('placeholder.selectSubService', 'Select Sub-service')"
-              [disabled]="viewOnly"
+              [disabled]="viewOnly || !form.get('serviceId')?.value"
               [readonly]="viewOnly"
               [selectedOptionData]="selectedSubServiceData"
+              (optionSelect)="onSubServiceSelect($event)"
             ></app-lazy-dropdown>
           </div>
 

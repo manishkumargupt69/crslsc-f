@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ConfirmationService } from 'primeng/api';
 import { MainParameterComponent } from './main-parameter.component';
 import { MainParameterService } from './services/main-parameter.service';
@@ -16,7 +18,7 @@ describe('MainParameterComponent', () => {
   let serviceSpy: jasmine.SpyObj<MainParameterService>;
   let routerSpy: jasmine.SpyObj<Router>;
   let utilitySpy: jasmine.SpyObj<UtilityService>;
-  let confirmationSpy: jasmine.SpyObj<ConfirmationService>;
+  let confirmationService: ConfirmationService;
   let roleSpy: jasmine.SpyObj<RoleManagementService>;
   let commonFnSpy: jasmine.SpyObj<CommonFunctionService>;
   let translationSpy: jasmine.SpyObj<TranslationService>;
@@ -26,7 +28,8 @@ describe('MainParameterComponent', () => {
     serviceSpy.getMainParameters.and.returnValue(of({ data: { data: [], totalRecords: 0 } }));
     routerSpy = jasmine.createSpyObj('Router', ['navigate']);
     utilitySpy = jasmine.createSpyObj('UtilityService', ['showWarn', 'showSuccess', 'showError']);
-    confirmationSpy = jasmine.createSpyObj('ConfirmationService', ['confirm']);
+    confirmationService = new ConfirmationService();
+    spyOn(confirmationService, 'confirm').and.callThrough();
     roleSpy = jasmine.createSpyObj('RoleManagementService', ['getPermissionsForComponent']);
     roleSpy.getPermissionsForComponent.and.returnValue(['read', 'write', 'delete']);
     commonFnSpy = jasmine.createSpyObj('CommonFunctionService', ['canEditByClientId']);
@@ -37,16 +40,25 @@ describe('MainParameterComponent', () => {
     await TestBed.configureTestingModule({
       imports: [MainParameterComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: MainParameterService, useValue: serviceSpy },
         { provide: Router, useValue: routerSpy },
         { provide: UtilityService, useValue: utilitySpy },
-        { provide: ConfirmationService, useValue: confirmationSpy },
         { provide: RoleManagementService, useValue: roleSpy },
         { provide: CommonFunctionService, useValue: commonFnSpy },
         { provide: TranslationService, useValue: translationSpy },
         { provide: ActivatedRoute, useValue: { queryParams: of({}) } }
       ]
-    }).compileComponents();
+    })
+      .overrideComponent(MainParameterComponent, {
+        set: {
+          providers: [
+            { provide: ConfirmationService, useValue: confirmationService }
+          ]
+        }
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(MainParameterComponent);
     component = fixture.componentInstance;
@@ -99,14 +111,14 @@ describe('MainParameterComponent', () => {
   });
 
   it('should prompt confirmation and call delete service when accepted', () => {
-    confirmationSpy.confirm.and.callFake((options: any) => {
+    (confirmationService.confirm as jasmine.Spy).and.callFake((options: any) => {
       options.accept();
-      return confirmationSpy;
+      return confirmationService;
     });
     serviceSpy.deleteMainParameters.and.returnValue(of({ status: 'success' }));
 
     component.confirmDelete(['id-1', 'id-2']);
-    expect(confirmationSpy.confirm).toHaveBeenCalled();
+    expect(confirmationService.confirm).toHaveBeenCalled();
     expect(serviceSpy.deleteMainParameters).toHaveBeenCalledWith(['id-1', 'id-2']);
   });
 });

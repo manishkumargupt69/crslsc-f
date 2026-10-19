@@ -1,11 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 import { MainParameterFormComponent } from './main-parameter-form.component';
 import { MainParameterService } from '../services/main-parameter.service';
 import { UtilityService } from '@/layout/service/utility.service';
 import { TranslationService } from '@/core/i18n/translation.service';
-import { QUICK_CODE_ENDPOINTS, COUNTRY_ENDPOINTS, STATE_ENDPOINTS } from '@/apiEndPoint';
+import { QUICK_CODE_ENDPOINTS, COUNTRY_ENDPOINTS, STATE_ENDPOINTS, SUB_SERVICE_ENDPOINTS } from '@/apiEndPoint';
 
 describe('MainParameterFormComponent', () => {
   let component: MainParameterFormComponent;
@@ -35,6 +37,17 @@ describe('MainParameterFormComponent', () => {
     await TestBed.configureTestingModule({
       imports: [MainParameterFormComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              params: {},
+              queryParams: {}
+            }
+          }
+        },
         { provide: MainParameterService, useValue: serviceSpy },
         { provide: Router, useValue: routerSpy },
         { provide: UtilityService, useValue: utilitySpy },
@@ -92,19 +105,42 @@ describe('MainParameterFormComponent', () => {
     expect(component.form.get('isActive')?.value).toBeTrue();
   });
 
-  it('should configure exact 11 Quick Code codeType filters matching the workbook', () => {
+  it('should configure updated Quick Code codeType filters matching requirements', () => {
     expect(component.quickCodeEndpoint).toBe(QUICK_CODE_ENDPOINTS.GET_ALL);
-    expect(component.mainParameterPayload.filters.codeType).toBe('Main Parameter');
-    expect(component.parameterTypePayload.filters.codeType).toBe('Parameter Type');
-    expect(component.domainPayload.filters.codeType).toBe('Domain');
-    expect(component.apiSourcePayload.filters.codeType).toBe('Api Source');
-    expect(component.responseTypePayload.filters.codeType).toBe('Response Type');
+    expect(component.mainParameterPayload.filters.codeType).toBe('MainParameter');
+    expect(component.parameterTypePayload.filters.codeType).toBe('ParameterType');
+    expect(component.domainPayload.filters.codeType).toBe('DomainType');
+    expect(component.apiSourcePayload.filters.codeType).toBe('APISource');
+    expect(component.responseTypePayload.filters.codeType).toBe('ResponseType');
     expect(component.servicePayload.filters.codeType).toBe('Service');
-    expect(component.subServicePayload.filters.codeType).toBe('Sub Service');
     expect(component.sourcePayload.filters.codeType).toBe('Source');
-    expect(component.overallGroupingValuePayload.filters.codeType).toBe('Overall Grouping Value');
-    expect(component.specialCommodityValuePayload.filters.codeType).toBe('Special Commodity Value');
+    expect(component.overallGroupingValuePayload.filters.codeType).toBe('GroupType');
+    expect(component.specialCommodityValuePayload.filters.codeType).toBe('SpecialCommoditymark');
     expect(component.productCategoryPayload.filters.codeType).toBe('Product Category');
+  });
+
+  it('should configure Sub-service endpoint to sub-service master and empty initial payload', () => {
+    expect(component.subServiceEndpoint).toBe(SUB_SERVICE_ENDPOINTS.GET_ALL);
+    expect(component.subServicePayload).toEqual({});
+  });
+
+  it('should update subServicePayload when serviceId changes', () => {
+    component.form.get('subServiceId')?.setValue('existing-sub');
+    component.form.get('serviceId')?.setValue('qc-service-1');
+
+    expect(component.form.get('subServiceId')?.value).toBeNull();
+    expect(component.subServicePayload).toEqual({
+      filters: { serviceMasterId: 'qc-service-1' },
+      sortBy: 'name',
+      sortOrder: 'asc'
+    });
+  });
+
+  it('should reset subServicePayload when serviceId is cleared', () => {
+    component.form.get('serviceId')?.setValue('qc-service-1');
+    component.form.get('serviceId')?.setValue(null);
+
+    expect(component.subServicePayload).toEqual({});
   });
 
   it('should use existing Geo Master endpoints for Country and State', () => {
@@ -218,6 +254,9 @@ describe('MainParameterFormComponent', () => {
   });
 
   it('should resolve edit navigation state, switch mode, and trigger loadDetail', () => {
+    serviceSpy.getMainParameterDetail.and.returnValue(
+      of({ data: { data: { id: 'edit-123', subParameter: 'Existing Parameter' } } })
+    );
     (component as any).navigationInfo = {
       initialValue: { id: 'edit-123', subParameter: 'Existing Parameter' }
     };
@@ -231,6 +270,9 @@ describe('MainParameterFormComponent', () => {
   });
 
   it('should resolve viewOnly navigation state, disable form, and mark view mode', () => {
+    serviceSpy.getMainParameterDetail.and.returnValue(
+      of({ data: { data: { id: 'view-456', subParameter: 'Readonly Parameter' } } })
+    );
     (component as any).navigationInfo = {
       initialValue: { id: 'view-456', subParameter: 'Readonly Parameter' },
       viewOnly: true
