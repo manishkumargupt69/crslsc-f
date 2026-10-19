@@ -9,6 +9,7 @@ import { RoleManagementService } from '@/shared/services/role-management.service
 import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { GlobalService } from '../global.service';
+import { ShipperSearchPayload } from './shipper.model';
 
 @Component({
   selector: 'app-shipper',
@@ -31,7 +32,7 @@ export class ShipperComponent implements OnInit {
 
   rowData: any[] = [];
   totalItems = 0;
-  lastPayload: any = { page: 1, limit: 25, search: '', sortBy: '', sortOrder: '' };
+  lastPayload: any = { page: 1, limit: 10, search: '', sortBy: 'createdAt', sortOrder: 'desc' };
   lastSelectedRows: any[] = [];
 
   columnDefs = [];
@@ -67,7 +68,10 @@ export class ShipperComponent implements OnInit {
     const extraFilters = selectedIds.length > 0
       ? { filters: { id: { in: selectedIds } } }
       : {};
-    const finalPayload = this.buildPayload({ ...payload, ...extraFilters });
+    const finalPayload = {
+      ...this.buildPayload({ ...payload, ...extraFilters }),
+      ...(payload?.format ? { format: payload.format } : {})
+    };
     return this.globalService.getShipper(finalPayload);
   };
 
@@ -88,46 +92,85 @@ export class ShipperComponent implements OnInit {
     this.getData(this.lastPayload);
   }
 
+  get isSuperAdmin(): boolean {
+    if (this.commonFunctionService.isCurrentUserSuperAdmin()) {
+      return true;
+    }
+    try {
+      const userDataStr = sessionStorage.getItem('userData') || localStorage.getItem('userData');
+      if (userDataStr) {
+        const userData = JSON.parse(userDataStr);
+        return userData?.isSuperAdmin === true || Number(userData?.clientId) === 1000;
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  }
+
   setToolbarPermissions(): void {
     const permissions = this.roleManagementService.getPermissionsForComponent(this.moduleName, this.componentName);
     this.showView = permissions.includes('read');
-    this.showAdd = permissions.includes('write');
-    this.showEdit = permissions.includes('write');
-    this.showDelete = permissions.includes('delete');
+    this.showAdd = permissions.includes('write') && this.isSuperAdmin;
+    this.showEdit = permissions.includes('write') && this.isSuperAdmin;
+    this.showDelete = permissions.includes('delete') && this.isSuperAdmin;
   }
 
-  buildPayload(extra = {}): any {
-    return {
-      page: this.lastPayload.page,
-      limit: this.lastPayload.limit,
-      ...(this.lastPayload.search ? { search: { companyName: this.lastPayload.search } } : {}),
-      ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}),
-      sortBy: this.lastPayload.sortBy || 'createdAt',
-      sortOrder: this.lastPayload.sortOrder || 'desc',
-      include: {
-        shipperType: { select: { id: true, codeValue: true } },
-        country: { select: { id: true, name: true, nameCode: true } },
-        state: { select: { id: true, name: true, nameCode: true } },
-        city: { select: { id: true, name: true } },
-        postalCode: { select: { id: true, code: true } },
-        domain: { select: { id: true, codeValue: true } },
-        service: { select: { id: true, codeValue: true } },
-        subService: { select: { id: true, codeValue: true } },
-        contacts: {
-          include: {
-            role: { select: { id: true, name: true, nameCode: true } }
-          }
+  buildPayload(extra: any = {}): ShipperSearchPayload {
+    const page = extra.page || this.lastPayload.page || 1;
+    const limit = extra.limit || this.lastPayload.limit || 10;
+    const sortBy = extra.sortBy || this.lastPayload.sortBy || 'createdAt';
+    const sortOrder = extra.sortOrder || this.lastPayload.sortOrder || 'desc';
+
+    let searchObj: Record<string, string> | undefined = undefined;
+    const rawSearch = extra.search !== undefined ? extra.search : this.lastPayload.search;
+    if (rawSearch) {
+      if (typeof rawSearch === 'object' && Object.keys(rawSearch).length > 0) {
+        searchObj = rawSearch;
+      } else if (typeof rawSearch === 'string' && rawSearch.trim()) {
+        searchObj = { companyName: rawSearch.trim() };
+      }
+    }
+
+    const filters = {
+      ...(this.lastPayload.filters || {}),
+      ...(extra.filters || {})
+    };
+
+    const include = {
+      shipperType: { select: { id: true, codeValue: true } },
+      country: { select: { id: true, name: true, nameCode: true } },
+      state: { select: { id: true, name: true, nameCode: true } },
+      city: { select: { id: true, name: true } },
+      postalCode: { select: { id: true, code: true } },
+      domain: { select: { id: true, codeValue: true } },
+      service: { select: { id: true, codeValue: true } },
+      subService: { select: { id: true, codeValue: true } },
+      contacts: {
+        include: {
+          role: { select: { id: true, name: true, nameCode: true } }
         }
       },
+      ...(extra.include || {})
+    };
+
+    return {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      ...(searchObj ? { search: searchObj } : {}),
+      ...(Object.keys(filters).length > 0 ? { filters } : {}),
+      include,
       ...extra
     };
   }
 
-  getData(payload: any): void {
-    this.globalService.getShipper(this.buildPayload()).subscribe({
+  getData(payload: any = this.lastPayload): void {
+    this.globalService.getShipper(this.buildPayload(payload)).subscribe({
       next: (response: any) => {
-        this.rowData = response?.data?.data || [];
-        this.totalItems = response?.data?.totalRecords || 0;
+        this.rowData = response?.data?.data || (Array.isArray(response?.data) ? response.data : []);
+        this.totalItems = response?.data?.totalRecords || response?.data?.total || this.rowData.length;
       },
       error: () => {
         this.rowData = [];
@@ -146,6 +189,12 @@ export class ShipperComponent implements OnInit {
   }
 
   addData(): void {
+    if (!this.isSuperAdmin) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.onlySuperAdminCanAddOrEditShipper', 'Only Super Admin can add or edit shipper records.')
+      );
+      return;
+    }
     this.router.navigate(['/masterData/global/shipper/shipper-form'], {
       info: {
         master: 'shipper',
@@ -158,6 +207,12 @@ export class ShipperComponent implements OnInit {
   editData(row: any): void {
     if (!row) {
       this.utilityService.showWarn(this.t('errorMessages.pleaseSelectRowToEdit', 'Please select a row to edit.'));
+      return;
+    }
+    if (!this.isSuperAdmin) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.onlySuperAdminCanAddOrEditShipper', 'Only Super Admin can add or edit shipper records.')
+      );
       return;
     }
     const selected = Array.isArray(row) ? row[0] : row;
@@ -195,8 +250,16 @@ export class ShipperComponent implements OnInit {
       this.utilityService.showWarn(this.t('errorMessages.selectRowToDelete', 'Please select a row to delete.'));
       return;
     }
+    if (!this.isSuperAdmin) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.onlySuperAdminCanDeleteShipper', 'Only Super Admin can delete shipper records.')
+      );
+      return;
+    }
     const rowsToDelete = Array.isArray(row) ? row : [row];
-    const ids = rowsToDelete.map((r: any) => r.id).filter(Boolean);
+    const ids = rowsToDelete
+      .map((r: any) => (typeof r === 'string' ? r : r?.id))
+      .filter(Boolean);
 
     if (ids.length === 0) {
       return;
@@ -209,7 +272,7 @@ export class ShipperComponent implements OnInit {
       accept: () => {
         this.globalService.deleteShipper(ids).subscribe({
           next: () => {
-            this.utilityService.showSuccess(this.t('common.deletedSuccessfully', 'Deleted successfully'));
+            this.utilityService.showSuccess(this.t('errorMessages.shipperDeletedSuccess', 'Shipper deleted successfully.'));
             this.getData(this.lastPayload);
           },
           error: (err: any) => {

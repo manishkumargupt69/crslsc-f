@@ -140,5 +140,10 @@ export const GLOBAL_ROUTES: Routes = [
     data: { breadcrumb: 'Shipper Master Form' },
     loadComponent: () => import('@/pages/masterData/global/shipper/shipper-form/shipper-form.component').then((m) => m.ShipperFormComponent),
     canActivate: [FormAccessGuard]
+  },
+  {
+    path: 'shipper/shipper-form/:id',
+    data: { breadcrumb: 'Shipper Master Form' },
+    loadComponent: () => import('@/pages/masterData/global/shipper/shipper-form/shipper-form.component').then((m) => m.ShipperFormComponent)
   }
 ];
