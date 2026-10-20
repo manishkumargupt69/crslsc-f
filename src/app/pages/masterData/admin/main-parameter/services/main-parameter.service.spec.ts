@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { MainParameterService } from './main-parameter.service';
 import { ApiClientService } from '@/core/api/api-client.service';
-import { MAIN_PARAMETER_ENDPOINTS } from '@/apiEndPoint';
+import { MAIN_PARAMETER_ENDPOINTS, QUICK_CODE_ENDPOINTS } from '@/apiEndPoint';
 
 describe('MainParameterService', () => {
   let service: MainParameterService;
@@ -52,6 +52,21 @@ describe('MainParameterService', () => {
         })
       );
       expect(res).toEqual(mockResponse as any);
+      done();
+    });
+  });
+
+  it('should call getQuickCodesByIds with QUICK_CODE_ENDPOINTS.GET_ALL', (done) => {
+    const mockResponse = { data: { data: [{ id: 'qc-1', codeValue: 'QC1' }] } };
+    apiClientSpy.post.and.returnValue(of(mockResponse));
+
+    const ids = ['qc-1', 'qc-2'];
+    service.getQuickCodesByIds(ids).subscribe((res) => {
+      expect(apiClientSpy.post).toHaveBeenCalledWith(QUICK_CODE_ENDPOINTS.GET_ALL, {
+        filters: { id: { in: ids } },
+        limit: ids.length
+      });
+      expect(res).toEqual(mockResponse);
       done();
     });
   });

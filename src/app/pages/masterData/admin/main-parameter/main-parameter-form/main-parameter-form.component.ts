@@ -13,7 +13,7 @@ import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.comp
 import { LazyMultiselectDropdownComponent } from '@/shared/lazy-multiselect-dropdown/lazy-multiselect-dropdown.component';
 import { UtilityService } from '@/layout/service/utility.service';
 import { TranslationService } from '@/core/i18n/translation.service';
-import { QUICK_CODE_ENDPOINTS, COUNTRY_ENDPOINTS, STATE_ENDPOINTS } from '@/apiEndPoint';
+import { QUICK_CODE_ENDPOINTS, COUNTRY_ENDPOINTS, STATE_ENDPOINTS, SUB_SERVICE_ENDPOINTS } from '@/apiEndPoint';
 import { MainParameterService } from '../services/main-parameter.service';
 import { MainParameter, MainParameterPayload } from '../models/main-parameter.model';
 
@@ -71,34 +71,35 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
   readonly quickCodeEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
   readonly countryEndpoint = COUNTRY_ENDPOINTS.GET_ALL;
   readonly stateEndpoint = STATE_ENDPOINTS.GET_ALL;
+  readonly subServiceEndpoint = SUB_SERVICE_ENDPOINTS.GET_ALL;
 
   // Base payload filters for Quick Code fields
   readonly mainParameterPayload = {
-    filters: { codeType: 'Main Parameter' },
+    filters: { codeType: 'MainParameter' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
 
   readonly parameterTypePayload = {
-    filters: { codeType: 'Parameter Type' },
+    filters: { codeType: 'ParameterType' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
 
   readonly domainPayload = {
-    filters: { codeType: 'Domain' },
+    filters: { codeType: 'DomainType' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
 
   readonly apiSourcePayload = {
-    filters: { codeType: 'Api Source' },
+    filters: { codeType: 'APISource' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
 
   readonly responseTypePayload = {
-    filters: { codeType: 'Response Type' },
+    filters: { codeType: 'ResponseType' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
@@ -109,11 +110,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     sortOrder: 'asc'
   };
 
-  readonly subServicePayload = {
-    filters: { codeType: 'Sub Service' },
-    sortBy: 'codeValue',
-    sortOrder: 'asc'
-  };
+  subServicePayload: any = {};
 
   readonly sourcePayload = {
     filters: { codeType: 'Source' },
@@ -122,13 +119,13 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
   };
 
   readonly overallGroupingValuePayload = {
-    filters: { codeType: 'Overall Grouping Value' },
+    filters: { codeType: 'GroupType' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
 
   readonly specialCommodityValuePayload = {
-    filters: { codeType: 'Special Commodity Value' },
+    filters: { codeType: 'SpecialCommoditymark' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
@@ -203,6 +200,23 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       productCategoryId: [null],
       isActive: [true]
     });
+
+    this.form.get('serviceId')?.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((serviceId: string | null) => {
+        if (!this.isPopulating) {
+          this.form.get('subServiceId')?.setValue(null, { emitEvent: false });
+          this.selectedSubServiceData = null;
+        }
+        this.updateSubServicePayload(serviceId);
+      });
+  }
+
+  private updateSubServicePayload(serviceId: string | null): void {
+    this.subServicePayload = serviceId
+      ? { filters: { serviceMasterId: serviceId }, sortBy: 'name', sortOrder: 'asc' }
+      : {};
+    this.cdr.markForCheck();
   }
 
   private resolveNavigationState(): void {
@@ -273,6 +287,21 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     return { id: optionId, codeValue: label || null };
   }
 
+  private getSubServiceOption(id?: string, relation?: any, existing?: any): any {
+    if (!id && !relation && !existing) return null;
+    const optionId = id || relation?.id || existing?.id;
+    let label = typeof relation === 'object' && relation !== null
+      ? (relation.name || relation.codeValue || relation.codeDescription || relation.label)
+      : (typeof relation === 'string' && relation.trim() ? relation.trim() : null);
+
+    if (!label && existing && (existing.id === optionId || !optionId) && (existing.name || existing.codeValue)) {
+      label = existing.name || existing.codeValue;
+    }
+
+    if (!optionId && !label) return null;
+    return { id: optionId, name: label || null, codeValue: label || null };
+  }
+
   private resolveMissingQuickCodeLabels(): void {
     const missing: { key: string; id: string }[] = [];
     const fields = [
@@ -281,7 +310,6 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       { key: 'selectedDomainData', data: this.selectedDomainData },
       { key: 'selectedApiSourceData', data: this.selectedApiSourceData },
       { key: 'selectedServiceData', data: this.selectedServiceData },
-      { key: 'selectedSubServiceData', data: this.selectedSubServiceData },
       { key: 'selectedSourceData', data: this.selectedSourceData },
       { key: 'selectedOverallGroupingData', data: this.selectedOverallGroupingData },
       { key: 'selectedSpecialCommodityData', data: this.selectedSpecialCommodityData },
@@ -324,6 +352,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
         }
       });
   }
+
 
   private getGeoOption(geo: any): any {
     if (!geo) return null;
@@ -405,7 +434,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       data.service || rawR.service,
       this.selectedServiceData
     );
-    this.selectedSubServiceData = this.getDropdownOption(
+    this.selectedSubServiceData = this.getSubServiceOption(
       data.subServiceId,
       data.subService || rawR.subService,
       this.selectedSubServiceData
@@ -433,6 +462,11 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
 
     this.selectedCountryData = this.getGeoOption(data.country);
     this.selectedStateData = this.getGeoOption(data.state);
+
+    const currentServiceId = this.selectedServiceData?.id || data.serviceId;
+    if (currentServiceId) {
+      this.updateSubServicePayload(currentServiceId);
+    }
 
     const lastAmendmentDate = data.lastDateAmendment ? new Date(data.lastDateAmendment) : null;
 
@@ -597,6 +631,14 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     this.selectedResponseTypeData = items || [];
   }
 
+  onServiceSelect(option: any): void {
+    this.selectedServiceData = option;
+  }
+
+  onSubServiceSelect(option: any): void {
+    this.selectedSubServiceData = option;
+  }
+
   onReset(): void {
     if (this.viewOnly) return;
     this.form.reset({
@@ -616,6 +658,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     this.selectedOverallGroupingData = null;
     this.selectedSpecialCommodityData = null;
     this.selectedProductCategoryData = null;
+    this.updateSubServicePayload(null);
   }
 
   onCancel(): void {
