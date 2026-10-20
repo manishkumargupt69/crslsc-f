@@ -5,6 +5,14 @@ export interface QuickCodeRelation {
   codeDescription?: string;
 }
 
+export interface SubServiceRelation {
+  id?: string;
+  name?: string;
+  description?: string;
+  serviceMasterId?: string;
+  codeValue?: string;
+}
+
 export interface MainParameter {
   id?: string;
   parameterCode?: string;
@@ -30,7 +38,7 @@ export interface MainParameter {
   serviceId?: string;
   service?: QuickCodeRelation | string;
   subServiceId?: string;
-  subService?: QuickCodeRelation | string;
+  subService?: SubServiceRelation | QuickCodeRelation | string;
   auditTaskApplicable?: boolean;
   dataAnalysisApplicable?: boolean;
   complianceAmendments?: boolean;
