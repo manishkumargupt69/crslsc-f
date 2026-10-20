@@ -391,7 +391,7 @@
       <!-- Left Side: Is Active & Reset -->
       <div class="flex items-center gap-4">
         <!-- Is Active Checkbox -->
-        <div class="flex items-center gap-2">
+        <div *ngIf="showIsActive" class="flex items-center gap-2">
           <p-checkbox id="isActive" formControlName="isActive" [binary]="true" [disabled]="isReadOnly || !isSuperAdmin"></p-checkbox>
           <label for="isActive" class="font-medium cursor-pointer text-gray-700 m-0 select-none">
             {{ t('label.isActive', 'Is Active') }}
