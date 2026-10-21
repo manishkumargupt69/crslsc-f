@@ -222,6 +222,7 @@ describe('MainParameterFormComponent', () => {
       warehouse: false,
       accessDataFromApi: false,
       standardMandatory: false,
+      responseOptions: ['Option A', 'Option B'],
       isActive: true
     });
 
@@ -240,10 +241,12 @@ describe('MainParameterFormComponent', () => {
       transport: true,
       warehouse: false,
       accessDataFromApi: false,
-      standardMandatory: false
+      standardMandatory: false,
+      responseOptions: ['Option A', 'Option B']
     }));
     const payload = serviceSpy.createMainParameter.calls.mostRecent().args[0];
     expect(payload.isActive).toBeUndefined();
+    expect(payload.responseOptions).toEqual(['Option A', 'Option B']);
     expect(utilitySpy.showSuccess).toHaveBeenCalled();
   });
 

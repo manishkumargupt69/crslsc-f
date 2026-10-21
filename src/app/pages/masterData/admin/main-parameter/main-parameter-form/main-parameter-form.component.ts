@@ -763,6 +763,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       apiSourceId: raw.apiSourceId,
       apiUrl: raw.apiUrl,
       responseTypeId: raw.responseTypeId || null,
+      responseOptions: this.getResponseOptionsArray(),
       serviceId: raw.serviceId || null,
       subServiceId: raw.subServiceId || null,
       auditTaskApplicable: raw.auditTaskApplicable,
