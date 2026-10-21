@@ -14,6 +14,7 @@ import { SortableFilterTableComponent, SortableFilterColumn } from '@/shared/com
 import { TranslationService } from '@/core/i18n/translation.service';
 import { UtilityService } from '@/layout/service/utility.service';
 import { CommonFunctionService } from '@/shared/services/common-function.service';
+import { NavigationDataService } from '@/shared/services/navigation-data.service';
 import { GlobalService } from '../../global.service';
 import {
   COUNTRY_ENDPOINTS,
@@ -21,7 +22,9 @@ import {
   CITY_ENDPOINTS,
   POSTALCODE_ENDPOINTS,
   QUICK_CODE_ENDPOINTS,
-  ROLE_ENDPOINTS
+  ROLE_ENDPOINTS,
+  SERVICE_ENDPOINTS,
+  SUB_SERVICE_ENDPOINTS
 } from '@/apiEndPoint';
 import {
   CreateShipperPayload,
@@ -59,8 +62,24 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   private readonly globalService = inject(GlobalService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly commonFunctionService = inject(CommonFunctionService);
+  private readonly navigationDataService = inject(NavigationDataService);
   readonly translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
+
+  private readonly navigationInfo: any;
+  private isPopulating = false;
+
+  constructor() {
+    const nav = this.router.getCurrentNavigation();
+    this.navigationInfo =
+      this.navigationDataService.getData() ||
+      nav?.extras?.info ||
+      (nav?.extras?.state as any)?.info ||
+      (nav?.extras?.state as any) ||
+      window.history.state?.info ||
+      window.history.state ||
+      {};
+  }
 
   get isSuperAdmin(): boolean {
     if (this.commonFunctionService.isCurrentUserSuperAdmin()) {
@@ -130,10 +149,12 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   readonly cityEndpoint = CITY_ENDPOINTS.GET_ALL;
   readonly postalCodeEndpoint = POSTALCODE_ENDPOINTS.GET_ALL;
   readonly roleEndpoint = ROLE_ENDPOINTS.GET_ALL;
+  readonly serviceEndpoint = SERVICE_ENDPOINTS.GET_ALL;
+  readonly subServiceEndpoint = SUB_SERVICE_ENDPOINTS.GET_ALL;
 
   // Payloads
   readonly shipperTypePayload = {
-    filters: { codeType: 'Shipper Type' },
+    filters: { codeType: 'ShipperType' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
@@ -172,21 +193,43 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   }
 
   readonly domainPayload = {
-    filters: { codeType: 'Domain' },
+    filters: { codeType: 'DomainType' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
 
   readonly servicePayload = {
-    filters: { codeType: 'Service' },
-    sortBy: 'codeValue',
+    include: { serviceName: true },
+    sortBy: 'nameCode',
     sortOrder: 'asc'
   };
 
-  readonly subServicePayload = {
-    filters: { codeType: 'Sub Service' },
-    sortBy: 'codeValue',
-    sortOrder: 'asc'
+  get subServicePayload(): any {
+    const serviceId = this.form?.get('serviceId')?.value;
+    return {
+      filters: serviceId ? { serviceMasterId: serviceId } : {},
+      sortBy: 'name',
+      sortOrder: 'asc'
+    };
+  }
+
+  serviceResponseTransform = (res: any): any[] => {
+    const list = res?.data?.data || res?.data || [];
+    if (!Array.isArray(list)) {
+      return [];
+    }
+    return list.map((item: any) => {
+      const label = item.serviceName?.codeValue ||
+        item.serviceName?.nameCode ||
+        item.nameCode ||
+        item.codeValue ||
+        item.serviceName?.itemName || '';
+      return {
+        ...item,
+        nameCode: item.nameCode || label,
+        displayName: label
+      };
+    });
   };
 
   readonly rolePayload = {
@@ -262,7 +305,8 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
             });
           if (mapped.length > 0) {
             this.countryCallingCodeOptions = mapped;
-            if (!this.contactForm.get('countryCallingCode')?.value) {
+            const currentCallingCode = this.contactForm.get('countryCallingCode')?.value;
+            if (!currentCallingCode || currentCallingCode === '+39') {
               const defaultCallingCode = this.getDefaultCallingCode();
               if (defaultCallingCode) {
                 this.contactForm.get('countryCallingCode')?.setValue(defaultCallingCode);
@@ -273,29 +317,26 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
         }
       },
       error: () => {
-        this.countryCallingCodeOptions = [];
+        this.countryCallingCodeOptions = [{
+          id: '',
+          name: 'India',
+          code: 'IN',
+          callingCode: '+91',
+          flagCode: 'in',
+          searchText: 'India +91 IN'
+        }];
+        if (!this.contactForm.get('countryCallingCode')?.value) {
+          this.contactForm.get('countryCallingCode')?.setValue('+91');
+        }
       }
     });
   }
 
   private getDefaultCallingCode(): string {
-    const selectedCompanyId = localStorage.getItem('selectCompanyId');
-    const storageValue = localStorage.getItem('userData') || sessionStorage.getItem('userData');
-    if (storageValue && selectedCompanyId) {
-      try {
-        const userData = JSON.parse(storageValue);
-        const userCompanies = Array.isArray(userData?.userCompany) ? userData.userCompany : [];
-        const selectedCompany = userCompanies.find((c: any) => c?.companyId === selectedCompanyId);
-        const companyCallingCode = selectedCompany?.company?.state?.country?.callingCode;
-        if (companyCallingCode) {
-          const raw = String(companyCallingCode).trim();
-          return raw.startsWith('+') ? raw : `+${raw}`;
-        }
-      } catch {
-        // Ignore JSON parse error
-      }
-    }
-    return this.countryCallingCodeOptions[0]?.callingCode || '';
+    const india = this.countryCallingCodeOptions?.find(
+      c => c.callingCode === '+91' || c.code === 'IN' || (c.name || '').toLowerCase() === 'india'
+    );
+    return india ? india.callingCode : '+91';
   }
 
   ngAfterViewInit(): void {
@@ -326,7 +367,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       roleId: [null, Validators.required],
       roleName: [''],
       contactName: ['', Validators.required],
-      countryCallingCode: [null, Validators.required],
+      countryCallingCode: ['+91', Validators.required],
       countryId: [null],
       phone: ['', [Validators.required, Validators.pattern(/^[0-9]{7,15}$/)]],
       email: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)]]
@@ -391,51 +432,79 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   }
 
   private extractNavigationState(): void {
-    const navigation = this.router.getCurrentNavigation();
-    const info = navigation?.extras?.info as any;
-    const state = window.history.state || {};
+    const nav = this.router.getCurrentNavigation();
+    const navInfo =
+      this.navigationInfo ||
+      nav?.extras?.info ||
+      (nav?.extras?.state as any)?.info ||
+      (nav?.extras?.state as any) ||
+      window.history.state?.info ||
+      window.history.state ||
+      {};
+
     const routeParamId = this.route.snapshot.params['id'];
     const queryParamId = this.route.snapshot.queryParams['id'];
 
-    const initialValue = info?.initialValue || state.initialValue || {};
-    const targetId = routeParamId || queryParamId || initialValue?.id;
+    const initialValue =
+      navInfo?.initialValue ||
+      navInfo?.row ||
+      window.history.state?.initialValue ||
+      window.history.state?.row ||
+      {};
 
-    this.returnUrl = info?.returnUrl || state.returnUrl || this.returnUrl;
-    const isExplicitReadOnly = !!info?.viewOnly || !!state.viewOnly || this.route.snapshot.queryParams['viewOnly'] === 'true';
+    const targetId =
+      routeParamId ||
+      queryParamId ||
+      initialValue?.id ||
+      navInfo?.id ||
+      window.history.state?.id;
+
+    this.returnUrl =
+      navInfo?.returnUrl ||
+      window.history.state?.returnUrl ||
+      this.returnUrl;
+
+    const isExplicitReadOnly =
+      !!navInfo?.viewOnly ||
+      !!window.history.state?.viewOnly ||
+      this.route.snapshot.queryParams['viewOnly'] === 'true' ||
+      this.route.snapshot.queryParams['mode'] === 'view';
+
     this.isReadOnly = isExplicitReadOnly || !this.isSuperAdmin;
 
     if (targetId) {
       this.shipperId = targetId;
       this.addEditType = 'Update';
-      this.loadShipperDetail(initialValue?.id ? initialValue : { id: targetId });
+      if (initialValue && typeof initialValue === 'object' && Object.keys(initialValue).length > 1) {
+        this.patchFormValues(initialValue);
+      }
+      this.loadShipperDetail(targetId, initialValue);
     }
+
     if (this.isReadOnly) {
       this.form.disable({ emitEvent: false });
       this.contactForm.disable({ emitEvent: false });
     }
+
+    this.cdr.markForCheck();
   }
 
-  private loadShipperDetail(initial: any): void {
-    if (initial && Object.keys(initial).length > 1) {
-      this.patchFormValues(initial);
-    }
-
-    const id = initial?.id || this.shipperId;
+  private loadShipperDetail(id: string, initialFallback?: any): void {
     if (!id) return;
 
     const detailPayload: ShipperDetailPayload = {
       include: {
-        shipperType: { select: { id: true, codeValue: true } },
-        country: { select: { id: true, name: true, nameCode: true } },
-        state: { select: { id: true, name: true, nameCode: true } },
-        city: { select: { id: true, name: true } },
-        postalCode: { select: { id: true, code: true } },
-        domain: { select: { id: true, codeValue: true } },
-        service: { select: { id: true, codeValue: true } },
-        subService: { select: { id: true, codeValue: true } },
+        shipperType: true,
+        country: true,
+        state: true,
+        city: true,
+        postalCode: true,
+        domain: true,
+        service: true,
+        subService: true,
         contacts: {
           include: {
-            role: { select: { id: true, name: true, nameCode: true } }
+            role: true
           }
         }
       }
@@ -446,10 +515,17 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
         const data = res?.data?.data || res?.data;
         if (data) {
           this.patchFormValues(data);
+        } else if (initialFallback && Object.keys(initialFallback).length > 1) {
+          this.patchFormValues(initialFallback);
         }
       },
       error: (err: any) => {
-        this.utilityService.showError(err?.error?.message || this.t('errorMessages.failedToLoadShipper', 'Failed to load shipper details.'));
+        if (initialFallback && Object.keys(initialFallback).length > 1) {
+          this.patchFormValues(initialFallback);
+        }
+        this.utilityService.showError(
+          err?.error?.message || this.t('errorMessages.failedToLoadShipper', 'Failed to load shipper details.')
+        );
       }
     });
   }
@@ -457,69 +533,113 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   private patchFormValues(data: any): void {
     if (!data) return;
 
-    const expiry = data.expiryDate ? new Date(data.expiryDate) : null;
+    this.isPopulating = true;
+    try {
+      let expiry: Date | null = null;
+      if (data.expiryDate) {
+        const parsed = new Date(data.expiryDate);
+        expiry = isNaN(parsed.getTime()) ? null : parsed;
+      }
 
-    this.form.patchValue({
-      shipperTypeId: data.shipperTypeId || null,
-      companyName: data.companyName || '',
-      cin: data.cin || '',
-      address: data.address || '',
-      countryId: data.countryId || null,
-      stateId: data.stateId || null,
-      cityId: data.cityId || null,
-      postalCodeId: data.postalCodeId || null,
-      expiryDate: expiry,
-      domainId: data.domainId || null,
-      serviceId: data.serviceId || null,
-      subServiceId: data.subServiceId || null,
-      isActive: data.isActive !== undefined ? !!data.isActive : true
-    });
+      const shipperTypeId = data.shipperTypeId || data.shipperType?.id || null;
+      const countryId = data.countryId || data.country?.id || null;
+      const stateId = data.stateId || data.state?.id || null;
+      const cityId = data.cityId || data.city?.id || null;
+      const postalCodeId = data.postalCodeId || data.postalCode?.id || null;
+      const domainId = data.domainId || data.domain?.id || null;
+      const serviceId = data.serviceId || data.service?.id || null;
+      const subServiceId = data.subServiceId || data.subService?.id || null;
 
-    if (data.shipperType) {
-      this.selectedShipperTypeOption = { id: data.shipperTypeId, codeValue: data.shipperType.codeValue };
-    }
-    if (data.country) {
-      this.selectedCountryOption = { id: data.countryId, nameCode: data.country.nameCode || data.country.name };
-    }
-    if (data.state) {
-      this.selectedStateOption = { id: data.stateId, nameCode: data.state.nameCode || data.state.name };
-    }
-    if (data.city) {
-      this.selectedCityOption = { id: data.cityId, name: data.city.name };
-    }
-    if (data.postalCode) {
-      this.selectedPostalCodeOption = { id: data.postalCodeId, code: data.postalCode.code };
-    }
-    if (data.domain) {
-      this.selectedDomainOption = { id: data.domainId, codeValue: data.domain.codeValue };
-    }
-    if (data.service) {
-      this.selectedServiceOption = { id: data.serviceId, codeValue: data.service.codeValue };
-    }
-    if (data.subService) {
-      this.selectedSubServiceOption = { id: data.subServiceId, codeValue: data.subService.codeValue };
-    }
+      this.form.patchValue({
+        shipperTypeId,
+        companyName: data.companyName || '',
+        cin: data.cin || '',
+        address: data.address || '',
+        countryId,
+        stateId,
+        cityId,
+        postalCodeId,
+        expiryDate: expiry,
+        domainId,
+        serviceId,
+        subServiceId,
+        isActive: data.isActive !== undefined ? !!data.isActive : true
+      });
 
-    if (Array.isArray(data.contacts)) {
-      this.contacts = data.contacts.map((c: any) => ({
-        id: c.id,
-        roleId: c.roleId,
-        roleName: c.role?.nameCode || c.role?.name || c.roleName || '',
-        contactName: c.contactName || '',
-        countryCallingCode: c.countryCallingCode || '',
-        countryId: c.countryId || null,
-        phone: c.phone || '',
-        email: c.email || ''
-      }));
-    }
+      if (shipperTypeId) {
+        const codeValue = data.shipperType?.codeValue || data.shipperTypeName || data.shipperTypeCode || '';
+        this.selectedShipperTypeOption = { id: shipperTypeId, codeValue };
+      }
+      if (countryId) {
+        const nameCode = data.country?.nameCode || data.country?.name || data.countryName || '';
+        this.selectedCountryOption = { id: countryId, nameCode, name: nameCode };
+      }
+      if (stateId) {
+        const nameCode = data.state?.nameCode || data.state?.name || data.stateName || '';
+        this.selectedStateOption = { id: stateId, nameCode, name: nameCode };
+      }
+      if (cityId) {
+        const name = data.city?.name || data.cityName || '';
+        this.selectedCityOption = { id: cityId, name };
+      }
+      if (postalCodeId) {
+        const code = data.postalCode?.code || data.postalCodeName || '';
+        this.selectedPostalCodeOption = { id: postalCodeId, code, name: code };
+      }
+      if (domainId) {
+        const codeValue = data.domain?.codeValue || data.domainName || '';
+        this.selectedDomainOption = { id: domainId, codeValue };
+      }
+      if (serviceId) {
+        const display =
+          data.service?.displayName ||
+          data.service?.serviceName?.codeValue ||
+          data.service?.serviceName?.nameCode ||
+          data.service?.nameCode ||
+          data.service?.codeValue ||
+          data.service?.serviceName?.itemName ||
+          data.serviceName ||
+          '';
+        this.selectedServiceOption = {
+          id: serviceId,
+          displayName: display,
+          nameCode: display,
+          codeValue: display
+        };
+      }
+      if (subServiceId) {
+        const subName = data.subService?.name || data.subService?.codeValue || data.subServiceName || '';
+        this.selectedSubServiceOption = {
+          id: subServiceId,
+          name: subName,
+          codeValue: subName
+        };
+      }
 
-    if (this.isReadOnly || !this.isSuperAdmin) {
-      this.isReadOnly = true;
-      this.form.disable({ emitEvent: false });
-      this.contactForm.disable({ emitEvent: false });
+      if (Array.isArray(data.contacts)) {
+        this.contacts = data.contacts.map((c: any) => ({
+          id: c.id,
+          roleId: c.roleId || c.role?.id,
+          roleName: c.role?.nameCode || c.role?.name || c.roleName || '',
+          contactName: c.contactName || '',
+          countryCallingCode: c.countryCallingCode || '',
+          countryId: c.countryId || null,
+          phone: c.phone || '',
+          email: c.email || ''
+        }));
+      }
+
+      if (this.isReadOnly || !this.isSuperAdmin) {
+        this.isReadOnly = true;
+        this.form.disable({ emitEvent: false });
+        this.contactForm.disable({ emitEvent: false });
+      }
+    } finally {
+      this.isPopulating = false;
     }
 
     this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   // Dropdown Select handlers
@@ -529,6 +649,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
 
   onCountrySelect(option: any): void {
     this.selectedCountryOption = option;
+    if (this.isPopulating) return;
     this.form.get('stateId')?.reset();
     this.form.get('cityId')?.reset();
     this.form.get('postalCodeId')?.reset();
@@ -539,6 +660,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
 
   onStateSelect(option: any): void {
     this.selectedStateOption = option;
+    if (this.isPopulating) return;
     this.form.get('cityId')?.reset();
     this.form.get('postalCodeId')?.reset();
     this.selectedCityOption = null;
@@ -547,6 +669,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
 
   onCitySelect(option: any): void {
     this.selectedCityOption = option;
+    if (this.isPopulating) return;
     this.form.get('postalCodeId')?.reset();
     this.selectedPostalCodeOption = null;
   }
@@ -559,8 +682,25 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     this.selectedDomainOption = option;
   }
 
+  onServiceValueChange(serviceId: any): void {
+    if (this.isPopulating) return;
+    const previousServiceId = this.form.get('serviceId')?.value;
+    if (serviceId !== previousServiceId) {
+      this.form.get('serviceId')?.setValue(serviceId);
+      this.form.get('serviceId')?.markAsTouched();
+      this.form.get('subServiceId')?.reset();
+      this.selectedSubServiceOption = null;
+    }
+  }
+
   onServiceSelect(option: any): void {
+    if (this.isPopulating) return;
+    const previousServiceId = this.form.get('serviceId')?.value;
     this.selectedServiceOption = option;
+    if (previousServiceId !== option?.id) {
+      this.form.get('subServiceId')?.reset();
+      this.selectedSubServiceOption = null;
+    }
   }
 
   onSubServiceSelect(option: any): void {
@@ -673,7 +813,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       roleId: null,
       roleName: '',
       contactName: '',
-      countryCallingCode: this.getDefaultCallingCode() || null,
+      countryCallingCode: this.getDefaultCallingCode() || '+91',
       countryId: null,
       phone: '',
       email: ''
