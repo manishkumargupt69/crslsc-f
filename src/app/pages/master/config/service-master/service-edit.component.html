@@ -8,7 +8,7 @@
         </label>
         <app-lazy-dropdown id="serviceNameId"
           [endpoint]="serviceEndpoint" [payload]="servicePayload"
-          [optionLabel]="'nameCode'" [optionValue]="'id'" [labelField]="'nameCode'"
+          [optionLabel]="'codeValue'" [optionValue]="'id'" [labelField]="'codeValue'"
           [placeholder]="t('placeholder.selectService', 'Select a service')"
           [value]="editForm.get('serviceNameId')?.value"
           [selectedOptionData]="selectedServiceOption"

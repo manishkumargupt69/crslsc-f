@@ -1368,6 +1368,19 @@ export class MasterListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
+  private isCurrentUserSuperAdmin(): boolean {
+    try {
+      const userDataStr = sessionStorage.getItem('userData') || localStorage.getItem('userData');
+      if (userDataStr) {
+        const userData = JSON.parse(userDataStr);
+        return userData?.isSuperAdmin === true || Number(userData?.clientId) === 1000;
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  }
+
   private applyToolbarPermissionsFromStore(): void {
     const moduleName = (this.moduleName || sessionStorage.getItem('currentModule') || '').trim();
     const componentName = (this.componentName || sessionStorage.getItem('currentComponent') || '').trim();
@@ -1389,10 +1402,11 @@ export class MasterListComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
 
-    this._showView = this.baseShowView && permissions.includes('read');
-    this._showAdd = this.baseShowAdd && (permissions.includes('write') || permissions.includes('create'));
-    this._showEdit = this.baseShowEdit && (permissions.includes('write') || permissions.includes('update'));
-    this._showDelete = this.baseShowDelete && permissions.includes('delete');
+    const isSuperAdmin = this.isCurrentUserSuperAdmin();
+    this._showView = this.baseShowView && (permissions.includes('read') || isSuperAdmin);
+    this._showAdd = this.baseShowAdd && (permissions.includes('write') || permissions.includes('create') || isSuperAdmin);
+    this._showEdit = this.baseShowEdit && (permissions.includes('write') || permissions.includes('update') || isSuperAdmin);
+    this._showDelete = this.baseShowDelete && (permissions.includes('delete') || isSuperAdmin);
   }
 
   maskValue(val: any): string {

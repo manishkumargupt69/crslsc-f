@@ -13,10 +13,8 @@ import { Router } from '@angular/router';
 import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { NavigationDataService } from '@/shared/services/navigation-data.service';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.component';
 import { SortableFilterTableComponent, SortableFilterColumn } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
 import { TranslationService } from '@/core/i18n/translation.service';
-import { ITEM_ENDPOINTS } from '@/apiEndPoint';
 
 @Component({
   selector: 'app-service-master-form',
@@ -30,7 +28,6 @@ import { ITEM_ENDPOINTS } from '@/apiEndPoint';
     TooltipModule,
     FormsModule,
     ConfirmDialogModule,
-    LazyDropdownComponent,
     SortableFilterTableComponent
   ],
   templateUrl: './service-master-form.component.html',
@@ -60,18 +57,9 @@ export class ServiceMasterFormComponent implements OnInit, AfterViewInit {
 
   public isEditMode = false;
   viewOnly = false;
-  subServiceNameOptions: any[] = [];
-  readonly subServiceNameEndpoint = ITEM_ENDPOINTS.GET_ALL;
-  readonly subServiceNamePayload = {
-    filters: { goodsService: { codeValue: 'Services' } },
-    select: { nameCode: true, id: true, description: true },
-    sortBy: 'nameCode',
-    sortOrder: 'asc'
-  };
 
   endpoints = {
     searchService: 'service/search-service',
-    searchItems: 'item/search-item',
     quickCode: 'quick/search-generalCode',
     addSubService: 'subService/add-subService',
     updateSubService: 'subService/update-subService',
@@ -130,10 +118,12 @@ export class ServiceMasterFormComponent implements OnInit, AfterViewInit {
   ngAfterViewInit(): void {
     this.cellTemplatesMap = {
       lineNo: this.lineNoCol,
+      name: this.nameCol,
       subServiceNameId: this.nameCol,
       description: this.descCol
     };
     this.headerTemplatesMap = {
+      name: this.nameHeader,
       subServiceNameId: this.nameHeader
     };
     this.cdr.markForCheck();
@@ -150,7 +140,7 @@ export class ServiceMasterFormComponent implements OnInit, AfterViewInit {
         align: 'center'
       },
       {
-        key: 'subServiceNameId',
+        key: 'name',
         header: this.t('label.subServiceName', 'Sub Service Name'),
         sortable: true,
         filterable: true,
@@ -184,6 +174,7 @@ export class ServiceMasterFormComponent implements OnInit, AfterViewInit {
       this.optionsMap['serviceId'] = (response?.data?.data || []).map((s: any) => ({
         id: s.id,
         serviceName: s.serviceName,
+        displayName: s.serviceName?.codeValue || s.serviceName?.nameCode || s.serviceName?.itemName || '',
         SubService: s.SubService || []
       }));
       this.loading = false;
@@ -206,6 +197,7 @@ export class ServiceMasterFormComponent implements OnInit, AfterViewInit {
       this.optionsMap['serviceId'] = (response?.data?.data || []).map((s: any) => ({
         id: s.id,
         serviceName: s.serviceName,
+        displayName: s.serviceName?.codeValue || s.serviceName?.nameCode || s.serviceName?.itemName || '',
         SubService: s.SubService || []
       }));
     });
@@ -218,7 +210,7 @@ export class ServiceMasterFormComponent implements OnInit, AfterViewInit {
       endpoint,
       searchTerm,
       'codeValue',
-      { filters: { codeType: 'ServiceName' }, sortBy: 'codeValue', sortOrder: 'asc' }
+      { filters: { codeType: 'Service' }, sortBy: 'codeValue', sortOrder: 'asc' }
     ).subscribe((response: any) => {
       this.quickCodeOptions = response?.data?.data || [];
     });
@@ -254,7 +246,6 @@ export class ServiceMasterFormComponent implements OnInit, AfterViewInit {
 
     const newRow = {
       id: null,
-      subServiceNameId: '',
       name: '',
       description: '',
       editing: true
@@ -262,41 +253,6 @@ export class ServiceMasterFormComponent implements OnInit, AfterViewInit {
     this.selectedServiceSubServices = [newRow, ...this.selectedServiceSubServices];
     this.editingSubService = newRow;
     this.cdr.markForCheck();
-  }
-
-  onSubServiceNameOptionSelect(sub: any, option: any) {
-    const selectedId = option?.id;
-    if (this.model.serviceNameId === selectedId) {
-      this.utilityService.showWarn(
-        this.t('errorMessages.sameServiceSubService', 'Service and subservice cannot be the same.')
-      );
-      setTimeout(() => {
-        sub.subServiceNameId = '';
-        sub.name = '';
-        sub.description = '';
-        this.cdr.detectChanges();
-      }, 1);
-      return;
-    }
-    const isDuplicate = this.selectedServiceSubServices.some(
-      (s: any) => s !== sub && s.subServiceNameId && s.subServiceNameId === selectedId
-    );
-    if (isDuplicate) {
-      this.utilityService.showWarn(
-        this.t('errorMessages.duplicateSubService', 'Duplicate subservice not allowed.')
-      );
-      setTimeout(() => {
-        sub.subServiceNameId = '';
-        sub.name = '';
-        sub.description = '';
-        this.cdr.detectChanges();
-      }, 1);
-      return;
-    }
-    sub.subServiceNameId = selectedId;
-    sub.name = option?.nameCode || '';
-    sub.description = option?.description || '';
-    this.cdr.detectChanges();
   }
 
   editSubServiceRow(sub: any) {
@@ -313,15 +269,15 @@ export class ServiceMasterFormComponent implements OnInit, AfterViewInit {
   }
 
   saveSubServiceEdit(sub: any) {
-    if (!sub.subServiceNameId) {
+    if (!sub.name || !sub.name.trim()) {
       this.utilityService.showWarn(
-        this.t('errorMessages.subServiceRequired', 'Sub service selection is required.')
+        this.t('errorMessages.subServiceNameRequired', 'Sub service name is required.')
       );
       return;
     }
-    const nameToCheck = sub.subServiceNameId;
+    const nameToCheck = sub.name.trim().toLowerCase();
     const isDuplicate = this.selectedServiceSubServices.some(
-      (s: any) => s !== sub && s.subServiceNameId && s.subServiceNameId === nameToCheck
+      (s: any) => s !== sub && s.name && s.name.trim().toLowerCase() === nameToCheck
     );
     if (isDuplicate) {
       this.utilityService.showWarn(
@@ -332,9 +288,8 @@ export class ServiceMasterFormComponent implements OnInit, AfterViewInit {
 
     this.isSaving = true;
     const payload = {
-      subServiceNameId: sub.subServiceNameId,
-      description: sub.description || '',
-      name: sub.name || '',
+      name: sub.name.trim(),
+      description: sub.description ? sub.description.trim() : '',
       serviceMasterId: this.model.serviceId
     };
 
@@ -457,7 +412,7 @@ export class ServiceMasterFormComponent implements OnInit, AfterViewInit {
 
   loadQuickCodeOptions() {
     const url = environment.baseUrls.api + this.endpoints.quickCode;
-    const payload = { filters: { codeType: 'ServiceName' }, sortBy: 'codeValue', sortOrder: 'asc' };
+    const payload = { filters: { codeType: 'Service' }, sortBy: 'codeValue', sortOrder: 'asc' };
     this.http.post(url, payload).subscribe((response: any) => {
       this.quickCodeOptions = response?.data?.data || [];
     });
