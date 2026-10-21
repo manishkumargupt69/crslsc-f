@@ -22,12 +22,14 @@ describe('MainParameterFormComponent', () => {
       'createMainParameter',
       'updateMainParameter',
       'getMainParameterDetail',
-      'getQuickCodesByIds'
+      'getQuickCodesByIds',
+      'deleteMainParameters'
     ]);
     serviceSpy.createMainParameter.and.returnValue(of({ data: { id: 'created-id' } }));
     serviceSpy.updateMainParameter.and.returnValue(of({ data: { id: 'updated-id' } }));
     serviceSpy.getMainParameterDetail.and.returnValue(of({ data: { data: {} } }));
     serviceSpy.getQuickCodesByIds.and.returnValue(of({ data: { data: [] } }));
+    serviceSpy.deleteMainParameters.and.returnValue(of({ status: 'success' }));
 
     routerSpy = jasmine.createSpyObj('Router', ['getCurrentNavigation', 'navigateByUrl']);
     utilitySpy = jasmine.createSpyObj('UtilityService', ['showWarn', 'showSuccess', 'showError']);
