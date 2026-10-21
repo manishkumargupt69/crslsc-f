@@ -9,10 +9,14 @@ import { ButtonModule } from 'primeng/button';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { DatePickerModule } from 'primeng/datepicker';
 import { TooltipModule } from 'primeng/tooltip';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ConfirmationService } from 'primeng/api';
 import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.component';
 import { LazyMultiselectDropdownComponent } from '@/shared/lazy-multiselect-dropdown/lazy-multiselect-dropdown.component';
 import { UtilityService } from '@/layout/service/utility.service';
 import { TranslationService } from '@/core/i18n/translation.service';
+import { CommonFunctionService } from '@/shared/services/common-function.service';
+import { RoleManagementService } from '@/shared/services/role-management.service';
 import { QUICK_CODE_ENDPOINTS, COUNTRY_ENDPOINTS, STATE_ENDPOINTS, SUB_SERVICE_ENDPOINTS } from '@/apiEndPoint';
 import { MainParameterService } from '../services/main-parameter.service';
 import { MainParameter, MainParameterPayload } from '../models/main-parameter.model';
@@ -29,9 +33,11 @@ import { MainParameter, MainParameterPayload } from '../models/main-parameter.mo
     RadioButtonModule,
     DatePickerModule,
     TooltipModule,
+    ConfirmDialogModule,
     LazyDropdownComponent,
     LazyMultiselectDropdownComponent
   ],
+  providers: [ConfirmationService],
   templateUrl: './main-parameter-form.component.html',
   styleUrl: './main-parameter-form.component.scss',
   encapsulation: ViewEncapsulation.None
@@ -43,6 +49,9 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
   private readonly mainParameterService = inject(MainParameterService);
   private readonly utilityService = inject(UtilityService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly commonFunctionService = inject(CommonFunctionService);
+  private readonly roleManagementService = inject(RoleManagementService);
   private readonly destroy$ = new Subject<void>();
   readonly translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
@@ -59,13 +68,42 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       {};
   }
 
+  get isSuperAdmin(): boolean {
+    if (this.commonFunctionService.isCurrentUserSuperAdmin()) {
+      return true;
+    }
+    try {
+      const userDataStr = sessionStorage.getItem('userData') || localStorage.getItem('userData');
+      if (userDataStr) {
+        const userData = JSON.parse(userDataStr);
+        return userData?.isSuperAdmin === true || Number(userData?.clientId) === 1000;
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  }
+
+  get canDelete(): boolean {
+    if (this.isAddMode || !this.recordId) {
+      return false;
+    }
+    const permissions = this.roleManagementService.getPermissionsForComponent(this.moduleName, this.componentName);
+    const perms = permissions.map(p => (p || '').trim().toLowerCase());
+    return perms.includes('delete') || perms.includes('remove');
+  }
+
   form!: FormGroup;
   isAddMode = true;
   viewOnly = false;
   recordId: string | null = null;
+  moduleName = 'Admin';
+  componentName = 'Main Parameter';
   returnUrl = '/masterData/admin/main-parameter';
   isPopulating = false;
   isSaving = false;
+  isDeleting = false;
+  isExiting = false;
 
   // Endpoint constants for lookups
   readonly quickCodeEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
@@ -230,7 +268,13 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       {};
 
     this.returnUrl = navInfo?.returnUrl || '/masterData/admin/main-parameter';
-    this.viewOnly = !!navInfo?.viewOnly;
+    this.moduleName = navInfo?.moduleName || this.route.snapshot.queryParams['moduleName'] || sessionStorage.getItem('currentModule') || 'Admin';
+    this.componentName = navInfo?.componentName || this.route.snapshot.queryParams['componentName'] || sessionStorage.getItem('currentComponent') || 'Main Parameter';
+
+    const permissions = this.roleManagementService.getPermissionsForComponent(this.moduleName, this.componentName);
+    const canWrite = permissions.includes('write') || permissions.includes('create') || permissions.includes('update');
+    const isExplicitReadOnly = !!navInfo?.viewOnly || !!window.history.state?.viewOnly || this.route.snapshot.queryParams['viewOnly'] === 'true';
+    this.viewOnly = isExplicitReadOnly || !canWrite;
 
     const initialValue: any = navInfo?.initialValue || navInfo?.row || {};
     const id = initialValue?.id || this.route.snapshot.queryParams['id'] || this.route.snapshot.params['id'];
@@ -413,12 +457,12 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     const responseTypeList = Array.isArray(data.responseType)
       ? data.responseType
       : data.responseType
-      ? [data.responseType]
-      : Array.isArray(rawR.responseType)
-      ? rawR.responseType
-      : rawR.responseType
-      ? [rawR.responseType]
-      : [];
+        ? [data.responseType]
+        : Array.isArray(rawR.responseType)
+          ? rawR.responseType
+          : rawR.responseType
+            ? [rawR.responseType]
+            : [];
 
     this.selectedResponseTypeData = responseTypeList.map((item: any) => ({
       id: typeof item === 'object' ? item.id : item,
@@ -534,8 +578,8 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       responseTypeId: Array.isArray(raw.responseTypeId)
         ? raw.responseTypeId
         : raw.responseTypeId
-        ? [raw.responseTypeId]
-        : [],
+          ? [raw.responseTypeId]
+          : [],
       serviceId: raw.serviceId,
       subServiceId: raw.subServiceId,
       auditTaskApplicable: raw.auditTaskApplicable,
@@ -573,6 +617,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
 
     const payload = this.buildPayload();
     this.isSaving = true;
+    this.isExiting = exitAfterSave;
 
     if (this.isAddMode) {
       this.mainParameterService
@@ -581,6 +626,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
         .subscribe({
           next: (res: any) => {
             this.isSaving = false;
+            this.isExiting = false;
             this.utilityService.showSuccess(
               this.t('dialogs.mainParameterSaved', 'Main Parameter saved successfully.')
             );
@@ -594,6 +640,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
           },
           error: (err: any) => {
             this.isSaving = false;
+            this.isExiting = false;
             this.utilityService.showError(
               err?.error?.message || this.t('errorMessages.saveFailed', 'Failed to save Main Parameter.')
             );
@@ -602,6 +649,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     } else {
       if (!this.recordId) {
         this.isSaving = false;
+        this.isExiting = false;
         return;
       }
       this.mainParameterService
@@ -610,6 +658,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
         .subscribe({
           next: () => {
             this.isSaving = false;
+            this.isExiting = false;
             this.utilityService.showSuccess(
               this.t('dialogs.mainParameterUpdated', 'Main Parameter updated successfully.')
             );
@@ -619,6 +668,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
           },
           error: (err: any) => {
             this.isSaving = false;
+            this.isExiting = false;
             this.utilityService.showError(
               err?.error?.message || this.t('errorMessages.updateFailed', 'Failed to update Main Parameter.')
             );
@@ -659,6 +709,42 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     this.selectedSpecialCommodityData = null;
     this.selectedProductCategoryData = null;
     this.updateSubServicePayload(null);
+  }
+
+  onDelete(): void {
+    if (!this.canDelete || !this.recordId) {
+      return;
+    }
+
+    this.confirmationService.confirm({
+      message: this.t(
+        'dialogs.confirmDeleteRecord',
+        'Are you sure you want to delete this main parameter?'
+      ),
+      header: this.t('dialogs.deleteConfirmation', 'Delete Confirmation'),
+      icon: 'pi pi-exclamation-triangle',
+      accept: () => {
+        this.isDeleting = true;
+        this.mainParameterService
+          .deleteMainParameters([this.recordId!])
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.isDeleting = false;
+              this.utilityService.showSuccess(
+                this.t('common.deletedSuccessfully', 'Deleted successfully.')
+              );
+              this.router.navigateByUrl(this.returnUrl);
+            },
+            error: (err: any) => {
+              this.isDeleting = false;
+              this.utilityService.showError(
+                err?.error?.message || this.t('errorMessages.deleteFailed', 'Failed to delete record(s).')
+              );
+            }
+          });
+      }
+    });
   }
 
   onCancel(): void {

@@ -14,7 +14,7 @@ import { environment } from 'src/environment/environment';
 import { CommonFunctionService } from 'src/app/shared/services/common-function.service';
 import { CheckboxModule } from 'primeng/checkbox';
 import { LazyDropdownComponent } from 'src/app/shared/lazy-dropdown/lazy-dropdown.component';
-import { ITEM_ENDPOINTS, QUICK_CODE_ENDPOINTS } from '@/apiEndPoint';
+import { QUICK_CODE_ENDPOINTS } from '@/apiEndPoint';
 @Component({
     selector: 'app-service-edit',
     templateUrl: './service-edit.component.html',
@@ -39,8 +39,8 @@ export class ServiceEditComponent implements OnInit {
     addEditType: 'Save' | 'Update' = 'Save';
     url = environment.baseUrls.api + this.endpoints.addService;
 
-    serviceEndpoint = ITEM_ENDPOINTS.GET_ALL;
-    servicePayload = { filters: { goodsService: { codeValue: 'Services' }, itemType: { codeValue: 'Service' } }, sortBy: 'nameCode', sortOrder: 'asc' };
+    serviceEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
+    servicePayload = { filters: { codeType: 'Service' }, sortBy: 'codeValue', sortOrder: 'asc' };
     editForm!: FormGroup;
     serviceCode = '';
     codeValue = '';
@@ -73,7 +73,10 @@ export class ServiceEditComponent implements OnInit {
         if (state?.row) {
             this.addEditType = 'Update';
             const data = state.row;
-            this.selectedServiceOption = data.serviceName || null;
+            this.selectedServiceOption = data.serviceName ? {
+                ...data.serviceName,
+                codeValue: data.serviceName.codeValue || data.serviceName.nameCode || data.serviceName.itemName
+            } : null;
             this.selectedCnTypeOption = data.cnType || null;
             this.editForm.patchValue({
                 serviceNameId: data.serviceNameId || null,
