@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService } from '@/core/api/api-client.service';
-import { MAIN_PARAMETER_ENDPOINTS, QUICK_CODE_ENDPOINTS } from '@/apiEndPoint';
+import { MAIN_PARAMETER_ENDPOINTS, QUICK_CODE_ENDPOINTS, COUNTRY_ENDPOINTS, STATE_ENDPOINTS } from '@/apiEndPoint';
 import { MainParameter, MainParameterPayload, MainParameterFilterPayload } from '../models/main-parameter.model';
 
 @Injectable({
@@ -50,6 +50,14 @@ export class MainParameterService {
       filters: { id: { in: ids } },
       limit: ids.length
     });
+  }
+
+  getCountry(payload: any = {}): Observable<any> {
+    return this.apiClient.post(COUNTRY_ENDPOINTS.GET_ALL, payload);
+  }
+
+  getState(payload: any = {}): Observable<any> {
+    return this.apiClient.post(STATE_ENDPOINTS.GET_ALL, payload);
   }
 
   createMainParameter(data: MainParameterPayload): Observable<any> {
