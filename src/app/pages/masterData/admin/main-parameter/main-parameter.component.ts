@@ -39,8 +39,8 @@ export class MainParameterComponent implements OnInit, OnDestroy {
   showEdit = false;
   showDelete = false;
   showView = false;
-  moduleName = '';
-  componentName = '';
+  moduleName = 'Admin';
+  componentName = 'Main Parameter';
   lastSelectedRows: MainParameter[] = [];
   columnDefs: any[] = [];
   defaultColDef = {
@@ -123,10 +123,10 @@ export class MainParameterComponent implements OnInit, OnDestroy {
         sessionStorage.setItem('currentModule', this.moduleName);
         sessionStorage.setItem('currentComponent', this.componentName);
       }
+      this.setToolbarPermissions();
     });
 
     this.getData(this.lastPayload);
-    this.setToolbarPermissions();
   }
 
   onTablePayload(payload: any) {
@@ -146,18 +146,10 @@ export class MainParameterComponent implements OnInit, OnDestroy {
 
   setToolbarPermissions() {
     const permissions = this.roleManagementService.getPermissionsForComponent(this.moduleName, this.componentName);
-    if (!permissions || permissions.length === 0) {
-      // Default open access if permissions are not restricted for this component
-      this.showView = true;
-      this.showAdd = true;
-      this.showEdit = true;
-      this.showDelete = true;
-    } else {
-      this.showView = permissions.includes('read');
-      this.showAdd = permissions.includes('write');
-      this.showEdit = permissions.includes('write');
-      this.showDelete = permissions.includes('delete');
-    }
+    this.showView = permissions.includes('read') || permissions.includes('view');
+    this.showAdd = permissions.includes('write') || permissions.includes('create');
+    this.showEdit = permissions.includes('write') || permissions.includes('update');
+    this.showDelete = permissions.includes('delete') || permissions.includes('remove');
   }
 
   getData(payload?: any) {
@@ -209,13 +201,25 @@ export class MainParameterComponent implements OnInit, OnDestroy {
   }
 
   addData() {
+    if (!this.showAdd) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.notAuthorizedToAdd', 'You are not authorized to add records.')
+      );
+      return;
+    }
     const info = {
       master: 'mainParameter',
       initialValue: {},
-      returnUrl: this.router.url
+      returnUrl: this.router.url,
+      moduleName: this.moduleName,
+      componentName: this.componentName
     };
     this.router.navigate(['/masterData/admin/main-parameter/main-parameter-form'], {
       info,
+      queryParams: {
+        moduleName: this.moduleName,
+        componentName: this.componentName
+      },
       state: { info }
     });
   }
@@ -225,6 +229,12 @@ export class MainParameterComponent implements OnInit, OnDestroy {
     if (!target) {
       this.utilityService.showWarn(
         this.t('errorMessages.selectRowToEdit', 'Please select a row to edit.')
+      );
+      return;
+    }
+    if (!this.showEdit) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.notAuthorizedToEdit', 'You are not authorized to edit records.')
       );
       return;
     }
@@ -238,10 +248,17 @@ export class MainParameterComponent implements OnInit, OnDestroy {
     const info = {
       master: 'mainParameter',
       initialValue: selected,
-      returnUrl: this.router.url
+      returnUrl: this.router.url,
+      moduleName: this.moduleName,
+      componentName: this.componentName
     };
     this.router.navigate(['/masterData/admin/main-parameter/main-parameter-form'], {
       info,
+      queryParams: {
+        id: selected?.id,
+        moduleName: this.moduleName,
+        componentName: this.componentName
+      },
       state: { info }
     });
   }
@@ -257,15 +274,29 @@ export class MainParameterComponent implements OnInit, OnDestroy {
       master: 'mainParameter',
       initialValue: selected,
       returnUrl: this.router.url,
-      viewOnly: true
+      viewOnly: true,
+      moduleName: this.moduleName,
+      componentName: this.componentName
     };
     this.router.navigate(['/masterData/admin/main-parameter/main-parameter-form'], {
       info,
+      queryParams: {
+        id: selected?.id,
+        viewOnly: 'true',
+        moduleName: this.moduleName,
+        componentName: this.componentName
+      },
       state: { info }
     });
   }
 
   confirmDelete(ids: string[] | string) {
+    if (!this.showDelete) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.notAuthorizedToDelete', 'You are not authorized to delete records.')
+      );
+      return;
+    }
     const idArray = Array.isArray(ids) ? ids : [ids];
     if (idArray.length === 0) {
       this.utilityService.showWarn(

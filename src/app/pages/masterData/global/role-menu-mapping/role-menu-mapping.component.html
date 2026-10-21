@@ -16,10 +16,21 @@
 
             </div>
 
-            <span style="color: red;" *ngIf="!showRoleDropdown">{{ t('info.onlyClientAdminAccess', 'Only Client Admin Can Access This Page') }}</span>
+            <span style="color: red;" *ngIf="!showRoleDropdown">{{ t('info.onlyClientAdminAccess', 'Only Client Admin
+                Can Access This Page') }}</span>
 
             <!-- Tree Structure -->
             <div class="col-span-12 md:col-span-6 mt-6" *ngIf="treeStructure.length">
+                <div class="tree-header">
+                    <div class="flex items-center gap-2">
+                        <p-checkbox inputId="selectAllRoles" [binary]="true" [ngModel]="isAllSelected()"
+                            [ngModelOptions]="{ standalone: true }"
+                            (onChange)="onSelectAllChange($event.checked)"></p-checkbox>
+                        <label for="selectAllRoles" class="text-sm font-semibold text-gray-800 cursor-pointer">
+                            {{ t('label.selectAll', 'Select All') }}
+                        </label>
+                    </div>
+                </div>
                 <div class="tree-scroll">
                     <p-tree [value]="treeStructure" class="w-full">
                         <ng-template let-node pTemplate="default">
