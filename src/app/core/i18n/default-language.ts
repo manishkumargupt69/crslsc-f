@@ -909,6 +909,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "enterTime": "Enter Time",
         "selectMinimumChargeUom": "Select Minimum Charge UOM",
         "selectService": "Select Service",
+        "selectServiceFirst": "Select service first",
         "selectSubService": "Select Sub Service",
         "enterSubServiceName": "Enter Sub Service Name",
         "selectMaterialType": "Select Material Type",
@@ -1150,7 +1151,8 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "enterCompanyName": "Enter Company Name",
         "enterCin": "Enter CIN",
         "selectDomainType": "Select Domain Type",
-        "enterContactName": "Contact Name"
+        "enterContactName": "Contact Name",
+        "selectShipper": "Select Shipper"
     },
     "label": {
         "mainParameterTitle": "Main Parameter",

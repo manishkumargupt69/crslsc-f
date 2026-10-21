@@ -832,8 +832,9 @@ export class MasterFieldConfigService {
                 name: 'name',
                 label: 'label.name',
                 colClass: 'col-span-3',
+                linkKey: 'shipper',
                 config: {
-                  type: 'text',
+                  type: 'select',
                   editable: true,
                   validations: {
                     required: true,
@@ -842,12 +843,35 @@ export class MasterFieldConfigService {
                     required: 'Client name is required',
                   }
                 },
-                transformType: 'firstLetterUpper',
-                placeholder: 'Name',
+                options: {
+                  type: 'dynamic',
+                  endpoint: 'shipper/search-shipper',
+                  optionLabel: 'companyName',
+                  optionValue: 'companyName',
+                  payload: {
+                    sortBy: 'companyName',
+                    sortOrder: 'asc',
+                    page: 1,
+                    limit: 500,
+                    include: {
+                      country: { select: { id: true, name: true, nameCode: true, code: true } },
+                      state: { select: { id: true, name: true, nameCode: true } },
+                      city: { select: { id: true, name: true } },
+                      contacts: {
+                        include: {
+                          role: { select: { id: true, name: true, nameCode: true } }
+                        }
+                      }
+                    }
+                  }
+                },
+                placeholder: 'placeholder.selectShipper',
               },
               {
                 name: 'displayName',
                 label: 'label.displayName',
+                linkedTo: 'shipper',
+                linkedField: 'companyName',
                 colClass: 'col-span-3',
                 config: {
                   type: 'text',
@@ -864,6 +888,8 @@ export class MasterFieldConfigService {
               {
                 name: 'mobile',
                 label: 'label.mobile',
+                linkedTo: 'shipper',
+                linkedField: 'contacts.0.phone',
                 colClass: 'col-span-3',
                 config: {
                   type: 'mobile',
@@ -882,6 +908,8 @@ export class MasterFieldConfigService {
               {
                 name: 'email',
                 label: 'label.email',
+                linkedTo: 'shipper',
+                linkedField: 'contacts.0.email',
                 colClass: 'col-span-3',
                 config: {
                   type: 'email',
@@ -923,6 +951,8 @@ export class MasterFieldConfigService {
               {
                 name: 'address1',
                 label: 'label.address1',
+                linkedTo: 'shipper',
+                linkedField: 'address',
                 colClass: 'col-span-6',
                 config: {
                   type: 'text',
@@ -949,6 +979,8 @@ export class MasterFieldConfigService {
               {
                 name: 'stateId',
                 label: 'label.stateName',
+                linkedTo: 'shipper',
+                linkedField: 'stateId',
                 colClass: 'col-span-3',
                 config: {
                   type: 'select',
@@ -977,6 +1009,8 @@ export class MasterFieldConfigService {
               {
                 name: 'cityId',
                 label: 'label.cityName',
+                linkedTo: 'shipper',
+                linkedField: 'cityId',
                 colClass: 'col-span-3',
                 config: {
                   type: 'select',
