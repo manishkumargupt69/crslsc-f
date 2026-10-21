@@ -203,17 +203,18 @@ export class MobileCountryInputComponent {
 
   private syncSelectedCountry(countryValue: string | null): void {
     const companyCountry = this.getSelectedCompanyCountry();
-    // Use company country only as a default when no explicit country value is provided.
-    // If the user (or a form binding) has already set a country, honour that selection
-    // instead of overriding it with the company country every time valueChanges fires.
-    const matchedCountry = (!countryValue && companyCountry)
-      ? this.findCountryByCompanyCountry(companyCountry)
-      : this.findCountry(countryValue);
+    let matchedCountry = this.findCountry(countryValue);
+    if (!matchedCountry && companyCountry) {
+      matchedCountry = this.findCountryByCompanyCountry(companyCountry);
+    }
+    if (!matchedCountry) {
+      matchedCountry = this.findCountry('IN') || this.findCountry('+91');
+    }
 
     this.selectedCountry = matchedCountry;
 
     if (matchedCountry?.id && this.countryControl.value !== matchedCountry.id) {
-      this.countryControl.setValue(matchedCountry.id, { emitEvent: false });
+      this.countryControl.setValue(matchedCountry.id, { emitEvent: true });
     }
 
     this.applyRequiredValidators();

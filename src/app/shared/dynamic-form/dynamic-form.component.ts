@@ -3236,7 +3236,9 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
             let selectedOption = this.fieldOptions[field.options.parentField.field]?.find((option: any) => option.id === value);
             value = selectedOption[field?.options?.parentField?.otherField] || parentValue;
           }
-          this.loadDependentOptions(field, value, null, '', false);
+          const currentChildVal = this.form.get(field.name)?.value || null;
+          this.fieldOptionsLoading[field.name] = false;
+          this.loadDependentOptions(field, value, currentChildVal, '', false, currentChildVal);
         } else {
           this.fieldOptions[field.name] = [];
           this.fieldOptionsLoaded[field.name] = false;
@@ -5945,13 +5947,29 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   ): void {
     const { fieldName, linkKey, selectedObject } = params;
 
-    // Helper to resolve nested properties using dot-paths like 'accountHead.headName'
+    // Helper to resolve nested properties using dot-paths like 'accountHead.headName' or 'contacts.0.phone'
     const getValueByPath = (obj: any, path: string) => {
       if (!obj || !path) return undefined;
-      return path.split('.').reduce((acc: any, part: string) => {
-        if (acc === undefined || acc === null) return undefined;
-        return acc[part];
-      }, obj);
+      const parts = path.split('.');
+      let current = obj;
+      for (let i = 0; i < parts.length; i++) {
+        if (current === undefined || current === null) return undefined;
+        const part = parts[i];
+        if (Array.isArray(current) && !isNaN(Number(part))) {
+          // If accessing contacts.0.phone or email, prefer admin contact if present
+          if (parts[i - 1] === 'contacts' && current.length > 0) {
+            const adminContact = current.find((c: any) =>
+              (c.role?.nameCode || c.roleName || c.role?.name || '').toLowerCase().includes('admin')
+            );
+            current = adminContact || current[Number(part)];
+            continue;
+          }
+          current = current[Number(part)];
+        } else {
+          current = current[part];
+        }
+      }
+      return current;
     };
 
     if (type === 'tabular') {
@@ -5978,6 +5996,23 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         return acc.concat(group);
       }, []);
 
+      // 1. Explicitly resolve and set countryId from selectedObject first
+      const countryVal =
+        selectedObject.countryId ||
+        selectedObject.country?.id ||
+        selectedObject.contacts?.[0]?.countryId ||
+        (selectedObject.contacts?.[0]?.countryCallingCode === '+91' || selectedObject.country?.code === 'IN' ? 'IN' : null);
+
+      let countryControl = this.form.get('countryId');
+      if (!countryControl && countryVal) {
+        countryControl = new FormControl({ value: countryVal, disabled: false });
+        this.form.addControl('countryId', countryControl);
+      } else if (countryControl && countryVal && countryControl.value !== countryVal) {
+        countryControl.setValue(countryVal, { emitEvent: true });
+        countryControl.markAsDirty();
+      }
+
+      // 2. Set all linked fields
       flatFields.forEach((field: any) => {
         if (field.linkedTo === linkKey && field.linkedField) {
           const control = this.form.get(field.name);
@@ -5985,11 +6020,34 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
           if ((field.config.type === 'dateTime' || field.config.type === 'date') && value) {
             value = new Date(value);
           }
-          if (control && value !== undefined) {
-            control.setValue(value, { emitEvent: false });
+          if (control && value !== undefined && value !== null) {
+            control.setValue(value, { emitEvent: true });
+            control.markAsDirty();
+            control.markAsTouched();
           }
         }
       });
+
+      // 3. Trigger dependent options loading for dependent fields (countryId -> stateId -> cityId)
+      flatFields.forEach((field: any) => {
+        if (field.options?.type === 'dependent' && field.options?.parentField) {
+          const parentFieldName = typeof field.options.parentField === 'object'
+            ? field.options.parentField.field
+            : field.options.parentField;
+
+          const parentControl = this.form.get(parentFieldName);
+          const childControl = this.form.get(field.name);
+          const parentVal = parentControl?.value || (parentFieldName === 'countryId' ? countryVal : null);
+          const childVal = childControl?.value;
+
+          if (parentVal) {
+            this.fieldOptionsLoading[field.name] = false;
+            this.loadDependentOptions(field, parentVal, childVal, '', true, childVal);
+          }
+        }
+      });
+
+      this.requestViewUpdate();
     }
 
 
