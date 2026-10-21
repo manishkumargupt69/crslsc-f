@@ -90,7 +90,7 @@ export class MainParameterComponent implements OnInit, OnDestroy {
       return relation
         .map((r) =>
           typeof r === 'object' && r !== null
-            ? r.codeValue || r.codeDescription || r.name || r.nameCode || r.label || ''
+            ? r.displayName || r.serviceName?.codeValue || r.serviceName?.nameCode || r.nameCode || r.codeValue || r.codeDescription || r.name || r.label || ''
             : String(r)
         )
         .filter(Boolean)
@@ -98,7 +98,17 @@ export class MainParameterComponent implements OnInit, OnDestroy {
     }
     if (typeof relation === 'string') return relation;
     if (typeof relation === 'object') {
-      return relation.codeValue || relation.codeDescription || relation.name || relation.nameCode || relation.label || '';
+      return (
+        relation.displayName ||
+        relation.serviceName?.codeValue ||
+        relation.serviceName?.nameCode ||
+        relation.nameCode ||
+        relation.codeValue ||
+        relation.codeDescription ||
+        relation.name ||
+        relation.label ||
+        ''
+      );
     }
     return String(relation);
   }
