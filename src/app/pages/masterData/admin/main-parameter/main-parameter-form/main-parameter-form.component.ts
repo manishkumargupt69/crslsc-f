@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy, ViewEncapsulation, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { InputTextModule } from 'primeng/inputtext';
@@ -12,12 +12,11 @@ import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.component';
-import { LazyMultiselectDropdownComponent } from '@/shared/lazy-multiselect-dropdown/lazy-multiselect-dropdown.component';
 import { UtilityService } from '@/layout/service/utility.service';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { RoleManagementService } from '@/shared/services/role-management.service';
-import { QUICK_CODE_ENDPOINTS, COUNTRY_ENDPOINTS, STATE_ENDPOINTS, SUB_SERVICE_ENDPOINTS } from '@/apiEndPoint';
+import { QUICK_CODE_ENDPOINTS, COUNTRY_ENDPOINTS, STATE_ENDPOINTS, SERVICE_ENDPOINTS, SUB_SERVICE_ENDPOINTS } from '@/apiEndPoint';
 import { MainParameterService } from '../services/main-parameter.service';
 import { MainParameter, MainParameterPayload } from '../models/main-parameter.model';
 
@@ -34,8 +33,7 @@ import { MainParameter, MainParameterPayload } from '../models/main-parameter.mo
     DatePickerModule,
     TooltipModule,
     ConfirmDialogModule,
-    LazyDropdownComponent,
-    LazyMultiselectDropdownComponent
+    LazyDropdownComponent
   ],
   providers: [ConfirmationService],
   templateUrl: './main-parameter-form.component.html',
@@ -85,14 +83,10 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
   }
 
   get canDelete(): boolean {
-    if (this.isAddMode || !this.recordId) {
-      return false;
-    }
-    const permissions = this.roleManagementService.getPermissionsForComponent(this.moduleName, this.componentName);
-    const perms = permissions.map(p => (p || '').trim().toLowerCase());
-    return perms.includes('delete') || perms.includes('remove');
+    return false;
   }
 
+  private initialLoadedData: any = null;
   form!: FormGroup;
   isAddMode = true;
   viewOnly = false;
@@ -109,6 +103,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
   readonly quickCodeEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
   readonly countryEndpoint = COUNTRY_ENDPOINTS.GET_ALL;
   readonly stateEndpoint = STATE_ENDPOINTS.GET_ALL;
+  readonly serviceEndpoint = SERVICE_ENDPOINTS.GET_ALL;
   readonly subServiceEndpoint = SUB_SERVICE_ENDPOINTS.GET_ALL;
 
   // Base payload filters for Quick Code fields
@@ -143,12 +138,38 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
   };
 
   readonly servicePayload = {
-    filters: { codeType: 'Service' },
-    sortBy: 'codeValue',
+    include: { serviceName: true },
+    sortBy: 'nameCode',
     sortOrder: 'asc'
   };
 
-  subServicePayload: any = {};
+  get subServicePayload(): any {
+    const serviceId = this.form?.get('serviceId')?.value;
+    return {
+      filters: serviceId ? { serviceMasterId: serviceId } : {},
+      sortBy: 'name',
+      sortOrder: 'asc'
+    };
+  }
+
+  serviceResponseTransform = (res: any): any[] => {
+    const list = res?.data?.data || res?.data || [];
+    if (!Array.isArray(list)) {
+      return [];
+    }
+    return list.map((item: any) => {
+      const label = item.serviceName?.codeValue ||
+        item.serviceName?.nameCode ||
+        item.nameCode ||
+        item.codeValue ||
+        item.serviceName?.itemName || '';
+      return {
+        ...item,
+        nameCode: item.nameCode || label,
+        displayName: label
+      };
+    });
+  };
 
   readonly sourcePayload = {
     filters: { codeType: 'Source' },
@@ -179,10 +200,37 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     sortOrder: 'asc'
   };
 
-  statePayload: any = {
-    sortBy: 'nameCode',
-    sortOrder: 'asc',
-    filters: {}
+  get statePayload(): any {
+    const countryId = this.form?.get('country')?.value;
+    return {
+      filters: countryId ? { countryId } : {},
+      sortBy: 'nameCode',
+      sortOrder: 'asc'
+    };
+  }
+
+  countryResponseTransform = (res: any): any[] => {
+    const list = res?.data?.data || res?.data || [];
+    if (!Array.isArray(list)) {
+      return [];
+    }
+    return list.map((item: any) => ({
+      ...item,
+      nameCode: item.nameCode || item.name || '',
+      displayName: item.nameCode || item.name || ''
+    }));
+  };
+
+  stateResponseTransform = (res: any): any[] => {
+    const list = res?.data?.data || res?.data || [];
+    if (!Array.isArray(list)) {
+      return [];
+    }
+    return list.map((item: any) => ({
+      ...item,
+      nameCode: item.nameCode || item.name || '',
+      displayName: item.nameCode || item.name || ''
+    }));
   };
 
   // Pre-seed option data for lazy dropdowns during edit/view
@@ -192,7 +240,8 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
   selectedCountryData: any = null;
   selectedStateData: any = null;
   selectedApiSourceData: any = null;
-  selectedResponseTypeData: any[] = [];
+  selectedResponseTypeData: any = null;
+  newResponseOptionControl = new FormControl('');
   selectedServiceData: any = null;
   selectedSubServiceData: any = null;
   selectedSourceData: any = null;
@@ -218,43 +267,27 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       domainId: [null],
       country: [null],
       state: [null],
-      mandatory: [null, Validators.required],
+      mandatory: [true, Validators.required],
       apiSourceId: [null],
       apiUrl: [null],
-      responseTypeId: [[]],
+      responseTypeId: [null],
+      responseOptions: [[]],
       serviceId: [null],
       subServiceId: [null],
-      auditTaskApplicable: [null, Validators.required],
-      dataAnalysisApplicable: [null, Validators.required],
-      complianceAmendments: [null, Validators.required],
+      auditTaskApplicable: [false, Validators.required],
+      dataAnalysisApplicable: [false, Validators.required],
+      complianceAmendments: [false, Validators.required],
       sourceId: [null],
       overallGroupingValueId: [null],
-      transport: [null, Validators.required],
-      warehouse: [null, Validators.required],
-      accessDataFromApi: [null, Validators.required],
+      transport: [true, Validators.required],
+      warehouse: [true, Validators.required],
+      accessDataFromApi: [false, Validators.required],
       questions: [null],
-      standardMandatory: [null, Validators.required],
+      standardMandatory: [false, Validators.required],
       specialCommodityValueId: [null],
       productCategoryId: [null],
-      isActive: [true]
+      isActive: [false]
     });
-
-    this.form.get('serviceId')?.valueChanges
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((serviceId: string | null) => {
-        if (!this.isPopulating) {
-          this.form.get('subServiceId')?.setValue(null, { emitEvent: false });
-          this.selectedSubServiceData = null;
-        }
-        this.updateSubServicePayload(serviceId);
-      });
-  }
-
-  private updateSubServicePayload(serviceId: string | null): void {
-    this.subServicePayload = serviceId
-      ? { filters: { serviceMasterId: serviceId }, sortBy: 'name', sortOrder: 'asc' }
-      : {};
-    this.cdr.markForCheck();
   }
 
   private resolveNavigationState(): void {
@@ -293,6 +326,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
 
     if (this.viewOnly) {
       this.form.disable({ emitEvent: false });
+      this.newResponseOptionControl.disable({ emitEvent: false });
     }
     this.cdr.markForCheck();
   }
@@ -353,7 +387,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       { key: 'selectedParameterTypeData', data: this.selectedParameterTypeData },
       { key: 'selectedDomainData', data: this.selectedDomainData },
       { key: 'selectedApiSourceData', data: this.selectedApiSourceData },
-      { key: 'selectedServiceData', data: this.selectedServiceData },
+      { key: 'selectedResponseTypeData', data: this.selectedResponseTypeData },
       { key: 'selectedSourceData', data: this.selectedSourceData },
       { key: 'selectedOverallGroupingData', data: this.selectedOverallGroupingData },
       { key: 'selectedSpecialCommodityData', data: this.selectedSpecialCommodityData },
@@ -398,10 +432,95 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
   }
 
 
-  private getGeoOption(geo: any): any {
-    if (!geo) return null;
-    const name = typeof geo === 'object' ? (geo.name || geo.nameCode) : geo;
-    return { name };
+  private isUuid(val: any): boolean {
+    if (typeof val !== 'string') return false;
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());
+  }
+
+  private resolveMissingGeoLabels(): void {
+    const countryVal = this.form.get('country')?.value || this.selectedCountryData?.id;
+    if (countryVal && (!this.selectedCountryData?.nameCode || this.isUuid(this.selectedCountryData.nameCode))) {
+      this.mainParameterService
+        .getCountry({ filters: { id: countryVal }, limit: 20 })
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (res: any) => {
+            const list: any[] = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+            const match = list.find((c: any) => c.id === countryVal) || (list.length === 1 ? list[0] : null);
+            if (match) {
+              this.applyCountryMatch(match, countryVal);
+            } else {
+              this.mainParameterService
+                .getCountry({ limit: 300 })
+                .pipe(takeUntil(this.destroy$))
+                .subscribe({
+                  next: (allRes: any) => {
+                    const allList: any[] = allRes?.data?.data || (Array.isArray(allRes?.data) ? allRes.data : []);
+                    const found = allList.find((c: any) => c.id === countryVal);
+                    if (found) {
+                      this.applyCountryMatch(found, countryVal);
+                    }
+                  }
+                });
+            }
+          }
+        });
+    }
+
+    const stateVal = this.form.get('state')?.value || this.selectedStateData?.id;
+    if (stateVal && (!this.selectedStateData?.nameCode || this.isUuid(this.selectedStateData.nameCode))) {
+      this.mainParameterService
+        .getState({ filters: { id: stateVal }, limit: 20 })
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (res: any) => {
+            const list: any[] = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+            const match = list.find((s: any) => s.id === stateVal) || (list.length === 1 ? list[0] : null);
+            if (match) {
+              this.applyStateMatch(match, stateVal);
+            } else {
+              this.mainParameterService
+                .getState({ limit: 300 })
+                .pipe(takeUntil(this.destroy$))
+                .subscribe({
+                  next: (allRes: any) => {
+                    const allList: any[] = allRes?.data?.data || (Array.isArray(allRes?.data) ? allRes.data : []);
+                    const found = allList.find((s: any) => s.id === stateVal);
+                    if (found) {
+                      this.applyStateMatch(found, stateVal);
+                    }
+                  }
+                });
+            }
+          }
+        });
+    }
+  }
+
+  private applyCountryMatch(match: any, countryId: string): void {
+    const label = match.nameCode || match.name || match.codeValue || '';
+    if (label) {
+      this.selectedCountryData = {
+        id: countryId,
+        nameCode: label,
+        name: label,
+        displayName: label
+      };
+      this.cdr.markForCheck();
+    }
+  }
+
+  private applyStateMatch(match: any, stateId: string): void {
+    const label = match.nameCode || match.name || match.codeValue || '';
+    if (label) {
+      this.selectedStateData = {
+        id: stateId,
+        nameCode: label,
+        name: label,
+        displayName: label
+      };
+      this.cdr.markForCheck();
+    }
   }
 
   private parseBoolean(val: any): boolean | null {
@@ -412,21 +531,25 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     return null;
   }
 
-  private normalizeAccessDataFromApi(val: any): string | null {
-    if (val === null || val === undefined) return null;
-    const str = String(val).trim();
-    if (str === '1' || str.toLowerCase() === 'yes') return '1';
-    if (str === '0' || str.toLowerCase() === 'no') return '0';
-    if (str.toLowerCase() === 'n/a' || str.toLowerCase() === 'na') return 'N/A';
-    return str;
+  private normalizeBooleanString(val: any): string {
+    if (val === true || val === 'True' || val === 'true' || val === 1 || val === '1') {
+      return 'True';
+    }
+    return 'False';
   }
 
-  private normalizeStandardMandatory(val: any): string | null {
-    if (val === null || val === undefined) return null;
-    const str = String(val).trim();
-    if (str === '0' || str.toLowerCase() === 'standard') return '0';
-    if (str === '1' || str.toLowerCase() === 'mandatory') return '1';
-    return str;
+  private normalizeAccessDataFromApi(val: any): string {
+    if (val === null || val === undefined) return 'False';
+    const str = String(val).trim().toLowerCase();
+    if (str === 'true' || str === '1' || str === 'yes') return 'True';
+    return 'False';
+  }
+
+  private normalizeStandardMandatory(val: any): string {
+    if (val === null || val === undefined) return 'False';
+    const str = String(val).trim().toLowerCase();
+    if (str === 'true' || str === '1' || str === 'mandatory') return 'True';
+    return 'False';
   }
 
   private populateForm(data: any): void {
@@ -454,35 +577,75 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       data.apiSource || rawR.apiSource,
       this.selectedApiSourceData
     );
-    const responseTypeList = Array.isArray(data.responseType)
-      ? data.responseType
-      : data.responseType
-        ? [data.responseType]
-        : Array.isArray(rawR.responseType)
-          ? rawR.responseType
-          : rawR.responseType
-            ? [rawR.responseType]
-            : [];
+    const respId = Array.isArray(data.responseTypeId)
+      ? data.responseTypeId[0]
+      : data.responseTypeId;
+    const respObj = Array.isArray(data.responseType)
+      ? data.responseType[0]
+      : (data.responseType || rawR.responseType);
 
-    this.selectedResponseTypeData = responseTypeList.map((item: any) => ({
-      id: typeof item === 'object' ? item.id : item,
-      codeValue: typeof item === 'object' ? (item.codeValue || item.codeDescription || item.name || '') : ''
-    }));
-
-    const responseTypeIds = Array.isArray(data.responseTypeId)
-      ? data.responseTypeId
-      : this.selectedResponseTypeData.map((o: any) => o.id).filter(Boolean);
-
-    this.selectedServiceData = this.getDropdownOption(
-      data.serviceId,
-      data.service || rawR.service,
-      this.selectedServiceData
+    this.selectedResponseTypeData = this.getDropdownOption(
+      respId,
+      respObj,
+      this.selectedResponseTypeData
     );
-    this.selectedSubServiceData = this.getSubServiceOption(
-      data.subServiceId,
-      data.subService || rawR.subService,
-      this.selectedSubServiceData
-    );
+
+    let parsedOptions: string[] = [];
+    if (Array.isArray(data.responseOptions)) {
+      parsedOptions = data.responseOptions;
+    } else if (typeof data.responseOptions === 'string' && data.responseOptions.trim()) {
+      try {
+        const parsed = JSON.parse(data.responseOptions);
+        parsedOptions = Array.isArray(parsed) ? parsed : [data.responseOptions];
+      } catch {
+        parsedOptions = data.responseOptions.split(',').map((s: string) => s.trim()).filter(Boolean);
+      }
+    }
+
+    const serviceId = data.serviceId || data.service?.id || null;
+    const subServiceId = data.subServiceId || data.subService?.id || null;
+
+    if (serviceId) {
+      const display =
+        data.service?.displayName ||
+        data.service?.serviceName?.codeValue ||
+        data.service?.serviceName?.nameCode ||
+        data.service?.nameCode ||
+        data.service?.codeValue ||
+        data.service?.serviceName?.itemName ||
+        rawR.service?.displayName ||
+        rawR.service?.serviceName?.codeValue ||
+        rawR.service?.nameCode ||
+        rawR.service?.codeValue ||
+        data.serviceName ||
+        '';
+      this.selectedServiceData = {
+        id: serviceId,
+        displayName: display,
+        nameCode: display,
+        codeValue: display
+      };
+    } else {
+      this.selectedServiceData = null;
+    }
+
+    if (subServiceId) {
+      const subName =
+        data.subService?.name ||
+        data.subService?.codeValue ||
+        rawR.subService?.name ||
+        rawR.subService?.codeValue ||
+        data.subServiceName ||
+        '';
+      this.selectedSubServiceData = {
+        id: subServiceId,
+        name: subName,
+        codeValue: subName
+      };
+    } else {
+      this.selectedSubServiceData = null;
+    }
+
     this.selectedSourceData = this.getDropdownOption(
       data.sourceId,
       data.source || rawR.source,
@@ -504,13 +667,27 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       this.selectedProductCategoryData
     );
 
-    this.selectedCountryData = this.getGeoOption(data.country);
-    this.selectedStateData = this.getGeoOption(data.state);
+    this.initialLoadedData = { ...data };
 
-    const currentServiceId = this.selectedServiceData?.id || data.serviceId;
-    if (currentServiceId) {
-      this.updateSubServicePayload(currentServiceId);
-    }
+    const countryId = typeof data.country === 'object'
+      ? data.country?.id
+      : (data.countryId || (this.isUuid(data.country) ? data.country : null));
+    const countryLabel = typeof data.country === 'object'
+      ? (data.country?.nameCode || data.country?.name || data.country?.codeValue)
+      : (data.countryName || (data.country && !this.isUuid(data.country) ? data.country : null));
+    this.selectedCountryData = countryId
+      ? { id: countryId, nameCode: countryLabel || '', name: countryLabel || '', displayName: countryLabel || '' }
+      : (countryLabel ? { id: countryLabel, nameCode: countryLabel, name: countryLabel, displayName: countryLabel } : null);
+
+    const stateId = typeof data.state === 'object'
+      ? data.state?.id
+      : (data.stateId || (this.isUuid(data.state) ? data.state : null));
+    const stateLabel = typeof data.state === 'object'
+      ? (data.state?.nameCode || data.state?.name || data.state?.codeValue)
+      : (data.stateName || (data.state && !this.isUuid(data.state) ? data.state : null));
+    this.selectedStateData = stateId
+      ? { id: stateId, nameCode: stateLabel || '', name: stateLabel || '', displayName: stateLabel || '' }
+      : (stateLabel ? { id: stateLabel, nameCode: stateLabel, name: stateLabel, displayName: stateLabel } : null);
 
     const lastAmendmentDate = data.lastDateAmendment ? new Date(data.lastDateAmendment) : null;
 
@@ -525,63 +702,69 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
         lastDateAmendment: lastAmendmentDate,
         hintForParameter: data.hintForParameter,
         domainId: this.selectedDomainData?.id || data.domainId,
-        country: typeof data.country === 'object' ? (data.country?.name || data.country?.nameCode) : data.country,
-        state: typeof data.state === 'object' ? (data.state?.name || data.state?.nameCode) : data.state,
-        mandatory: this.parseBoolean(data.mandatory),
+        country: countryId || (data.country && !this.isUuid(data.country) ? data.country : null),
+        state: stateId || (data.state && !this.isUuid(data.state) ? data.state : null),
+        mandatory: this.parseBoolean(data.mandatory) ?? true,
         apiSourceId: this.selectedApiSourceData?.id || data.apiSourceId,
         apiUrl: data.apiUrl,
-        responseTypeId: responseTypeIds,
+        responseTypeId: this.selectedResponseTypeData?.id || respId || null,
+        responseOptions: parsedOptions,
         serviceId: this.selectedServiceData?.id || data.serviceId,
         subServiceId: this.selectedSubServiceData?.id || data.subServiceId,
-        auditTaskApplicable: this.parseBoolean(data.auditTaskApplicable),
-        dataAnalysisApplicable: this.parseBoolean(data.dataAnalysisApplicable),
-        complianceAmendments: this.parseBoolean(data.complianceAmendments),
+        auditTaskApplicable: this.parseBoolean(data.auditTaskApplicable) ?? false,
+        dataAnalysisApplicable: this.parseBoolean(data.dataAnalysisApplicable) ?? false,
+        complianceAmendments: this.parseBoolean(data.complianceAmendments) ?? false,
         sourceId: this.selectedSourceData?.id || data.sourceId,
         overallGroupingValueId: this.selectedOverallGroupingData?.id || data.overallGroupingValueId,
-        transport: this.parseBoolean(data.transport),
-        warehouse: this.parseBoolean(data.warehouse),
-        accessDataFromApi: this.normalizeAccessDataFromApi(data.accessDataFromApi),
+        transport: this.parseBoolean(data.transport) ?? true,
+        warehouse: this.parseBoolean(data.warehouse) ?? true,
+        accessDataFromApi: this.parseBoolean(data.accessDataFromApi) ?? false,
         questions: data.questions,
-        standardMandatory: this.normalizeStandardMandatory(data.standardMandatory),
+        standardMandatory: this.parseBoolean(data.standardMandatory) ?? false,
         specialCommodityValueId: this.selectedSpecialCommodityData?.id || data.specialCommodityValueId,
         productCategoryId: this.selectedProductCategoryData?.id || data.productCategoryId,
-        isActive: this.parseBoolean(data.isActive) ?? true
+        isActive: this.parseBoolean(data.isActive) ?? false
       },
       { emitEvent: false }
     );
 
     if (this.viewOnly) {
       this.form.disable({ emitEvent: false });
+      this.newResponseOptionControl.disable({ emitEvent: false });
     }
 
     this.isPopulating = false;
     this.resolveMissingQuickCodeLabels();
+    this.resolveMissingGeoLabels();
     this.cdr.markForCheck();
   }
 
   private buildPayload(): MainParameterPayload {
     const raw = this.form.getRawValue();
+    const countryValue = typeof raw.country === 'object' && raw.country !== null
+      ? raw.country.id
+      : (raw.country || this.selectedCountryData?.id || null);
+    const stateValue = typeof raw.state === 'object' && raw.state !== null
+      ? raw.state.id
+      : (raw.state || this.selectedStateData?.id || null);
+
     const payload: MainParameterPayload = {
       mainParameterId: raw.mainParameterId,
       subParameter: raw.subParameter,
-      weightage: raw.weightage,
+      weightage: raw.weightage != null ? Number(raw.weightage) : undefined,
       parameterTypeId: raw.parameterTypeId,
       parameterAssessment: raw.parameterAssessment,
       lastDateAmendment: raw.lastDateAmendment instanceof Date ? raw.lastDateAmendment.toISOString() : raw.lastDateAmendment,
       hintForParameter: raw.hintForParameter,
       domainId: raw.domainId,
-      country: raw.country,
-      state: raw.state,
+      country: countryValue,
+      state: stateValue,
       mandatory: raw.mandatory,
       apiSourceId: raw.apiSourceId,
       apiUrl: raw.apiUrl,
-      responseTypeId: Array.isArray(raw.responseTypeId)
-        ? raw.responseTypeId
-        : raw.responseTypeId
-          ? [raw.responseTypeId]
-          : [],
-      serviceId: raw.serviceId,
-      subServiceId: raw.subServiceId,
+      responseTypeId: raw.responseTypeId || null,
+      serviceId: raw.serviceId || null,
+      subServiceId: raw.subServiceId || null,
       auditTaskApplicable: raw.auditTaskApplicable,
       dataAnalysisApplicable: raw.dataAnalysisApplicable,
       complianceAmendments: raw.complianceAmendments,
@@ -589,13 +772,16 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       overallGroupingValueId: raw.overallGroupingValueId,
       transport: raw.transport,
       warehouse: raw.warehouse,
-      accessDataFromApi: raw.accessDataFromApi,
+      accessDataFromApi: this.parseBoolean(raw.accessDataFromApi) ?? false,
       questions: raw.questions,
-      standardMandatory: raw.standardMandatory,
+      standardMandatory: this.parseBoolean(raw.standardMandatory) ?? false,
       specialCommodityValueId: raw.specialCommodityValueId,
-      productCategoryId: raw.productCategoryId,
-      isActive: raw.isActive
+      productCategoryId: raw.productCategoryId
     };
+
+    if (!this.isAddMode) {
+      payload.isActive = raw.isActive;
+    }
 
     if (this.isAddMode && raw.parameterCode) {
       payload.parameterCode = raw.parameterCode;
@@ -677,23 +863,135 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     }
   }
 
-  onResponseTypeSelect(items: any[]): void {
-    this.selectedResponseTypeData = items || [];
+  get responseOptionsList(): string[] {
+    return this.getResponseOptionsArray();
+  }
+
+  getResponseOptionsArray(): string[] {
+    const val = this.form.get('responseOptions')?.value;
+    if (Array.isArray(val)) return [...val];
+    if (typeof val === 'string' && val.trim()) {
+      try {
+        const parsed = JSON.parse(val);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {
+        return val.split(',').map((s: string) => s.trim()).filter(Boolean);
+      }
+    }
+    return [];
+  }
+
+  private syncResponseOptionsToForm(options: string[]): void {
+    this.form.get('responseOptions')?.setValue(options);
+    this.form.get('responseOptions')?.markAsDirty();
+    this.cdr.markForCheck();
+  }
+
+  addResponseOption(): void {
+    if (this.viewOnly) return;
+    const val = (this.newResponseOptionControl.value || '').trim();
+    if (!val) return;
+    const current = this.getResponseOptionsArray();
+    if (current.includes(val)) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.optionAlreadyExists', 'This option already exists.')
+      );
+      return;
+    }
+    current.push(val);
+    this.syncResponseOptionsToForm(current);
+    this.newResponseOptionControl.setValue('');
+  }
+
+  removeResponseOption(index: number): void {
+    if (this.viewOnly) return;
+    const current = this.getResponseOptionsArray();
+    if (index >= 0 && index < current.length) {
+      current.splice(index, 1);
+      this.syncResponseOptionsToForm(current);
+    }
+  }
+
+  onResponseTypeSelect(item: any): void {
+    this.selectedResponseTypeData = item || null;
+  }
+
+  onServiceValueChange(serviceId: any): void {
+    if (this.isPopulating) return;
+    const previousServiceId = this.form.get('serviceId')?.value;
+    if (serviceId !== previousServiceId) {
+      this.form.get('serviceId')?.setValue(serviceId);
+      this.form.get('serviceId')?.markAsTouched();
+      this.form.get('subServiceId')?.reset();
+      this.selectedSubServiceData = null;
+    }
   }
 
   onServiceSelect(option: any): void {
+    if (this.isPopulating) return;
+    const previousServiceId = this.form.get('serviceId')?.value;
     this.selectedServiceData = option;
+    if (previousServiceId !== option?.id) {
+      this.form.get('subServiceId')?.reset();
+      this.selectedSubServiceData = null;
+    }
   }
 
   onSubServiceSelect(option: any): void {
     this.selectedSubServiceData = option;
   }
 
+  onCountryValueChange(countryId: any): void {
+    if (this.isPopulating) return;
+    const previousCountryId = this.form.get('country')?.value;
+    if (countryId !== previousCountryId) {
+      this.form.get('country')?.setValue(countryId);
+      this.form.get('country')?.markAsTouched();
+      this.form.get('state')?.reset();
+      this.selectedStateData = null;
+    }
+  }
+
+  onCountrySelect(item: any): void {
+    if (this.isPopulating) return;
+    const previousCountryId = this.form.get('country')?.value;
+    this.selectedCountryData = item;
+    if (previousCountryId !== item?.id) {
+      this.form.get('state')?.reset();
+      this.selectedStateData = null;
+    }
+  }
+
+  onStateSelect(item: any): void {
+    this.selectedStateData = item;
+  }
+
   onReset(): void {
-    if (this.viewOnly) return;
+    if (this.viewOnly || !this.isSuperAdmin) return;
+
+    if (!this.isAddMode && this.initialLoadedData) {
+      this.populateForm(this.initialLoadedData);
+      this.utilityService.showInfo(this.t('info.formReset', 'Form reset to loaded data.'));
+      return;
+    }
+    if (!this.isAddMode && this.recordId) {
+      this.loadDetail(this.recordId);
+      this.utilityService.showInfo(this.t('info.formReset', 'Form reset to loaded data.'));
+      return;
+    }
+
     this.form.reset({
-      responseTypeId: [],
-      isActive: true
+      responseTypeId: null,
+      responseOptions: [],
+      mandatory: true,
+      auditTaskApplicable: false,
+      dataAnalysisApplicable: false,
+      complianceAmendments: false,
+      transport: true,
+      warehouse: true,
+      accessDataFromApi: false,
+      standardMandatory: false,
+      isActive: false
     });
     this.selectedMainParameterData = null;
     this.selectedParameterTypeData = null;
@@ -701,14 +999,15 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     this.selectedCountryData = null;
     this.selectedStateData = null;
     this.selectedApiSourceData = null;
-    this.selectedResponseTypeData = [];
+    this.selectedResponseTypeData = null;
+    this.newResponseOptionControl.setValue('');
     this.selectedServiceData = null;
     this.selectedSubServiceData = null;
     this.selectedSourceData = null;
     this.selectedOverallGroupingData = null;
     this.selectedSpecialCommodityData = null;
     this.selectedProductCategoryData = null;
-    this.updateSubServicePayload(null);
+    this.utilityService.showInfo(this.t('info.formCleared', 'Form cleared.'));
   }
 
   onDelete(): void {
