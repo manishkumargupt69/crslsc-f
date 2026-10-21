@@ -101,6 +101,11 @@ export interface ShipperDetailResponse {
   city?: { id?: string; name?: string };
   postalCode?: { id?: string; code?: string };
   domain?: { id?: string; codeValue?: string };
-  service?: { id?: string; codeValue?: string };
-  subService?: { id?: string; codeValue?: string };
+  service?: {
+    id?: string;
+    codeValue?: string;
+    nameCode?: string;
+    serviceName?: { id?: string; codeValue?: string; nameCode?: string; itemName?: string };
+  };
+  subService?: { id?: string; name?: string; codeValue?: string };
 }

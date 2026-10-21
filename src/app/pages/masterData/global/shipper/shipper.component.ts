@@ -7,6 +7,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { RoleManagementService } from '@/shared/services/role-management.service';
 import { CommonFunctionService } from '@/shared/services/common-function.service';
+import { NavigationDataService } from '@/shared/services/navigation-data.service';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { GlobalService } from '../global.service';
 import { ShipperSearchPayload } from './shipper.model';
@@ -27,6 +28,7 @@ export class ShipperComponent implements OnInit {
   private readonly globalService = inject(GlobalService);
   private readonly roleManagementService = inject(RoleManagementService);
   private readonly commonFunctionService = inject(CommonFunctionService);
+  private readonly navigationDataService = inject(NavigationDataService);
   readonly translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
 
@@ -144,8 +146,8 @@ export class ShipperComponent implements OnInit {
       city: { select: { id: true, name: true } },
       postalCode: { select: { id: true, code: true } },
       domain: { select: { id: true, codeValue: true } },
-      service: { select: { id: true, codeValue: true } },
-      subService: { select: { id: true, codeValue: true } },
+      service: true,
+      subService: true,
       contacts: {
         include: {
           role: { select: { id: true, name: true, nameCode: true } }
@@ -195,12 +197,20 @@ export class ShipperComponent implements OnInit {
       );
       return;
     }
+    const navData = {
+      master: 'shipper',
+      initialValue: {},
+      row: {},
+      returnUrl: this.router.url
+    };
+    this.navigationDataService.setData(navData);
     this.router.navigate(['/masterData/global/shipper/shipper-form'], {
       info: {
         master: 'shipper',
         initialValue: {},
         returnUrl: this.router.url
-      }
+      },
+      state: navData
     });
   }
 
@@ -220,12 +230,21 @@ export class ShipperComponent implements OnInit {
       this.utilityService.showWarn(this.t('errorMessages.notAllowedToEditRecord', 'You are not allowed to edit this record.'));
       return;
     }
+    const navData = {
+      master: 'shipper',
+      initialValue: selected,
+      row: selected,
+      returnUrl: this.router.url
+    };
+    this.navigationDataService.setData(navData);
     this.router.navigate(['/masterData/global/shipper/shipper-form'], {
+      queryParams: { id: selected?.id },
       info: {
         master: 'shipper',
         initialValue: selected,
         returnUrl: this.router.url
-      }
+      },
+      state: navData
     });
   }
 
@@ -235,13 +254,23 @@ export class ShipperComponent implements OnInit {
       return;
     }
     const selected = Array.isArray(row) ? row[0] : row;
+    const navData = {
+      master: 'shipper',
+      initialValue: selected,
+      row: selected,
+      returnUrl: this.router.url,
+      viewOnly: true
+    };
+    this.navigationDataService.setData(navData);
     this.router.navigate(['/masterData/global/shipper/shipper-form'], {
+      queryParams: { id: selected?.id, viewOnly: 'true' },
       info: {
         master: 'shipper',
         initialValue: selected,
         returnUrl: this.router.url,
         viewOnly: true
-      }
+      },
+      state: navData
     });
   }
 

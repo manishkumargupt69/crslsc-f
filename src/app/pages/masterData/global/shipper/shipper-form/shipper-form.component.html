@@ -202,17 +202,18 @@
         </small>
       </div>
 
-      <!-- Service (From Quick Code) -->
+      <!-- Service (From Service Master) -->
       <div class="form-field w-full">
         <label for="serviceId">
           {{ t('label.service', 'Service') }} <span class="text-red-500">*</span>
         </label>
         <app-lazy-dropdown id="serviceId" formControlName="serviceId"
-          [endpoint]="quickCodeEndpoint" [payload]="servicePayload"
-          optionLabel="codeValue" optionValue="id" labelField="codeValue"
+          [endpoint]="serviceEndpoint" [payload]="servicePayload"
+          [responseTransform]="serviceResponseTransform"
+          optionLabel="displayName" optionValue="id" labelField="nameCode"
           [selectedOptionData]="selectedServiceOption"
           [value]="form.get('serviceId')?.value"
-          (valueChange)="form.get('serviceId')?.setValue($event); form.get('serviceId')?.markAsTouched()"
+          (valueChange)="onServiceValueChange($event)"
           (optionSelect)="onServiceSelect($event)"
           [placeholder]="t('placeholder.selectService', 'Select Service')"
           [disabled]="isReadOnly" class="w-full">
@@ -222,20 +223,20 @@
         </small>
       </div>
 
-      <!-- Sub-Services (From Quick Code) -->
+      <!-- Sub-Services (From Sub Service Master) -->
       <div class="form-field w-full">
         <label for="subServiceId">
           {{ t('label.subService', 'Sub Services') }} <span class="text-red-500">*</span>
         </label>
         <app-lazy-dropdown id="subServiceId" formControlName="subServiceId"
-          [endpoint]="quickCodeEndpoint" [payload]="subServicePayload"
-          optionLabel="codeValue" optionValue="id" labelField="codeValue"
+          [endpoint]="subServiceEndpoint" [payload]="subServicePayload"
+          optionLabel="name" optionValue="id" labelField="name"
           [selectedOptionData]="selectedSubServiceOption"
           [value]="form.get('subServiceId')?.value"
           (valueChange)="form.get('subServiceId')?.setValue($event); form.get('subServiceId')?.markAsTouched()"
           (optionSelect)="onSubServiceSelect($event)"
-          [placeholder]="t('placeholder.selectSubService', 'Select Sub Services')"
-          [disabled]="isReadOnly" class="w-full">
+          [placeholder]="!form.get('serviceId')?.value ? t('placeholder.selectServiceFirst', 'Select service first') : t('placeholder.selectSubService', 'Select Sub Services')"
+          [disabled]="isReadOnly || !form.get('serviceId')?.value" class="w-full">
         </app-lazy-dropdown>
         <small *ngIf="hasError('subServiceId')" class="p-error text-red-500 text-xs mt-1">
           {{ t('errorMessages.subServiceRequired', 'Sub Service is required.') }}
@@ -293,7 +294,7 @@
             <label for="contactPhone">
               {{ t('label.phone', 'Phone') }} <span class="text-red-500">*</span>
             </label>
-            <div class="phone-input-group flex items-center gap-2 w-full">
+            <div class="phone-input-group flex items-stretch w-full">
               <p-dropdown
                 [options]="countryCallingCodeOptions"
                 formControlName="countryCallingCode"
@@ -304,10 +305,10 @@
                 [appendTo]="'body'"
                 [panelStyle]="{ 'min-width': '280px', 'max-width': '340px' }"
                 [placeholder]="t('placeholder.callingCode', 'Code')"
-                styleClass="country-code-dropdown flex-shrink-0"
+                styleClass="country-code-dropdown"
                 class="flex-shrink-0">
                 <ng-template pTemplate="selectedItem" let-selected>
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-1.5">
                     <span *ngIf="selected?.flagCode" class="fi fi-{{ selected.flagCode }} flag-icon"></span>
                     <span class="font-medium text-sm">{{ selected?.callingCode }}</span>
                   </div>
@@ -323,7 +324,7 @@
 
               <input pInputText id="contactPhone" type="text" formControlName="phone"
                 [placeholder]="t('placeholder.enterPhone', 'Enter Phone')"
-                class="w-full flex-grow"
+                class="phone-number-input flex-grow"
                 inputmode="numeric"
                 maxlength="15"
                 (input)="onContactPhoneInput($event)" />
@@ -436,18 +437,18 @@
 
 <!-- Action Column Template for Contact Rows -->
 <ng-template #actionCol let-row let-origIdx="origIdx" let-rowIndex="rowIndex">
-  <div class="flex items-center gap-2">
-    <button pButton type="button" icon="pi pi-pencil"
-      class="p-button-sm p-button-info p-button-outlined p-button-rounded"
+  <div class="flex items-center justify-center gap-2">
+    <button type="button"
+      class="contact-action-btn edit-action-btn"
       (click)="editContact(row, origIdx !== undefined ? origIdx : rowIndex)"
-      [pTooltip]="t('tooltips.edit', 'Edit')" tooltipPosition="top"
-      style="width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;">
+      [pTooltip]="t('tooltips.edit', 'Edit')" tooltipPosition="top">
+      <i class="pi pi-pencil"></i>
     </button>
-    <button pButton type="button" icon="pi pi-trash"
-      class="p-button-sm p-button-danger p-button-outlined p-button-rounded"
+    <button type="button"
+      class="contact-action-btn delete-action-btn"
       (click)="confirmDeleteContact(origIdx !== undefined ? origIdx : rowIndex)"
-      [pTooltip]="t('tooltips.delete', 'Delete')" tooltipPosition="top"
-      style="width:32px; height:32px; min-width:32px; min-height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;">
+      [pTooltip]="t('tooltips.delete', 'Delete')" tooltipPosition="top">
+      <i class="pi pi-trash"></i>
     </button>
   </div>
 </ng-template>
