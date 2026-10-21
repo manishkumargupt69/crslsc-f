@@ -7,7 +7,7 @@ import { MainParameterFormComponent } from './main-parameter-form.component';
 import { MainParameterService } from '../services/main-parameter.service';
 import { UtilityService } from '@/layout/service/utility.service';
 import { TranslationService } from '@/core/i18n/translation.service';
-import { QUICK_CODE_ENDPOINTS, COUNTRY_ENDPOINTS, STATE_ENDPOINTS, SUB_SERVICE_ENDPOINTS } from '@/apiEndPoint';
+import { QUICK_CODE_ENDPOINTS, COUNTRY_ENDPOINTS, STATE_ENDPOINTS, SERVICE_ENDPOINTS, SUB_SERVICE_ENDPOINTS } from '@/apiEndPoint';
 
 describe('MainParameterFormComponent', () => {
   let component: MainParameterFormComponent;
@@ -23,16 +23,20 @@ describe('MainParameterFormComponent', () => {
       'updateMainParameter',
       'getMainParameterDetail',
       'getQuickCodesByIds',
-      'deleteMainParameters'
+      'deleteMainParameters',
+      'getCountry',
+      'getState'
     ]);
     serviceSpy.createMainParameter.and.returnValue(of({ data: { id: 'created-id' } }));
     serviceSpy.updateMainParameter.and.returnValue(of({ data: { id: 'updated-id' } }));
     serviceSpy.getMainParameterDetail.and.returnValue(of({ data: { data: {} } }));
     serviceSpy.getQuickCodesByIds.and.returnValue(of({ data: { data: [] } }));
     serviceSpy.deleteMainParameters.and.returnValue(of({ status: 'success' }));
+    serviceSpy.getCountry.and.returnValue(of({ data: { data: [] } }));
+    serviceSpy.getState.and.returnValue(of({ data: { data: [] } }));
 
     routerSpy = jasmine.createSpyObj('Router', ['getCurrentNavigation', 'navigateByUrl']);
-    utilitySpy = jasmine.createSpyObj('UtilityService', ['showWarn', 'showSuccess', 'showError']);
+    utilitySpy = jasmine.createSpyObj('UtilityService', ['showWarn', 'showSuccess', 'showError', 'showInfo']);
     translationSpy = jasmine.createSpyObj('TranslationService', ['translate']);
     translationSpy.translate.and.callFake((key: string, fallback?: string) => fallback || key);
 
@@ -62,7 +66,7 @@ describe('MainParameterFormComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create and initialize form with 30 fields', () => {
+  it('should create and initialize form with 31 fields', () => {
     expect(component).toBeTruthy();
     expect(component.form).toBeDefined();
 
@@ -82,6 +86,7 @@ describe('MainParameterFormComponent', () => {
     expect(controls['apiSourceId']).toBeDefined();
     expect(controls['apiUrl']).toBeDefined();
     expect(controls['responseTypeId']).toBeDefined();
+    expect(controls['responseOptions']).toBeDefined();
     expect(controls['serviceId']).toBeDefined();
     expect(controls['subServiceId']).toBeDefined();
     expect(controls['auditTaskApplicable']).toBeDefined();
@@ -103,8 +108,16 @@ describe('MainParameterFormComponent', () => {
     expect(component.form.get('parameterCode')?.disabled).toBeTrue();
   });
 
-  it('should initialize isActive as true by default', () => {
-    expect(component.form.get('isActive')?.value).toBeTrue();
+  it('should initialize default form selections according to requirements', () => {
+    expect(component.form.get('mandatory')?.value).toBeTrue();
+    expect(component.form.get('auditTaskApplicable')?.value).toBeFalse();
+    expect(component.form.get('dataAnalysisApplicable')?.value).toBeFalse();
+    expect(component.form.get('complianceAmendments')?.value).toBeFalse();
+    expect(component.form.get('transport')?.value).toBeTrue();
+    expect(component.form.get('warehouse')?.value).toBeTrue();
+    expect(component.form.get('isActive')?.value).toBeFalse();
+    expect(component.form.get('accessDataFromApi')?.value).toBeFalse();
+    expect(component.form.get('standardMandatory')?.value).toBeFalse();
   });
 
   it('should configure updated Quick Code codeType filters matching requirements', () => {
@@ -114,35 +127,65 @@ describe('MainParameterFormComponent', () => {
     expect(component.domainPayload.filters.codeType).toBe('DomainType');
     expect(component.apiSourcePayload.filters.codeType).toBe('APISource');
     expect(component.responseTypePayload.filters.codeType).toBe('ResponseType');
-    expect(component.servicePayload.filters.codeType).toBe('Service');
     expect(component.sourcePayload.filters.codeType).toBe('Source');
     expect(component.overallGroupingValuePayload.filters.codeType).toBe('GroupType');
     expect(component.specialCommodityValuePayload.filters.codeType).toBe('SpecialCommoditymark');
     expect(component.productCategoryPayload.filters.codeType).toBe('Product Category');
   });
 
-  it('should configure Sub-service endpoint to sub-service master and empty initial payload', () => {
+  it('should configure Service and Sub-service endpoints and payloads matching Shipper form', () => {
+    expect(component.serviceEndpoint).toBe(SERVICE_ENDPOINTS.GET_ALL);
+    expect(component.servicePayload).toEqual({
+      include: { serviceName: true },
+      sortBy: 'nameCode',
+      sortOrder: 'asc'
+    });
     expect(component.subServiceEndpoint).toBe(SUB_SERVICE_ENDPOINTS.GET_ALL);
-    expect(component.subServicePayload).toEqual({});
-  });
-
-  it('should update subServicePayload when serviceId changes', () => {
-    component.form.get('subServiceId')?.setValue('existing-sub');
-    component.form.get('serviceId')?.setValue('qc-service-1');
-
-    expect(component.form.get('subServiceId')?.value).toBeNull();
     expect(component.subServicePayload).toEqual({
-      filters: { serviceMasterId: 'qc-service-1' },
+      filters: {},
       sortBy: 'name',
       sortOrder: 'asc'
     });
   });
 
-  it('should reset subServicePayload when serviceId is cleared', () => {
-    component.form.get('serviceId')?.setValue('qc-service-1');
-    component.form.get('serviceId')?.setValue(null);
+  it('should update subServicePayload dynamically when serviceId changes', () => {
+    component.form.get('serviceId')?.setValue('service-master-1');
+    expect(component.subServicePayload).toEqual({
+      filters: { serviceMasterId: 'service-master-1' },
+      sortBy: 'name',
+      sortOrder: 'asc'
+    });
+  });
 
-    expect(component.subServicePayload).toEqual({});
+  it('should reset subServiceId and selectedSubServiceData when service changes', () => {
+    component.form.get('serviceId')?.setValue('service-1');
+    component.form.get('subServiceId')?.setValue('sub-1');
+    component.selectedSubServiceData = { id: 'sub-1', name: 'Sub 1' };
+
+    component.onServiceValueChange('service-2');
+    expect(component.form.get('subServiceId')?.value).toBeNull();
+    expect(component.selectedSubServiceData).toBeNull();
+
+    component.form.get('subServiceId')?.setValue('sub-2');
+    component.selectedSubServiceData = { id: 'sub-2', name: 'Sub 2' };
+    component.onServiceSelect({ id: 'service-3', nameCode: 'S3' });
+    expect(component.form.get('subServiceId')?.value).toBeNull();
+    expect(component.selectedSubServiceData).toBeNull();
+  });
+
+  it('should transform service response records properly', () => {
+    const rawRes = {
+      data: {
+        data: [
+          { id: '1', serviceName: { codeValue: 'Express Air' } },
+          { id: '2', nameCode: 'Road FTL' }
+        ]
+      }
+    };
+    const transformed = component.serviceResponseTransform(rawRes);
+    expect(transformed.length).toBe(2);
+    expect(transformed[0].displayName).toBe('Express Air');
+    expect(transformed[1].displayName).toBe('Road FTL');
   });
 
   it('should use existing Geo Master endpoints for Country and State', () => {
@@ -164,21 +207,21 @@ describe('MainParameterFormComponent', () => {
     expect(serviceSpy.createMainParameter).not.toHaveBeenCalled();
   });
 
-  it('should call createMainParameter on valid form submission in add mode', () => {
+  it('should call createMainParameter on valid form submission in add mode without isActive and with booleans and IDs', () => {
     component.form.patchValue({
       mainParameterId: 'mp-1',
       subParameter: 'Valid Sub Parameter',
       parameterTypeId: 'pt-1',
-      country: 'India',
-      state: 'All',
+      country: 'country-uuid-1',
+      state: 'state-uuid-1',
       mandatory: true,
       auditTaskApplicable: false,
       dataAnalysisApplicable: false,
       complianceAmendments: false,
       transport: true,
       warehouse: false,
-      accessDataFromApi: '0',
-      standardMandatory: '0',
+      accessDataFromApi: false,
+      standardMandatory: false,
       isActive: true
     });
 
@@ -188,18 +231,19 @@ describe('MainParameterFormComponent', () => {
       mainParameterId: 'mp-1',
       subParameter: 'Valid Sub Parameter',
       parameterTypeId: 'pt-1',
-      country: 'India',
-      state: 'All',
+      country: 'country-uuid-1',
+      state: 'state-uuid-1',
       mandatory: true,
       auditTaskApplicable: false,
       dataAnalysisApplicable: false,
       complianceAmendments: false,
       transport: true,
       warehouse: false,
-      accessDataFromApi: '0',
-      standardMandatory: '0',
-      isActive: true
+      accessDataFromApi: false,
+      standardMandatory: false
     }));
+    const payload = serviceSpy.createMainParameter.calls.mostRecent().args[0];
+    expect(payload.isActive).toBeUndefined();
     expect(utilitySpy.showSuccess).toHaveBeenCalled();
   });
 
@@ -221,8 +265,10 @@ describe('MainParameterFormComponent', () => {
         id: 'pt-uuid',
         codeValue: 'ISO_STANDARDS'
       },
-      country: 'India',
-      state: 'All',
+      country: 'country-uuid-1',
+      state: 'state-uuid-1',
+      countryName: 'India',
+      stateName: 'Haryana',
       mandatory: true,
       auditTaskApplicable: false,
       transport: true,
@@ -242,16 +288,16 @@ describe('MainParameterFormComponent', () => {
       id: 'pt-uuid',
       codeValue: 'ISO_STANDARDS'
     });
-    expect(component.selectedCountryData).toEqual({ name: 'India' });
-    expect(component.selectedStateData).toEqual({ name: 'All' });
-    expect(component.form.get('country')?.value).toBe('India');
-    expect(component.form.get('state')?.value).toBe('All');
+    expect(component.selectedCountryData).toEqual({ id: 'country-uuid-1', nameCode: 'India', name: 'India', displayName: 'India' });
+    expect(component.selectedStateData).toEqual({ id: 'state-uuid-1', nameCode: 'Haryana', name: 'Haryana', displayName: 'Haryana' });
+    expect(component.form.get('country')?.value).toBe('country-uuid-1');
+    expect(component.form.get('state')?.value).toBe('state-uuid-1');
     expect(component.form.get('mandatory')?.value).toBeTrue();
     expect(component.form.get('auditTaskApplicable')?.value).toBeFalse();
     expect(component.form.get('transport')?.value).toBeTrue();
     expect(component.form.get('warehouse')?.value).toBeTrue();
-    expect(component.form.get('accessDataFromApi')?.value).toBe('0');
-    expect(component.form.get('standardMandatory')?.value).toBe('0');
+    expect(component.form.get('accessDataFromApi')?.value).toBeFalse();
+    expect(component.form.get('standardMandatory')?.value).toBeFalse();
     expect(component.form.get('isActive')?.value).toBeTrue();
   });
 
@@ -287,5 +333,71 @@ describe('MainParameterFormComponent', () => {
     expect(component.recordId).toBe('view-456');
     expect(component.form.disabled).toBeTrue();
     expect(component.form.get('subParameter')?.value).toBe('Readonly Parameter');
+  });
+
+  it('should add a response option when addResponseOption is called', () => {
+    component.newResponseOptionControl.setValue('Option 1');
+    component.addResponseOption();
+    expect(component.responseOptionsList).toEqual(['Option 1']);
+    expect(component.newResponseOptionControl.value).toBe('');
+  });
+
+  it('should prevent duplicate response options and show warning', () => {
+    component.newResponseOptionControl.setValue('Option 1');
+    component.addResponseOption();
+    component.newResponseOptionControl.setValue('Option 1');
+    component.addResponseOption();
+    expect(component.responseOptionsList).toEqual(['Option 1']);
+    expect(utilitySpy.showWarn).toHaveBeenCalled();
+  });
+
+  it('should remove a response option by index', () => {
+    component.newResponseOptionControl.setValue('Option 1');
+    component.addResponseOption();
+    component.newResponseOptionControl.setValue('Option 2');
+    component.addResponseOption();
+    expect(component.responseOptionsList).toEqual(['Option 1', 'Option 2']);
+    component.removeResponseOption(0);
+    expect(component.responseOptionsList).toEqual(['Option 2']);
+  });
+
+  it('should set single selected response type on option select', () => {
+    const opt = { id: 'rt-1', codeValue: 'Multiple Choice' };
+    component.onResponseTypeSelect(opt);
+    expect(component.selectedResponseTypeData).toEqual(opt);
+  });
+
+  it('should resolve country and state names asynchronously when payload contains only UUIDs', () => {
+    serviceSpy.getCountry.and.returnValue(of({ data: { data: [{ id: 'c-uuid-99', nameCode: 'India', name: 'India' }] } }));
+    serviceSpy.getState.and.returnValue(of({ data: { data: [{ id: 's-uuid-99', nameCode: 'Haryana', name: 'Haryana' }] } }));
+
+    (component as any).populateForm({
+      country: 'c-uuid-99',
+      state: 's-uuid-99'
+    });
+
+    expect(serviceSpy.getCountry).toHaveBeenCalled();
+    expect(serviceSpy.getState).toHaveBeenCalled();
+    expect(component.selectedCountryData).toEqual({ id: 'c-uuid-99', nameCode: 'India', name: 'India', displayName: 'India' });
+    expect(component.selectedStateData).toEqual({ id: 's-uuid-99', nameCode: 'Haryana', name: 'Haryana', displayName: 'Haryana' });
+  });
+
+  it('should restore loaded data on reset in edit mode', () => {
+    component.isAddMode = false;
+    component.recordId = 'edit-123';
+    (component as any).initialLoadedData = {
+      subParameter: 'Original SubParameter',
+      mandatory: true
+    };
+
+    component.form.get('subParameter')?.setValue('Modified SubParameter');
+    component.onReset();
+
+    expect(component.form.get('subParameter')?.value).toBe('Original SubParameter');
+    expect(utilitySpy.showInfo).toHaveBeenCalled();
+  });
+
+  it('should not allow deletion from form component', () => {
+    expect(component.canDelete).toBeFalse();
   });
 });
