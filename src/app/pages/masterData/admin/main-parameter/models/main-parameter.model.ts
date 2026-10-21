@@ -35,6 +35,7 @@ export interface MainParameter {
   apiUrl?: string;
   responseTypeId?: string | string[];
   responseType?: QuickCodeRelation | QuickCodeRelation[] | string | string[];
+  responseOptions?: string[] | string;
   serviceId?: string;
   service?: QuickCodeRelation | string;
   subServiceId?: string;
@@ -48,9 +49,9 @@ export interface MainParameter {
   overallGroupingValue?: QuickCodeRelation | string;
   transport?: boolean;
   warehouse?: boolean;
-  accessDataFromApi?: string;
+  accessDataFromApi?: boolean | string;
   questions?: string;
-  standardMandatory?: string;
+  standardMandatory?: boolean | string;
   specialCommodityValueId?: string;
   specialCommodityValue?: QuickCodeRelation | string;
   productCategoryId?: string;
@@ -81,6 +82,7 @@ export interface MainParameterPayload {
   apiSourceId?: string;
   apiUrl?: string;
   responseTypeId?: string | string[];
+  responseOptions?: string[] | string;
   serviceId?: string;
   subServiceId?: string;
   auditTaskApplicable?: boolean;
@@ -90,9 +92,9 @@ export interface MainParameterPayload {
   overallGroupingValueId?: string;
   transport?: boolean;
   warehouse?: boolean;
-  accessDataFromApi?: string;
+  accessDataFromApi?: boolean | string;
   questions?: string;
-  standardMandatory?: string;
+  standardMandatory?: boolean | string;
   specialCommodityValueId?: string;
   productCategoryId?: string;
   isActive?: boolean;

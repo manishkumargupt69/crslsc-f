@@ -316,6 +316,7 @@ export class LazyDropdownComponent implements OnInit, OnChanges, OnDestroy, Cont
           this.selectedOption = selectedData;
         }
       }
+      this.cdr.markForCheck();
     }
   }
 
