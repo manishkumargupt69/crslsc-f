@@ -240,6 +240,28 @@ export class RoleMenuMappingComponent {
     return this.isNodeSelected(node);
   }
 
+  isAllSelected(): boolean {
+    if (!this.treeStructure?.length) {
+      return false;
+    }
+
+    return this.treeStructure.every(
+      (node) => this.isNodeFullySelected(node) && this.areAllDescendantsFullySelected(node)
+    );
+  }
+
+  onSelectAllChange(checked: boolean): void {
+    for (const root of this.treeStructure) {
+      this.applySelection(root, checked, true, true);
+    }
+
+    if (!checked) {
+      this.selectedNodeKeySet.clear();
+    }
+
+    this.syncSelectedNodesFromSet();
+  }
+
   // Handle checkbox selection with manual parent-child propagation
   handleCheckboxSelection(node: TreeNode, isSelected: boolean) {
     if (isSelected) {
@@ -258,16 +280,24 @@ export class RoleMenuMappingComponent {
     return data.map((item) => this.mapNode(item));
   }
 
-  mapNode(item: any): TreeNode {
+  mapNode(item: any, parent?: TreeNode): TreeNode {
+    const rawActions = Array.isArray(item.availableActions) ? [...item.availableActions] : [];
+    if (rawActions.length > 0 && !rawActions.includes('delete')) {
+      rawActions.push('delete');
+    }
     const node: TreeNode = {
       label: item.componentName,
       key: item.id,
       icon: item.icon,
-      data: { ...item },
+      data: { ...item, availableActions: rawActions },
       selectable: true,
       expanded: true,
-      children: item.children?.length ? item.children.map((child: any) => this.mapNode(child)) : []
+      parent,
+      children: []
     };
+    if (item.children?.length) {
+      node.children = item.children.map((child: any) => this.mapNode(child, node));
+    }
     if (node.key !== undefined) {
       this.nodeLookup.set(node.key, node);
     }

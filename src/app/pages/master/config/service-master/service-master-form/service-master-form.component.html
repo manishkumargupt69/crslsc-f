@@ -22,7 +22,7 @@
 
       <div style="display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem;">
         <p-dropdown [options]="optionsMap['serviceId']" [(ngModel)]="model.serviceId"
-          optionLabel="serviceName.nameCode" optionValue="id"
+          optionLabel="displayName" optionValue="id"
           [placeholder]="t('placeholder.selectService', 'Select a service')"
           (onChange)="onServiceChange()" inputId="service" [appendTo]="'body'" [filter]="true"
           (onFilter)="onServiceDropdownTypeahead($event)" [disabled]="isEditMode"
@@ -148,22 +148,10 @@
 
 <ng-template #nameCol let-sub>
   <ng-container *ngIf="sub.editing; else viewSubName">
-    <app-lazy-dropdown
-      id="subServiceNameId"
-      [endpoint]="subServiceNameEndpoint"
-      [payload]="subServiceNamePayload"
-      [optionLabel]="'nameCode'"
-      [optionValue]="'id'"
-      [labelField]="'nameCode'"
-      [(ngModel)]="sub.subServiceNameId"
-      [selectedOptionData]="sub.subServiceNameId ? { id: sub.subServiceNameId, nameCode: sub.name } : null"
-      (optionSelect)="onSubServiceNameOptionSelect(sub, $event)"
-      [placeholder]="t('placeholder.selectSubService', 'Select Sub Service')"
-      [showClear]="true"
-      [appendToBody]="true"
+    <input pInputText [(ngModel)]="sub.name"
+      [placeholder]="t('placeholder.enterSubServiceName', 'Enter Sub Service Name')"
       class="w-full"
-      style="width: 100%; display: block;">
-    </app-lazy-dropdown>
+      style="width: 100%; display: block;" />
   </ng-container>
   <ng-template #viewSubName>{{ sub.name }}</ng-template>
 </ng-template>

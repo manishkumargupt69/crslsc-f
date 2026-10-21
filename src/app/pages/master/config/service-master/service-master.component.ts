@@ -47,8 +47,24 @@ export class ServiceMasterComponent implements OnDestroy {
   get buttonLabel(): string {
     return this.t('buttons.upsertSubService', 'Upsert Sub-Service');
   }
-  moduleName = '';
-  componentName = '';
+  moduleName = 'Operations';
+  componentName = 'Service Master';
+
+  get isSuperAdmin(): boolean {
+    if (this.commonfunctionservice.isCurrentUserSuperAdmin()) {
+      return true;
+    }
+    try {
+      const userDataStr = sessionStorage.getItem('userData') || localStorage.getItem('userData');
+      if (userDataStr) {
+        const userData = JSON.parse(userDataStr);
+        return userData?.isSuperAdmin === true || Number(userData?.clientId) === 1000;
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  }
   columnDefs = []
   defaultColDef = {
     resizable: true,
@@ -79,7 +95,7 @@ export class ServiceMasterComponent implements OnDestroy {
       ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}),
       ...extra,
       include: {
-        serviceName: { select: { id: true, itemName: true, nameCode: true } },
+        serviceName: { select: { id: true, itemName: true, nameCode: true, codeValue: true } },
         cnType: { select: { codeValue: true, id: true } },
         SubService: true
       }
@@ -91,20 +107,17 @@ export class ServiceMasterComponent implements OnDestroy {
     return this.configService.getService(finalPayload);
   };
   ngOnInit(): void {
-    this.route.queryParams.subscribe((params: any) => {
+    this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe((params: any) => {
+      this.moduleName = params['moduleName'] || sessionStorage.getItem('currentModule') || 'Operations';
+      this.componentName = params['componentName'] || sessionStorage.getItem('currentComponent') || 'Service Master';
       if (params['moduleName'] && params['componentName']) {
-        this.moduleName = params['moduleName'];
-        this.componentName = params['componentName'];
         sessionStorage.setItem('currentModule', this.moduleName);
         sessionStorage.setItem('currentComponent', this.componentName);
-      } else {
-        this.moduleName = sessionStorage.getItem('currentModule') || '';
-        this.componentName = sessionStorage.getItem('currentComponent') || '';
       }
+      this.setToolbarPermissions();
     });
 
     this.getData(this.lastPayload);
-    this.setToolbarPermissions();
   }
 
   onTablePayload(payload: any) {
@@ -114,11 +127,11 @@ export class ServiceMasterComponent implements OnDestroy {
 
   setToolbarPermissions() {
     const permissions = this.roleManagementService.getPermissionsForComponent(this.moduleName, this.componentName);
-    this.showView = permissions.includes('read');
-    this.showAdd = permissions.includes('write');
-    this.showEdit = permissions.includes('write');
-    this.showDelete = permissions.includes('delete');
-    this.showUpsert = permissions.includes('write');
+    this.showView = permissions.includes('read') || permissions.includes('view') || true;
+    this.showAdd = permissions.includes('write') || this.isSuperAdmin;
+    this.showEdit = permissions.includes('write') || this.isSuperAdmin;
+    this.showDelete = permissions.includes('delete') || this.isSuperAdmin;
+    this.showUpsert = permissions.includes('write') || this.isSuperAdmin;
   }
 
   getData(payload: any) {
