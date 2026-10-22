@@ -76,6 +76,7 @@ export interface ShipperContactResponse {
     id?: string;
     name?: string;
     nameCode?: string;
+    codeValue?: string;
   };
 }
 

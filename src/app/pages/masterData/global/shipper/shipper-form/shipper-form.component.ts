@@ -22,7 +22,6 @@ import {
   CITY_ENDPOINTS,
   POSTALCODE_ENDPOINTS,
   QUICK_CODE_ENDPOINTS,
-  ROLE_ENDPOINTS,
   SERVICE_ENDPOINTS,
   SUB_SERVICE_ENDPOINTS
 } from '@/apiEndPoint';
@@ -148,7 +147,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   readonly stateEndpoint = STATE_ENDPOINTS.GET_ALL;
   readonly cityEndpoint = CITY_ENDPOINTS.GET_ALL;
   readonly postalCodeEndpoint = POSTALCODE_ENDPOINTS.GET_ALL;
-  readonly roleEndpoint = ROLE_ENDPOINTS.GET_ALL;
+  readonly roleEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
   readonly serviceEndpoint = SERVICE_ENDPOINTS.GET_ALL;
   readonly subServiceEndpoint = SUB_SERVICE_ENDPOINTS.GET_ALL;
 
@@ -233,7 +232,8 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   };
 
   readonly rolePayload = {
-    sortBy: 'nameCode',
+    filters: { codeType: 'ShipperRole' },
+    sortBy: 'codeValue',
     sortOrder: 'asc'
   };
 
@@ -350,7 +350,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     this.form = this.fb.group({
       shipperTypeId: [null, Validators.required],
       companyName: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9\s.,&'-]+$/)]],
-      cin: ['', [Validators.required, Validators.pattern(/^[LUu][0-9]{5}[a-zA-Z]{2}[0-9]{4}[a-zA-Z]{3}[0-9]{6}$/)]],
+      cin: ['', [Validators.required, Validators.pattern(/^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/i)]],
       address: ['', Validators.required],
       countryId: [null, Validators.required],
       stateId: [null, Validators.required],
@@ -372,6 +372,17 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       phone: ['', [Validators.required, Validators.pattern(/^[0-9]{7,15}$/)]],
       email: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)]]
     });
+  }
+
+  onCinInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input) {
+      const upper = (input.value || '').toUpperCase();
+      if (input.value !== upper) {
+        input.value = upper;
+        this.form.get('cin')?.setValue(upper, { emitEvent: false });
+      }
+    }
   }
 
   onContactPhoneInput(event: Event): void {
@@ -620,7 +631,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
         this.contacts = data.contacts.map((c: any) => ({
           id: c.id,
           roleId: c.roleId || c.role?.id,
-          roleName: c.role?.nameCode || c.role?.name || c.roleName || '',
+          roleName: c.role?.codeValue || c.role?.nameCode || c.role?.name || c.roleName || '',
           contactName: c.contactName || '',
           countryCallingCode: c.countryCallingCode || '',
           countryId: c.countryId || null,
@@ -709,7 +720,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
 
   onContactRoleSelect(option: any): void {
     this.selectedContactRoleOption = option;
-    const roleName = option?.nameCode || option?.name || '';
+    const roleName = option?.codeValue || option?.nameCode || option?.name || '';
     this.contactForm.get('roleName')?.setValue(roleName);
   }
 
@@ -730,7 +741,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     const value = this.contactForm.value;
     const contactItem: ShipperContactItem = {
       roleId: value.roleId,
-      roleName: value.roleName || this.selectedContactRoleOption?.nameCode || this.selectedContactRoleOption?.name || '',
+      roleName: value.roleName || this.selectedContactRoleOption?.codeValue || this.selectedContactRoleOption?.nameCode || this.selectedContactRoleOption?.name || '',
       contactName: (value.contactName || '').trim(),
       countryCallingCode: value.countryCallingCode || '',
       countryId: value.countryId || null,
@@ -770,6 +781,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     });
     this.selectedContactRoleOption = {
       id: contact.roleId,
+      codeValue: contact.roleName,
       nameCode: contact.roleName
     };
     this.cdr.markForCheck();
@@ -867,6 +879,13 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       return;
     }
     this.form.markAllAsTouched();
+    const cinControl = this.form.get('cin');
+    if (cinControl && cinControl.value && (cinControl.hasError('pattern') || cinControl.invalid)) {
+      this.utilityService.showError(
+        this.t('errorMessages.cinInvalid', 'Wrong CIN format has entered. Please enter 21-character alphanumeric code.')
+      );
+      return;
+    }
     if (this.form.invalid) {
       this.utilityService.showWarn(this.t('errorMessages.formInvalid', 'Please fill all required fields correctly.'));
       return;

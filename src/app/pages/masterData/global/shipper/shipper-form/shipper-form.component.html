@@ -56,9 +56,13 @@
         </label>
         <input pInputText id="cin" type="text" formControlName="cin"
           [placeholder]="t('placeholder.enterCin', 'Enter CIN')"
-          [readonly]="isReadOnly" class="w-full uppercase" />
-        <small *ngIf="hasError('cin')" class="p-error text-red-500 text-xs mt-1">
+          [readonly]="isReadOnly" class="w-full uppercase" maxlength="21"
+          (input)="onCinInput($event)" />
+        <small *ngIf="hasError('cin', 'required')" class="p-error text-red-500 text-xs mt-1">
           {{ t('errorMessages.cinRequired', 'CIN is required.') }}
+        </small>
+        <small *ngIf="hasError('cin', 'pattern') && !hasError('cin', 'required')" class="p-error text-red-500 text-xs mt-1">
+          {{ t('errorMessages.cinInvalid', 'Wrong CIN format has entered. Please enter 21-character alphanumeric code.') }}
         </small>
       </div>
 
@@ -256,14 +260,14 @@
       <div *ngIf="!isReadOnly && isSuperAdmin" [formGroup]="contactForm" class="contact-form-inputs mb-4">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start w-full">
 
-          <!-- 1) Role (From Role Master) -->
+          <!-- 1) Role (From Quick Code ShipperRole) -->
           <div class="form-field w-full">
             <label for="contactRoleId">
               {{ t('label.role', 'Role') }} <span class="text-red-500">*</span>
             </label>
             <app-lazy-dropdown id="contactRoleId" formControlName="roleId"
               [endpoint]="roleEndpoint" [payload]="rolePayload"
-              optionLabel="nameCode" optionValue="id" labelField="nameCode"
+              optionLabel="codeValue" optionValue="id" labelField="codeValue"
               [selectedOptionData]="selectedContactRoleOption"
               [value]="contactForm.get('roleId')?.value"
               (valueChange)="contactForm.get('roleId')?.setValue($event); contactForm.get('roleId')?.markAsTouched()"

@@ -150,7 +150,7 @@ export class ShipperComponent implements OnInit {
       subService: true,
       contacts: {
         include: {
-          role: { select: { id: true, name: true, nameCode: true } }
+          role: true
         }
       },
       ...(extra.include || {})
