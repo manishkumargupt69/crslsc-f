@@ -763,6 +763,7 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
       apiSourceId: raw.apiSourceId,
       apiUrl: raw.apiUrl,
       responseTypeId: raw.responseTypeId || null,
+      responseOptions: this.isDescriptiveResponseType ? [] : this.getResponseOptionsArray(),
       serviceId: raw.serviceId || null,
       subServiceId: raw.subServiceId || null,
       auditTaskApplicable: raw.auditTaskApplicable,
@@ -912,8 +913,40 @@ export class MainParameterFormComponent implements OnInit, OnDestroy {
     }
   }
 
+  get isDescriptiveResponseType(): boolean {
+    if (!this.selectedResponseTypeData) return false;
+    const label = typeof this.selectedResponseTypeData === 'object'
+      ? (this.selectedResponseTypeData.codeValue ||
+         this.selectedResponseTypeData.codeDescription ||
+         this.selectedResponseTypeData.name ||
+         this.selectedResponseTypeData.label ||
+         '')
+      : String(this.selectedResponseTypeData);
+    return String(label).trim().toLowerCase() === 'descriptive';
+  }
+
+  get showResponseOptions(): boolean {
+    const val = this.form?.get('responseTypeId')?.value;
+    const hasResponseType = Array.isArray(val) ? val.length > 0 : !!val;
+    return hasResponseType && !this.isDescriptiveResponseType;
+  }
+
+  onResponseTypeValueChange(val: any): void {
+    if (!val) {
+      this.selectedResponseTypeData = null;
+      this.syncResponseOptionsToForm([]);
+      this.newResponseOptionControl.reset();
+      this.cdr.markForCheck();
+    }
+  }
+
   onResponseTypeSelect(item: any): void {
     this.selectedResponseTypeData = item || null;
+    if (this.isDescriptiveResponseType) {
+      this.syncResponseOptionsToForm([]);
+      this.newResponseOptionControl.reset();
+    }
+    this.cdr.markForCheck();
   }
 
   onServiceValueChange(serviceId: any): void {
