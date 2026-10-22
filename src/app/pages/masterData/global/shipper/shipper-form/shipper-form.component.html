@@ -56,9 +56,13 @@
         </label>
         <input pInputText id="cin" type="text" formControlName="cin"
           [placeholder]="t('placeholder.enterCin', 'Enter CIN')"
-          [readonly]="isReadOnly" class="w-full uppercase" />
-        <small *ngIf="hasError('cin')" class="p-error text-red-500 text-xs mt-1">
+          [readonly]="isReadOnly" class="w-full uppercase" maxlength="21"
+          (input)="onCinInput($event)" />
+        <small *ngIf="hasError('cin', 'required')" class="p-error text-red-500 text-xs mt-1">
           {{ t('errorMessages.cinRequired', 'CIN is required.') }}
+        </small>
+        <small *ngIf="hasError('cin', 'pattern') && !hasError('cin', 'required')" class="p-error text-red-500 text-xs mt-1">
+          {{ t('errorMessages.cinInvalid', 'Wrong CIN format has entered. Please enter 21-character alphanumeric code.') }}
         </small>
       </div>
 

@@ -350,7 +350,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     this.form = this.fb.group({
       shipperTypeId: [null, Validators.required],
       companyName: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9\s.,&'-]+$/)]],
-      cin: ['', [Validators.required, Validators.pattern(/^[LUu][0-9]{5}[a-zA-Z]{2}[0-9]{4}[a-zA-Z]{3}[0-9]{6}$/)]],
+      cin: ['', [Validators.required, Validators.pattern(/^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/i)]],
       address: ['', Validators.required],
       countryId: [null, Validators.required],
       stateId: [null, Validators.required],
@@ -372,6 +372,17 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       phone: ['', [Validators.required, Validators.pattern(/^[0-9]{7,15}$/)]],
       email: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)]]
     });
+  }
+
+  onCinInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input) {
+      const upper = (input.value || '').toUpperCase();
+      if (input.value !== upper) {
+        input.value = upper;
+        this.form.get('cin')?.setValue(upper, { emitEvent: false });
+      }
+    }
   }
 
   onContactPhoneInput(event: Event): void {
@@ -868,6 +879,13 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       return;
     }
     this.form.markAllAsTouched();
+    const cinControl = this.form.get('cin');
+    if (cinControl && cinControl.value && (cinControl.hasError('pattern') || cinControl.invalid)) {
+      this.utilityService.showError(
+        this.t('errorMessages.cinInvalid', 'Wrong CIN format has entered. Please enter 21-character alphanumeric code.')
+      );
+      return;
+    }
     if (this.form.invalid) {
       this.utilityService.showWarn(this.t('errorMessages.formInvalid', 'Please fill all required fields correctly.'));
       return;

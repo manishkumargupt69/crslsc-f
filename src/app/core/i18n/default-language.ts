@@ -3654,6 +3654,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "shipperTypeRequired": "Shipper Type is required.",
         "companyNameRequired": "Company Name is required.",
         "cinRequired": "CIN is required.",
+        "cinInvalid": "Wrong CIN format has entered. Please enter 21-character alphanumeric code.",
         "expiryDateRequired": "Expiry Date is required.",
         "domainRequired": "Domain is required.",
         "serviceRequired": "Service is required.",
