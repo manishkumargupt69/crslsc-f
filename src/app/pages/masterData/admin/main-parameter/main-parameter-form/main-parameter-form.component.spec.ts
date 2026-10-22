@@ -370,6 +370,25 @@ describe('MainParameterFormComponent', () => {
     expect(component.selectedResponseTypeData).toEqual(opt);
   });
 
+  it('should hide response options and clear list when response type is Descriptive', () => {
+    component.form.get('responseTypeId')?.setValue('rt-desc');
+    component.newResponseOptionControl.setValue('Option A');
+    component.addResponseOption();
+    expect(component.responseOptionsList).toEqual(['Option A']);
+
+    component.onResponseTypeSelect({ id: 'rt-desc', codeValue: 'Descriptive' });
+    expect(component.isDescriptiveResponseType).toBeTrue();
+    expect(component.showResponseOptions).toBeFalse();
+    expect(component.responseOptionsList).toEqual([]);
+  });
+
+  it('should show response options when response type is not Descriptive', () => {
+    component.form.get('responseTypeId')?.setValue('rt-single');
+    component.onResponseTypeSelect({ id: 'rt-single', codeValue: 'Single Choice' });
+    expect(component.isDescriptiveResponseType).toBeFalse();
+    expect(component.showResponseOptions).toBeTrue();
+  });
+
   it('should resolve country and state names asynchronously when payload contains only UUIDs', () => {
     serviceSpy.getCountry.and.returnValue(of({ data: { data: [{ id: 'c-uuid-99', nameCode: 'India', name: 'India' }] } }));
     serviceSpy.getState.and.returnValue(of({ data: { data: [{ id: 's-uuid-99', nameCode: 'Haryana', name: 'Haryana' }] } }));

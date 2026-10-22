@@ -22,7 +22,6 @@ import {
   CITY_ENDPOINTS,
   POSTALCODE_ENDPOINTS,
   QUICK_CODE_ENDPOINTS,
-  ROLE_ENDPOINTS,
   SERVICE_ENDPOINTS,
   SUB_SERVICE_ENDPOINTS
 } from '@/apiEndPoint';
@@ -148,7 +147,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   readonly stateEndpoint = STATE_ENDPOINTS.GET_ALL;
   readonly cityEndpoint = CITY_ENDPOINTS.GET_ALL;
   readonly postalCodeEndpoint = POSTALCODE_ENDPOINTS.GET_ALL;
-  readonly roleEndpoint = ROLE_ENDPOINTS.GET_ALL;
+  readonly roleEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
   readonly serviceEndpoint = SERVICE_ENDPOINTS.GET_ALL;
   readonly subServiceEndpoint = SUB_SERVICE_ENDPOINTS.GET_ALL;
 
@@ -233,7 +232,8 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   };
 
   readonly rolePayload = {
-    sortBy: 'nameCode',
+    filters: { codeType: 'ShipperRole' },
+    sortBy: 'codeValue',
     sortOrder: 'asc'
   };
 
@@ -620,7 +620,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
         this.contacts = data.contacts.map((c: any) => ({
           id: c.id,
           roleId: c.roleId || c.role?.id,
-          roleName: c.role?.nameCode || c.role?.name || c.roleName || '',
+          roleName: c.role?.codeValue || c.role?.nameCode || c.role?.name || c.roleName || '',
           contactName: c.contactName || '',
           countryCallingCode: c.countryCallingCode || '',
           countryId: c.countryId || null,
@@ -709,7 +709,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
 
   onContactRoleSelect(option: any): void {
     this.selectedContactRoleOption = option;
-    const roleName = option?.nameCode || option?.name || '';
+    const roleName = option?.codeValue || option?.nameCode || option?.name || '';
     this.contactForm.get('roleName')?.setValue(roleName);
   }
 
@@ -730,7 +730,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     const value = this.contactForm.value;
     const contactItem: ShipperContactItem = {
       roleId: value.roleId,
-      roleName: value.roleName || this.selectedContactRoleOption?.nameCode || this.selectedContactRoleOption?.name || '',
+      roleName: value.roleName || this.selectedContactRoleOption?.codeValue || this.selectedContactRoleOption?.nameCode || this.selectedContactRoleOption?.name || '',
       contactName: (value.contactName || '').trim(),
       countryCallingCode: value.countryCallingCode || '',
       countryId: value.countryId || null,
@@ -770,6 +770,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     });
     this.selectedContactRoleOption = {
       id: contact.roleId,
+      codeValue: contact.roleName,
       nameCode: contact.roleName
     };
     this.cdr.markForCheck();

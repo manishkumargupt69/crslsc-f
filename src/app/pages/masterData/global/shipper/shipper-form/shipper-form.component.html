@@ -256,14 +256,14 @@
       <div *ngIf="!isReadOnly && isSuperAdmin" [formGroup]="contactForm" class="contact-form-inputs mb-4">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start w-full">
 
-          <!-- 1) Role (From Role Master) -->
+          <!-- 1) Role (From Quick Code ShipperRole) -->
           <div class="form-field w-full">
             <label for="contactRoleId">
               {{ t('label.role', 'Role') }} <span class="text-red-500">*</span>
             </label>
             <app-lazy-dropdown id="contactRoleId" formControlName="roleId"
               [endpoint]="roleEndpoint" [payload]="rolePayload"
-              optionLabel="nameCode" optionValue="id" labelField="nameCode"
+              optionLabel="codeValue" optionValue="id" labelField="codeValue"
               [selectedOptionData]="selectedContactRoleOption"
               [value]="contactForm.get('roleId')?.value"
               (valueChange)="contactForm.get('roleId')?.setValue($event); contactForm.get('roleId')?.markAsTouched()"
