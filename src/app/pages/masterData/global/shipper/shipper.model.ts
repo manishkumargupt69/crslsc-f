@@ -12,6 +12,20 @@ export interface ShipperContactItem extends ShipperContactPayload {
   countryId?: string | null;
 }
 
+export interface ShipperServiceItemPayload {
+  serviceId: string;
+  subServiceId: string[];
+}
+
+export interface ShipperServiceTableRow {
+  id?: string;
+  serviceId: string;
+  serviceName: string;
+  subServiceId: string[];
+  subServiceNames: string[];
+  subServicesDisplay?: string;
+}
+
 export interface CreateShipperPayload {
   companyName: string;
   cin: string;
@@ -23,8 +37,8 @@ export interface CreateShipperPayload {
   postalCodeId: string;
   expiryDate: string;
   domainId: string;
-  serviceId: string;
-  subServiceId: string;
+  services: ShipperServiceItemPayload[];
+  include?: Record<string, any>;
   isActive: boolean;
   contacts: ShipperContactPayload[];
 }
@@ -40,8 +54,8 @@ export interface UpdateShipperPayload {
   postalCodeId: string;
   expiryDate: string;
   domainId: string;
-  serviceId: string;
-  subServiceId: string;
+  services: ShipperServiceItemPayload[];
+  include?: Record<string, any>;
   isActive: boolean;
   contacts: ShipperContactPayload[];
 }
@@ -92,8 +106,8 @@ export interface ShipperDetailResponse {
   postalCodeId: string;
   expiryDate: string;
   domainId: string;
-  serviceId: string;
-  subServiceId: string;
+  serviceId?: string | string[];
+  subServiceId?: string | string[];
   isActive: boolean;
   contacts: ShipperContactResponse[];
   shipperType?: { id?: string; codeValue?: string };
@@ -102,11 +116,8 @@ export interface ShipperDetailResponse {
   city?: { id?: string; name?: string };
   postalCode?: { id?: string; code?: string };
   domain?: { id?: string; codeValue?: string };
-  service?: {
-    id?: string;
-    codeValue?: string;
-    nameCode?: string;
-    serviceName?: { id?: string; codeValue?: string; nameCode?: string; itemName?: string };
-  };
-  subService?: { id?: string; name?: string; codeValue?: string };
+  service?: any;
+  subService?: any;
+  services?: any[];
+  subServices?: any[];
 }
