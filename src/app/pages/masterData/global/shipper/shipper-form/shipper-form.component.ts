@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewInit, ViewChild, TemplateRef, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, OnInit, AfterViewInit, OnDestroy, ViewChild, TemplateRef, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -10,6 +10,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { TooltipModule } from 'primeng/tooltip';
 import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.component';
+import { LazyMultiselectDropdownComponent } from '@/shared/lazy-multiselect-dropdown/lazy-multiselect-dropdown.component';
 import { SortableFilterTableComponent, SortableFilterColumn } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { UtilityService } from '@/layout/service/utility.service';
@@ -29,7 +30,8 @@ import {
   CreateShipperPayload,
   UpdateShipperPayload,
   ShipperDetailPayload,
-  ShipperContactItem
+  ShipperContactItem,
+  ShipperServiceTableRow
 } from '../shipper.model';
 
 export type ShipperContact = ShipperContactItem;
@@ -48,12 +50,13 @@ export type ShipperContact = ShipperContactItem;
     DialogModule,
     TooltipModule,
     LazyDropdownComponent,
+    LazyMultiselectDropdownComponent,
     SortableFilterTableComponent
   ],
   templateUrl: './shipper-form.component.html',
   styleUrl: './shipper-form.component.scss'
 })
-export class ShipperFormComponent implements OnInit, AfterViewInit {
+export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -67,6 +70,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
 
   private readonly navigationInfo: any;
   private isPopulating = false;
+  private isDestroyed = false;
 
   constructor() {
     const nav = this.router.getCurrentNavigation();
@@ -101,12 +105,17 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   }
 
   @ViewChild('sortableTable') sortableTable!: SortableFilterTableComponent;
+  @ViewChild('servicesTable') servicesTable!: SortableFilterTableComponent;
   @ViewChild('lineNoCol', { static: false }) lineNoCol!: TemplateRef<any>;
   @ViewChild('actionCol', { static: false }) actionCol!: TemplateRef<any>;
+  @ViewChild('serviceActionCol', { static: false }) serviceActionCol!: TemplateRef<any>;
+  @ViewChild('subServicesCell', { static: false }) subServicesCell!: TemplateRef<any>;
 
   cellTemplatesMap: { [key: string]: TemplateRef<any> } = {};
+  serviceCellTemplatesMap: { [key: string]: TemplateRef<any> } = {};
 
   form!: FormGroup;
+  serviceEntryForm!: FormGroup;
   contactForm!: FormGroup;
 
   shipperId: string | null = null;
@@ -115,6 +124,15 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   isSubmitting = false;
   isExiting = false;
   returnUrl = '/masterData/global/shipper';
+
+  // Services Table State
+  servicesTableColumns: SortableFilterColumn[] = [];
+  servicesTableData: ShipperServiceTableRow[] = [];
+  selectedServiceEntryOption: any = null;
+  selectedSubServiceEntryOptions: any[] = [];
+  editingServiceIndex: number | null = null;
+  showDeleteServiceDialog = false;
+  serviceToDeleteIndex: number | null = null;
 
   contacts: ShipperContactItem[] = [];
   editingContactIndex: number | null = null;
@@ -137,9 +155,11 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   selectedCityOption: any = null;
   selectedPostalCodeOption: any = null;
   selectedDomainOption: any = null;
-  selectedServiceOption: any = null;
-  selectedSubServiceOption: any = null;
   selectedContactRoleOption: any = null;
+
+  get isEditingService(): boolean {
+    return this.editingServiceIndex !== null;
+  }
 
   // Endpoints
   readonly quickCodeEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
@@ -203,14 +223,43 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     sortOrder: 'asc'
   };
 
-  get subServicePayload(): any {
-    const serviceId = this.form?.get('serviceId')?.value;
+  get subServiceEntryPayload(): any {
+    const sId = this.serviceEntryForm?.get('serviceId')?.value;
+    if (!sId) {
+      return {
+        select: { id: true, name: true, serviceMasterId: true },
+        sortBy: 'name',
+        sortOrder: 'asc',
+        limit: 0
+      };
+    }
+
     return {
-      filters: serviceId ? { serviceMasterId: serviceId } : {},
+      filters: {
+        serviceMasterId: sId
+      },
+      select: { id: true, name: true, serviceMasterId: true },
       sortBy: 'name',
-      sortOrder: 'asc'
+      sortOrder: 'asc',
+      limit: 100
     };
   }
+
+  subServiceResponseTransform = (res: any): any[] => {
+    const list = res?.data?.data || res?.data || [];
+    if (!Array.isArray(list)) {
+      return [];
+    }
+    return list.map((item: any) => {
+      const label = item.name || item.codeValue || item.subServiceName || '';
+      return {
+        ...item,
+        name: label,
+        displayName: label,
+        serviceMasterId: item.serviceMasterId || item.serviceId
+      };
+    });
+  };
 
   serviceResponseTransform = (res: any): any[] => {
     const list = res?.data?.data || res?.data || [];
@@ -343,7 +392,15 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     this.cellTemplatesMap = {
       lineNo: this.lineNoCol
     };
+    this.serviceCellTemplatesMap = {
+      lineNo: this.lineNoCol,
+      subServicesDisplay: this.subServicesCell
+    };
     this.cdr.markForCheck();
+  }
+
+  ngOnDestroy(): void {
+    this.isDestroyed = true;
   }
 
   private initForms(): void {
@@ -358,9 +415,14 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       postalCodeId: [null, Validators.required],
       expiryDate: [null, Validators.required],
       domainId: [null, Validators.required],
-      serviceId: [null, Validators.required],
-      subServiceId: [null, Validators.required],
+      serviceId: [[]],
+      subServiceId: [[]],
       isActive: [true]
+    });
+
+    this.serviceEntryForm = this.fb.group({
+      serviceId: [null, Validators.required],
+      subServiceId: [[], Validators.required]
     });
 
     this.contactForm = this.fb.group({
@@ -395,6 +457,33 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
   }
 
   private initColumns(): void {
+    this.servicesTableColumns = [
+      {
+        key: 'lineNo',
+        header: '#',
+        sortable: false,
+        filterable: false,
+        minWidth: '4rem',
+        align: 'center'
+      },
+      {
+        key: 'serviceName',
+        header: this.t('label.service', 'Service'),
+        sortable: true,
+        filterable: true,
+        minWidth: '14rem',
+        getValue: (row: any) => row.serviceName || ''
+      },
+      {
+        key: 'subServicesDisplay',
+        header: this.t('label.subServices', 'Sub Services'),
+        sortable: true,
+        filterable: true,
+        minWidth: '20rem',
+        getValue: (row: any) => row.subServicesDisplay || (row.subServiceNames ? row.subServiceNames.join(', ') : '')
+      }
+    ];
+
     this.tableColumns = [
       {
         key: 'lineNo',
@@ -494,6 +583,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
 
     if (this.isReadOnly) {
       this.form.disable({ emitEvent: false });
+      this.serviceEntryForm.disable({ emitEvent: false });
       this.contactForm.disable({ emitEvent: false });
     }
 
@@ -513,6 +603,20 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
         domain: true,
         service: true,
         subService: true,
+        services: {
+          include: {
+            service: {
+              include: {
+                serviceName: true
+              }
+            },
+            subServices: {
+              include: {
+                subService: true
+              }
+            }
+          }
+        },
         contacts: {
           include: {
             role: true
@@ -541,6 +645,52 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     });
   }
 
+  private normalizeIdArray(val: any): string[] {
+    if (!val) return [];
+    if (Array.isArray(val)) {
+      return val
+        .map((item: any) =>
+          typeof item === 'object' && item !== null
+            ? (item.serviceId || item.subServiceId || item.id)
+            : item
+        )
+        .filter((id: any) => typeof id === 'string' && id.trim().length > 0);
+    }
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      if (!trimmed) return [];
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          return this.normalizeIdArray(parsed);
+        } catch {
+          // not JSON
+        }
+      }
+      if (trimmed.includes(',')) {
+        return trimmed
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean);
+      }
+      return [trimmed];
+    }
+    if (typeof val === 'object' && val !== null) {
+      const targetId = val.serviceId || val.subServiceId || val.id;
+      if (typeof targetId === 'string' && targetId.trim().length > 0) {
+        return [targetId.trim()];
+      }
+    }
+    return [];
+  }
+
+  private buildServicesPayload(): Array<{ serviceId: string; subServiceId: string[] }> {
+    return this.servicesTableData.map(item => ({
+      serviceId: item.serviceId,
+      subServiceId: [...item.subServiceId]
+    }));
+  }
+
   private patchFormValues(data: any): void {
     if (!data) return;
 
@@ -558,8 +708,111 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       const cityId = data.cityId || data.city?.id || null;
       const postalCodeId = data.postalCodeId || data.postalCode?.id || null;
       const domainId = data.domainId || data.domain?.id || null;
-      const serviceId = data.serviceId || data.service?.id || null;
-      const subServiceId = data.subServiceId || data.subService?.id || null;
+
+      let rawServices = data.services ?? data.shipperServices ?? data.serviceList ?? data.shipperService;
+      if (typeof rawServices === 'string') {
+        const trimmed = rawServices.trim();
+        if ((trimmed.startsWith('[') && trimmed.endsWith(']')) || (trimmed.startsWith('{') && trimmed.endsWith('}'))) {
+          try {
+            rawServices = JSON.parse(trimmed);
+          } catch {
+            // not valid JSON
+          }
+        }
+      }
+      if (rawServices && !Array.isArray(rawServices) && typeof rawServices === 'object') {
+        rawServices = [rawServices];
+      }
+
+      const parsedTableRows: ShipperServiceTableRow[] = [];
+      const rowsByServiceId = new Map<string, ShipperServiceTableRow>();
+
+      if (Array.isArray(rawServices) && rawServices.length > 0) {
+        rawServices.forEach((s: any) => {
+          const sId = typeof s === 'string'
+            ? s.trim()
+            : (s?.serviceId || s?.id || s?.service?.id || '');
+          if (!sId) return;
+
+          const sDisplay = typeof s === 'object' && s !== null
+            ? (s.displayName || s.serviceName?.codeValue || s.serviceName?.nameCode || s.nameCode || s.codeValue || s.service?.displayName || s.service?.serviceName?.codeValue || s.service?.nameCode || s.service?.name || '')
+            : '';
+
+          const rawSubs = s?.subServiceId ?? s?.subServices ?? s?.subService ?? s?.subservices ?? s?.subServiceIds ?? s?.sub_service_id;
+          const rowSubIds: string[] = [];
+          const rowSubNames: string[] = [];
+
+          if (Array.isArray(rawSubs)) {
+            rawSubs.forEach((subItem: any) => {
+              const subId = typeof subItem === 'string'
+                ? subItem.trim()
+                : (subItem?.subServiceId || subItem?.subService?.id || subItem?.id || '');
+              if (subId) {
+                rowSubIds.push(subId);
+                const subName = typeof subItem === 'object' && subItem !== null
+                  ? (subItem?.subService?.name || subItem?.subService?.codeValue || subItem?.name || subItem?.codeValue || subItem?.subServiceName || subItem?.displayName || '')
+                  : '';
+                rowSubNames.push(subName || subId);
+              }
+            });
+          } else if (rawSubs) {
+            const normalized = this.normalizeIdArray(rawSubs);
+            normalized.forEach(subId => {
+              rowSubIds.push(subId);
+              const subName = typeof rawSubs === 'object' && rawSubs !== null && (rawSubs.id === subId || rawSubs.subServiceId === subId)
+                ? (rawSubs?.subService?.name || rawSubs?.name || rawSubs?.codeValue || rawSubs?.subServiceName || rawSubs?.displayName || '')
+                : '';
+              rowSubNames.push(subName || subId);
+            });
+          }
+
+          if (rowsByServiceId.has(sId)) {
+            const existing = rowsByServiceId.get(sId)!;
+            const mergedIds = Array.from(new Set([...existing.subServiceId, ...rowSubIds]));
+            const mergedNames = Array.from(new Set([...existing.subServiceNames, ...rowSubNames]));
+            rowsByServiceId.set(sId, {
+              ...existing,
+              serviceName: existing.serviceName || sDisplay || sId,
+              subServiceId: mergedIds,
+              subServiceNames: mergedNames,
+              subServicesDisplay: mergedNames.join(', ')
+            });
+          } else {
+            rowsByServiceId.set(sId, {
+              id: s?.id,
+              serviceId: sId,
+              serviceName: sDisplay || sId,
+              subServiceId: rowSubIds,
+              subServiceNames: rowSubNames,
+              subServicesDisplay: rowSubNames.join(', ')
+            });
+          }
+        });
+
+        parsedTableRows.push(...Array.from(rowsByServiceId.values()));
+      }
+
+      const rootSubServices = data.subServices ?? data.subServiceList ?? data.shipperSubServices;
+      if (Array.isArray(rootSubServices) && rootSubServices.length > 0) {
+        rootSubServices.forEach((sub: any) => {
+          const parentServiceId = sub?.serviceMasterId || sub?.serviceId || sub?.subService?.serviceMasterId;
+          const subId = typeof sub === 'string' ? sub.trim() : (sub?.subServiceId || sub?.subService?.id || sub?.id || '');
+          const subName = typeof sub === 'object' && sub !== null
+            ? (sub?.subService?.name || sub?.name || sub?.codeValue || sub?.subServiceName || sub?.displayName || '')
+            : '';
+          if (parentServiceId && subId) {
+            const targetRow = parsedTableRows.find(r => r.serviceId === parentServiceId);
+            if (targetRow && !targetRow.subServiceId.includes(subId)) {
+              targetRow.subServiceId.push(subId);
+              targetRow.subServiceNames.push(subName || subId);
+              targetRow.subServicesDisplay = targetRow.subServiceNames.join(', ');
+            }
+          }
+        });
+      }
+
+      this.servicesTableData = parsedTableRows;
+      this.syncFormServiceControls();
 
       this.form.patchValue({
         shipperTypeId,
@@ -572,8 +825,8 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
         postalCodeId,
         expiryDate: expiry,
         domainId,
-        serviceId,
-        subServiceId,
+        serviceId: this.servicesTableData.map(s => s.serviceId),
+        subServiceId: Array.from(new Set(this.servicesTableData.flatMap(s => s.subServiceId))),
         isActive: data.isActive !== undefined ? !!data.isActive : true
       });
 
@@ -601,31 +854,6 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
         const codeValue = data.domain?.codeValue || data.domainName || '';
         this.selectedDomainOption = { id: domainId, codeValue };
       }
-      if (serviceId) {
-        const display =
-          data.service?.displayName ||
-          data.service?.serviceName?.codeValue ||
-          data.service?.serviceName?.nameCode ||
-          data.service?.nameCode ||
-          data.service?.codeValue ||
-          data.service?.serviceName?.itemName ||
-          data.serviceName ||
-          '';
-        this.selectedServiceOption = {
-          id: serviceId,
-          displayName: display,
-          nameCode: display,
-          codeValue: display
-        };
-      }
-      if (subServiceId) {
-        const subName = data.subService?.name || data.subService?.codeValue || data.subServiceName || '';
-        this.selectedSubServiceOption = {
-          id: subServiceId,
-          name: subName,
-          codeValue: subName
-        };
-      }
 
       if (Array.isArray(data.contacts)) {
         this.contacts = data.contacts.map((c: any) => ({
@@ -643,14 +871,102 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       if (this.isReadOnly || !this.isSuperAdmin) {
         this.isReadOnly = true;
         this.form.disable({ emitEvent: false });
+        this.serviceEntryForm.disable({ emitEvent: false });
         this.contactForm.disable({ emitEvent: false });
       }
+
+      this.resolveServiceTableLabels();
     } finally {
       this.isPopulating = false;
     }
 
     this.cdr.markForCheck();
     this.cdr.detectChanges();
+  }
+
+  private resolveServiceTableLabels(): void {
+    if (!this.servicesTableData.length || this.isDestroyed) return;
+
+    // 1. Resolve missing service names
+    const missingServiceIds = this.servicesTableData
+      .filter(row => !row.serviceName || row.serviceName === row.serviceId)
+      .map(row => row.serviceId);
+
+    if (missingServiceIds.length > 0) {
+      const payload: any = {
+        filters: missingServiceIds.length === 1 ? { id: missingServiceIds[0] } : { id: { in: missingServiceIds } },
+        include: { serviceName: true },
+        limit: Math.max(50, missingServiceIds.length)
+      };
+
+      this.globalService.getService(payload).subscribe({
+        next: (res: any) => {
+          if (this.isDestroyed) return;
+          const transformed = this.serviceResponseTransform(res);
+          if (Array.isArray(transformed) && transformed.length > 0) {
+            const lookup = new Map<string, string>();
+            transformed.forEach((t: any) => {
+              if (t.id) {
+                lookup.set(t.id, t.displayName || t.nameCode || t.id);
+              }
+            });
+            this.servicesTableData = this.servicesTableData.map(row => {
+              if (lookup.has(row.serviceId)) {
+                return { ...row, serviceName: lookup.get(row.serviceId)! };
+              }
+              return row;
+            });
+            this.cdr.markForCheck();
+          }
+        },
+        error: () => {}
+      });
+    }
+
+    // 2. Resolve missing sub-service names
+    const allSubIds = Array.from(new Set(this.servicesTableData.flatMap(row => row.subServiceId)));
+    const missingSubIds = allSubIds.filter(id => {
+      const hasResolvedName = this.servicesTableData.some(row => {
+        const idx = row.subServiceId.indexOf(id);
+        return idx !== -1 && row.subServiceNames?.[idx] && row.subServiceNames[idx] !== id;
+      });
+      return !hasResolvedName;
+    });
+
+    if (missingSubIds.length > 0) {
+      const payload: any = {
+        filters: missingSubIds.length === 1 ? { id: missingSubIds[0] } : { id: { in: missingSubIds } },
+        select: { id: true, name: true, serviceMasterId: true },
+        limit: Math.max(100, missingSubIds.length)
+      };
+
+      this.globalService.getSubService(payload).subscribe({
+        next: (res: any) => {
+          if (this.isDestroyed) return;
+          const transformed = this.subServiceResponseTransform(res);
+          if (Array.isArray(transformed) && transformed.length > 0) {
+            const lookup = new Map<string, string>();
+            transformed.forEach((t: any) => {
+              if (t.id) {
+                lookup.set(t.id, t.name || t.displayName || t.id);
+              }
+            });
+            this.servicesTableData = this.servicesTableData.map(row => {
+              const updatedNames = row.subServiceId.map((id, idx) => {
+                return lookup.get(id) || row.subServiceNames?.[idx] || id;
+              });
+              return {
+                ...row,
+                subServiceNames: updatedNames,
+                subServicesDisplay: updatedNames.join(', ')
+              };
+            });
+            this.cdr.markForCheck();
+          }
+        },
+        error: () => {}
+      });
+    }
   }
 
   // Dropdown Select handlers
@@ -693,29 +1009,183 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     this.selectedDomainOption = option;
   }
 
-  onServiceValueChange(serviceId: any): void {
+  onServiceEntrySelect(option: any): void {
+    this.selectedServiceEntryOption = option;
     if (this.isPopulating) return;
-    const previousServiceId = this.form.get('serviceId')?.value;
-    if (serviceId !== previousServiceId) {
-      this.form.get('serviceId')?.setValue(serviceId);
-      this.form.get('serviceId')?.markAsTouched();
-      this.form.get('subServiceId')?.reset();
-      this.selectedSubServiceOption = null;
-    }
+    this.serviceEntryForm.get('subServiceId')?.reset([]);
+    this.selectedSubServiceEntryOptions = [];
+    this.cdr.markForCheck();
   }
 
-  onServiceSelect(option: any): void {
+  onSubServiceEntryValueChange(subServiceIds: any): void {
     if (this.isPopulating) return;
-    const previousServiceId = this.form.get('serviceId')?.value;
-    this.selectedServiceOption = option;
-    if (previousServiceId !== option?.id) {
-      this.form.get('subServiceId')?.reset();
-      this.selectedSubServiceOption = null;
-    }
+    const normalizedIds: string[] = this.normalizeIdArray(subServiceIds);
+    this.serviceEntryForm.get('subServiceId')?.setValue(normalizedIds);
+    this.serviceEntryForm.get('subServiceId')?.markAsTouched();
   }
 
-  onSubServiceSelect(option: any): void {
-    this.selectedSubServiceOption = option;
+  onSubServiceEntrySelect(options: any[]): void {
+    if (this.isPopulating) return;
+    this.selectedSubServiceEntryOptions = Array.isArray(options) ? options : [];
+  }
+
+  addOrUpdateService(): void {
+    if (this.isReadOnly || !this.isSuperAdmin) {
+      return;
+    }
+    this.serviceEntryForm.markAllAsTouched();
+    if (this.serviceEntryForm.invalid) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.fillRequiredFields', 'Please select both Service and at least one Sub Service.')
+      );
+      return;
+    }
+
+    const serviceId = this.serviceEntryForm.get('serviceId')?.value;
+    const subServiceIds = this.normalizeIdArray(this.serviceEntryForm.get('subServiceId')?.value);
+
+    if (!serviceId || subServiceIds.length === 0) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.fillRequiredFields', 'Please select both Service and at least one Sub Service.')
+      );
+      return;
+    }
+
+    const duplicateIndex = this.servicesTableData.findIndex(s => s.serviceId === serviceId);
+    if (this.editingServiceIndex === null) {
+      if (duplicateIndex !== -1) {
+        this.utilityService.showWarn(
+          this.t(
+            'errorMessages.duplicateServiceError',
+            'This service has already been added. Please edit the existing entry to change its sub-services.'
+          )
+        );
+        return;
+      }
+    } else {
+      if (duplicateIndex !== -1 && duplicateIndex !== this.editingServiceIndex) {
+        this.utilityService.showWarn(
+          this.t(
+            'errorMessages.duplicateServiceError',
+            'Another entry with this service already exists in the table.'
+          )
+        );
+        return;
+      }
+    }
+
+    const serviceName =
+      this.selectedServiceEntryOption?.displayName ||
+      this.selectedServiceEntryOption?.nameCode ||
+      this.selectedServiceEntryOption?.name ||
+      serviceId;
+
+    const subServiceNames = subServiceIds.map(id => {
+      const opt = this.selectedSubServiceEntryOptions.find(o => o.id === id);
+      return opt?.name || opt?.displayName || id;
+    });
+
+    const item: ShipperServiceTableRow = {
+      serviceId,
+      serviceName,
+      subServiceId: subServiceIds,
+      subServiceNames,
+      subServicesDisplay: subServiceNames.join(', ')
+    };
+
+    if (this.editingServiceIndex !== null) {
+      const updated = [...this.servicesTableData];
+      updated[this.editingServiceIndex] = {
+        ...updated[this.editingServiceIndex],
+        ...item
+      };
+      this.servicesTableData = updated;
+      this.editingServiceIndex = null;
+    } else {
+      this.servicesTableData = [...this.servicesTableData, item];
+    }
+
+    this.resetServiceEntryForm();
+    this.syncFormServiceControls();
+    this.cdr.markForCheck();
+  }
+
+  editService(row: ShipperServiceTableRow, index: number): void {
+    if (this.isReadOnly || !this.isSuperAdmin) {
+      return;
+    }
+    this.editingServiceIndex = index;
+    this.serviceEntryForm.patchValue({
+      serviceId: row.serviceId,
+      subServiceId: [...row.subServiceId]
+    });
+    this.selectedServiceEntryOption = {
+      id: row.serviceId,
+      displayName: row.serviceName,
+      nameCode: row.serviceName
+    };
+    this.selectedSubServiceEntryOptions = row.subServiceId.map((id, idx) => ({
+      id,
+      name: row.subServiceNames?.[idx] || id,
+      displayName: row.subServiceNames?.[idx] || id,
+      serviceMasterId: row.serviceId
+    }));
+    this.cdr.markForCheck();
+  }
+
+  cancelServiceEdit(): void {
+    this.editingServiceIndex = null;
+    this.resetServiceEntryForm();
+  }
+
+  confirmDeleteService(index: number): void {
+    if (this.isReadOnly || !this.isSuperAdmin) {
+      return;
+    }
+    this.serviceToDeleteIndex = index;
+    this.showDeleteServiceDialog = true;
+  }
+
+  handleDeleteServiceConfirmed(): void {
+    if (this.isReadOnly || !this.isSuperAdmin) {
+      return;
+    }
+    if (this.serviceToDeleteIndex !== null && this.serviceToDeleteIndex >= 0) {
+      this.servicesTableData = this.servicesTableData.filter((_, idx) => idx !== this.serviceToDeleteIndex);
+      if (this.editingServiceIndex === this.serviceToDeleteIndex) {
+        this.cancelServiceEdit();
+      }
+    }
+    this.serviceToDeleteIndex = null;
+    this.showDeleteServiceDialog = false;
+    this.syncFormServiceControls();
+    this.cdr.markForCheck();
+  }
+
+  handleDeleteServiceCancelled(): void {
+    this.serviceToDeleteIndex = null;
+    this.showDeleteServiceDialog = false;
+  }
+
+  private resetServiceEntryForm(): void {
+    this.serviceEntryForm.reset({
+      serviceId: null,
+      subServiceId: []
+    });
+    this.selectedServiceEntryOption = null;
+    this.selectedSubServiceEntryOptions = [];
+  }
+
+  private syncFormServiceControls(): void {
+    const serviceIds = this.servicesTableData.map(s => s.serviceId);
+    const subServiceIds = Array.from(new Set(this.servicesTableData.flatMap(s => s.subServiceId)));
+    this.form?.get('serviceId')?.setValue(serviceIds);
+    this.form?.get('subServiceId')?.setValue(subServiceIds);
+  }
+
+  hasServiceEntryError(controlName: string, errorName = 'required'): boolean {
+    const control = this.serviceEntryForm?.get(controlName);
+    return !!(control && control.touched && control.hasError(errorName));
   }
 
   onContactRoleSelect(option: any): void {
@@ -835,7 +1305,18 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
 
   // Header Navigation
   onGoToList(): void {
-    this.router.navigate([this.returnUrl]);
+    let target = (this.returnUrl || '').trim();
+    if (!target || target.includes('shipper-form')) {
+      target = '/masterData/global/shipper';
+    }
+    if (!target.includes('?')) {
+      const moduleName = sessionStorage.getItem('currentModule');
+      const componentName = sessionStorage.getItem('currentComponent');
+      if (moduleName && componentName) {
+        target = `${target}?moduleName=${encodeURIComponent(moduleName)}&componentName=${encodeURIComponent(componentName)}`;
+      }
+    }
+    this.router.navigateByUrl(target);
   }
 
   // Form Reset
@@ -854,8 +1335,8 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       postalCodeId: null,
       expiryDate: null,
       domainId: null,
-      serviceId: null,
-      subServiceId: null,
+      serviceId: [],
+      subServiceId: [],
       isActive: true
     });
     this.selectedShipperTypeOption = null;
@@ -864,9 +1345,11 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     this.selectedCityOption = null;
     this.selectedPostalCodeOption = null;
     this.selectedDomainOption = null;
-    this.selectedServiceOption = null;
-    this.selectedSubServiceOption = null;
+    this.servicesTableData = [];
+    this.editingServiceIndex = null;
+    this.resetServiceEntryForm();
     this.contacts = [];
+    this.editingContactIndex = null;
     this.resetContactForm();
   }
 
@@ -888,6 +1371,13 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
     }
     if (this.form.invalid) {
       this.utilityService.showWarn(this.t('errorMessages.formInvalid', 'Please fill all required fields correctly.'));
+      return;
+    }
+
+    if (this.servicesTableData.length === 0) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.atLeastOneServiceRequired', 'Please add at least one service with sub-services.')
+      );
       return;
     }
 
@@ -914,8 +1404,25 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       postalCodeId: formVal.postalCodeId,
       expiryDate: expiryDateIso,
       domainId: formVal.domainId,
-      serviceId: formVal.serviceId,
-      subServiceId: formVal.subServiceId,
+      services: this.buildServicesPayload(),
+      include: {
+        service: true,
+        subService: true,
+        services: {
+          include: {
+            service: {
+              include: {
+                serviceName: true
+              }
+            },
+            subServices: {
+              include: {
+                subService: true
+              }
+            }
+          }
+        }
+      },
       isActive: this.addEditType === 'Update'
         ? (formVal.isActive !== undefined ? !!formVal.isActive : true)
         : true
@@ -938,9 +1445,13 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
       };
 
       this.globalService.updateShipper(this.shipperId, updatePayload).subscribe({
-        next: () => {
+        next: (res: any) => {
           this.isSubmitting = false;
           this.utilityService.showSuccess(this.t('errorMessages.shipperUpdatedSuccess', 'Shipper updated successfully.'));
+          const data = res?.data?.data || res?.data;
+          if (data && !isExit) {
+            this.patchFormValues(data);
+          }
           if (isExit) {
             this.onGoToList();
           }
@@ -966,10 +1477,14 @@ export class ShipperFormComponent implements OnInit, AfterViewInit {
         next: (res: any) => {
           this.isSubmitting = false;
           this.utilityService.showSuccess(this.t('errorMessages.shipperSavedSuccess', 'Shipper saved successfully.'));
-          const createdId = res?.data?.id || res?.data?.data?.id;
+          const data = res?.data?.data || res?.data;
+          const createdId = data?.id;
           if (createdId) {
             this.shipperId = createdId;
             this.addEditType = 'Update';
+            if (!isExit && data) {
+              this.patchFormValues(data);
+            }
           }
           if (isExit) {
             this.onGoToList();

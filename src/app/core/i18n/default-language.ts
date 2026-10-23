@@ -411,7 +411,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "completionChecklist": "Completion Checklist",
         "issueMaterial": "Issue Material",
         "consumeReturnMaterial": "Consume / Return Material",
-        "completedMaterial": "Completed Material"
+        "completedMaterial": "Completed Material",
+        "deleteServiceHeader": "Delete Service",
+        "confirmDeleteService": "Are you sure you want to delete this service and its sub-services?"
     },
     "buttons": {
         "email": "Email",
@@ -626,7 +628,8 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "insights": "Insights",
         "goToList": "Go to List",
         "addContact": "Add Contact",
-        "updateContact": "Update Contact"
+        "updateContact": "Update Contact",
+        "updateService": "Update Service"
     },
     "group": {
         "tyres": "Tyres",
@@ -2786,7 +2789,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "companyName": "Company Name",
         "registeredAddress": "Registered Address",
         "shipperContacts": "Shipper Contacts",
-        "contactName": "Contact Name"
+        "contactName": "Contact Name",
+        "servicesAndSubServices": "Services & Sub Services",
+        "subServices": "Sub Services"
     },
 
     "errorMessages": {
@@ -3327,7 +3332,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "errorAddingMechanic": "Error adding mechanic",
         "selectTyreFirst": "Please select a tyre first.",
         "failedToUpdate": "Failed to update stock status",
-        "failedToUpdateAlias": "Failed to update alias"
+        "failedToUpdateAlias": "Failed to update alias",
+        "atLeastOneServiceRequired": "Please add at least one service with sub-services.",
+        "duplicateServiceError": "This service has already been added. Please edit the existing entry to change its sub-services."
     },
     "common": {
         "dataAddSuccess": "Data add successfully.",
