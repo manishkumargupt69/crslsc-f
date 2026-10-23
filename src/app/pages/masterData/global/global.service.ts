@@ -15,7 +15,9 @@ import {
   STOCK_STATUS_ENDPOINTS,
   INVENTORY_STATUS_ENDPOINTS,
   SHIPPER_ENDPOINTS,
-  COUNTRY_ENDPOINTS
+  COUNTRY_ENDPOINTS,
+  SERVICE_ENDPOINTS,
+  SUB_SERVICE_ENDPOINTS
 } from '@/apiEndPoint';
 import { HttpHeaders } from '@angular/common/http';
 import {
@@ -227,5 +229,13 @@ export class GlobalService {
 
   getCountry(payload: any): Observable<any> {
     return this.apiClient.post(COUNTRY_ENDPOINTS.GET_ALL, payload);
+  }
+
+  getService(payload: any): Observable<any> {
+    return this.apiClient.post(SERVICE_ENDPOINTS.GET_ALL, payload);
+  }
+
+  getSubService(payload: any): Observable<any> {
+    return this.apiClient.post(SUB_SERVICE_ENDPOINTS.GET_ALL, payload);
   }
 }

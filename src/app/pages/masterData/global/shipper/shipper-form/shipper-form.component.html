@@ -167,8 +167,8 @@
 
     </div>
 
-    <!-- Row 3: Expiry Date, Domain, Service, Sub-Services -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full mb-6">
+    <!-- Row 3: Expiry Date, Domain -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full mb-6">
 
       <!-- Expiry Date -->
       <div class="form-field w-full">
@@ -206,45 +206,93 @@
         </small>
       </div>
 
-      <!-- Service (From Service Master) -->
-      <div class="form-field w-full">
-        <label for="serviceId">
-          {{ t('label.service', 'Service') }} <span class="text-red-500">*</span>
-        </label>
-        <app-lazy-dropdown id="serviceId" formControlName="serviceId"
-          [endpoint]="serviceEndpoint" [payload]="servicePayload"
-          [responseTransform]="serviceResponseTransform"
-          optionLabel="displayName" optionValue="id" labelField="nameCode"
-          [selectedOptionData]="selectedServiceOption"
-          [value]="form.get('serviceId')?.value"
-          (valueChange)="onServiceValueChange($event)"
-          (optionSelect)="onServiceSelect($event)"
-          [placeholder]="t('placeholder.selectService', 'Select Service')"
-          [disabled]="isReadOnly" class="w-full">
-        </app-lazy-dropdown>
-        <small *ngIf="hasError('serviceId')" class="p-error text-red-500 text-xs mt-1">
-          {{ t('errorMessages.serviceRequired', 'Service is required.') }}
-        </small>
+    </div>
+
+    <!-- Section: Services & Sub Services (Nested Table) -->
+    <div class="contact-section-card w-full mb-6">
+      <h3 class="section-title">
+        <i class="pi pi-cog mr-1"></i>
+        {{ t('label.servicesAndSubServices', 'Services & Sub Services') }}
+      </h3>
+
+      <!-- Service Entry Row (Single Select Service + Multi Select Sub Services + Add/Update Button) -->
+      <div *ngIf="!isReadOnly && isSuperAdmin" [formGroup]="serviceEntryForm" class="service-form-inputs mb-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start w-full">
+
+          <!-- 1) Service (Single Select) -->
+          <div class="form-field w-full">
+            <label for="entryServiceId">
+              {{ t('label.service', 'Service') }} <span class="text-red-500">*</span>
+            </label>
+            <app-lazy-dropdown id="entryServiceId" formControlName="serviceId"
+              [endpoint]="serviceEndpoint" [payload]="servicePayload"
+              [responseTransform]="serviceResponseTransform"
+              optionLabel="displayName" optionValue="id" labelField="nameCode"
+              [selectedOptionData]="selectedServiceEntryOption"
+              [value]="serviceEntryForm.get('serviceId')?.value"
+              (valueChange)="serviceEntryForm.get('serviceId')?.setValue($event); serviceEntryForm.get('serviceId')?.markAsTouched()"
+              (optionSelect)="onServiceEntrySelect($event)"
+              [placeholder]="t('placeholder.selectService', 'Select Service')"
+              class="w-full">
+            </app-lazy-dropdown>
+            <small *ngIf="hasServiceEntryError('serviceId')" class="p-error text-red-500 text-xs mt-1">
+              {{ t('errorMessages.serviceRequired', 'Service is required.') }}
+            </small>
+          </div>
+
+          <!-- 2) Sub-Services (Multi Select dependent on selected service) -->
+          <div class="form-field w-full">
+            <label for="entrySubServiceId">
+              {{ t('label.subServices', 'Sub Services') }} <span class="text-red-500">*</span>
+            </label>
+            <app-lazy-multiselect-dropdown id="entrySubServiceId" formControlName="subServiceId"
+              [endpoint]="subServiceEndpoint" [payload]="subServiceEntryPayload"
+              [responseTransform]="subServiceResponseTransform"
+              optionLabel="name" optionValue="id" labelField="name"
+              [selectedOptionsData]="selectedSubServiceEntryOptions"
+              [value]="serviceEntryForm.get('subServiceId')?.value"
+              (valueChange)="onSubServiceEntryValueChange($event)"
+              (optionSelect)="onSubServiceEntrySelect($event)"
+              [placeholder]="!serviceEntryForm.get('serviceId')?.value ? t('placeholder.selectServiceFirst', 'Select service first') : t('placeholder.selectSubServices', 'Select Sub Services')"
+              [disabled]="!serviceEntryForm.get('serviceId')?.value" class="w-full">
+            </app-lazy-multiselect-dropdown>
+            <small *ngIf="hasServiceEntryError('subServiceId')" class="p-error text-red-500 text-xs mt-1">
+              {{ t('errorMessages.subServiceRequired', 'Sub Service is required.') }}
+            </small>
+          </div>
+
+        </div>
+
+        <!-- Add / Update Service Button on Right -->
+        <div class="flex justify-end gap-2 mt-3">
+          <button *ngIf="isEditingService" pButton type="button"
+            icon="pi pi-times" (click)="cancelServiceEdit()"
+            [label]="t('buttons.cancel', 'Cancel')"
+            class="p-button-outlined p-button-secondary p-button-sm">
+          </button>
+          <button pButton type="button"
+            [icon]="isEditingService ? 'pi pi-check' : 'pi pi-plus'"
+            (click)="addOrUpdateService()"
+            [label]="isEditingService ? t('buttons.updateService', 'Update Service') : t('buttons.addService', 'Add Service')"
+            class="p-button-outlined p-button-info p-button-sm">
+          </button>
+        </div>
       </div>
 
-      <!-- Sub-Services (From Sub Service Master) -->
-      <div class="form-field w-full">
-        <label for="subServiceId">
-          {{ t('label.subService', 'Sub Services') }} <span class="text-red-500">*</span>
-        </label>
-        <app-lazy-dropdown id="subServiceId" formControlName="subServiceId"
-          [endpoint]="subServiceEndpoint" [payload]="subServicePayload"
-          optionLabel="name" optionValue="id" labelField="name"
-          [selectedOptionData]="selectedSubServiceOption"
-          [value]="form.get('subServiceId')?.value"
-          (valueChange)="form.get('subServiceId')?.setValue($event); form.get('subServiceId')?.markAsTouched()"
-          (optionSelect)="onSubServiceSelect($event)"
-          [placeholder]="!form.get('serviceId')?.value ? t('placeholder.selectServiceFirst', 'Select service first') : t('placeholder.selectSubService', 'Select Sub Services')"
-          [disabled]="isReadOnly || !form.get('serviceId')?.value" class="w-full">
-        </app-lazy-dropdown>
-        <small *ngIf="hasError('subServiceId')" class="p-error text-red-500 text-xs mt-1">
-          {{ t('errorMessages.subServiceRequired', 'Sub Service is required.') }}
-        </small>
+      <!-- Nested Sortable Filter Table for Services -->
+      <div class="nested-table-container mt-2">
+        <app-sortable-filter-table
+          #servicesTable
+          [data]="servicesTableData"
+          [columns]="servicesTableColumns"
+          [cellTemplates]="serviceCellTemplatesMap"
+          [actionTemplate]="(!isReadOnly && isSuperAdmin) ? serviceActionCol : null"
+          [actionHeader]="t('label.actions', 'Actions')"
+          [paginator]="servicesTableData.length > 5"
+          [rows]="5"
+          [rowsPerPageOptions]="[5, 10, 20]"
+          [emptyMessage]="t('common.noDataFound', 'No data found')">
+        </app-sortable-filter-table>
       </div>
 
     </div>
@@ -475,6 +523,59 @@
       <button pButton type="button" icon="pi pi-times"
         class="p-button-secondary p-button-outlined p-button-sm"
         (click)="handleDeleteContactCancelled()"
+        [label]="t('buttons.cancel', 'Cancel')">
+      </button>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- Sub-Services Cell Template for Badges / Tags -->
+<ng-template #subServicesCell let-row>
+  <div class="flex flex-wrap gap-1.5 py-1">
+    <span *ngFor="let name of (row.subServiceNames?.length ? row.subServiceNames : row.subServiceId)"
+      class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+      {{ name }}
+    </span>
+    <span *ngIf="!row.subServiceId?.length" class="text-gray-400 text-xs">—</span>
+  </div>
+</ng-template>
+
+<!-- Action Column Template for Service Rows -->
+<ng-template #serviceActionCol let-row let-origIdx="origIdx" let-rowIndex="rowIndex">
+  <div class="flex items-center justify-center gap-2">
+    <button type="button"
+      class="contact-action-btn edit-action-btn"
+      (click)="editService(row, origIdx !== undefined ? origIdx : rowIndex)"
+      [pTooltip]="t('tooltips.edit', 'Edit')" tooltipPosition="top">
+      <i class="pi pi-pencil"></i>
+    </button>
+    <button type="button"
+      class="contact-action-btn delete-action-btn"
+      (click)="confirmDeleteService(origIdx !== undefined ? origIdx : rowIndex)"
+      [pTooltip]="t('tooltips.delete', 'Delete')" tooltipPosition="top">
+      <i class="pi pi-trash"></i>
+    </button>
+  </div>
+</ng-template>
+
+<!-- Delete Service Confirmation Dialog -->
+<p-dialog [header]="t('dialogs.deleteServiceHeader', 'Delete Service')"
+  [(visible)]="showDeleteServiceDialog" [modal]="true" [closable]="false"
+  [style]="{width: '380px'}">
+  <div style="text-align:center; padding: 1rem 0;">
+    <span class="pi pi-exclamation-triangle" style="font-size: 2rem; color: #F25C05;"></span>
+    <div style="margin-top: 1rem; font-weight: 600;">
+      {{ t('dialogs.confirmDeleteService', 'Are you sure you want to delete this service and its sub-services?') }}
+    </div>
+    <div style="margin-top: 1.5rem; display: flex; justify-content: center; gap: 0.75rem;">
+      <button pButton type="button" icon="pi pi-check"
+        class="p-button-primary p-button-sm"
+        (click)="handleDeleteServiceConfirmed()"
+        [label]="t('buttons.yesDelete', 'Yes, Delete')">
+      </button>
+      <button pButton type="button" icon="pi pi-times"
+        class="p-button-secondary p-button-outlined p-button-sm"
+        (click)="handleDeleteServiceCancelled()"
         [label]="t('buttons.cancel', 'Cancel')">
       </button>
     </div>

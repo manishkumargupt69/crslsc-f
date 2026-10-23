@@ -148,6 +148,20 @@ export class ShipperComponent implements OnInit {
       domain: { select: { id: true, codeValue: true } },
       service: true,
       subService: true,
+      services: {
+        include: {
+          service: {
+            include: {
+              serviceName: true
+            }
+          },
+          subServices: {
+            include: {
+              subService: true
+            }
+          }
+        }
+      },
       contacts: {
         include: {
           role: true
