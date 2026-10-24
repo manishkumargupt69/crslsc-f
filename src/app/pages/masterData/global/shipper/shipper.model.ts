@@ -1,3 +1,12 @@
+export const SHIPPER_CONSTANTS = {
+  CODE_TYPES: {
+    SHIPPER_TYPE: 'ShipperType',
+    DOMAIN: 'DomainType',
+    SHIPPER_ROLE: 'ShipperRole'
+  },
+  DEFAULT_RETURN_URL: '/masterData/global/shipper'
+} as const;
+
 export interface ShipperContactPayload {
   id?: string;
   roleId: string;
