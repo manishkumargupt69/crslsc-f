@@ -149,7 +149,7 @@
               {{ t('label.country', 'Country') }}
             </label>
             <app-lazy-dropdown id="country" formControlName="country" [endpoint]="countryEndpoint"
-              [payload]="countryPayload" [responseTransform]="countryResponseTransform" optionLabel="nameCode"
+              [payload]="countryPayload" optionLabel="nameCode"
               optionValue="id" labelField="nameCode" [placeholder]="t('placeholder.selectCountry', 'Select Country')"
               [disabled]="viewOnly" [readonly]="viewOnly" [selectedOptionData]="selectedCountryData"
               (valueChange)="onCountryValueChange($event)" (optionSelect)="onCountrySelect($event)"></app-lazy-dropdown>
@@ -161,7 +161,7 @@
               {{ t('label.state', 'State') }}
             </label>
             <app-lazy-dropdown id="state" formControlName="state" [endpoint]="stateEndpoint" [payload]="statePayload"
-              [responseTransform]="stateResponseTransform" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+              optionLabel="nameCode" optionValue="id" labelField="nameCode"
               [placeholder]="!form.get('country')?.value ? t('placeholder.selectCountryFirst', 'Select country first') : t('placeholder.selectState', 'Select State')"
               [disabled]="viewOnly || !form.get('country')?.value" [readonly]="viewOnly"
               [selectedOptionData]="selectedStateData" (optionSelect)="onStateSelect($event)"></app-lazy-dropdown>
@@ -256,17 +256,12 @@
             <label class="text-sm font-medium">
               {{ t('label.accessDataFromApi', 'Access Data From API') }} <span class="text-red-500">*</span>
             </label>
-            <div class="flex items-center gap-4 mt-1">
-              <div class="flex items-center gap-1">
-                <p-radioButton name="accessDataFromApi" [value]="true" formControlName="accessDataFromApi"
-                  inputId="accessApiYes" [disabled]="viewOnly"></p-radioButton>
-                <label for="accessApiYes" class="text-sm cursor-pointer">{{ t('buttons.yes', 'Yes') }}</label>
-              </div>
-              <div class="flex items-center gap-1">
-                <p-radioButton name="accessDataFromApi" [value]="false" formControlName="accessDataFromApi"
-                  inputId="accessApiNo" [disabled]="viewOnly"></p-radioButton>
-                <label for="accessApiNo" class="text-sm cursor-pointer">{{ t('buttons.no', 'No') }}</label>
-              </div>
+            <div class="flex items-center gap-2 mt-1">
+              <p-checkbox id="accessDataFromApi" inputId="accessDataFromApi" formControlName="accessDataFromApi"
+                [binary]="true" [disabled]="viewOnly"></p-checkbox>
+              <label for="accessDataFromApi" class="text-sm cursor-pointer select-none">
+                {{ form.get('accessDataFromApi')?.value ? t('buttons.yes', 'Yes') : t('buttons.no', 'No') }}
+              </label>
             </div>
           </div>
 
@@ -356,17 +351,12 @@
             <label class="text-sm font-medium">
               {{ t('label.mandatory', 'Mandatory') }} <span class="text-red-500">*</span>
             </label>
-            <div class="flex items-center gap-4">
-              <div class="flex items-center gap-1">
-                <p-radioButton name="mandatory" [value]="true" formControlName="mandatory" inputId="mandatoryYes"
-                  [disabled]="viewOnly"></p-radioButton>
-                <label for="mandatoryYes" class="text-sm cursor-pointer">{{ t('buttons.yes', 'Yes') }}</label>
-              </div>
-              <div class="flex items-center gap-1">
-                <p-radioButton name="mandatory" [value]="false" formControlName="mandatory" inputId="mandatoryNo"
-                  [disabled]="viewOnly"></p-radioButton>
-                <label for="mandatoryNo" class="text-sm cursor-pointer">{{ t('buttons.no', 'No') }}</label>
-              </div>
+            <div class="flex items-center gap-2 mt-1">
+              <p-checkbox id="mandatory" inputId="mandatory" formControlName="mandatory" [binary]="true"
+                [disabled]="viewOnly"></p-checkbox>
+              <label for="mandatory" class="text-sm cursor-pointer select-none">
+                {{ form.get('mandatory')?.value ? t('buttons.yes', 'Yes') : t('buttons.no', 'No') }}
+              </label>
             </div>
           </div>
 
@@ -396,17 +386,12 @@
             <label class="text-sm font-medium">
               {{ t('label.auditTaskApplicable', 'Audit Task Applicable') }} <span class="text-red-500">*</span>
             </label>
-            <div class="flex items-center gap-4">
-              <div class="flex items-center gap-1">
-                <p-radioButton name="auditTaskApplicable" [value]="true" formControlName="auditTaskApplicable"
-                  inputId="auditYes" [disabled]="viewOnly"></p-radioButton>
-                <label for="auditYes" class="text-sm cursor-pointer">{{ t('buttons.yes', 'Yes') }}</label>
-              </div>
-              <div class="flex items-center gap-1">
-                <p-radioButton name="auditTaskApplicable" [value]="false" formControlName="auditTaskApplicable"
-                  inputId="auditNo" [disabled]="viewOnly"></p-radioButton>
-                <label for="auditNo" class="text-sm cursor-pointer">{{ t('buttons.no', 'No') }}</label>
-              </div>
+            <div class="flex items-center gap-2 mt-1">
+              <p-checkbox id="auditTaskApplicable" inputId="auditTaskApplicable" formControlName="auditTaskApplicable"
+                [binary]="true" [disabled]="viewOnly"></p-checkbox>
+              <label for="auditTaskApplicable" class="text-sm cursor-pointer select-none">
+                {{ form.get('auditTaskApplicable')?.value ? t('buttons.yes', 'Yes') : t('buttons.no', 'No') }}
+              </label>
             </div>
           </div>
 
@@ -415,17 +400,12 @@
             <label class="text-sm font-medium">
               {{ t('label.dataAnalysisApplicable', 'Data Analysis Applicable') }} <span class="text-red-500">*</span>
             </label>
-            <div class="flex items-center gap-4">
-              <div class="flex items-center gap-1">
-                <p-radioButton name="dataAnalysisApplicable" [value]="true" formControlName="dataAnalysisApplicable"
-                  inputId="dataAnalysisYes" [disabled]="viewOnly"></p-radioButton>
-                <label for="dataAnalysisYes" class="text-sm cursor-pointer">{{ t('buttons.yes', 'Yes') }}</label>
-              </div>
-              <div class="flex items-center gap-1">
-                <p-radioButton name="dataAnalysisApplicable" [value]="false" formControlName="dataAnalysisApplicable"
-                  inputId="dataAnalysisNo" [disabled]="viewOnly"></p-radioButton>
-                <label for="dataAnalysisNo" class="text-sm cursor-pointer">{{ t('buttons.no', 'No') }}</label>
-              </div>
+            <div class="flex items-center gap-2 mt-1">
+              <p-checkbox id="dataAnalysisApplicable" inputId="dataAnalysisApplicable" formControlName="dataAnalysisApplicable"
+                [binary]="true" [disabled]="viewOnly"></p-checkbox>
+              <label for="dataAnalysisApplicable" class="text-sm cursor-pointer select-none">
+                {{ form.get('dataAnalysisApplicable')?.value ? t('buttons.yes', 'Yes') : t('buttons.no', 'No') }}
+              </label>
             </div>
           </div>
 
@@ -434,17 +414,12 @@
             <label class="text-sm font-medium">
               {{ t('label.complianceAmendments', 'Compliance Amendments') }} <span class="text-red-500">*</span>
             </label>
-            <div class="flex items-center gap-4">
-              <div class="flex items-center gap-1">
-                <p-radioButton name="complianceAmendments" [value]="true" formControlName="complianceAmendments"
-                  inputId="complianceYes" [disabled]="viewOnly"></p-radioButton>
-                <label for="complianceYes" class="text-sm cursor-pointer">{{ t('buttons.yes', 'Yes') }}</label>
-              </div>
-              <div class="flex items-center gap-1">
-                <p-radioButton name="complianceAmendments" [value]="false" formControlName="complianceAmendments"
-                  inputId="complianceNo" [disabled]="viewOnly"></p-radioButton>
-                <label for="complianceNo" class="text-sm cursor-pointer">{{ t('buttons.no', 'No') }}</label>
-              </div>
+            <div class="flex items-center gap-2 mt-1">
+              <p-checkbox id="complianceAmendments" inputId="complianceAmendments" formControlName="complianceAmendments"
+                [binary]="true" [disabled]="viewOnly"></p-checkbox>
+              <label for="complianceAmendments" class="text-sm cursor-pointer select-none">
+                {{ form.get('complianceAmendments')?.value ? t('buttons.yes', 'Yes') : t('buttons.no', 'No') }}
+              </label>
             </div>
           </div>
 
@@ -453,17 +428,12 @@
             <label class="text-sm font-medium">
               {{ t('label.transportMaster', 'Transport') }} <span class="text-red-500">*</span>
             </label>
-            <div class="flex items-center gap-4">
-              <div class="flex items-center gap-1">
-                <p-radioButton name="transport" [value]="true" formControlName="transport" inputId="transportYes"
-                  [disabled]="viewOnly"></p-radioButton>
-                <label for="transportYes" class="text-sm cursor-pointer">{{ t('buttons.yes', 'Yes') }}</label>
-              </div>
-              <div class="flex items-center gap-1">
-                <p-radioButton name="transport" [value]="false" formControlName="transport" inputId="transportNo"
-                  [disabled]="viewOnly"></p-radioButton>
-                <label for="transportNo" class="text-sm cursor-pointer">{{ t('buttons.no', 'No') }}</label>
-              </div>
+            <div class="flex items-center gap-2 mt-1">
+              <p-checkbox id="transport" inputId="transport" formControlName="transport" [binary]="true"
+                [disabled]="viewOnly"></p-checkbox>
+              <label for="transport" class="text-sm cursor-pointer select-none">
+                {{ form.get('transport')?.value ? t('buttons.yes', 'Yes') : t('buttons.no', 'No') }}
+              </label>
             </div>
           </div>
 
@@ -472,17 +442,12 @@
             <label class="text-sm font-medium">
               {{ t('label.warehouse', 'Warehouse') }} <span class="text-red-500">*</span>
             </label>
-            <div class="flex items-center gap-4">
-              <div class="flex items-center gap-1">
-                <p-radioButton name="warehouse" [value]="true" formControlName="warehouse" inputId="warehouseYes"
-                  [disabled]="viewOnly"></p-radioButton>
-                <label for="warehouseYes" class="text-sm cursor-pointer">{{ t('buttons.yes', 'Yes') }}</label>
-              </div>
-              <div class="flex items-center gap-1">
-                <p-radioButton name="warehouse" [value]="false" formControlName="warehouse" inputId="warehouseNo"
-                  [disabled]="viewOnly"></p-radioButton>
-                <label for="warehouseNo" class="text-sm cursor-pointer">{{ t('buttons.no', 'No') }}</label>
-              </div>
+            <div class="flex items-center gap-2 mt-1">
+              <p-checkbox id="warehouse" inputId="warehouse" formControlName="warehouse" [binary]="true"
+                [disabled]="viewOnly"></p-checkbox>
+              <label for="warehouse" class="text-sm cursor-pointer select-none">
+                {{ form.get('warehouse')?.value ? t('buttons.yes', 'Yes') : t('buttons.no', 'No') }}
+              </label>
             </div>
           </div>
 
@@ -491,17 +456,12 @@
             <label class="text-sm font-medium">
               {{ t('label.activeStatus', 'Active Status') }}
             </label>
-            <div class="flex items-center gap-4">
-              <div class="flex items-center gap-1">
-                <p-radioButton name="isActive" [value]="true" formControlName="isActive" inputId="isActiveYes"
-                  [disabled]="viewOnly"></p-radioButton>
-                <label for="isActiveYes" class="text-sm cursor-pointer">{{ t('buttons.yes', 'Yes') }}</label>
-              </div>
-              <div class="flex items-center gap-1">
-                <p-radioButton name="isActive" [value]="false" formControlName="isActive" inputId="isActiveNo"
-                  [disabled]="viewOnly"></p-radioButton>
-                <label for="isActiveNo" class="text-sm cursor-pointer">{{ t('buttons.no', 'No') }}</label>
-              </div>
+            <div class="flex items-center gap-2 mt-1">
+              <p-checkbox id="isActive" inputId="isActive" formControlName="isActive" [binary]="true"
+                [disabled]="viewOnly"></p-checkbox>
+              <label for="isActive" class="text-sm cursor-pointer select-none">
+                {{ form.get('isActive')?.value ? t('buttons.yes', 'Yes') : t('buttons.no', 'No') }}
+              </label>
             </div>
           </div>
         </div>
@@ -513,14 +473,14 @@
         <button pButton type="button" icon="pi pi-times" [label]="t('buttons.cancel', 'Cancel')"
           class="p-button-secondary" (click)="onCancel()"></button>
 
-        <button *ngIf="!viewOnly && isSuperAdmin" pButton type="button" icon="pi pi-refresh"
+        <button *ngIf="!viewOnly" pButton type="button" icon="pi pi-refresh"
           [label]="t('buttons.reset', 'Reset')" class="p-button-warning" (click)="onReset()"></button>
 
-        <button *ngIf="!viewOnly && isSuperAdmin" pButton type="button" icon="pi pi-check"
+        <button *ngIf="!viewOnly" pButton type="button" icon="pi pi-check"
           [label]="t('buttons.save', 'Save')" [loading]="isSaving && !isExiting" class="p-button-primary"
           (click)="save(false)"></button>
 
-        <button *ngIf="!viewOnly && isSuperAdmin" pButton type="button" icon="pi pi-check-circle"
+        <button *ngIf="!viewOnly" pButton type="button" icon="pi pi-check-circle"
           [label]="t('buttons.saveAndExit', 'Save & Exit')" [loading]="isSaving && isExiting" class="p-button-success"
           (click)="save(true)"></button>
       </div>

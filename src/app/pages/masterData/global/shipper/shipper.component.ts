@@ -7,7 +7,6 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { RoleManagementService } from '@/shared/services/role-management.service';
 import { CommonFunctionService } from '@/shared/services/common-function.service';
-import { NavigationDataService } from '@/shared/services/navigation-data.service';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { GlobalService } from '../global.service';
 import { ShipperSearchPayload } from './shipper.model';
@@ -28,7 +27,6 @@ export class ShipperComponent implements OnInit {
   private readonly globalService = inject(GlobalService);
   private readonly roleManagementService = inject(RoleManagementService);
   private readonly commonFunctionService = inject(CommonFunctionService);
-  private readonly navigationDataService = inject(NavigationDataService);
   readonly translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
 
@@ -62,6 +60,10 @@ export class ShipperComponent implements OnInit {
   showDelete = false;
   showView = false;
 
+  get isSuperAdmin(): boolean {
+    return this.commonFunctionService.isCurrentUserSuperAdmin();
+  }
+
   moduleName = '';
   componentName = '';
 
@@ -85,8 +87,8 @@ export class ShipperComponent implements OnInit {
         sessionStorage.setItem('currentModule', this.moduleName);
         sessionStorage.setItem('currentComponent', this.componentName);
       } else {
-        this.moduleName = sessionStorage.getItem('currentModule') || '';
-        this.componentName = sessionStorage.getItem('currentComponent') || '';
+        this.moduleName = sessionStorage.getItem('currentModule') || 'Global';
+        this.componentName = sessionStorage.getItem('currentComponent') || 'Shipper Master';
       }
       this.setToolbarPermissions();
     });
@@ -94,28 +96,12 @@ export class ShipperComponent implements OnInit {
     this.getData(this.lastPayload);
   }
 
-  get isSuperAdmin(): boolean {
-    if (this.commonFunctionService.isCurrentUserSuperAdmin()) {
-      return true;
-    }
-    try {
-      const userDataStr = sessionStorage.getItem('userData') || localStorage.getItem('userData');
-      if (userDataStr) {
-        const userData = JSON.parse(userDataStr);
-        return userData?.isSuperAdmin === true || Number(userData?.clientId) === 1000;
-      }
-    } catch {
-      return false;
-    }
-    return false;
-  }
-
   setToolbarPermissions(): void {
     const permissions = this.roleManagementService.getPermissionsForComponent(this.moduleName, this.componentName);
     this.showView = permissions.includes('read');
-    this.showAdd = permissions.includes('write') && this.isSuperAdmin;
-    this.showEdit = permissions.includes('write') && this.isSuperAdmin;
-    this.showDelete = permissions.includes('delete') && this.isSuperAdmin;
+    this.showAdd = permissions.includes('write');
+    this.showEdit = permissions.includes('write');
+    this.showDelete = permissions.includes('delete');
   }
 
   buildPayload(extra: any = {}): ShipperSearchPayload {
@@ -205,59 +191,35 @@ export class ShipperComponent implements OnInit {
   }
 
   addData(): void {
-    if (!this.isSuperAdmin) {
-      this.utilityService.showWarn(
-        this.t('errorMessages.onlySuperAdminCanAddOrEditShipper', 'Only Super Admin can add or edit shipper records.')
-      );
-      return;
-    }
     const navData = {
       master: 'shipper',
       initialValue: {},
-      row: {},
       returnUrl: this.router.url
     };
-    this.navigationDataService.setData(navData);
     this.router.navigate(['/masterData/global/shipper/shipper-form'], {
-      info: {
-        master: 'shipper',
-        initialValue: {},
-        returnUrl: this.router.url
-      },
+      info: navData,
       state: navData
     });
   }
 
   editData(row: any): void {
     if (!row) {
-      this.utilityService.showWarn(this.t('errorMessages.pleaseSelectRowToEdit', 'Please select a row to edit.'));
-      return;
-    }
-    if (!this.isSuperAdmin) {
-      this.utilityService.showWarn(
-        this.t('errorMessages.onlySuperAdminCanAddOrEditShipper', 'Only Super Admin can add or edit shipper records.')
-      );
+      this.utilityService.showWarn(this.t('errorMessages.selectRowToEdit', 'Please select a row to edit.'));
       return;
     }
     const selected = Array.isArray(row) ? row[0] : row;
     if (!this.commonFunctionService.canEditByClientId(selected?.clientId)) {
-      this.utilityService.showWarn(this.t('errorMessages.notAllowedToEditRecord', 'You are not allowed to edit this record.'));
+      this.utilityService.showWarn(this.t('errorMessages.notAllowedToEdit', 'You are not allowed to edit this record.'));
       return;
     }
     const navData = {
       master: 'shipper',
       initialValue: selected,
-      row: selected,
       returnUrl: this.router.url
     };
-    this.navigationDataService.setData(navData);
     this.router.navigate(['/masterData/global/shipper/shipper-form'], {
       queryParams: { id: selected?.id },
-      info: {
-        master: 'shipper',
-        initialValue: selected,
-        returnUrl: this.router.url
-      },
+      info: navData,
       state: navData
     });
   }
@@ -271,32 +233,19 @@ export class ShipperComponent implements OnInit {
     const navData = {
       master: 'shipper',
       initialValue: selected,
-      row: selected,
       returnUrl: this.router.url,
       viewOnly: true
     };
-    this.navigationDataService.setData(navData);
     this.router.navigate(['/masterData/global/shipper/shipper-form'], {
       queryParams: { id: selected?.id, viewOnly: 'true' },
-      info: {
-        master: 'shipper',
-        initialValue: selected,
-        returnUrl: this.router.url,
-        viewOnly: true
-      },
+      info: navData,
       state: navData
     });
   }
 
   confirmDelete(row: any): void {
     if (!row) {
-      this.utilityService.showWarn(this.t('errorMessages.selectRowToDelete', 'Please select a row to delete.'));
-      return;
-    }
-    if (!this.isSuperAdmin) {
-      this.utilityService.showWarn(
-        this.t('errorMessages.onlySuperAdminCanDeleteShipper', 'Only Super Admin can delete shipper records.')
-      );
+      this.utilityService.showWarn(this.t('errorMessages.selectAtLeastOneRecordToDelete', 'Please select at least one record to delete.'));
       return;
     }
     const rowsToDelete = Array.isArray(row) ? row : [row];
@@ -309,17 +258,14 @@ export class ShipperComponent implements OnInit {
     }
 
     this.confirmationService.confirm({
-      message: this.t('dialogs.confirmDeleteRecords', 'Are you sure you want to delete record(s)?'),
-      header: this.t('dialogs.confirmDelete', 'Confirm Delete'),
+      message: this.t('dialogs.confirmDeleteRecords', 'Are you sure you want to delete {count} record(s)?', { count: ids.length }),
+      header: this.t('dialogs.deleteConfirmation', 'Delete Confirmation'),
       icon: 'pi pi-exclamation-triangle',
       accept: () => {
         this.globalService.deleteShipper(ids).subscribe({
           next: () => {
             this.utilityService.showSuccess(this.t('errorMessages.shipperDeletedSuccess', 'Shipper deleted successfully.'));
             this.getData(this.lastPayload);
-          },
-          error: (err: any) => {
-            this.utilityService.showError(err?.error?.message || this.t('common.deleteFailed', 'Failed to delete'));
           }
         });
       }

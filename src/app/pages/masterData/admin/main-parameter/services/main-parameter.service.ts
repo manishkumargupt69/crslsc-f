@@ -21,7 +21,9 @@ export class MainParameterService {
     source: true,
     overallGroupingValue: true,
     specialCommodityValue: true,
-    productCategory: true
+    productCategory: true,
+    country: true,
+    state: true
   };
 
   getMainParameters(payload: MainParameterFilterPayload = {}): Observable<{ data: { data: MainParameter[]; totalRecords: number } }> {
