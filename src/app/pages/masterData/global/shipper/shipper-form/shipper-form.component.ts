@@ -1,6 +1,6 @@
-import { Component, OnInit, AfterViewInit, OnDestroy, ViewChild, TemplateRef, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, OnInit, AfterViewInit, ViewChild, TemplateRef, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, FormArray, AbstractControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -14,8 +14,6 @@ import { LazyMultiselectDropdownComponent } from '@/shared/lazy-multiselect-drop
 import { SortableFilterTableComponent, SortableFilterColumn } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { UtilityService } from '@/layout/service/utility.service';
-import { CommonFunctionService } from '@/shared/services/common-function.service';
-import { NavigationDataService } from '@/shared/services/navigation-data.service';
 import { GlobalService } from '../../global.service';
 import {
   COUNTRY_ENDPOINTS,
@@ -27,14 +25,25 @@ import {
   SUB_SERVICE_ENDPOINTS
 } from '@/apiEndPoint';
 import {
-  CreateShipperPayload,
-  UpdateShipperPayload,
   ShipperDetailPayload,
+  ShipperContactPayload,
   ShipperContactItem,
-  ShipperServiceTableRow
+  ShipperServiceTableRow,
+  SHIPPER_CONSTANTS
 } from '../shipper.model';
 
 export type ShipperContact = ShipperContactItem;
+
+const RETURN_ROUTE = SHIPPER_CONSTANTS.DEFAULT_RETURN_URL;
+
+export function minFormArrayLength(min: number) {
+  return (control: AbstractControl) => {
+    const arr = control as FormArray;
+    return arr && arr.length >= min
+      ? null
+      : { minLength: { requiredLength: min, actualLength: arr?.length || 0 } };
+  };
+}
 
 @Component({
   selector: 'app-shipper-form',
@@ -56,48 +65,22 @@ export type ShipperContact = ShipperContactItem;
   templateUrl: './shipper-form.component.html',
   styleUrl: './shipper-form.component.scss'
 })
-export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
+export class ShipperFormComponent implements OnInit, AfterViewInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly utilityService = inject(UtilityService);
   private readonly globalService = inject(GlobalService);
   private readonly cdr = inject(ChangeDetectorRef);
-  private readonly commonFunctionService = inject(CommonFunctionService);
-  private readonly navigationDataService = inject(NavigationDataService);
   readonly translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
 
   private readonly navigationInfo: any;
   private isPopulating = false;
-  private isDestroyed = false;
 
   constructor() {
     const nav = this.router.getCurrentNavigation();
-    this.navigationInfo =
-      this.navigationDataService.getData() ||
-      nav?.extras?.info ||
-      (nav?.extras?.state as any)?.info ||
-      (nav?.extras?.state as any) ||
-      window.history.state?.info ||
-      window.history.state ||
-      {};
-  }
-
-  get isSuperAdmin(): boolean {
-    if (this.commonFunctionService.isCurrentUserSuperAdmin()) {
-      return true;
-    }
-    try {
-      const userDataStr = sessionStorage.getItem('userData') || localStorage.getItem('userData');
-      if (userDataStr) {
-        const userData = JSON.parse(userDataStr);
-        return userData?.isSuperAdmin === true || Number(userData?.clientId) === 1000;
-      }
-    } catch {
-      return false;
-    }
-    return false;
+    this.navigationInfo = nav?.extras?.info || window.history.state?.info || window.history.state || {};
   }
 
   get showIsActive(): boolean {
@@ -123,9 +106,9 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
   isReadOnly = false;
   isSubmitting = false;
   isExiting = false;
-  returnUrl = '/masterData/global/shipper';
+  returnUrl = RETURN_ROUTE;
 
-  // Services Table State
+  // Services State
   servicesTableColumns: SortableFilterColumn[] = [];
   servicesTableData: ShipperServiceTableRow[] = [];
   selectedServiceEntryOption: any = null;
@@ -134,7 +117,9 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
   showDeleteServiceDialog = false;
   serviceToDeleteIndex: number | null = null;
 
-  contacts: ShipperContactItem[] = [];
+  // Contacts State
+  tableColumns: SortableFilterColumn[] = [];
+  contactsTableData: ShipperContactItem[] = [];
   editingContactIndex: number | null = null;
   showDeleteContactDialog = false;
   contactToDeleteIndex: number | null = null;
@@ -161,6 +146,52 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.editingServiceIndex !== null;
   }
 
+  get isEditingContact(): boolean {
+    return this.editingContactIndex !== null;
+  }
+
+  // ── FormArray Getters ──────────────────────────────────────
+  get servicesArray(): FormArray<FormGroup> {
+    return this.form.get('services') as FormArray<FormGroup>;
+  }
+
+  get contactsArray(): FormArray<FormGroup> {
+    return this.form.get('contacts') as FormArray<FormGroup>;
+  }
+
+  private updateServicesTableData(): void {
+    this.servicesTableData = [...(this.servicesArray?.value || [])];
+  }
+
+  private updateContactsTableData(): void {
+    this.contactsTableData = [...(this.contactsArray?.value || [])];
+  }
+
+  // ── Form Group Factories ───────────────────────────────────
+  createServiceGroup(service?: Partial<ShipperServiceTableRow>): FormGroup {
+    return this.fb.group({
+      id: [service?.id || null],
+      serviceId: [service?.serviceId || null, Validators.required],
+      serviceName: [service?.serviceName || '', Validators.required],
+      subServiceId: [service?.subServiceId || [], Validators.required],
+      subServiceNames: [service?.subServiceNames || []],
+      subServicesDisplay: [service?.subServicesDisplay || '']
+    });
+  }
+
+  createContactGroup(contact?: Partial<ShipperContactItem>): FormGroup {
+    return this.fb.group({
+      id: [contact?.id || null],
+      roleId: [contact?.roleId || null, Validators.required],
+      roleName: [contact?.roleName || ''],
+      contactName: [contact?.contactName || '', Validators.required],
+      countryCallingCode: [contact?.countryCallingCode || null, Validators.required],
+      countryId: [contact?.countryId || null],
+      phone: [contact?.phone || '', [Validators.required, Validators.pattern(/^[0-9]{7,15}$/)]],
+      email: [contact?.email || '', [Validators.required, Validators.pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)]]
+    });
+  }
+
   // Endpoints
   readonly quickCodeEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
   readonly countryEndpoint = COUNTRY_ENDPOINTS.GET_ALL;
@@ -173,7 +204,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // Payloads
   readonly shipperTypePayload = {
-    filters: { codeType: 'ShipperType' },
+    filters: { codeType: SHIPPER_CONSTANTS.CODE_TYPES.SHIPPER_TYPE },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
@@ -212,7 +243,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   readonly domainPayload = {
-    filters: { codeType: 'DomainType' },
+    filters: { codeType: SHIPPER_CONSTANTS.CODE_TYPES.DOMAIN },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
@@ -224,98 +255,62 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
   };
 
   get subServiceEntryPayload(): any {
-    const sId = this.serviceEntryForm?.get('serviceId')?.value;
-    if (!sId) {
-      return {
-        select: { id: true, name: true, serviceMasterId: true },
-        sortBy: 'name',
-        sortOrder: 'asc',
-        limit: 0
-      };
-    }
-
+    const serviceMasterId = this.serviceEntryForm?.get('serviceId')?.value;
     return {
-      filters: {
-        serviceMasterId: sId
-      },
+      filters: serviceMasterId ? { serviceMasterId } : {},
       select: { id: true, name: true, serviceMasterId: true },
       sortBy: 'name',
       sortOrder: 'asc',
-      limit: 100
+      limit: serviceMasterId ? 100 : 0
     };
   }
 
   subServiceResponseTransform = (res: any): any[] => {
     const list = res?.data?.data || res?.data || [];
-    if (!Array.isArray(list)) {
-      return [];
-    }
-    return list.map((item: any) => {
-      const label = item.name || item.codeValue || item.subServiceName || '';
-      return {
-        ...item,
-        name: label,
-        displayName: label,
-        serviceMasterId: item.serviceMasterId || item.serviceId
-      };
-    });
+    return Array.isArray(list)
+      ? list.map((item: any) => ({
+          ...item,
+          displayName: item.name || item.codeValue || ''
+        }))
+      : [];
   };
 
   serviceResponseTransform = (res: any): any[] => {
     const list = res?.data?.data || res?.data || [];
-    if (!Array.isArray(list)) {
-      return [];
-    }
-    return list.map((item: any) => {
-      const label = item.serviceName?.codeValue ||
-        item.serviceName?.nameCode ||
-        item.nameCode ||
-        item.codeValue ||
-        item.serviceName?.itemName || '';
-      return {
-        ...item,
-        nameCode: item.nameCode || label,
-        displayName: label
-      };
-    });
+    return Array.isArray(list)
+      ? list.map((item: any) => ({
+          ...item,
+          displayName: item.serviceName?.codeValue || item.serviceName?.nameCode || item.nameCode || ''
+        }))
+      : [];
   };
 
   readonly rolePayload = {
-    filters: { codeType: 'ShipperRole' },
+    filters: { codeType: SHIPPER_CONSTANTS.CODE_TYPES.SHIPPER_ROLE },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
 
   postalCodeResponseTransform = (res: any): any[] => {
-    const postalCodes = res?.data?.data || [];
-    if (!Array.isArray(postalCodes)) {
-      return [];
-    }
-    const flattenedAreas: any[] = [];
-    postalCodes.forEach((pc: any) => {
+    const list = res?.data?.data || [];
+    if (!Array.isArray(list)) return [];
+    const flattened: any[] = [];
+    list.forEach((pc: any) => {
       if (Array.isArray(pc?.area) && pc.area.length > 0) {
         pc.area.forEach((a: any) => {
-          flattenedAreas.push({
+          flattened.push({
             ...a,
-            id: a.id,
-            areaId: a.id,
             parentPostalCodeId: pc.id,
             code: a.code || pc.code,
             name: a.name || pc.code
           });
         });
       } else if (pc) {
-        flattenedAreas.push(pc);
+        flattened.push(pc);
       }
     });
-    return flattenedAreas;
+    return flattened;
   };
-
-  tableColumns: SortableFilterColumn[] = [];
-
-  get isEditingContact(): boolean {
-    return this.editingContactIndex !== null;
-  }
 
   ngOnInit(): void {
     this.initForms();
@@ -325,7 +320,6 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private loadCountryCallingCodes(): void {
-    this.countryCallingCodeOptions = [];
     this.globalService.getCountry({
       page: 1,
       limit: 500,
@@ -335,57 +329,24 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
     }).subscribe({
       next: (res: any) => {
         const data = res?.data?.data || res?.data || [];
-        if (Array.isArray(data) && data.length > 0) {
-          const mapped = data
-            .filter((c: any) => c.callingCode)
-            .map((c: any) => {
-              const code = (c.code || '').trim().toUpperCase();
-              const rawCalling = String(c.callingCode || '').trim();
-              const callingCode = rawCalling.startsWith('+') ? rawCalling : `+${rawCalling}`;
-              const flagCode = (c.code || '').toLowerCase();
-              return {
-                id: c.id,
-                name: c.name || code,
-                code,
-                callingCode,
-                flagCode,
-                searchText: `${c.name || ''} ${callingCode} ${code}`
-              };
-            });
-          if (mapped.length > 0) {
-            this.countryCallingCodeOptions = mapped;
-            const currentCallingCode = this.contactForm.get('countryCallingCode')?.value;
-            if (!currentCallingCode || currentCallingCode === '+39') {
-              const defaultCallingCode = this.getDefaultCallingCode();
-              if (defaultCallingCode) {
-                this.contactForm.get('countryCallingCode')?.setValue(defaultCallingCode);
-              }
-            }
-            this.cdr.markForCheck();
-          }
-        }
-      },
-      error: () => {
-        this.countryCallingCodeOptions = [{
-          id: '',
-          name: 'India',
-          code: 'IN',
-          callingCode: '+91',
-          flagCode: 'in',
-          searchText: 'India +91 IN'
-        }];
-        if (!this.contactForm.get('countryCallingCode')?.value) {
-          this.contactForm.get('countryCallingCode')?.setValue('+91');
-        }
+        this.countryCallingCodeOptions = data
+          .filter((c: any) => c.callingCode)
+          .map((c: any) => {
+            const code = (c.code || '').toUpperCase();
+            const raw = String(c.callingCode);
+            const callingCode = raw.startsWith('+') ? raw : `+${raw}`;
+            return {
+              id: c.id,
+              name: c.name,
+              code,
+              callingCode,
+              flagCode: code.toLowerCase(),
+              searchText: `${c.name} ${callingCode} ${code}`
+            };
+          });
+        this.cdr.markForCheck();
       }
     });
-  }
-
-  private getDefaultCallingCode(): string {
-    const india = this.countryCallingCodeOptions?.find(
-      c => c.callingCode === '+91' || c.code === 'IN' || (c.name || '').toLowerCase() === 'india'
-    );
-    return india ? india.callingCode : '+91';
   }
 
   ngAfterViewInit(): void {
@@ -397,10 +358,6 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
       subServicesDisplay: this.subServicesCell
     };
     this.cdr.markForCheck();
-  }
-
-  ngOnDestroy(): void {
-    this.isDestroyed = true;
   }
 
   private initForms(): void {
@@ -415,9 +372,9 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
       postalCodeId: [null, Validators.required],
       expiryDate: [null, Validators.required],
       domainId: [null, Validators.required],
-      serviceId: [[]],
-      subServiceId: [[]],
-      isActive: [true]
+      isActive: [true],
+      services: this.fb.array<FormGroup>([], minFormArrayLength(1)),
+      contacts: this.fb.array<FormGroup>([], minFormArrayLength(1))
     });
 
     this.serviceEntryForm = this.fb.group({
@@ -429,7 +386,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
       roleId: [null, Validators.required],
       roleName: [''],
       contactName: ['', Validators.required],
-      countryCallingCode: ['+91', Validators.required],
+      countryCallingCode: [null, Validators.required],
       countryId: [null],
       phone: ['', [Validators.required, Validators.pattern(/^[0-9]{7,15}$/)]],
       email: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)]]
@@ -450,127 +407,61 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
   onContactPhoneInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input) {
-      const digitsOnly = input.value.replace(/\D/g, '');
-      this.contactForm.get('phone')?.setValue(digitsOnly);
-      input.value = digitsOnly;
+      const digits = input.value.replace(/\D/g, '');
+      this.contactForm.get('phone')?.setValue(digits);
+      input.value = digits;
     }
   }
 
   private initColumns(): void {
     this.servicesTableColumns = [
-      {
-        key: 'lineNo',
-        header: '#',
-        sortable: false,
-        filterable: false,
-        minWidth: '4rem',
-        align: 'center'
-      },
-      {
-        key: 'serviceName',
-        header: this.t('label.service', 'Service'),
-        sortable: true,
-        filterable: true,
-        minWidth: '14rem',
-        getValue: (row: any) => row.serviceName || ''
-      },
-      {
-        key: 'subServicesDisplay',
-        header: this.t('label.subServices', 'Sub Services'),
-        sortable: true,
-        filterable: true,
-        minWidth: '20rem',
-        getValue: (row: any) => row.subServicesDisplay || (row.subServiceNames ? row.subServiceNames.join(', ') : '')
-      }
+      { key: 'lineNo', header: '#', sortable: false, filterable: false, minWidth: '4rem', align: 'center' },
+      { key: 'serviceName', header: this.t('label.service', 'Service'), sortable: true, filterable: true, minWidth: '14rem' },
+      { key: 'subServicesDisplay', header: this.t('label.subServices', 'Sub Services'), sortable: true, filterable: true, minWidth: '20rem' }
     ];
 
     this.tableColumns = [
-      {
-        key: 'lineNo',
-        header: '#',
-        sortable: false,
-        filterable: false,
-        minWidth: '4rem',
-        align: 'center'
-      },
-      {
-        key: 'roleName',
-        header: this.t('label.role', 'Role'),
-        sortable: true,
-        filterable: true,
-        minWidth: '12rem',
-        getValue: (row: any) => row.roleName || ''
-      },
-      {
-        key: 'contactName',
-        header: this.t('label.contactName', 'Contact Name'),
-        sortable: true,
-        filterable: true,
-        minWidth: '14rem',
-        getValue: (row: any) => row.contactName || ''
-      },
+      { key: 'lineNo', header: '#', sortable: false, filterable: false, minWidth: '4rem', align: 'center' },
+      { key: 'roleName', header: this.t('label.role', 'Role'), sortable: true, filterable: true, minWidth: '12rem' },
+      { key: 'contactName', header: this.t('label.contactName', 'Contact Name'), sortable: true, filterable: true, minWidth: '14rem' },
       {
         key: 'phone',
         header: this.t('label.phone', 'Phone'),
         sortable: true,
         filterable: true,
         minWidth: '12rem',
-        getValue: (row: any) => {
-          const prefix = row.countryCallingCode ? `${row.countryCallingCode} ` : '';
-          return `${prefix}${row.phone || ''}`;
-        }
+        getValue: (row: any) => `${row.countryCallingCode ? row.countryCallingCode + ' ' : ''}${row.phone || ''}`
       },
-      {
-        key: 'email',
-        header: this.t('label.email', 'Email'),
-        sortable: true,
-        filterable: true,
-        minWidth: '16rem',
-        getValue: (row: any) => row.email || ''
-      }
+      { key: 'email', header: this.t('label.email', 'Email'), sortable: true, filterable: true, minWidth: '16rem' }
     ];
   }
 
   private extractNavigationState(): void {
-    const nav = this.router.getCurrentNavigation();
-    const navInfo =
-      this.navigationInfo ||
-      nav?.extras?.info ||
-      (nav?.extras?.state as any)?.info ||
-      (nav?.extras?.state as any) ||
-      window.history.state?.info ||
-      window.history.state ||
-      {};
-
-    const routeParamId = this.route.snapshot.params['id'];
-    const queryParamId = this.route.snapshot.queryParams['id'];
-
-    const initialValue =
-      navInfo?.initialValue ||
-      navInfo?.row ||
-      window.history.state?.initialValue ||
-      window.history.state?.row ||
-      {};
+    const navInfo = this.navigationInfo || {};
+    const queryParams = this.route.snapshot.queryParams || {};
+    const routeParams = this.route.snapshot.params || {};
+    const initialValue = navInfo.initialValue || navInfo.row || {};
 
     const targetId =
-      routeParamId ||
-      queryParamId ||
+      queryParams['id'] ||
+      routeParams['id'] ||
       initialValue?.id ||
-      navInfo?.id ||
-      window.history.state?.id;
+      navInfo.id;
 
-    this.returnUrl =
-      navInfo?.returnUrl ||
-      window.history.state?.returnUrl ||
-      this.returnUrl;
+    const returnUrl =
+      queryParams['returnUrl'] ||
+      navInfo.returnUrl ||
+      window.history.state?.returnUrl;
 
-    const isExplicitReadOnly =
-      !!navInfo?.viewOnly ||
+    if (returnUrl) {
+      this.returnUrl = returnUrl;
+    }
+
+    this.isReadOnly =
+      !!navInfo.viewOnly ||
       !!window.history.state?.viewOnly ||
-      this.route.snapshot.queryParams['viewOnly'] === 'true' ||
-      this.route.snapshot.queryParams['mode'] === 'view';
-
-    this.isReadOnly = isExplicitReadOnly || !this.isSuperAdmin;
+      queryParams['viewOnly'] === 'true' ||
+      queryParams['mode'] === 'view';
 
     if (targetId) {
       this.shipperId = targetId;
@@ -578,7 +469,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
       if (initialValue && typeof initialValue === 'object' && Object.keys(initialValue).length > 1) {
         this.patchFormValues(initialValue);
       }
-      this.loadShipperDetail(targetId, initialValue);
+      this.loadShipperDetail(targetId);
     }
 
     if (this.isReadOnly) {
@@ -590,9 +481,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  private loadShipperDetail(id: string, initialFallback?: any): void {
-    if (!id) return;
-
+  private loadShipperDetail(id: string): void {
     const detailPayload: ShipperDetailPayload = {
       include: {
         shipperType: true,
@@ -601,26 +490,14 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
         city: true,
         postalCode: true,
         domain: true,
-        service: true,
-        subService: true,
         services: {
           include: {
-            service: {
-              include: {
-                serviceName: true
-              }
-            },
-            subServices: {
-              include: {
-                subService: true
-              }
-            }
+            service: { include: { serviceName: true } },
+            subServices: { include: { subService: true } }
           }
         },
         contacts: {
-          include: {
-            role: true
-          }
+          include: { role: true }
         }
       }
     };
@@ -630,65 +507,30 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
         const data = res?.data?.data || res?.data;
         if (data) {
           this.patchFormValues(data);
-        } else if (initialFallback && Object.keys(initialFallback).length > 1) {
-          this.patchFormValues(initialFallback);
         }
-      },
-      error: (err: any) => {
-        if (initialFallback && Object.keys(initialFallback).length > 1) {
-          this.patchFormValues(initialFallback);
-        }
-        this.utilityService.showError(
-          err?.error?.message || this.t('errorMessages.failedToLoadShipper', 'Failed to load shipper details.')
-        );
       }
     });
   }
 
-  private normalizeIdArray(val: any): string[] {
-    if (!val) return [];
-    if (Array.isArray(val)) {
-      return val
-        .map((item: any) =>
-          typeof item === 'object' && item !== null
-            ? (item.serviceId || item.subServiceId || item.id)
-            : item
-        )
-        .filter((id: any) => typeof id === 'string' && id.trim().length > 0);
-    }
-    if (typeof val === 'string') {
-      const trimmed = val.trim();
-      if (!trimmed) return [];
-      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
-        try {
-          const parsed = JSON.parse(trimmed);
-          return this.normalizeIdArray(parsed);
-        } catch {
-          // not JSON
-        }
-      }
-      if (trimmed.includes(',')) {
-        return trimmed
-          .split(',')
-          .map(s => s.trim())
-          .filter(Boolean);
-      }
-      return [trimmed];
-    }
-    if (typeof val === 'object' && val !== null) {
-      const targetId = val.serviceId || val.subServiceId || val.id;
-      if (typeof targetId === 'string' && targetId.trim().length > 0) {
-        return [targetId.trim()];
-      }
-    }
-    return [];
+  private buildServicesPayload(): Array<{ serviceId: string; subServiceId: string[] }> {
+    return this.servicesArray.controls.map(ctrl => ({
+      serviceId: ctrl.get('serviceId')?.value,
+      subServiceId: ctrl.get('subServiceId')?.value || []
+    }));
   }
 
-  private buildServicesPayload(): Array<{ serviceId: string; subServiceId: string[] }> {
-    return this.servicesTableData.map(item => ({
-      serviceId: item.serviceId,
-      subServiceId: [...item.subServiceId]
-    }));
+  private buildContactsPayload(): Array<ShipperContactPayload> {
+    return this.contactsArray.controls.map(ctrl => {
+      const id = ctrl.get('id')?.value;
+      return {
+        ...(id ? { id } : {}),
+        roleId: ctrl.get('roleId')?.value,
+        contactName: ctrl.get('contactName')?.value.trim(),
+        countryCallingCode: ctrl.get('countryCallingCode')?.value,
+        phone: ctrl.get('phone')?.value.trim(),
+        email: ctrl.get('email')?.value.trim().toLowerCase()
+      };
+    });
   }
 
   private patchFormValues(data: any): void {
@@ -696,291 +538,117 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.isPopulating = true;
     try {
-      let expiry: Date | null = null;
-      if (data.expiryDate) {
-        const parsed = new Date(data.expiryDate);
-        expiry = isNaN(parsed.getTime()) ? null : parsed;
-      }
-
-      const shipperTypeId = data.shipperTypeId || data.shipperType?.id || null;
-      const countryId = data.countryId || data.country?.id || null;
-      const stateId = data.stateId || data.state?.id || null;
-      const cityId = data.cityId || data.city?.id || null;
-      const postalCodeId = data.postalCodeId || data.postalCode?.id || null;
-      const domainId = data.domainId || data.domain?.id || null;
-
-      let rawServices = data.services ?? data.shipperServices ?? data.serviceList ?? data.shipperService;
-      if (typeof rawServices === 'string') {
-        const trimmed = rawServices.trim();
-        if ((trimmed.startsWith('[') && trimmed.endsWith(']')) || (trimmed.startsWith('{') && trimmed.endsWith('}'))) {
-          try {
-            rawServices = JSON.parse(trimmed);
-          } catch {
-            // not valid JSON
-          }
-        }
-      }
-      if (rawServices && !Array.isArray(rawServices) && typeof rawServices === 'object') {
-        rawServices = [rawServices];
-      }
-
-      const parsedTableRows: ShipperServiceTableRow[] = [];
-      const rowsByServiceId = new Map<string, ShipperServiceTableRow>();
-
-      if (Array.isArray(rawServices) && rawServices.length > 0) {
-        rawServices.forEach((s: any) => {
-          const sId = typeof s === 'string'
-            ? s.trim()
-            : (s?.serviceId || s?.id || s?.service?.id || '');
-          if (!sId) return;
-
-          const sDisplay = typeof s === 'object' && s !== null
-            ? (s.displayName || s.serviceName?.codeValue || s.serviceName?.nameCode || s.nameCode || s.codeValue || s.service?.displayName || s.service?.serviceName?.codeValue || s.service?.nameCode || s.service?.name || '')
-            : '';
-
-          const rawSubs = s?.subServiceId ?? s?.subServices ?? s?.subService ?? s?.subservices ?? s?.subServiceIds ?? s?.sub_service_id;
-          const rowSubIds: string[] = [];
-          const rowSubNames: string[] = [];
-
-          if (Array.isArray(rawSubs)) {
-            rawSubs.forEach((subItem: any) => {
-              const subId = typeof subItem === 'string'
-                ? subItem.trim()
-                : (subItem?.subServiceId || subItem?.subService?.id || subItem?.id || '');
-              if (subId) {
-                rowSubIds.push(subId);
-                const subName = typeof subItem === 'object' && subItem !== null
-                  ? (subItem?.subService?.name || subItem?.subService?.codeValue || subItem?.name || subItem?.codeValue || subItem?.subServiceName || subItem?.displayName || '')
-                  : '';
-                rowSubNames.push(subName || subId);
-              }
-            });
-          } else if (rawSubs) {
-            const normalized = this.normalizeIdArray(rawSubs);
-            normalized.forEach(subId => {
-              rowSubIds.push(subId);
-              const subName = typeof rawSubs === 'object' && rawSubs !== null && (rawSubs.id === subId || rawSubs.subServiceId === subId)
-                ? (rawSubs?.subService?.name || rawSubs?.name || rawSubs?.codeValue || rawSubs?.subServiceName || rawSubs?.displayName || '')
-                : '';
-              rowSubNames.push(subName || subId);
-            });
-          }
-
-          if (rowsByServiceId.has(sId)) {
-            const existing = rowsByServiceId.get(sId)!;
-            const mergedIds = Array.from(new Set([...existing.subServiceId, ...rowSubIds]));
-            const mergedNames = Array.from(new Set([...existing.subServiceNames, ...rowSubNames]));
-            rowsByServiceId.set(sId, {
-              ...existing,
-              serviceName: existing.serviceName || sDisplay || sId,
-              subServiceId: mergedIds,
-              subServiceNames: mergedNames,
-              subServicesDisplay: mergedNames.join(', ')
-            });
-          } else {
-            rowsByServiceId.set(sId, {
-              id: s?.id,
-              serviceId: sId,
-              serviceName: sDisplay || sId,
-              subServiceId: rowSubIds,
-              subServiceNames: rowSubNames,
-              subServicesDisplay: rowSubNames.join(', ')
-            });
-          }
-        });
-
-        parsedTableRows.push(...Array.from(rowsByServiceId.values()));
-      }
-
-      const rootSubServices = data.subServices ?? data.subServiceList ?? data.shipperSubServices;
-      if (Array.isArray(rootSubServices) && rootSubServices.length > 0) {
-        rootSubServices.forEach((sub: any) => {
-          const parentServiceId = sub?.serviceMasterId || sub?.serviceId || sub?.subService?.serviceMasterId;
-          const subId = typeof sub === 'string' ? sub.trim() : (sub?.subServiceId || sub?.subService?.id || sub?.id || '');
-          const subName = typeof sub === 'object' && sub !== null
-            ? (sub?.subService?.name || sub?.name || sub?.codeValue || sub?.subServiceName || sub?.displayName || '')
-            : '';
-          if (parentServiceId && subId) {
-            const targetRow = parsedTableRows.find(r => r.serviceId === parentServiceId);
-            if (targetRow && !targetRow.subServiceId.includes(subId)) {
-              targetRow.subServiceId.push(subId);
-              targetRow.subServiceNames.push(subName || subId);
-              targetRow.subServicesDisplay = targetRow.subServiceNames.join(', ');
-            }
-          }
+      // 1. Services FormArray mapping
+      this.servicesArray.clear();
+      if (Array.isArray(data.services)) {
+        data.services.forEach((item: any) => {
+          const subServices = Array.isArray(item.subServices) ? item.subServices : [];
+          const subServiceId = subServices.map((sub: any) => sub.subServiceId);
+          const subServiceNames = subServices.map((sub: any) => sub.subService?.name || '');
+          this.servicesArray.push(this.createServiceGroup({
+            id: item.id,
+            serviceId: item.serviceId,
+            serviceName: item.service?.serviceName?.codeValue || item.service?.nameCode || '',
+            subServiceId,
+            subServiceNames,
+            subServicesDisplay: subServiceNames.join(', ')
+          }));
         });
       }
+      this.updateServicesTableData();
 
-      this.servicesTableData = parsedTableRows;
-      this.syncFormServiceControls();
+      // 2. Contacts FormArray mapping
+      this.contactsArray.clear();
+      if (Array.isArray(data.contacts)) {
+        data.contacts.forEach((c: any) => {
+          this.contactsArray.push(this.createContactGroup({
+            id: c.id,
+            roleId: c.roleId,
+            roleName: c.role?.codeValue || '',
+            contactName: c.contactName,
+            countryCallingCode: c.countryCallingCode,
+            countryId: c.countryId,
+            phone: c.phone,
+            email: c.email
+          }));
+        });
+      }
+      this.updateContactsTableData();
 
+      // 3. Patch main form controls
       this.form.patchValue({
-        shipperTypeId,
-        companyName: data.companyName || '',
-        cin: data.cin || '',
-        address: data.address || '',
-        countryId,
-        stateId,
-        cityId,
-        postalCodeId,
-        expiryDate: expiry,
-        domainId,
-        serviceId: this.servicesTableData.map(s => s.serviceId),
-        subServiceId: Array.from(new Set(this.servicesTableData.flatMap(s => s.subServiceId))),
-        isActive: data.isActive !== undefined ? !!data.isActive : true
+        shipperTypeId: data.shipperTypeId,
+        companyName: data.companyName,
+        cin: data.cin,
+        address: data.address,
+        countryId: data.countryId,
+        stateId: data.stateId,
+        cityId: data.cityId,
+        postalCodeId: data.postalCodeId,
+        expiryDate: data.expiryDate ? new Date(data.expiryDate) : null,
+        domainId: data.domainId,
+        isActive: !!data.isActive
       });
 
-      if (shipperTypeId) {
-        const codeValue = data.shipperType?.codeValue || data.shipperTypeName || data.shipperTypeCode || '';
-        this.selectedShipperTypeOption = { id: shipperTypeId, codeValue };
-      }
-      if (countryId) {
-        const nameCode = data.country?.nameCode || data.country?.name || data.countryName || '';
-        this.selectedCountryOption = { id: countryId, nameCode, name: nameCode };
-      }
-      if (stateId) {
-        const nameCode = data.state?.nameCode || data.state?.name || data.stateName || '';
-        this.selectedStateOption = { id: stateId, nameCode, name: nameCode };
-      }
-      if (cityId) {
-        const name = data.city?.name || data.cityName || '';
-        this.selectedCityOption = { id: cityId, name };
-      }
-      if (postalCodeId) {
-        const code = data.postalCode?.code || data.postalCodeName || '';
-        this.selectedPostalCodeOption = { id: postalCodeId, code, name: code };
-      }
-      if (domainId) {
-        const codeValue = data.domain?.codeValue || data.domainName || '';
-        this.selectedDomainOption = { id: domainId, codeValue };
-      }
+      // 4. Dropdown option objects for display
+      this.selectedShipperTypeOption = data.shipperType || null;
+      this.selectedCountryOption = data.country || null;
+      this.selectedStateOption = data.state || null;
+      this.selectedCityOption = data.city || null;
+      this.selectedPostalCodeOption = data.postalCode || null;
+      this.selectedDomainOption = data.domain || null;
 
-      if (Array.isArray(data.contacts)) {
-        this.contacts = data.contacts.map((c: any) => ({
-          id: c.id,
-          roleId: c.roleId || c.role?.id,
-          roleName: c.role?.codeValue || c.role?.nameCode || c.role?.name || c.roleName || '',
-          contactName: c.contactName || '',
-          countryCallingCode: c.countryCallingCode || '',
-          countryId: c.countryId || null,
-          phone: c.phone || '',
-          email: c.email || ''
-        }));
-      }
-
-      if (this.isReadOnly || !this.isSuperAdmin) {
-        this.isReadOnly = true;
+      if (this.isReadOnly) {
         this.form.disable({ emitEvent: false });
         this.serviceEntryForm.disable({ emitEvent: false });
         this.contactForm.disable({ emitEvent: false });
       }
-
-      this.resolveServiceTableLabels();
     } finally {
       this.isPopulating = false;
     }
 
     this.cdr.markForCheck();
-    this.cdr.detectChanges();
   }
 
-  private resolveServiceTableLabels(): void {
-    if (!this.servicesTableData.length || this.isDestroyed) return;
-
-    // 1. Resolve missing service names
-    const missingServiceIds = this.servicesTableData
-      .filter(row => !row.serviceName || row.serviceName === row.serviceId)
-      .map(row => row.serviceId);
-
-    if (missingServiceIds.length > 0) {
-      const payload: any = {
-        filters: missingServiceIds.length === 1 ? { id: missingServiceIds[0] } : { id: { in: missingServiceIds } },
-        include: { serviceName: true },
-        limit: Math.max(50, missingServiceIds.length)
-      };
-
-      this.globalService.getService(payload).subscribe({
-        next: (res: any) => {
-          if (this.isDestroyed) return;
-          const transformed = this.serviceResponseTransform(res);
-          if (Array.isArray(transformed) && transformed.length > 0) {
-            const lookup = new Map<string, string>();
-            transformed.forEach((t: any) => {
-              if (t.id) {
-                lookup.set(t.id, t.displayName || t.nameCode || t.id);
-              }
-            });
-            this.servicesTableData = this.servicesTableData.map(row => {
-              if (lookup.has(row.serviceId)) {
-                return { ...row, serviceName: lookup.get(row.serviceId)! };
-              }
-              return row;
-            });
-            this.cdr.markForCheck();
-          }
-        },
-        error: () => {}
-      });
-    }
-
-    // 2. Resolve missing sub-service names
-    const allSubIds = Array.from(new Set(this.servicesTableData.flatMap(row => row.subServiceId)));
-    const missingSubIds = allSubIds.filter(id => {
-      const hasResolvedName = this.servicesTableData.some(row => {
-        const idx = row.subServiceId.indexOf(id);
-        return idx !== -1 && row.subServiceNames?.[idx] && row.subServiceNames[idx] !== id;
-      });
-      return !hasResolvedName;
-    });
-
-    if (missingSubIds.length > 0) {
-      const payload: any = {
-        filters: missingSubIds.length === 1 ? { id: missingSubIds[0] } : { id: { in: missingSubIds } },
-        select: { id: true, name: true, serviceMasterId: true },
-        limit: Math.max(100, missingSubIds.length)
-      };
-
-      this.globalService.getSubService(payload).subscribe({
-        next: (res: any) => {
-          if (this.isDestroyed) return;
-          const transformed = this.subServiceResponseTransform(res);
-          if (Array.isArray(transformed) && transformed.length > 0) {
-            const lookup = new Map<string, string>();
-            transformed.forEach((t: any) => {
-              if (t.id) {
-                lookup.set(t.id, t.name || t.displayName || t.id);
-              }
-            });
-            this.servicesTableData = this.servicesTableData.map(row => {
-              const updatedNames = row.subServiceId.map((id, idx) => {
-                return lookup.get(id) || row.subServiceNames?.[idx] || id;
-              });
-              return {
-                ...row,
-                subServiceNames: updatedNames,
-                subServicesDisplay: updatedNames.join(', ')
-              };
-            });
-            this.cdr.markForCheck();
-          }
-        },
-        error: () => {}
-      });
-    }
+  // Dropdown Select & Value Change handlers
+  onShipperTypeValueChange(shipperTypeId: any): void {
+    this.form.get('shipperTypeId')?.setValue(shipperTypeId);
+    this.form.get('shipperTypeId')?.markAsTouched();
   }
 
-  // Dropdown Select handlers
   onShipperTypeSelect(option: any): void {
     this.selectedShipperTypeOption = option;
+  }
+
+  onCountryValueChange(countryId: any): void {
+    this.form.get('countryId')?.setValue(countryId);
+    this.form.get('countryId')?.markAsTouched();
+    if (this.isPopulating) return;
+    this.form.patchValue({ stateId: null, cityId: null, postalCodeId: null });
+    this.selectedStateOption = null;
+    this.selectedCityOption = null;
+    this.selectedPostalCodeOption = null;
   }
 
   onCountrySelect(option: any): void {
     this.selectedCountryOption = option;
     if (this.isPopulating) return;
-    this.form.get('stateId')?.reset();
-    this.form.get('cityId')?.reset();
-    this.form.get('postalCodeId')?.reset();
+    this.form.patchValue({ stateId: null, cityId: null, postalCodeId: null });
     this.selectedStateOption = null;
+    this.selectedCityOption = null;
+    this.selectedPostalCodeOption = null;
+
+    if (option?.callingCode && !this.contactForm.get('countryCallingCode')?.value) {
+      this.contactForm.get('countryCallingCode')?.setValue(option.callingCode);
+    }
+    this.cdr.markForCheck();
+  }
+
+  onStateValueChange(stateId: any): void {
+    this.form.get('stateId')?.setValue(stateId);
+    this.form.get('stateId')?.markAsTouched();
+    if (this.isPopulating) return;
+    this.form.patchValue({ cityId: null, postalCodeId: null });
     this.selectedCityOption = null;
     this.selectedPostalCodeOption = null;
   }
@@ -988,25 +656,51 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
   onStateSelect(option: any): void {
     this.selectedStateOption = option;
     if (this.isPopulating) return;
-    this.form.get('cityId')?.reset();
-    this.form.get('postalCodeId')?.reset();
+    this.form.patchValue({ cityId: null, postalCodeId: null });
     this.selectedCityOption = null;
+    this.selectedPostalCodeOption = null;
+  }
+
+  onCityValueChange(cityId: any): void {
+    this.form.get('cityId')?.setValue(cityId);
+    this.form.get('cityId')?.markAsTouched();
+    if (this.isPopulating) return;
+    this.form.patchValue({ postalCodeId: null });
     this.selectedPostalCodeOption = null;
   }
 
   onCitySelect(option: any): void {
     this.selectedCityOption = option;
     if (this.isPopulating) return;
-    this.form.get('postalCodeId')?.reset();
+    this.form.patchValue({ postalCodeId: null });
     this.selectedPostalCodeOption = null;
+  }
+
+  onPostalCodeValueChange(postalCodeId: any): void {
+    this.form.get('postalCodeId')?.setValue(postalCodeId);
+    this.form.get('postalCodeId')?.markAsTouched();
   }
 
   onPostalCodeSelect(option: any): void {
     this.selectedPostalCodeOption = option;
   }
 
+  onDomainValueChange(domainId: any): void {
+    this.form.get('domainId')?.setValue(domainId);
+    this.form.get('domainId')?.markAsTouched();
+  }
+
   onDomainSelect(option: any): void {
     this.selectedDomainOption = option;
+  }
+
+  onServiceEntryValueChange(serviceId: any): void {
+    this.serviceEntryForm.get('serviceId')?.setValue(serviceId);
+    this.serviceEntryForm.get('serviceId')?.markAsTouched();
+    if (this.isPopulating) return;
+    this.serviceEntryForm.get('subServiceId')?.reset([]);
+    this.selectedSubServiceEntryOptions = [];
+    this.cdr.markForCheck();
   }
 
   onServiceEntrySelect(option: any): void {
@@ -1019,8 +713,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onSubServiceEntryValueChange(subServiceIds: any): void {
     if (this.isPopulating) return;
-    const normalizedIds: string[] = this.normalizeIdArray(subServiceIds);
-    this.serviceEntryForm.get('subServiceId')?.setValue(normalizedIds);
+    this.serviceEntryForm.get('subServiceId')?.setValue(Array.isArray(subServiceIds) ? subServiceIds : []);
     this.serviceEntryForm.get('subServiceId')?.markAsTouched();
   }
 
@@ -1029,61 +722,33 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedSubServiceEntryOptions = Array.isArray(options) ? options : [];
   }
 
+  // ── Services FormArray Operations ──────────────────────────
   addOrUpdateService(): void {
-    if (this.isReadOnly || !this.isSuperAdmin) {
-      return;
+    if (this.isReadOnly) return;
+    const serviceControl = this.serviceEntryForm.get('serviceId');
+    const subServiceControl = this.serviceEntryForm.get('subServiceId');
+
+    const serviceId = serviceControl?.value;
+    const subServiceIds: string[] = subServiceControl?.value || [];
+
+    const duplicateIndex = this.servicesArray.controls.findIndex(
+      ctrl => ctrl.get('serviceId')?.value === serviceId
+    );
+    const isDuplicate = this.editingServiceIndex === null
+      ? duplicateIndex !== -1
+      : duplicateIndex !== -1 && duplicateIndex !== this.editingServiceIndex;
+
+    if (isDuplicate) {
+      serviceControl?.setErrors({ duplicate: true });
     }
+
     this.serviceEntryForm.markAllAsTouched();
-    if (this.serviceEntryForm.invalid) {
-      this.utilityService.showWarn(
-        this.t('errorMessages.fillRequiredFields', 'Please select both Service and at least one Sub Service.')
-      );
+    if (this.serviceEntryForm.invalid || !serviceId || subServiceIds.length === 0) {
       return;
     }
 
-    const serviceId = this.serviceEntryForm.get('serviceId')?.value;
-    const subServiceIds = this.normalizeIdArray(this.serviceEntryForm.get('subServiceId')?.value);
-
-    if (!serviceId || subServiceIds.length === 0) {
-      this.utilityService.showWarn(
-        this.t('errorMessages.fillRequiredFields', 'Please select both Service and at least one Sub Service.')
-      );
-      return;
-    }
-
-    const duplicateIndex = this.servicesTableData.findIndex(s => s.serviceId === serviceId);
-    if (this.editingServiceIndex === null) {
-      if (duplicateIndex !== -1) {
-        this.utilityService.showWarn(
-          this.t(
-            'errorMessages.duplicateServiceError',
-            'This service has already been added. Please edit the existing entry to change its sub-services.'
-          )
-        );
-        return;
-      }
-    } else {
-      if (duplicateIndex !== -1 && duplicateIndex !== this.editingServiceIndex) {
-        this.utilityService.showWarn(
-          this.t(
-            'errorMessages.duplicateServiceError',
-            'Another entry with this service already exists in the table.'
-          )
-        );
-        return;
-      }
-    }
-
-    const serviceName =
-      this.selectedServiceEntryOption?.displayName ||
-      this.selectedServiceEntryOption?.nameCode ||
-      this.selectedServiceEntryOption?.name ||
-      serviceId;
-
-    const subServiceNames = subServiceIds.map(id => {
-      const opt = this.selectedSubServiceEntryOptions.find(o => o.id === id);
-      return opt?.name || opt?.displayName || id;
-    });
+    const serviceName = this.selectedServiceEntryOption?.displayName || this.selectedServiceEntryOption?.nameCode || '';
+    const subServiceNames = this.selectedSubServiceEntryOptions.map(o => o.name || '');
 
     const item: ShipperServiceTableRow = {
       serviceId,
@@ -1094,41 +759,43 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
     };
 
     if (this.editingServiceIndex !== null) {
-      const updated = [...this.servicesTableData];
-      updated[this.editingServiceIndex] = {
-        ...updated[this.editingServiceIndex],
-        ...item
-      };
-      this.servicesTableData = updated;
+      const existingGroup = this.servicesArray.at(this.editingServiceIndex);
+      existingGroup.patchValue({
+        ...item,
+        id: existingGroup.get('id')?.value
+      });
       this.editingServiceIndex = null;
     } else {
-      this.servicesTableData = [...this.servicesTableData, item];
+      this.servicesArray.push(this.createServiceGroup(item));
     }
 
+    this.updateServicesTableData();
+    this.servicesArray.markAsTouched();
+    this.servicesArray.updateValueAndValidity();
     this.resetServiceEntryForm();
-    this.syncFormServiceControls();
     this.cdr.markForCheck();
   }
 
   editService(row: ShipperServiceTableRow, index: number): void {
-    if (this.isReadOnly || !this.isSuperAdmin) {
-      return;
-    }
+    if (this.isReadOnly) return;
     this.editingServiceIndex = index;
+    const group = this.servicesArray.at(index);
+    if (!group) return;
+
+    const serviceId = group.get('serviceId')?.value;
+    const subServiceId = group.get('subServiceId')?.value || [];
+    const serviceName = group.get('serviceName')?.value || '';
+    const subServiceNames = group.get('subServiceNames')?.value || [];
+
     this.serviceEntryForm.patchValue({
-      serviceId: row.serviceId,
-      subServiceId: [...row.subServiceId]
+      serviceId,
+      subServiceId: [...subServiceId]
     });
-    this.selectedServiceEntryOption = {
-      id: row.serviceId,
-      displayName: row.serviceName,
-      nameCode: row.serviceName
-    };
-    this.selectedSubServiceEntryOptions = row.subServiceId.map((id, idx) => ({
+    this.selectedServiceEntryOption = { id: serviceId, displayName: serviceName, nameCode: serviceName };
+    this.selectedSubServiceEntryOptions = subServiceId.map((id: string, idx: number) => ({
       id,
-      name: row.subServiceNames?.[idx] || id,
-      displayName: row.subServiceNames?.[idx] || id,
-      serviceMasterId: row.serviceId
+      name: subServiceNames[idx] || id,
+      serviceMasterId: serviceId
     }));
     this.cdr.markForCheck();
   }
@@ -1139,26 +806,26 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   confirmDeleteService(index: number): void {
-    if (this.isReadOnly || !this.isSuperAdmin) {
-      return;
-    }
+    if (this.isReadOnly) return;
     this.serviceToDeleteIndex = index;
     this.showDeleteServiceDialog = true;
   }
 
   handleDeleteServiceConfirmed(): void {
-    if (this.isReadOnly || !this.isSuperAdmin) {
-      return;
-    }
+    if (this.isReadOnly) return;
     if (this.serviceToDeleteIndex !== null && this.serviceToDeleteIndex >= 0) {
-      this.servicesTableData = this.servicesTableData.filter((_, idx) => idx !== this.serviceToDeleteIndex);
+      this.servicesArray.removeAt(this.serviceToDeleteIndex);
+      this.updateServicesTableData();
+      this.servicesArray.markAsTouched();
+      this.servicesArray.updateValueAndValidity();
       if (this.editingServiceIndex === this.serviceToDeleteIndex) {
         this.cancelServiceEdit();
+      } else if (this.editingServiceIndex !== null && this.editingServiceIndex > this.serviceToDeleteIndex) {
+        this.editingServiceIndex--;
       }
     }
     this.serviceToDeleteIndex = null;
     this.showDeleteServiceDialog = false;
-    this.syncFormServiceControls();
     this.cdr.markForCheck();
   }
 
@@ -1176,83 +843,69 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedSubServiceEntryOptions = [];
   }
 
-  private syncFormServiceControls(): void {
-    const serviceIds = this.servicesTableData.map(s => s.serviceId);
-    const subServiceIds = Array.from(new Set(this.servicesTableData.flatMap(s => s.subServiceId)));
-    this.form?.get('serviceId')?.setValue(serviceIds);
-    this.form?.get('subServiceId')?.setValue(subServiceIds);
-  }
-
-  hasServiceEntryError(controlName: string, errorName = 'required'): boolean {
-    const control = this.serviceEntryForm?.get(controlName);
-    return !!(control && control.touched && control.hasError(errorName));
+  onContactRoleValueChange(roleId: any): void {
+    this.contactForm.get('roleId')?.setValue(roleId);
+    this.contactForm.get('roleId')?.markAsTouched();
   }
 
   onContactRoleSelect(option: any): void {
     this.selectedContactRoleOption = option;
-    const roleName = option?.codeValue || option?.nameCode || option?.name || '';
-    this.contactForm.get('roleName')?.setValue(roleName);
+    this.contactForm.get('roleName')?.setValue(option?.codeValue || '');
   }
 
-  // Contact Sub-table Actions
+  // ── Contacts FormArray Operations ──────────────────────────
   addOrUpdateContact(): void {
-    if (this.isReadOnly || !this.isSuperAdmin) {
-      this.utilityService.showWarn(
-        this.t('errorMessages.onlySuperAdminCanAddOrEditShipper', 'Only Super Admin can add or edit shipper records.')
-      );
-      return;
-    }
+    if (this.isReadOnly) return;
     this.contactForm.markAllAsTouched();
-    if (this.contactForm.invalid) {
-      this.utilityService.showWarn(this.t('errorMessages.fillRequiredFields', 'Please fill all required contact fields.'));
-      return;
-    }
+    if (this.contactForm.invalid) return;
 
     const value = this.contactForm.value;
     const contactItem: ShipperContactItem = {
       roleId: value.roleId,
-      roleName: value.roleName || this.selectedContactRoleOption?.codeValue || this.selectedContactRoleOption?.nameCode || this.selectedContactRoleOption?.name || '',
-      contactName: (value.contactName || '').trim(),
-      countryCallingCode: value.countryCallingCode || '',
+      roleName: value.roleName || this.selectedContactRoleOption?.codeValue || '',
+      contactName: value.contactName.trim(),
+      countryCallingCode: value.countryCallingCode,
       countryId: value.countryId || null,
-      phone: (value.phone || '').trim(),
-      email: (value.email || '').trim().toLowerCase()
+      phone: value.phone.trim(),
+      email: value.email.trim().toLowerCase()
     };
 
     if (this.editingContactIndex !== null) {
-      const updated = [...this.contacts];
-      updated[this.editingContactIndex] = {
-        ...updated[this.editingContactIndex],
-        ...contactItem
-      };
-      this.contacts = updated;
+      const existingGroup = this.contactsArray.at(this.editingContactIndex);
+      existingGroup.patchValue({
+        ...contactItem,
+        id: existingGroup.get('id')?.value
+      });
       this.editingContactIndex = null;
     } else {
-      this.contacts = [...this.contacts, contactItem];
+      this.contactsArray.push(this.createContactGroup(contactItem));
     }
 
+    this.updateContactsTableData();
+    this.contactsArray.markAsTouched();
+    this.contactsArray.updateValueAndValidity();
     this.resetContactForm();
     this.cdr.markForCheck();
   }
 
   editContact(contact: ShipperContactItem, index: number): void {
-    if (this.isReadOnly || !this.isSuperAdmin) {
-      return;
-    }
+    if (this.isReadOnly) return;
     this.editingContactIndex = index;
+    const group = this.contactsArray.at(index);
+    if (!group) return;
+
     this.contactForm.patchValue({
-      roleId: contact.roleId,
-      roleName: contact.roleName,
-      contactName: contact.contactName,
-      countryCallingCode: contact.countryCallingCode || null,
-      countryId: contact.countryId || null,
-      phone: contact.phone,
-      email: contact.email
+      roleId: group.get('roleId')?.value,
+      roleName: group.get('roleName')?.value,
+      contactName: group.get('contactName')?.value,
+      countryCallingCode: group.get('countryCallingCode')?.value,
+      countryId: group.get('countryId')?.value,
+      phone: group.get('phone')?.value,
+      email: group.get('email')?.value
     });
     this.selectedContactRoleOption = {
-      id: contact.roleId,
-      codeValue: contact.roleName,
-      nameCode: contact.roleName
+      id: group.get('roleId')?.value,
+      codeValue: group.get('roleName')?.value
     };
     this.cdr.markForCheck();
   }
@@ -1263,21 +916,22 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   confirmDeleteContact(index: number): void {
-    if (this.isReadOnly || !this.isSuperAdmin) {
-      return;
-    }
+    if (this.isReadOnly) return;
     this.contactToDeleteIndex = index;
     this.showDeleteContactDialog = true;
   }
 
   handleDeleteContactConfirmed(): void {
-    if (this.isReadOnly || !this.isSuperAdmin) {
-      return;
-    }
+    if (this.isReadOnly) return;
     if (this.contactToDeleteIndex !== null && this.contactToDeleteIndex >= 0) {
-      this.contacts = this.contacts.filter((_, idx) => idx !== this.contactToDeleteIndex);
+      this.contactsArray.removeAt(this.contactToDeleteIndex);
+      this.updateContactsTableData();
+      this.contactsArray.markAsTouched();
+      this.contactsArray.updateValueAndValidity();
       if (this.editingContactIndex === this.contactToDeleteIndex) {
         this.cancelContactEdit();
+      } else if (this.editingContactIndex !== null && this.editingContactIndex > this.contactToDeleteIndex) {
+        this.editingContactIndex--;
       }
     }
     this.contactToDeleteIndex = null;
@@ -1295,7 +949,7 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
       roleId: null,
       roleName: '',
       contactName: '',
-      countryCallingCode: this.getDefaultCallingCode() || '+91',
+      countryCallingCode: null,
       countryId: null,
       phone: '',
       email: ''
@@ -1303,7 +957,10 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedContactRoleOption = null;
   }
 
-  // Header Navigation
+  onCancel(): void {
+    this.onGoToList();
+  }
+
   onGoToList(): void {
     let target = (this.returnUrl || '').trim();
     if (!target || target.includes('shipper-form')) {
@@ -1319,11 +976,8 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
     this.router.navigateByUrl(target);
   }
 
-  // Form Reset
   onReset(): void {
-    if (this.isReadOnly || !this.isSuperAdmin) {
-      return;
-    }
+    if (this.isReadOnly) return;
     this.form.reset({
       shipperTypeId: null,
       companyName: '',
@@ -1335,76 +989,48 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
       postalCodeId: null,
       expiryDate: null,
       domainId: null,
-      serviceId: [],
-      subServiceId: [],
       isActive: true
     });
+    this.servicesArray.clear();
+    this.contactsArray.clear();
+    this.updateServicesTableData();
+    this.updateContactsTableData();
     this.selectedShipperTypeOption = null;
     this.selectedCountryOption = null;
     this.selectedStateOption = null;
     this.selectedCityOption = null;
     this.selectedPostalCodeOption = null;
     this.selectedDomainOption = null;
-    this.servicesTableData = [];
     this.editingServiceIndex = null;
     this.resetServiceEntryForm();
-    this.contacts = [];
     this.editingContactIndex = null;
     this.resetContactForm();
   }
 
-  // Save and Save & Exit Submission
   onSave(isExit: boolean = false): void {
-    if (this.isReadOnly || !this.isSuperAdmin) {
-      this.utilityService.showWarn(
-        this.t('errorMessages.onlySuperAdminCanAddOrEditShipper', 'Only Super Admin can add or edit shipper records.')
-      );
-      return;
-    }
+    if (this.isReadOnly) return;
     this.form.markAllAsTouched();
-    const cinControl = this.form.get('cin');
-    if (cinControl && cinControl.value && (cinControl.hasError('pattern') || cinControl.invalid)) {
-      this.utilityService.showError(
-        this.t('errorMessages.cinInvalid', 'Wrong CIN format has entered. Please enter 21-character alphanumeric code.')
-      );
-      return;
-    }
+    this.servicesArray.markAllAsTouched();
+    this.contactsArray.markAllAsTouched();
     if (this.form.invalid) {
-      this.utilityService.showWarn(this.t('errorMessages.formInvalid', 'Please fill all required fields correctly.'));
       return;
     }
 
-    if (this.servicesTableData.length === 0) {
-      this.utilityService.showWarn(
-        this.t('errorMessages.atLeastOneServiceRequired', 'Please add at least one service with sub-services.')
-      );
-      return;
-    }
-
-    if (this.contacts.length === 0) {
-      this.utilityService.showWarn(this.t('errorMessages.atLeastOneContactRequired', 'Please add at least one contact.'));
-      return;
-    }
-
-    const formVal = this.form.value;
-    const expiryDateIso = formVal.expiryDate
-      ? (formVal.expiryDate instanceof Date
-        ? formVal.expiryDate.toISOString()
-        : new Date(formVal.expiryDate).toISOString())
-      : '';
-
-    const baseData = {
-      companyName: (formVal.companyName || '').trim(),
-      cin: (formVal.cin || '').trim().toUpperCase(),
+    const formVal = this.form.getRawValue();
+    const payload = {
+      companyName: formVal.companyName.trim(),
+      cin: formVal.cin.trim().toUpperCase(),
       shipperTypeId: formVal.shipperTypeId,
-      address: (formVal.address || '').trim(),
+      address: formVal.address.trim(),
       countryId: formVal.countryId,
       stateId: formVal.stateId,
       cityId: formVal.cityId,
       postalCodeId: formVal.postalCodeId,
-      expiryDate: expiryDateIso,
+      expiryDate: formVal.expiryDate ? new Date(formVal.expiryDate).toISOString() : '',
       domainId: formVal.domainId,
+      isActive: !!formVal.isActive,
       services: this.buildServicesPayload(),
+      contacts: this.buildContactsPayload(),
       include: {
         service: true,
         subService: true,
@@ -1422,80 +1048,40 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
             }
           }
         }
-      },
-      isActive: this.addEditType === 'Update'
-        ? (formVal.isActive !== undefined ? !!formVal.isActive : true)
-        : true
+      }
     };
 
     this.isSubmitting = true;
     this.isExiting = isExit;
 
-    if (this.addEditType === 'Update' && this.shipperId) {
-      const updatePayload: UpdateShipperPayload = {
-        ...baseData,
-        contacts: this.contacts.map(c => ({
-          ...(c.id ? { id: c.id } : {}),
-          roleId: c.roleId,
-          contactName: c.contactName,
-          countryCallingCode: c.countryCallingCode || '',
-          phone: c.phone,
-          email: c.email
-        }))
-      };
+    const request$ = this.addEditType === 'Update' && this.shipperId
+      ? this.globalService.updateShipper(this.shipperId, payload)
+      : this.globalService.addShipper(payload);
 
-      this.globalService.updateShipper(this.shipperId, updatePayload).subscribe({
-        next: (res: any) => {
-          this.isSubmitting = false;
-          this.utilityService.showSuccess(this.t('errorMessages.shipperUpdatedSuccess', 'Shipper updated successfully.'));
-          const data = res?.data?.data || res?.data;
-          if (data && !isExit) {
-            this.patchFormValues(data);
-          }
-          if (isExit) {
-            this.onGoToList();
-          }
-        },
-        error: (err: any) => {
-          this.isSubmitting = false;
-          this.utilityService.showError(err?.error?.message || this.t('common.updateFailed', 'Update failed.'));
-        }
-      });
-    } else {
-      const addPayload: CreateShipperPayload = {
-        ...baseData,
-        contacts: this.contacts.map(c => ({
-          roleId: c.roleId,
-          contactName: c.contactName,
-          countryCallingCode: c.countryCallingCode || '',
-          phone: c.phone,
-          email: c.email
-        }))
-      };
+    request$.subscribe({
+      next: (res: any) => {
+        this.isSubmitting = false;
+        const msgKey = this.addEditType === 'Update' ? 'errorMessages.shipperUpdatedSuccess' : 'errorMessages.shipperSavedSuccess';
+        const fallbackMsg = this.addEditType === 'Update' ? 'Shipper updated successfully.' : 'Shipper saved successfully.';
+        this.utilityService.showSuccess(this.t(msgKey, fallbackMsg));
 
-      this.globalService.addShipper(addPayload).subscribe({
-        next: (res: any) => {
-          this.isSubmitting = false;
-          this.utilityService.showSuccess(this.t('errorMessages.shipperSavedSuccess', 'Shipper saved successfully.'));
-          const data = res?.data?.data || res?.data;
-          const createdId = data?.id;
-          if (createdId) {
-            this.shipperId = createdId;
+        const data = res?.data?.data || res?.data;
+        if (!isExit && data) {
+          if (data.id) {
+            this.shipperId = data.id;
             this.addEditType = 'Update';
-            if (!isExit && data) {
-              this.patchFormValues(data);
-            }
           }
-          if (isExit) {
-            this.onGoToList();
-          }
-        },
-        error: (err: any) => {
-          this.isSubmitting = false;
-          this.utilityService.showError(err?.error?.message || this.t('common.saveFailed', 'Save failed.'));
+          this.patchFormValues(data);
+        } else if (isExit) {
+          this.onGoToList();
         }
-      });
-    }
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.isSubmitting = false;
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   onSubmit(): void {
@@ -1507,8 +1093,18 @@ export class ShipperFormComponent implements OnInit, AfterViewInit, OnDestroy {
     return !!(control && control.touched && control.hasError(errorName));
   }
 
+  hasServiceEntryError(controlName: string, errorName = 'required'): boolean {
+    const control = this.serviceEntryForm?.get(controlName);
+    return !!(control && control.touched && control.hasError(errorName));
+  }
+
   hasContactError(controlName: string, errorName = 'required'): boolean {
     const control = this.contactForm?.get(controlName);
     return !!(control && control.touched && control.hasError(errorName));
+  }
+
+  hasArrayError(arrayName: 'services' | 'contacts'): boolean {
+    const arr = this.form?.get(arrayName) as FormArray;
+    return !!(arr && arr.touched && arr.invalid);
   }
 }
