@@ -113,7 +113,64 @@ RxJS 7, Reactive Forms, Dynamic JSON forms, Tailwind (where present).
 - Prefer `ApiClientService` for new service work
 - No direct `HttpClient` calls in components
 
+## Standard Master Form Architecture (Shipper Pattern Reference)
+Whenever creating, modifying, or refactoring a Master Form component (Add/Edit/View), strictly adhere to this non-negotiable contract:
+
+### 1. Navigation & State Handshake
+- **Constructor:** Extract navigation info synchronously with zero fallback chains:
+  ```typescript
+  constructor() {
+    const nav = this.router.getCurrentNavigation();
+    this.navigationInfo = nav?.extras?.info;
+  }
+  ```
+  Never chain `history.state?.info || history.state || {}` or `sessionStorage`.
+- **Mode & Target ID:** The route query parameter `queryParams['id']` is the single source of truth:
+  - If `queryParams['id']` exists -> Edit / View mode.
+  - If absent -> Add mode.
+  - Never check `initialValue?.id` or `routeParams['id']` as fallback.
+- **Context & Return:**
+  - `this.returnUrl`: Read directly from `this.navigationInfo?.returnUrl`.
+  - `this.moduleName` & `this.componentName`: Read directly from `queryParams['moduleName']` and `queryParams['componentName']`. Never fallback to `sessionStorage`.
+- **Cancel:** Must be exactly one clean line:
+  ```typescript
+  onCancel(): void {
+    this.router.navigateByUrl(this.returnUrl);
+  }
+  ```
+
+### 2. Data Hydration (`populateForm` / `patchFormValues`)
+- **Single HTTP Request:** The domain service owns `defaultInclude` to fetch all foreign relations in one single call.
+- **Direct Assignment:** Assign backend relation objects directly to lazy dropdown variables:
+  ```typescript
+  this.selectedCountryData = data.country;
+  this.selectedStateData = data.state;
+  ```
+  - NEVER make secondary HTTP calls (`getCountry()`, `getState()`) inside form components.
+  - NEVER construct synthetic/mock objects (e.g. `{ id, nameCode: data.countryName }`).
+  - NEVER write defensive `typeof ... === 'object'` heuristics.
+- **Clean Form Patching:** Direct assignment without defensive `|| null` or `|| ''` clutter.
+
+### 3. UI Controls & Boolean Flags
+- **Binary Checkbox Standard:** For all boolean (Yes/No or True/False) flags, ALWAYS use a single binary checkbox with dynamic label:
+  ```html
+  <div class="flex items-center gap-2 mt-1">
+    <p-checkbox id="flag" inputId="flag" formControlName="flag" [binary]="true" [disabled]="viewOnly"></p-checkbox>
+    <label for="flag" class="text-sm cursor-pointer select-none">
+      {{ form.get('flag')?.value ? t('buttons.yes', 'Yes') : t('buttons.no', 'No') }}
+    </label>
+  </div>
+  ```
+  - NEVER render two separate radio buttons for "Yes" and "No".
+- **Lazy Dropdowns:** `<app-lazy-dropdown>` natively handles `optionLabel` and `optionValue`. Never write ad-hoc `[responseTransform]` functions with `||` fallback chains when endpoints return standard fields.
+
 ## Do Not
+- Do not edit or modify `AGENTS.md` under any circumstances unless explicitly and directly instructed by the user.
+- Do not introduce multi-tier fallback chains (`a || b || c || d`).
+- Do not make secondary API calls inside components to resolve foreign keys or labels.
+- Do not use dual radio buttons for simple boolean/binary fields.
+- Do not read from `sessionStorage` in components for routing or component context.
+- Do not add redundant null coalescing (`|| null`, `|| ''`) in `patchValue`.
 - Do not create another form or dynamic-form framework
 - Do not bypass shared permission handling
 - Do not hardcode backend URLs anywhere

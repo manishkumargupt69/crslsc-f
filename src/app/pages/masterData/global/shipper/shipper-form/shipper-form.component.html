@@ -26,10 +26,10 @@
           optionLabel="codeValue" optionValue="id" labelField="codeValue"
           [selectedOptionData]="selectedShipperTypeOption"
           [value]="form.get('shipperTypeId')?.value"
-          (valueChange)="form.get('shipperTypeId')?.setValue($event); form.get('shipperTypeId')?.markAsTouched()"
+          (valueChange)="onShipperTypeValueChange($event)"
           (optionSelect)="onShipperTypeSelect($event)"
-          [placeholder]="t('placeholder.selectShipperType', '--Select Shipper Type--')"
-          [disabled]="isReadOnly" class="w-full">
+          [placeholder]="t('placeholder.selectShipperType', 'Select Shipper Type')"
+          class="w-full">
         </app-lazy-dropdown>
         <small *ngIf="hasError('shipperTypeId')" class="p-error text-red-500 text-xs mt-1">
           {{ t('errorMessages.shipperTypeRequired', 'Shipper Type is required.') }}
@@ -43,7 +43,7 @@
         </label>
         <input pInputText id="companyName" type="text" formControlName="companyName"
           [placeholder]="t('placeholder.enterCompanyName', 'Enter Company Name')"
-          [readonly]="isReadOnly" class="w-full" />
+          class="w-full" />
         <small *ngIf="hasError('companyName')" class="p-error text-red-500 text-xs mt-1">
           {{ t('errorMessages.companyNameRequired', 'Company Name is required.') }}
         </small>
@@ -56,7 +56,7 @@
         </label>
         <input pInputText id="cin" type="text" formControlName="cin"
           [placeholder]="t('placeholder.enterCin', 'Enter CIN')"
-          [readonly]="isReadOnly" class="w-full uppercase" maxlength="21"
+          class="w-full uppercase" maxlength="21"
           (input)="onCinInput($event)" />
         <small *ngIf="hasError('cin', 'required')" class="p-error text-red-500 text-xs mt-1">
           {{ t('errorMessages.cinRequired', 'CIN is required.') }}
@@ -78,7 +78,7 @@
         </label>
         <input pInputText id="address" type="text" formControlName="address"
           [placeholder]="t('placeholder.enterAddress', 'Enter Address')"
-          [readonly]="isReadOnly" class="w-full" />
+          class="w-full" />
         <small *ngIf="hasError('address')" class="p-error text-red-500 text-xs mt-1">
           {{ t('errorMessages.addressRequired', 'Address is required.') }}
         </small>
@@ -94,10 +94,10 @@
           optionLabel="nameCode" optionValue="id" labelField="nameCode"
           [selectedOptionData]="selectedCountryOption"
           [value]="form.get('countryId')?.value"
-          (valueChange)="form.get('countryId')?.setValue($event); form.get('countryId')?.markAsTouched()"
+          (valueChange)="onCountryValueChange($event)"
           (optionSelect)="onCountrySelect($event)"
           [placeholder]="t('placeholder.selectCountry', 'Select Country')"
-          [disabled]="isReadOnly" class="w-full">
+          class="w-full">
         </app-lazy-dropdown>
         <small *ngIf="hasError('countryId')" class="p-error text-red-500 text-xs mt-1">
           {{ t('errorMessages.countryRequired', 'Country is required.') }}
@@ -114,10 +114,10 @@
           optionLabel="nameCode" optionValue="id" labelField="nameCode"
           [selectedOptionData]="selectedStateOption"
           [value]="form.get('stateId')?.value"
-          (valueChange)="form.get('stateId')?.setValue($event); form.get('stateId')?.markAsTouched()"
+          (valueChange)="onStateValueChange($event)"
           (optionSelect)="onStateSelect($event)"
           [placeholder]="!form.get('countryId')?.value ? t('placeholder.selectCountryFirst', 'Select country first') : t('placeholder.selectState', 'Select State')"
-          [disabled]="isReadOnly || !form.get('countryId')?.value" class="w-full">
+          [disabled]="!form.get('countryId')?.value" class="w-full">
         </app-lazy-dropdown>
         <small *ngIf="hasError('stateId')" class="p-error text-red-500 text-xs mt-1">
           {{ t('errorMessages.stateRequired', 'State is required.') }}
@@ -134,10 +134,10 @@
           optionLabel="name" optionValue="id" labelField="name"
           [selectedOptionData]="selectedCityOption"
           [value]="form.get('cityId')?.value"
-          (valueChange)="form.get('cityId')?.setValue($event); form.get('cityId')?.markAsTouched()"
+          (valueChange)="onCityValueChange($event)"
           (optionSelect)="onCitySelect($event)"
           [placeholder]="!form.get('stateId')?.value ? t('placeholder.selectStateFirst', 'Select state first') : t('placeholder.selectCity', 'Select City')"
-          [disabled]="isReadOnly || !form.get('stateId')?.value" class="w-full">
+          [disabled]="!form.get('stateId')?.value" class="w-full">
         </app-lazy-dropdown>
         <small *ngIf="hasError('cityId')" class="p-error text-red-500 text-xs mt-1">
           {{ t('errorMessages.cityRequired', 'City is required.') }}
@@ -155,10 +155,10 @@
           optionLabel="code" optionValue="id" labelField="code"
           [selectedOptionData]="selectedPostalCodeOption"
           [value]="form.get('postalCodeId')?.value"
-          (valueChange)="form.get('postalCodeId')?.setValue($event); form.get('postalCodeId')?.markAsTouched()"
+          (valueChange)="onPostalCodeValueChange($event)"
           (optionSelect)="onPostalCodeSelect($event)"
           [placeholder]="!form.get('cityId')?.value ? t('placeholder.selectCityFirst', 'Select city first') : t('placeholder.selectPostalCode', 'Select Postal Code')"
-          [disabled]="isReadOnly || !form.get('cityId')?.value" class="w-full">
+          [disabled]="!form.get('cityId')?.value" class="w-full">
         </app-lazy-dropdown>
         <small *ngIf="hasError('postalCodeId')" class="p-error text-red-500 text-xs mt-1">
           {{ t('errorMessages.postalCodeRequired', 'Postal Code is required.') }}
@@ -178,7 +178,7 @@
         <p-datepicker id="expiryDate" formControlName="expiryDate"
           dateFormat="dd-mm-yy" [showIcon]="true"
           [placeholder]="t('placeholder.expiryDate', 'dd-mm-yyyy')"
-          [appendTo]="'body'" [readonlyInput]="isReadOnly" [disabled]="isReadOnly"
+          [appendTo]="'body'"
           class="w-full" [style]="{'width':'100%'}">
         </p-datepicker>
         <small *ngIf="hasError('expiryDate')" class="p-error text-red-500 text-xs mt-1">
@@ -196,10 +196,10 @@
           optionLabel="codeValue" optionValue="id" labelField="codeValue"
           [selectedOptionData]="selectedDomainOption"
           [value]="form.get('domainId')?.value"
-          (valueChange)="form.get('domainId')?.setValue($event); form.get('domainId')?.markAsTouched()"
+          (valueChange)="onDomainValueChange($event)"
           (optionSelect)="onDomainSelect($event)"
           [placeholder]="t('placeholder.selectDomainType', 'Select Domain Type')"
-          [disabled]="isReadOnly" class="w-full">
+          class="w-full">
         </app-lazy-dropdown>
         <small *ngIf="hasError('domainId')" class="p-error text-red-500 text-xs mt-1">
           {{ t('errorMessages.domainRequired', 'Domain is required.') }}
@@ -216,7 +216,7 @@
       </h3>
 
       <!-- Service Entry Row (Single Select Service + Multi Select Sub Services + Add/Update Button) -->
-      <div *ngIf="!isReadOnly && isSuperAdmin" [formGroup]="serviceEntryForm" class="service-form-inputs mb-4">
+      <div *ngIf="!isReadOnly" [formGroup]="serviceEntryForm" class="service-form-inputs mb-4">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start w-full">
 
           <!-- 1) Service (Single Select) -->
@@ -230,13 +230,16 @@
               optionLabel="displayName" optionValue="id" labelField="nameCode"
               [selectedOptionData]="selectedServiceEntryOption"
               [value]="serviceEntryForm.get('serviceId')?.value"
-              (valueChange)="serviceEntryForm.get('serviceId')?.setValue($event); serviceEntryForm.get('serviceId')?.markAsTouched()"
+              (valueChange)="onServiceEntryValueChange($event)"
               (optionSelect)="onServiceEntrySelect($event)"
               [placeholder]="t('placeholder.selectService', 'Select Service')"
               class="w-full">
             </app-lazy-dropdown>
-            <small *ngIf="hasServiceEntryError('serviceId')" class="p-error text-red-500 text-xs mt-1">
+            <small *ngIf="hasServiceEntryError('serviceId', 'required')" class="p-error text-red-500 text-xs mt-1">
               {{ t('errorMessages.serviceRequired', 'Service is required.') }}
+            </small>
+            <small *ngIf="hasServiceEntryError('serviceId', 'duplicate')" class="p-error text-red-500 text-xs mt-1">
+              {{ t('errorMessages.duplicateServiceError', 'This service has already been added.') }}
             </small>
           </div>
 
@@ -286,13 +289,16 @@
           [data]="servicesTableData"
           [columns]="servicesTableColumns"
           [cellTemplates]="serviceCellTemplatesMap"
-          [actionTemplate]="(!isReadOnly && isSuperAdmin) ? serviceActionCol : null"
+          [actionTemplate]="!isReadOnly ? serviceActionCol : null"
           [actionHeader]="t('label.actions', 'Actions')"
           [paginator]="servicesTableData.length > 5"
           [rows]="5"
           [rowsPerPageOptions]="[5, 10, 20]"
           [emptyMessage]="t('common.noDataFound', 'No data found')">
         </app-sortable-filter-table>
+        <small *ngIf="hasArrayError('services')" class="p-error text-red-500 text-xs mt-2 block">
+          {{ t('errorMessages.atLeastOneServiceRequired', 'Please add at least one service with sub-services.') }}
+        </small>
       </div>
 
     </div>
@@ -305,7 +311,7 @@
       </h3>
 
       <!-- Contact Entry Row (Add / Edit contact input controls) -->
-      <div *ngIf="!isReadOnly && isSuperAdmin" [formGroup]="contactForm" class="contact-form-inputs mb-4">
+      <div *ngIf="!isReadOnly" [formGroup]="contactForm" class="contact-form-inputs mb-4">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start w-full">
 
           <!-- 1) Role (From Quick Code ShipperRole) -->
@@ -318,7 +324,7 @@
               optionLabel="codeValue" optionValue="id" labelField="codeValue"
               [selectedOptionData]="selectedContactRoleOption"
               [value]="contactForm.get('roleId')?.value"
-              (valueChange)="contactForm.get('roleId')?.setValue($event); contactForm.get('roleId')?.markAsTouched()"
+              (valueChange)="onContactRoleValueChange($event)"
               (optionSelect)="onContactRoleSelect($event)"
               [placeholder]="t('placeholder.selectRole', 'Select Role')"
               class="w-full">
@@ -334,7 +340,7 @@
               {{ t('label.contactName', 'Contact Name') }} <span class="text-red-500">*</span>
             </label>
             <input pInputText id="contactName" type="text" formControlName="contactName"
-              [placeholder]="t('placeholder.enterContactName', 'Contact Name')"
+              [placeholder]="t('placeholder.enterContactName', 'Enter Contact Name')"
               class="w-full" />
             <small *ngIf="hasContactError('contactName')" class="p-error text-red-500 text-xs mt-1">
               {{ t('errorMessages.contactNameRequired', 'Contact name is required.') }}
@@ -381,6 +387,9 @@
                 maxlength="15"
                 (input)="onContactPhoneInput($event)" />
             </div>
+            <small *ngIf="hasContactError('countryCallingCode')" class="p-error text-red-500 text-xs mt-1">
+              {{ t('errorMessages.callingCodeRequired', 'Calling code is required.') }}
+            </small>
             <small *ngIf="hasContactError('phone')" class="p-error text-red-500 text-xs mt-1">
               {{ t('errorMessages.contactPhoneRequired', 'Valid phone number is required.') }}
             </small>
@@ -392,7 +401,7 @@
               {{ t('label.email', 'Email') }} <span class="text-red-500">*</span>
             </label>
             <input pInputText id="contactEmail" type="email" formControlName="email"
-              [placeholder]="t('placeholder.enterEmail', 'Email')"
+              [placeholder]="t('placeholder.enterEmail', 'Enter Email')"
               class="w-full" />
             <small *ngIf="hasContactError('email', 'required')" class="p-error text-red-500 text-xs mt-1">
               {{ t('errorMessages.contactEmailRequired', 'Email is required.') }}
@@ -424,58 +433,67 @@
       <div class="nested-table-container mt-2">
         <app-sortable-filter-table
           #sortableTable
-          [data]="contacts"
+          [data]="contactsTableData"
           [columns]="tableColumns"
           [cellTemplates]="cellTemplatesMap"
-          [actionTemplate]="(!isReadOnly && isSuperAdmin) ? actionCol : null"
+          [actionTemplate]="!isReadOnly ? actionCol : null"
           [actionHeader]="t('label.actions', 'Actions')"
-          [paginator]="contacts.length > 5"
+          [paginator]="contactsTableData.length > 5"
           [rows]="5"
           [rowsPerPageOptions]="[5, 10, 20]"
           [emptyMessage]="t('common.noDataFound', 'No data found')">
         </app-sortable-filter-table>
+        <small *ngIf="hasArrayError('contacts')" class="p-error text-red-500 text-xs mt-2 block">
+          {{ t('errorMessages.atLeastOneContactRequired', 'Please add at least one contact.') }}
+        </small>
       </div>
 
     </div>
 
-    <!-- Bottom Row: Is Active Checkbox & Action Buttons (Reset on Left, Save / Save & Exit on Right) -->
-    <div class="form-footer-actions flex flex-wrap justify-between items-center gap-4 w-full">
+    <!-- Sticky Action Bar (Standard Company Pattern as in support-ticket-form) -->
+    <div
+      class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+      <div class="sticky-actions-left flex items-center gap-3">
+        <!-- Back / Cancel Button -->
+        <button pButton type="button" (click)="onCancel()"
+          [label]="isReadOnly ? t('buttons.back', 'Back') : t('buttons.cancel', 'Cancel')"
+          [icon]="isReadOnly ? 'pi pi-arrow-left' : 'pi pi-times'"
+          class="p-button-outlined p-button-secondary">
+        </button>
 
-      <!-- Left Side: Is Active & Reset -->
-      <div class="flex items-center gap-4">
         <!-- Is Active Checkbox -->
         <div *ngIf="showIsActive" class="flex items-center gap-2">
-          <p-checkbox id="isActive" formControlName="isActive" [binary]="true" [disabled]="isReadOnly || !isSuperAdmin"></p-checkbox>
+          <p-checkbox id="isActive" formControlName="isActive" [binary]="true"></p-checkbox>
           <label for="isActive" class="font-medium cursor-pointer text-gray-700 m-0 select-none">
             {{ t('label.isActive', 'Is Active') }}
           </label>
         </div>
 
-        <!-- Reset Button on Left Side -->
-        <button *ngIf="!isReadOnly && isSuperAdmin" pButton type="button" (click)="onReset()"
+        <!-- Reset Button -->
+        <button *ngIf="!isReadOnly" pButton type="button" (click)="onReset()"
           icon="pi pi-refresh"
           [label]="t('buttons.reset', 'Reset')"
           class="p-button-outlined p-button-secondary">
         </button>
       </div>
 
-      <!-- Right Side: Save & Save and Exit Buttons -->
-      <div class="flex items-center gap-3">
-        <button *ngIf="!isReadOnly && isSuperAdmin" pButton type="button" (click)="onSave(false)"
+      <div *ngIf="!isReadOnly" class="sticky-actions-right flex items-center gap-3">
+        <button pButton type="button" (click)="onSave(false)"
           icon="pi pi-check"
           [label]="addEditType === 'Save' ? t('buttons.save', 'Save') : t('buttons.update', 'Update')"
           [loading]="isSubmitting && !isExiting"
+          [disabled]="isSubmitting"
           class="p-button-outlined p-button-primary">
         </button>
 
-        <button *ngIf="!isReadOnly && isSuperAdmin" pButton type="button" (click)="onSave(true)"
+        <button pButton type="button" (click)="onSave(true)"
           icon="pi pi-save"
           [label]="t('buttons.saveAndExit', 'Save & Exit')"
           [loading]="isSubmitting && isExiting"
+          [disabled]="isSubmitting"
           class="p-button-primary">
         </button>
       </div>
-
     </div>
 
   </form>
@@ -510,7 +528,7 @@
   [(visible)]="showDeleteContactDialog" [modal]="true" [closable]="false"
   [style]="{width: '380px'}">
   <div style="text-align:center; padding: 1rem 0;">
-    <span class="pi pi-exclamation-triangle" style="font-size: 2rem; color: #F25C05;"></span>
+    <span class="pi pi-exclamation-triangle text-3xl text-orange-500"></span>
     <div style="margin-top: 1rem; font-weight: 600;">
       {{ t('dialogs.confirmDeleteContact', 'Are you sure you want to delete this contact?') }}
     </div>
@@ -563,7 +581,7 @@
   [(visible)]="showDeleteServiceDialog" [modal]="true" [closable]="false"
   [style]="{width: '380px'}">
   <div style="text-align:center; padding: 1rem 0;">
-    <span class="pi pi-exclamation-triangle" style="font-size: 2rem; color: #F25C05;"></span>
+    <span class="pi pi-exclamation-triangle text-3xl text-orange-500"></span>
     <div style="margin-top: 1rem; font-weight: 600;">
       {{ t('dialogs.confirmDeleteService', 'Are you sure you want to delete this service and its sub-services?') }}
     </div>

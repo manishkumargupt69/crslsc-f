@@ -13,6 +13,13 @@ export interface SubServiceRelation {
   codeValue?: string;
 }
 
+export interface GeoRelation {
+  id?: string;
+  name?: string;
+  nameCode?: string;
+  code?: string;
+}
+
 export interface MainParameter {
   id?: string;
   parameterCode?: string;
@@ -27,8 +34,8 @@ export interface MainParameter {
   hintForParameter?: string;
   domainId?: string;
   domain?: QuickCodeRelation | string;
-  country?: string;
-  state?: string;
+  country?: GeoRelation | string;
+  state?: GeoRelation | string;
   mandatory?: boolean;
   apiSourceId?: string;
   apiSource?: QuickCodeRelation | string;
