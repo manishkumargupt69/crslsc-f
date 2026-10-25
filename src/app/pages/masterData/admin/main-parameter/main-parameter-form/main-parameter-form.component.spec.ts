@@ -389,19 +389,16 @@ describe('MainParameterFormComponent', () => {
     expect(component.showResponseOptions).toBeTrue();
   });
 
-  it('should resolve country and state names asynchronously when payload contains only UUIDs', () => {
-    serviceSpy.getCountry.and.returnValue(of({ data: { data: [{ id: 'c-uuid-99', nameCode: 'India', name: 'India' }] } }));
-    serviceSpy.getState.and.returnValue(of({ data: { data: [{ id: 's-uuid-99', nameCode: 'Haryana', name: 'Haryana' }] } }));
-
+  it('should populate country and state options when relation objects are present', () => {
     (component as any).populateForm({
-      country: 'c-uuid-99',
-      state: 's-uuid-99'
+      country: { id: 'c-uuid-99', nameCode: 'India' },
+      state: { id: 's-uuid-99', nameCode: 'Haryana' }
     });
 
-    expect(serviceSpy.getCountry).toHaveBeenCalled();
-    expect(serviceSpy.getState).toHaveBeenCalled();
-    expect(component.selectedCountryData).toEqual({ id: 'c-uuid-99', nameCode: 'India', name: 'India', displayName: 'India' });
-    expect(component.selectedStateData).toEqual({ id: 's-uuid-99', nameCode: 'Haryana', name: 'Haryana', displayName: 'Haryana' });
+    expect(component.selectedCountryData).toEqual({ id: 'c-uuid-99', nameCode: 'India' });
+    expect(component.selectedStateData).toEqual({ id: 's-uuid-99', nameCode: 'Haryana' });
+    expect(component.form.get('country')?.value).toBe('c-uuid-99');
+    expect(component.form.get('state')?.value).toBe('s-uuid-99');
   });
 
   it('should restore loaded data on reset in edit mode', () => {

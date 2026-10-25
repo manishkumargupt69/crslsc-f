@@ -3677,7 +3677,14 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "failedToLoadShipper": "Failed to load shipper details.",
         "atLeastOneContactRequired": "Please add at least one contact.",
         "onlySuperAdminCanAddOrEditShipper": "Only Super Admin can add or edit shipper records.",
-        "onlySuperAdminCanDeleteShipper": "Only Super Admin can delete shipper records."
+        "onlySuperAdminCanDeleteShipper": "Only Super Admin can delete shipper records.",
+        "addressRequired": "Address is required.",
+        "countryRequired": "Country is required.",
+        "stateRequired": "State is required.",
+        "cityRequired": "City is required.",
+        "postalCodeRequired": "Postal Code is required.",
+        "callingCodeRequired": "Calling code is required.",
+        "duplicateServiceError": "This service has already been added."
     },
     "meta": {
         "lang": "en",
