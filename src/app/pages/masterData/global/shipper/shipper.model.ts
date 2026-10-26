@@ -1,25 +1,9 @@
-export const SHIPPER_CONSTANTS = {
-  CODE_TYPES: {
-    SHIPPER_TYPE: 'ShipperType',
-    DOMAIN: 'DomainType',
-    SHIPPER_ROLE: 'ShipperRole'
-  },
-  DEFAULT_RETURN_URL: '/masterData/global/shipper'
-} as const;
-
 export interface ShipperContactPayload {
-  id?: string;
   roleId: string;
   contactName: string;
-  countryCallingCode?: string | null;
+  countryCallingCode: string;
   phone: string;
   email: string;
-}
-
-export interface ShipperContactTableRow extends ShipperContactPayload {
-  roleName?: string;
-  countryId?: string | null;
-  phoneDisplay?: string;
 }
 
 export interface ShipperServiceSubServicePayload {
@@ -31,32 +15,28 @@ export interface ShipperServicePayload {
   subServices: ShipperServiceSubServicePayload[];
 }
 
-export interface ShipperServiceTableRow {
-  id?: string;
-  serviceId: string;
-  serviceName: string;
-  subServiceId: string[];
-  subServiceNames: string[];
-  subServicesDisplay?: string;
-}
-
 export interface CreateShipperPayload {
   companyName: string;
-  cin?: string | null;
-  shipperTypeId?: string | null;
-  address?: string | null;
-  countryId?: string | null;
-  stateId?: string | null;
-  cityId?: string | null;
-  postalCodeId?: string | null;
-  expiryDate?: string | null;
-  domainId?: string | null;
+  cin: string | null;
+  shipperTypeId: string | null;
+  domainId: string | null;
+  address: string | null;
+  countryId: string | null;
+  stateId: string | null;
+  cityId: string | null;
+  postalCodeId: string | null;
+  expiryDate: string | null;
   services: ShipperServicePayload[];
   contacts: ShipperContactPayload[];
-  include?: Record<string, any>;
 }
 
-export interface UpdateShipperPayload extends CreateShipperPayload {}
+export interface UpdateShipperPayload extends CreateShipperPayload {
+  id: string;
+}
+
+export interface ShipperDetailPayload {
+  include: Record<string, unknown>;
+}
 
 export interface ShipperSearchPayload {
   page?: number;
@@ -64,6 +44,6 @@ export interface ShipperSearchPayload {
   sortBy?: string;
   sortOrder?: 'asc' | 'desc' | string;
   search?: Record<string, string>;
-  filters?: Record<string, any>;
-  include?: Record<string, any>;
+  filters?: Record<string, unknown>;
+  include?: Record<string, unknown>;
 }

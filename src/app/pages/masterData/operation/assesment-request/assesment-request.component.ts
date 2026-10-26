@@ -131,7 +131,7 @@ export class AssesmentRequestComponent {
   }
 
   async addData() {
-    this.router.navigate(['masterData/operation/assesment-request/assesment-request-form'], {
+    this.router.navigate(['/masterData/operation/assesment-request/assesment-request-form'], {
       info: {
         master: 'assesment-request',
         initialValue: {},
@@ -148,7 +148,10 @@ export class AssesmentRequestComponent {
       return;
     }
     const selected = Array.isArray(row) ? row[0] : row;
-    this.router.navigate(['masterData/operation/assesment-request/assesment-request-form'], {
+    this.router.navigate(['/masterData/operation/assesment-request/assesment-request-form'], {
+      queryParams: {
+        id: selected.id
+      },
       info: {
         master: 'assesment-request',
         initialValue: selected,
@@ -168,7 +171,10 @@ export class AssesmentRequestComponent {
       this.utilityService.showWarn(this.t('errorMessages.notAllowedToEdit', 'You are not allowed to edit this record.'));
       return;
     }
-    this.router.navigate(['masterData/operation/assesment-request/assesment-request-form'], {
+    this.router.navigate(['/masterData/operation/assesment-request/assesment-request-form'], {
+      queryParams: {
+        id: selected.id
+      },
       info: {
         master: 'assesment-request',
         initialValue: selected,
