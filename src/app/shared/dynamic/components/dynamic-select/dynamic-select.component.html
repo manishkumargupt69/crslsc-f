@@ -1,0 +1,51 @@
+<div class="dynamic-select-wrapper w-full" *ngIf="control">
+  <!-- Dynamic Lazy Dropdown (API on click, 10 records per page, infinite scroll, debounced search) -->
+  <ng-container *ngIf="isDynamic; else staticDropdown">
+    <app-lazy-dropdown
+      [formControl]="control"
+      [endpoint]="endpoint"
+      [payload]="dynamicPayload"
+      [optionLabel]="optionLabel"
+      [optionValue]="optionValue"
+      [labelField]="labelField"
+      [placeholder]="placeholder"
+      [disabled]="isDisabled"
+      [readonly]="isReadonly"
+      [showClear]="showClear"
+      [selectedOptionData]="selectedOptionData"
+      [responseTransform]="responseTransform"
+      (optionSelect)="onOptionSelect($event)"
+    ></app-lazy-dropdown>
+  </ng-container>
+
+  <!-- Static Dropdown (pre-defined options) -->
+  <ng-template #staticDropdown>
+    <ng-container *ngIf="!isReadonly; else readonlyView">
+      <p-dropdown
+        [id]="field.name"
+        [formControl]="control"
+        [options]="options"
+        [optionLabel]="optionLabel"
+        [optionValue]="optionValue"
+        [placeholder]="placeholder"
+        [filter]="true"
+        [showClear]="showClear"
+        [disabled]="isDisabled"
+        [loading]="loading"
+        [appendTo]="'body'"
+        panelStyleClass="df-select-panel"
+        class="w-full dynamic-dropdown"
+        styleClass="w-full"
+        (onChange)="onStaticChange($event)"
+        [ngClass]="{ 'p-invalid': isInvalid }"
+      ></p-dropdown>
+    </ng-container>
+
+    <ng-template #readonlyView>
+      <div class="p-inputtext p-component w-full min-h-[2.35rem] flex items-center bg-gray-100 text-gray-700 px-3 py-2 rounded">
+        {{ displayValue }}
+      </div>
+    </ng-template>
+  </ng-template>
+</div>
+

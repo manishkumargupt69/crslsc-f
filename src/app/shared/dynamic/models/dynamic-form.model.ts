@@ -13,12 +13,15 @@ export interface FieldConfig {
   type: 'text' | 'number' | 'email' | 'password' | 'textarea' | 'select' | 'multi-select' | 'checkbox' | 'radio' | 'date' | 'dateTime' | string;
   editable?: boolean;
   editableInEdit?: boolean;
-  hideInEditMode?: boolean;
   validations?: FieldValidations;
   errorMessages?: Record<string, string>;
   step?: string | number;
-  minDate?: Date;
-  maxDate?: Date;
+  minDate?: Date | string;
+  maxDate?: Date | string;
+  dateFormat?: string;
+  showTime?: boolean;
+  hourFormat?: string;
+  defaultValue?: any;
   [key: string]: any;
 }
 
@@ -27,6 +30,7 @@ export interface DynamicField {
   label?: string;
   colClass?: string;
   placeholder?: string;
+  defaultValue?: any;
   config?: FieldConfig;
   transformType?: 'firstLetterUpper' | 'allUppercase' | 'firstLetterUpperEachWord' | 'none';
   specialCase?: any;
@@ -34,6 +38,9 @@ export interface DynamicField {
   hidden?: boolean;
   disabled?: boolean;
   readonly?: boolean;
+  required?: boolean | string;
+  validations?: FieldValidations;
+  showWhen?: any;
   [key: string]: any;
 }
 

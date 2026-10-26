@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormGroup, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { InputTextarea } from 'primeng/inputtextarea';
@@ -10,7 +10,8 @@ import { TranslationService } from '@/core/i18n/translation.service';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, InputTextarea],
   templateUrl: './dynamic-textarea.component.html',
-  styleUrls: ['./dynamic-textarea.component.scss']
+  styleUrls: ['./dynamic-textarea.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DynamicTextareaComponent {
   @Input() field!: DynamicField;

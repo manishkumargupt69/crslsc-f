@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormGroup, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
@@ -11,7 +11,8 @@ import { InputTransformDirective } from '../../../directives/input-transform.dir
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, InputTextModule, InputTransformDirective],
   templateUrl: './dynamic-text.component.html',
-  styleUrls: ['./dynamic-text.component.scss']
+  styleUrls: ['./dynamic-text.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DynamicTextComponent {
   @Input() field!: DynamicField;
