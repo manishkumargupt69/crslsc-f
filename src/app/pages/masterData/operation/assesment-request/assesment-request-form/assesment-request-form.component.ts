@@ -18,7 +18,8 @@ import {
   SERVICE_ENDPOINTS,
   SUB_SERVICE_ENDPOINTS,
   SHIPPER_ENDPOINTS,
-  LOCATION_ENDPOINTS
+  LOCATION_ENDPOINTS,
+  MATERIAL_ENDPOINTS
 } from '@/apiEndPoint';
 
 @Component({
@@ -77,11 +78,11 @@ export class AssesmentRequestFormComponent implements OnInit, OnDestroy {
   readonly subServiceEndpoint = SUB_SERVICE_ENDPOINTS.GET_ALL;
   readonly shipperEndpoint = SHIPPER_ENDPOINTS.GET_ALL;
   readonly locationEndpoint = LOCATION_ENDPOINTS.GET_ALL;
+  readonly productEndpoint = MATERIAL_ENDPOINTS.GET_ALL
 
   // Payloads
   readonly productPayload = {
-    filters: { codeType: 'MaterialGroup' },
-    sortBy: 'codeValue',
+    sortBy: 'nameCode',
     sortOrder: 'asc'
   };
 

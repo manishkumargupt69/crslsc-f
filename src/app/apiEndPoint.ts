@@ -1515,9 +1515,9 @@ export const MAIN_PARAMETER_ENDPOINTS = {
     GET_DETAIL: 'mainParameter/details-mainParameter'
 };
 export const ASSESMENT_REQUEST_ENDPOINTS = {
-    ADD: 'assesmentRequest/add-assesmentRequest',
-    UPDATE: 'assesmentRequest/update-assesmentRequest',
-    GET_DETAIL: 'assesmentRequest/details-assesmentRequest',
-    DELETE: 'assesmentRequest/delete-assesmentRequest',
-    GET_ALL: 'assesmentRequest/search-assesmentRequest',
+    ADD: 'assessment/add-assessment',
+    UPDATE: 'assessment/update-assessment',
+    GET_DETAIL: 'assessment/details-assessment',
+    DELETE: 'assessment/delete-assessment',
+    GET_ALL: 'assessment/search-assessment',
 }

@@ -7,8 +7,8 @@
         <label for="productId" class="font-semibold text-sm text-gray-700">
           {{ t('label.product', 'Product') }}
         </label>
-        <app-lazy-dropdown id="productId" formControlName="productId" [endpoint]="quickCodeEndpoint"
-          [payload]="productPayload" optionLabel="codeValue" optionValue="id" labelField="codeValue"
+        <app-lazy-dropdown id="productId" formControlName="productId" [endpoint]="productEndpoint"
+          [payload]="productPayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
           [selectedOptionData]="selectedProductOption" [value]="form.get('productId')?.value"
           (optionSelect)="onProductSelect($event)" [placeholder]="t('placeholder.selectProduct', 'Select Product')"
           [disabled]="viewOnly" class="w-full">
