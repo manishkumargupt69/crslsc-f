@@ -238,7 +238,7 @@ export class HtmlTooltipComponent {
         ||tableKey === 'CLIENT' || tableKey === 'UOM' || tableKey === 'AUTO-MAIL' || tableKey === 'BULK-UPLOAD' || tableKey === 'TRIP-ADVANCE-MASTER' || tableKey === 'TRIP-ADVANCE-REQUEST' || tableKey === 'ITEM_GROUP' || tableKey === 'MATERIAL-AGAINST-JS' || tableKey === 'MATERIAL-AGAINST-JS-PENDING' || tableKey === 'OEM' || tableKey === 'TRIP-BUDGET-ASSIGNMENT'
         ||tableKey === 'EMPTY-TRIP' ||tableKey === 'SUPPORT-TICKET'||tableKey === 'BIDDING_LIST'|| tableKey === 'USER' || tableKey === 'STATUS'||tableKey === 'QUICK-CODE'||tableKey === 'ACCESS-MANAGEMENT'||tableKey === 'VENDOR'||tableKey === 'CITY'|| tableKey === 'MODULE' || tableKey === 'POSTAL-CODE' || tableKey === 'SUBURB' || tableKey === 'ITEM-WORK-GROUP'
         || tableKey === 'TRIP-ADVANCE-DISBURSE' || tableKey === 'MECHANIC-WORK' || tableKey === 'JOBSHEET-WORK-ITEM' || tableKey === 'JOBSHEET-WORK-REASSIGN' || tableKey === 'VEHICLE' || tableKey === 'JOB-SHEET' 
-        || tableKey === 'TYRE-FLEET-ORDER-BILL' || tableKey === 'PM-SCHEDULE-MASTER' || tableKey === 'TRIPSHEET' || tableKey === 'TYRE' || tableKey === 'VOICE-CALL-LOG' || tableKey === 'AI-DOCUMENT-TYPE' || tableKey === 'WORK-ITEM-SKILL-MAPPING' || tableKey === 'ORM' || tableKey === 'EMPLOYEE')  && button1Show"
+        || tableKey === 'TYRE-FLEET-ORDER-BILL' || tableKey === 'PM-SCHEDULE-MASTER' || tableKey === 'TRIPSHEET' || tableKey === 'TYRE' || tableKey === 'VOICE-CALL-LOG' || tableKey === 'AI-DOCUMENT-TYPE' || tableKey === 'WORK-ITEM-SKILL-MAPPING' || tableKey === 'ORM' || tableKey === 'EMPLOYEE' || tableKey === 'ASSESSMENT-REQUEST')  && button1Show"
         [button1Label]="button1Label"
         [button1Icon]="button1Icon"
         [button1Tooltip]="button1Tooltip"
@@ -2816,10 +2816,10 @@ export class MasterListComponent implements OnInit, OnChanges, OnDestroy {
                 }
                 return null;
               }
-            if (params.value != null && typeof params.value === 'object' && !Array.isArray(params.value)) {
-              return params.value.codeValue || params.value.codeDescription || params.value.name || params.value.nameCode || params.value.label || '';
-            }
-            return String(params.value);
+              if (params.value != null && typeof params.value === 'object' && !Array.isArray(params.value)) {
+                return params.value.codeValue || params.value.codeDescription || params.value.name || params.value.nameCode || params.value.label || '';
+              }
+              return String(params.value);
             }
             return null;
           },
