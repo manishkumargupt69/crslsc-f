@@ -1157,9 +1157,26 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "enterCin": "Enter CIN",
         "selectDomainType": "Select Domain Type",
         "enterContactName": "Contact Name",
-        "selectShipper": "Select Shipper"
+        "selectShipper": "Select Shipper",
+        "requestCode": "Enter request code",
+        "customerName": "Enter customer name",
+        "selectProduct": "Select Product",
+        "selectDemandedBy": "Select Demanded By",
+        "selectAssesmentOf": "Select Assessment Of"
     },
     "label": {
+        "viewAssesmentRequest": "View Assessment Request",
+        "addAssesmentRequest": "Add Assessment Request",
+        "editAssesmentRequest": "Edit Assessment Request",
+        "product": "Product",
+        "service": "Service",
+        "subService": "Sub Service",
+        "toBeCompletedBy": "To Be Completed By",
+        "demandedBy": "Demanded By",
+        "assesmentOf": "Assessment Of",
+        "domains": "Domain",
+        "location": "Branch / Location",
+        "requestCode": "Request Code",
         "mainParameterTitle": "Main Parameter",
         "parameterCode": "Parameter Code",
         "mainParameter": "Main Parameter",
@@ -1992,7 +2009,6 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "web": "Web Role Name",
         "roleName": "Web Role Name",
         "admin": "Admin",
-        "location": "Location",
         "tyres": "Tyres",
         "weightKg": "Weight (kg)",
         "pieces": "Pieces",
@@ -2168,8 +2184,6 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "noExpensesForThisTrip": "No expenses recorded for this trip.",
         "searchTrips": "Search trips...",
         "tripTotal": "Trip Total",
-        "service": "Service",
-        "subService": "Sub Service",
         "materialType": "Material Type",
         "bodyType": "Body Type",
         "minimumChargeUom": "Minimum Charge UOM",
@@ -2210,11 +2224,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "documentNumber": "Document Number",
         "files": "Files",
         "status": "Status",
-
         "fleetType": "Fleet Type",
         "customerName": "Customer Name",
         "customerCode": "Customer Code",
-        "product": "Product",
         "openDate": "Open Date",
         "manager": "Manager",
         "latitude": "Latitude",
@@ -3334,9 +3346,12 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "failedToUpdate": "Failed to update stock status",
         "failedToUpdateAlias": "Failed to update alias",
         "atLeastOneServiceRequired": "Please add at least one service with sub-services.",
-        "duplicateServiceError": "This service has already been added. Please edit the existing entry to change its sub-services."
+        "duplicateServiceError": "This service has already been added. Please edit the existing entry to change its sub-services.",
+        "failedToLoadData": "Failed to load parameters.",
+        "noDataFound": "No parameters found."
     },
     "common": {
+        "recordsFound": "record(s) found",
         "dataAddSuccess": "Data add successfully.",
         "dataUpdateSuccess": "Data update successfully.",
         "success": "Record saved successfully.",
@@ -3677,7 +3692,10 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "failedToLoadShipper": "Failed to load shipper details.",
         "atLeastOneContactRequired": "Please add at least one contact.",
         "onlySuperAdminCanAddOrEditShipper": "Only Super Admin can add or edit shipper records.",
-        "onlySuperAdminCanDeleteShipper": "Only Super Admin can delete shipper records."
+        "onlySuperAdminCanDeleteShipper": "Only Super Admin can delete shipper records.",
+        "failedToLoadDetails": "Failed to load details.",
+        "failedToSave": "Failed to save record.",
+        "failedToUpdate": "Failed to update record."
     },
     "meta": {
         "lang": "en",
