@@ -199,7 +199,7 @@ export class HtmlTooltipComponent {
         [showEditLabel]="showEditLabel"
         [showDeleteLabel]="showDeleteLabel"
         [showViewLabel]="showViewLabel"
-        [enableAdd]="true"
+        [enableAdd]="enableAdd"
         [enableView]="enableView"
        
         [enableDelete]="selectedRow"
@@ -1027,6 +1027,7 @@ export class MasterListComponent implements OnInit, OnChanges, OnDestroy {
   get showAdd(): boolean {
     return this._showAdd;
   }
+  @Input() enableAdd: boolean = true;
   @Input() showUpsert = false;
   @Input() upsertButtonLabel!: string;
   @Input() upsertButtonIcon: string = 'pi pi-plus';

@@ -198,7 +198,9 @@ export class MainParameterComponent implements OnInit, OnDestroy {
               source: item.source,
               overallGroupingValue: item.overallGroupingValue,
               specialCommodityValue: item.specialCommodityValue,
-              productCategory: item.productCategory
+              productCategory: item.productCategory,
+              country: item.country,
+              state: item.state
             }
           }));
           this.totalItems = response?.data?.totalRecords || response?.totalRecords || list.length;
@@ -217,7 +219,7 @@ export class MainParameterComponent implements OnInit, OnDestroy {
       );
       return;
     }
-    const info = {
+    const navData = {
       master: 'mainParameter',
       initialValue: {},
       returnUrl: this.router.url,
@@ -225,12 +227,12 @@ export class MainParameterComponent implements OnInit, OnDestroy {
       componentName: this.componentName
     };
     this.router.navigate(['/masterData/admin/main-parameter/main-parameter-form'], {
-      info,
+      info: navData,
       queryParams: {
         moduleName: this.moduleName,
         componentName: this.componentName
       },
-      state: { info }
+      state: navData
     });
   }
 
@@ -255,21 +257,22 @@ export class MainParameterComponent implements OnInit, OnDestroy {
       );
       return;
     }
-    const info = {
+    const initial = selected?._rawRelations ? { ...selected, ...selected._rawRelations } : selected;
+    const navData = {
       master: 'mainParameter',
-      initialValue: selected,
+      initialValue: initial,
       returnUrl: this.router.url,
       moduleName: this.moduleName,
       componentName: this.componentName
     };
     this.router.navigate(['/masterData/admin/main-parameter/main-parameter-form'], {
-      info,
       queryParams: {
         id: selected?.id,
         moduleName: this.moduleName,
         componentName: this.componentName
       },
-      state: { info }
+      info: navData,
+      state: navData
     });
   }
 
@@ -280,23 +283,24 @@ export class MainParameterComponent implements OnInit, OnDestroy {
       return;
     }
     const selected = Array.isArray(target) ? target[0] : target;
-    const info = {
+    const initial = selected?._rawRelations ? { ...selected, ...selected._rawRelations } : selected;
+    const navData = {
       master: 'mainParameter',
-      initialValue: selected,
+      initialValue: initial,
       returnUrl: this.router.url,
       viewOnly: true,
       moduleName: this.moduleName,
       componentName: this.componentName
     };
     this.router.navigate(['/masterData/admin/main-parameter/main-parameter-form'], {
-      info,
       queryParams: {
         id: selected?.id,
         viewOnly: 'true',
         moduleName: this.moduleName,
         componentName: this.componentName
       },
-      state: { info }
+      info: navData,
+      state: navData
     });
   }
 
@@ -330,11 +334,6 @@ export class MainParameterComponent implements OnInit, OnDestroy {
               this.t('common.deletedSuccessfully', 'Deleted successfully.')
             );
             this.getData(this.lastPayload);
-          },
-          error: (err: any) => {
-            this.utilityService.showError(
-              err?.error?.message || this.t('errorMessages.deleteFailed', 'Failed to delete record(s).')
-            );
           }
         });
       }
