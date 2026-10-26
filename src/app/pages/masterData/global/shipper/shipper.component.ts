@@ -143,6 +143,10 @@ export class ShipperComponent implements OnDestroy {
     }
     const selected = Array.isArray(row) ? row[0] : row;
     this.router.navigate(['/masterData/global/shipper/shipper-form'], {
+      queryParams: {
+        id: selected.id,
+        viewOnly: true
+      },
       info: {
         master: 'shipper',
         initialValue: selected,
@@ -164,6 +168,9 @@ export class ShipperComponent implements OnDestroy {
       return;
     }
     this.router.navigate(['/masterData/global/shipper/shipper-form'], {
+      queryParams: {
+        id: selected.id
+      },
       info: {
         master: 'shipper',
         initialValue: selected,

@@ -1520,4 +1520,5 @@ export const ASSESMENT_REQUEST_ENDPOINTS = {
     GET_DETAIL: 'assessment/details-assessment',
     DELETE: 'assessment/delete-assessment',
     GET_ALL: 'assessment/search-assessment',
-}
+    ASSIGN_AUDITOR: 'assessment/assign-auditor'
+};

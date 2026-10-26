@@ -30,20 +30,3 @@ export interface CreateShipperPayload {
   contacts: ShipperContactPayload[];
 }
 
-export interface UpdateShipperPayload extends CreateShipperPayload {
-  id: string;
-}
-
-export interface ShipperDetailPayload {
-  include: Record<string, unknown>;
-}
-
-export interface ShipperSearchPayload {
-  page?: number;
-  limit?: number;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc' | string;
-  search?: Record<string, string>;
-  filters?: Record<string, unknown>;
-  include?: Record<string, unknown>;
-}

@@ -90,7 +90,7 @@
       <div class="form-field col-span-12 md:col-span-3">
         <label for="postalCodeId" class="form-label">{{ t('label.postalCode', 'Postal Code') }}</label>
         <app-lazy-dropdown id="postalCodeId" formControlName="postalCodeId" [endpoint]="postalCodeEndpoint"
-          [payload]="postalCodePayload" optionLabel="code" labelField="code" optionValue="id"
+          [payload]="postalCodePayload" [responseTransform]="postalCodeResponseTransform" optionLabel="code" labelField="code" optionValue="id"
           [selectedOptionData]="selectedPostalCodeData" [readonly]="isReadOnly || !shipperForm.controls.cityId.value"
           [placeholder]="t('placeholder.selectPostalCode', 'Select postal code')" class="w-full">
         </app-lazy-dropdown>

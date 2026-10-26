@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, ViewChild, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -12,15 +12,16 @@ import { LazyMultiselectDropdownComponent } from '@/shared/lazy-multiselect-drop
 import { SortableFilterColumn, SortableFilterTableComponent } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
 import { MobileCountryInputComponent } from '@/shared/components/mobile-country-input/mobile-country-input.component';
 import {
-  GEO_ENDPOINTS,
+  CITY_ENDPOINTS,
+  COUNTRY_ENDPOINTS,
+  POSTALCODE_ENDPOINTS,
   QUICK_CODE_ENDPOINTS,
   SERVICE_ENDPOINTS,
+  STATE_ENDPOINTS,
   SUB_SERVICE_ENDPOINTS
 } from '@/apiEndPoint';
 import { GlobalService } from '../../global.service';
-import {
-  CreateShipperPayload
-} from '../shipper.model';
+import { CreateShipperPayload } from '../shipper.model';
 
 type ShipperOption = {
   id: string;
@@ -106,6 +107,7 @@ export class ShipperFormComponent {
   private readonly globalService = inject(GlobalService);
   private readonly utilityService = inject(UtilityService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
 
@@ -118,37 +120,33 @@ export class ShipperFormComponent {
   readonly shipperTypeEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
   readonly domainEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
   readonly roleEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
-  readonly countryEndpoint = GEO_ENDPOINTS.COUNTRY;
-  readonly stateEndpoint = GEO_ENDPOINTS.STATE;
-  readonly cityEndpoint = GEO_ENDPOINTS.CITY;
-  readonly postalCodeEndpoint = GEO_ENDPOINTS.POSTAL_CODE;
+  readonly countryEndpoint = COUNTRY_ENDPOINTS.GET_ALL;
+  readonly stateEndpoint = STATE_ENDPOINTS.GET_ALL;
+  readonly cityEndpoint = CITY_ENDPOINTS.GET_ALL
+  readonly postalCodeEndpoint = POSTALCODE_ENDPOINTS.GET_ALL;
   readonly serviceEndpoint = SERVICE_ENDPOINTS.GET_ALL;
   readonly subServiceEndpoint = SUB_SERVICE_ENDPOINTS.GET_ALL;
 
   readonly shipperTypePayload = {
-    filters: { codeType: 'SHIPPER_TYPE' },
+    filters: { codeType: 'ShipperType' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
   readonly domainPayload = {
-    filters: { codeType: 'DOMAIN' },
+    filters: { codeType: 'DomainType' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
   readonly rolePayload = {
-    filters: { codeType: 'SHIPPER_ROLE' },
+    filters: { codeType: 'ShipperRole' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
   readonly countryPayload = {
-    page: 1,
-    limit: 500,
     sortBy: 'nameCode',
     sortOrder: 'asc'
   };
   readonly servicePayload = {
-    page: 1,
-    limit: 500,
     sortBy: 'nameCode',
     sortOrder: 'asc'
   };
@@ -185,7 +183,7 @@ export class ShipperFormComponent {
   constructor() {
     const nav = this.router.getCurrentNavigation();
     this.navigationInfo = nav?.extras?.info as ShipperNavigationInfo | undefined;
-    this.returnUrl = this.navigationInfo?.returnUrl as string;
+    this.returnUrl = this.navigationInfo?.returnUrl || '/masterData/global/shipper';
     this.isReadOnly = this.navigationInfo?.viewOnly === true;
 
     this.buildForms();
@@ -195,10 +193,13 @@ export class ShipperFormComponent {
       .subscribe(params => {
         this.moduleName = params['moduleName'];
         this.componentName = params['componentName'];
-        if (params['id']) {
-          this.shipperId = params['id'];
-          this.isEditMode = true;
-          this.loadDetail(params['id']);
+        const isView = params['viewOnly'] === 'true' || params['viewOnly'] === true || this.navigationInfo?.viewOnly === true;
+        this.isReadOnly = isView;
+        const targetId = params['id'] || (this.navigationInfo as any)?.initialValue?.id;
+        if (targetId) {
+          this.shipperId = targetId;
+          this.isEditMode = !isView;
+          this.loadDetail(targetId);
           return;
         }
         this.shipperId = null;
@@ -209,8 +210,6 @@ export class ShipperFormComponent {
   get statePayload(): Record<string, unknown> {
     return {
       filters: { countryId: this.shipperForm.controls.countryId.value },
-      page: 1,
-      limit: 500,
       sortBy: 'nameCode',
       sortOrder: 'asc'
     };
@@ -219,28 +218,31 @@ export class ShipperFormComponent {
   get cityPayload(): Record<string, unknown> {
     return {
       filters: { stateId: this.shipperForm.controls.stateId.value },
-      page: 1,
-      limit: 500,
       sortBy: 'name',
       sortOrder: 'asc'
     };
   }
 
   get postalCodePayload(): Record<string, unknown> {
+    const cityId = this.shipperForm.controls.cityId.value;
     return {
-      filters: { cityId: this.shipperForm.controls.cityId.value },
-      page: 1,
-      limit: 500,
+      filters: cityId ? { cityId } : {},
+      include: { area: true },
       sortBy: 'code',
       sortOrder: 'asc'
     };
   }
 
+  postalCodeResponseTransform = (response: any) => {
+    const areas = response.data?.data?.flatMap((postalCode: any) => postalCode?.area || []) || [];
+    return areas.sort((a: { code: string }, b: { code: string }) =>
+      (a.code || '').localeCompare(b.code || '')
+    );
+  };
+
   get subServicePayload(): Record<string, unknown> {
     return {
       filters: { serviceMasterId: this.serviceEntryForm.controls.serviceId.value },
-      page: 1,
-      limit: 500,
       sortBy: 'name',
       sortOrder: 'asc'
     };
@@ -348,7 +350,7 @@ export class ShipperFormComponent {
 
     const value = this.contactEntryForm.getRawValue();
     const role = this.selectedRoleData;
-    const countryCallingCode = this.mobileCountryInput.selectedCountry?.callingCode;
+    const countryCallingCode = this.mobileCountryInput?.selectedCountry?.callingCode || value.countryId;
     if (!role || !countryCallingCode || !value.roleId || !value.countryId) {
       this.contactEntryForm.markAllAsTouched();
       this.utilityService.showWarn(this.t('errorMessages.countryRequired', 'Please select a country.'));
@@ -419,7 +421,7 @@ export class ShipperFormComponent {
     if (this.isReadOnly || this.loadingDetail || this.detailLoadFailed || this.isSubmitting) {
       return;
     }
-    if (!this.validatePendingRows() || this.shipperForm.invalid) {
+    if (this.shipperForm.invalid) {
       this.shipperForm.markAllAsTouched();
       return;
     }
@@ -473,13 +475,8 @@ export class ShipperFormComponent {
 
   private buildForms(): void {
     this.shipperForm = this.fb.group({
-      companyName: this.fb.nonNullable.control('', [
-        Validators.required,
-        Validators.pattern(/^[A-Za-z0-9 ]+$/)
-      ]),
-      cin: this.fb.control<string | null>('', [
-        Validators.pattern(/^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/)
-      ]),
+      companyName: this.fb.nonNullable.control<string>('', Validators.required),
+      cin: this.fb.control<string | null>('', Validators.pattern(/^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/)),
       shipperTypeId: this.fb.control<string | null>(null),
       domainId: this.fb.control<string | null>(null),
       address: this.fb.control<string | null>(''),
@@ -556,8 +553,9 @@ export class ShipperFormComponent {
       .subscribe({
         next: response => {
           this.loadingDetail = false;
-          this.loadedDetail = response.data;
-          this.populateForm(response.data);
+          const data = response?.data?.data || response?.data || {};
+          this.loadedDetail = data;
+          this.populateForm(data);
         },
         error: () => {
           this.loadingDetail = false;
@@ -568,12 +566,15 @@ export class ShipperFormComponent {
   }
 
   private populateForm(data: any): void {
+    if (!data) return;
+
     this.selectedShipperTypeData = data.shipperType;
     this.selectedDomainData = data.domain;
     this.selectedCountryData = data.country;
     this.selectedStateData = data.state;
     this.selectedCityData = data.city;
     this.selectedPostalCodeData = data.postalCode;
+
     this.shipperForm.patchValue({
       companyName: data.companyName,
       cin: data.cin,
@@ -584,29 +585,38 @@ export class ShipperFormComponent {
       stateId: data.stateId,
       cityId: data.cityId,
       postalCodeId: data.postalCodeId,
-      expiryDate: data.expiryDate === null ? null : new Date(data.expiryDate)
+      expiryDate: data.expiryDate ? new Date(data.expiryDate) : null
     });
-    this.serviceRows = data.services.map((item: any, index: number) => {
-      const subServiceOptions = item.subServices.map((subServiceItem: any) => subServiceItem.subService);
+
+    this.serviceRows = (data.services || []).map((item: any, index: number) => {
+      const subServices = item.subServices || [];
+      const subServiceOptions = subServices.map((subServiceItem: any) => subServiceItem.subService);
       return {
         serviceId: item.serviceId,
-        serviceName: item.service.nameCode,
+        serviceName: item.service?.nameCode || '',
         serviceData: item.service,
-        subServiceIds: item.subServices.map((subServiceItem: any) => subServiceItem.subServiceId),
+        subServiceIds: subServices.map((subServiceItem: any) => subServiceItem.subServiceId),
         subServiceOptions,
-        subServicesDisplay: subServiceOptions.map((option: ShipperOption) => option.name || '').join(', '),
+        subServicesDisplay: subServiceOptions.map((option: any) => option?.name || '').filter(Boolean).join(', '),
         rowNumber: index + 1
       };
     });
-    this.contactRows = data.contacts.map((contact: any, index: number) => this.toContactRow(contact, index));
+
+    this.contactRows = (data.contacts || []).map((contact: any, index: number) => this.toContactRow(contact, index));
+
+    if (this.isReadOnly) {
+      this.shipperForm.disable({ emitEvent: false });
+    }
+
     this.resetServiceEntry();
     this.resetContactEntry();
+    this.cdr.markForCheck();
   }
 
   private toContactRow(contact: any, index: number): ContactRow {
     return {
       roleId: contact.roleId,
-      roleName: contact.role.codeValue || '',
+      roleName: contact.role?.codeValue || '',
       roleData: contact.role,
       contactName: contact.contactName,
       countryId: contact.countryCallingCode,
@@ -615,27 +625,6 @@ export class ShipperFormComponent {
       email: contact.email,
       rowNumber: index + 1
     };
-  }
-
-  private validatePendingRows(): boolean {
-    const serviceEntryStarted = !!this.serviceEntryForm.controls.serviceId.value
-      || this.serviceEntryForm.controls.subServiceId.value.length > 0;
-    const contactValue = this.contactEntryForm.getRawValue();
-    const contactEntryStarted = !!contactValue.roleId
-      || !!contactValue.contactName
-      || !!contactValue.countryId
-      || !!contactValue.phone
-      || !!contactValue.email;
-
-    if (serviceEntryStarted && this.serviceEntryForm.invalid) {
-      this.serviceEntryForm.markAllAsTouched();
-      return false;
-    }
-    if (contactEntryStarted && this.contactEntryForm.invalid) {
-      this.contactEntryForm.markAllAsTouched();
-      return false;
-    }
-    return true;
   }
 
   private buildPayload(): CreateShipperPayload {
