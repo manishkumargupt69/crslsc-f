@@ -104,6 +104,10 @@ export class OperationService {
     return this.apiClient.delete(ASSESMENT_REQUEST_ENDPOINTS.DELETE, 'api', { body: { ids } });
   }
 
+  assignAuditor(id: string, payload: {}): Observable<any> {
+    return this.apiClient.put(`${ASSESMENT_REQUEST_ENDPOINTS.ASSIGN_AUDITOR}/${id}`, payload);
+  }
+
   getMainParameter(payload: any): Observable<any> {
     return this.apiClient.post(MAIN_PARAMETER_ENDPOINTS.GET_ALL, payload);
   }
