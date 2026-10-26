@@ -11,7 +11,14 @@ import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { MasterDetailConfigService } from './services/master-detail-config.service';
 
-export const NEW_DYNAMIC_MASTERS: string[] = ['country'];
+export const NEW_DYNAMIC_MASTERS: string[] = ['country', 'language', 'systemLevel', 'payment-terms', 'codeType',
+  'HSN Code', 'role', 'financialYear', 'state', 'city', 'defaultComponent', 'department',
+  'vehicleDailyKilometer', 'stock-status', 'inventory-status', 'prefix', 'instruction',
+  'quickCode', 'item', 'stationary', 'ai-document-type', 'item', 'vehicle-type',
+  'account-head', 'account-group', 'account-sub-group', 'store', 'oda', 'fleetTraffic',
+  'dailyFuelRate', 'tripAdvanceBudgetMatrix', 'application', 'problem-type', 'ledgerConfig',
+  'mainParameter'
+];
 
 @Component({
   selector: 'app-master-form',
@@ -105,7 +112,7 @@ export class MasterFormComponent implements OnInit {
       const hasId = !!(incomingInitialValue && incomingInitialValue.id);
 
       if (this.isNewDynamicMaster()) {
-        this.initialValue = hasId ? { id: incomingInitialValue.id } : {};
+        this.initialValue = hasId ? { ...incomingInitialValue } : {};
       } else {
         this.initialValue = this.resolveLinkedFields(incomingInitialValue);
         (this.fields as any[]).forEach((group: any) => {
@@ -144,7 +151,8 @@ export class MasterFormComponent implements OnInit {
           'transport-route', 'service-network', 'branch', 'ship-point', 'driver', 'carrier', 'schedule', 'api', 'problem-type', 'product-model', 'ledgerConfig',
           'customer', 'vendor', 'billing-party', 'ghu', 'quick-code', 'prefix', 'vehicle-type', 'vehicle', 'instruction', 'employee', 'happay-master',
           'itemGroup', 'itemSubGroup', 'department', 'stockTrasnfer', 'defaultComponent', 'PR', 'rfq', 'stock transfer', 'tyre-item', 'tyre',
-          'account-head', 'account-group', 'account-sub-group', 'account', 'store', 'workEngine', 'baytransfer', 'onHand', 'po', 'trip', 'codeType', 'tripAdvanceBudgetMatrix', 'dailyFuelRate', "skill", "mechanic", "work-item-skill-mapping", "preventive-schedule", "orm", "item-work-group", "sla-master", "tripExpense", "ai-document-type"].includes(segment)
+          'account-head', 'account-group', 'account-sub-group', 'account', 'store', 'workEngine', 'baytransfer', 'onHand', 'po', 'trip', 'codeType', 'tripAdvanceBudgetMatrix',
+          'dailyFuelRate', "skill", "mechanic", "work-item-skill-mapping", "preventive-schedule", "orm", "item-work-group", "sla-master", "tripExpense", "ai-document-type", 'mainParameter'].includes(segment)
       );
 
       if (masterIndex !== -1) {
@@ -168,7 +176,7 @@ export class MasterFormComponent implements OnInit {
       this.master = this.masterType;
       this.fields = this.configService.getFields(this.master) || [];
       if (this.isNewDynamicMaster()) {
-        this.initialValue = { id: this.selectedData.id };
+        this.initialValue = { ...this.selectedData };
       } else {
         this.initialValue = this.resolveLinkedFields(this.selectedData || {});
       }
@@ -278,6 +286,10 @@ export class MasterFormComponent implements OnInit {
         console.error(`Error fetching master data`, err);
         if (this.isNewDynamicMaster()) {
           this.initialValue = {};
+          const apiMessage = Array.isArray(err?.error?.message)
+            ? err.error.message.join(', ')
+            : err?.error?.message || 'Failed to fetch master details';
+          this.utilityService.showError(apiMessage);
         }
         this.showPage = true;
         this.cdr.markForCheck();
@@ -464,7 +476,8 @@ export class MasterFormComponent implements OnInit {
       'inventory-status': '/masterData/global/inventory-status',
       'stock-status': '/masterData/global/stock-status',
       'ai-document-type': '/ai/ai-document-type',
-      'vehicleDailyKilometer': '/fleet-maintenance/vehicle-daily-km'
+      'vehicleDailyKilometer': '/fleet-maintenance/vehicle-daily-km',
+      'mainParameter': '/masterData/admin/main-parameter'
     };
 
     return masterRouteMap[this.master] || this.returnUrl;

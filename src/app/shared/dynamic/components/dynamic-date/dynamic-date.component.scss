@@ -1,0 +1,19 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.dynamic-date-wrapper {
+  width: 100%;
+
+  :host ::ng-deep .p-datepicker,
+  ::ng-deep .p-datepicker {
+    width: 100%;
+  }
+
+  :host ::ng-deep .p-datepicker-input,
+  ::ng-deep .p-datepicker-input {
+    width: 100%;
+    min-height: var(--app-control-height, 2.35rem);
+  }
+}

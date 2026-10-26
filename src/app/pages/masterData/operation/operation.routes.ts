@@ -120,4 +120,19 @@ export const OPERATION_ROUTES: Routes = [
         data: { breadcrumb: 'Process/Sub Process Form' },
         loadComponent: () => import('./process-master/sub-process-form/sub-process-form.component').then((m) => m.SubProcessFormComponent)
     },
+    {
+        path: 'assesment-request',
+        data: { breadcrumb: 'Assessment Request' },
+        loadComponent: () => import('./assesment-request/assesment-request.component').then((m) => m.AssesmentRequestComponent)
+    },
+    {
+        path: 'assesment-request/assesment-request-form',
+        data: { breadcrumb: 'Assessment Request Form' },
+        loadComponent: () => import('./assesment-request/assesment-request-form/assesment-request-form.component').then((m) => m.AssesmentRequestFormComponent)
+    },
+    {
+        path: 'assesment-request/assesment-request-form/:id',
+        data: { breadcrumb: 'Assessment Request Form' },
+        loadComponent: () => import('./assesment-request/assesment-request-form/assesment-request-form.component').then((m) => m.AssesmentRequestFormComponent)
+    }
 ];

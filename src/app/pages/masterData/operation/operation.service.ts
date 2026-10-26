@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService } from '@/core/api/api-client.service';
-import { ACTIVITY_MASTER_ENDPOINTS, CITY_ENDPOINTS, COUNTRY_ENDPOINTS, INSTRUCTION_ENDPOINTS, PROCESS_MASTER_ENDPOINTS, SERVICE_NETWORK_ENDPOINTS, SHIP_POINT_ENDPOINTS, STATE_ENDPOINTS, TRANSPORT_ROUTE_ENDPOINTS } from '@/apiEndPoint';
+import { ACTIVITY_MASTER_ENDPOINTS, CITY_ENDPOINTS, COUNTRY_ENDPOINTS, INSTRUCTION_ENDPOINTS, PROCESS_MASTER_ENDPOINTS, SERVICE_NETWORK_ENDPOINTS, SHIP_POINT_ENDPOINTS, STATE_ENDPOINTS, TRANSPORT_ROUTE_ENDPOINTS, ASSESMENT_REQUEST_ENDPOINTS, MAIN_PARAMETER_ENDPOINTS } from '@/apiEndPoint';
 
 @Injectable({
   providedIn: 'root'
@@ -82,5 +82,29 @@ export class OperationService {
 
   deleteProcess(ids: string[]): Observable<{ status: string; data: any }> {
     return this.apiClient.delete(PROCESS_MASTER_ENDPOINTS.DELETE, 'api', { body: { ids } });
+  }
+
+  getAssesmentRequest(payload: any): Observable<any> {
+    return this.apiClient.post(ASSESMENT_REQUEST_ENDPOINTS.GET_ALL, payload);
+  }
+
+  getAssesmentRequestDetail(id: string, payload?: any): Observable<any> {
+    return this.apiClient.post(`${ASSESMENT_REQUEST_ENDPOINTS.GET_DETAIL}/${id}`, payload || {});
+  }
+
+  addAssesmentRequest(data: any): Observable<any> {
+    return this.apiClient.post(ASSESMENT_REQUEST_ENDPOINTS.ADD, data);
+  }
+
+  updateAssesmentRequest(id: string, data: any): Observable<any> {
+    return this.apiClient.put(`${ASSESMENT_REQUEST_ENDPOINTS.UPDATE}/${id}`, data);
+  }
+
+  deleteAssesmentRequest(ids: string[]): Observable<any> {
+    return this.apiClient.delete(ASSESMENT_REQUEST_ENDPOINTS.DELETE, 'api', { body: { ids } });
+  }
+
+  getMainParameter(payload: any): Observable<any> {
+    return this.apiClient.post(MAIN_PARAMETER_ENDPOINTS.GET_ALL, payload);
   }
 }
