@@ -694,9 +694,11 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "tripsheetDetails": "Tripsheet Details",
         "driverFleetInformation": "Driver & Fleet Information",
         "paymentInformation": "Payment Information",
-        "remarksAndComments": "Remarks & Comments"
+        "remarksAndComments": "Remarks & Comments",
+        "servicesAndSubServices": "Service & Sub-service Details"
     },
     "placeholder": {
+        "enterParameterCode": "Enter Parameter Code",
         "selectMainParameter": "Select Main Parameter",
         "enterSubParameter": "Enter Sub Parameter",
         "enterWeightage": "Enter Weightage",
@@ -1157,9 +1159,26 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "enterCin": "Enter CIN",
         "selectDomainType": "Select Domain Type",
         "enterContactName": "Contact Name",
-        "selectShipper": "Select Shipper"
+        "selectShipper": "Select Shipper",
+        "requestCode": "Enter request code",
+        "customerName": "Enter customer name",
+        "selectProduct": "Select Product",
+        "selectDemandedBy": "Select Demanded By",
+        "selectAssesmentOf": "Select Assessment Of"
     },
     "label": {
+        "viewAssesmentRequest": "View Assessment Request",
+        "addAssesmentRequest": "Add Assessment Request",
+        "editAssesmentRequest": "Edit Assessment Request",
+        "product": "Product",
+        "service": "Service",
+        "subService": "Sub Service",
+        "toBeCompletedBy": "To Be Completed By",
+        "demandedBy": "Demanded By",
+        "assesmentOf": "Assessment Of",
+        "domains": "Domain",
+        "location": "Branch / Location",
+        "requestCode": "Request Code",
         "mainParameterTitle": "Main Parameter",
         "parameterCode": "Parameter Code",
         "mainParameter": "Main Parameter",
@@ -1182,7 +1201,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "overallGroupingValue": "Overall Grouping Value",
         "accessDataFromApi": "Access Data From API",
         "questions": "Questions",
-        "standardMandatory": "Standard / Mandatory",
+        "standardMandatory": "Standard Mandatory",
         "specialCommodityValue": "Special Commodity Value",
         "productCategory": "Product Category",
         "activeStatus": "Active Status",
@@ -1912,6 +1931,8 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "timezone": "Time Zone",
         "stateCode": "State Code",
         "countryCode": "Country Code",
+        "country": "Country",
+        "state": "State",
         "sequence": "Sequence",
         "mandatory": "Mandatory",
         "repeat": "Repeat",
@@ -1992,7 +2013,6 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "web": "Web Role Name",
         "roleName": "Web Role Name",
         "admin": "Admin",
-        "location": "Location",
         "tyres": "Tyres",
         "weightKg": "Weight (kg)",
         "pieces": "Pieces",
@@ -2168,8 +2188,6 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "noExpensesForThisTrip": "No expenses recorded for this trip.",
         "searchTrips": "Search trips...",
         "tripTotal": "Trip Total",
-        "service": "Service",
-        "subService": "Sub Service",
         "materialType": "Material Type",
         "bodyType": "Body Type",
         "minimumChargeUom": "Minimum Charge UOM",
@@ -2210,11 +2228,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "documentNumber": "Document Number",
         "files": "Files",
         "status": "Status",
-
         "fleetType": "Fleet Type",
         "customerName": "Customer Name",
         "customerCode": "Customer Code",
-        "product": "Product",
         "openDate": "Open Date",
         "manager": "Manager",
         "latitude": "Latitude",
@@ -2796,6 +2812,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
 
     "errorMessages": {
         "optionAlreadyExists": "This option already exists.",
+        "mainParameterRequired": "Main Parameter is required",
         "selectMainParameterToDelete": "Please select at least one main parameter to delete.",
         "invalidRecordId": "Invalid record ID.",
         "dayDifferenceCannotBeNegative": "Day difference cannot be negative",
@@ -3334,9 +3351,12 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "failedToUpdate": "Failed to update stock status",
         "failedToUpdateAlias": "Failed to update alias",
         "atLeastOneServiceRequired": "Please add at least one service with sub-services.",
-        "duplicateServiceError": "This service has already been added. Please edit the existing entry to change its sub-services."
+        "duplicateServiceError": "This service has already been added. Please edit the existing entry to change its sub-services.",
+        "failedToLoadData": "Failed to load parameters.",
+        "noDataFound": "No parameters found."
     },
     "common": {
+        "recordsFound": "record(s) found",
         "dataAddSuccess": "Data add successfully.",
         "dataUpdateSuccess": "Data update successfully.",
         "success": "Record saved successfully.",
@@ -3678,13 +3698,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "atLeastOneContactRequired": "Please add at least one contact.",
         "onlySuperAdminCanAddOrEditShipper": "Only Super Admin can add or edit shipper records.",
         "onlySuperAdminCanDeleteShipper": "Only Super Admin can delete shipper records.",
-        "addressRequired": "Address is required.",
-        "countryRequired": "Country is required.",
-        "stateRequired": "State is required.",
-        "cityRequired": "City is required.",
-        "postalCodeRequired": "Postal Code is required.",
-        "callingCodeRequired": "Calling code is required.",
-        "duplicateServiceError": "This service has already been added."
+        "failedToLoadDetails": "Failed to load details.",
+        "failedToSave": "Failed to save record.",
+        "failedToUpdate": "Failed to update record."
     },
     "meta": {
         "lang": "en",

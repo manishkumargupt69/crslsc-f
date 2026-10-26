@@ -1,0 +1,13 @@
+:host {
+  display: block;
+}
+
+.dynamic-checkbox-wrapper {
+  padding-top: 0.15rem;
+
+  :host ::ng-deep .p-checkbox,
+  ::ng-deep .p-checkbox {
+    display: inline-flex;
+    align-items: center;
+  }
+}

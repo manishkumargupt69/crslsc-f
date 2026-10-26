@@ -1,0 +1,26 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.dynamic-select-wrapper {
+  width: 100%;
+
+  app-lazy-dropdown {
+    display: block;
+    width: 100%;
+  }
+
+  :host ::ng-deep .p-dropdown,
+  ::ng-deep .p-dropdown {
+    width: 100%;
+    min-height: var(--app-control-height, 2.35rem);
+  }
+
+  :host ::ng-deep .p-dropdown .p-dropdown-label,
+  ::ng-deep .p-dropdown .p-dropdown-label {
+    display: flex;
+    align-items: center;
+  }
+}
+
