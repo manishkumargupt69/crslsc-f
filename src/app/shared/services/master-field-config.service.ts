@@ -18734,6 +18734,7 @@ export class MasterFieldConfigService {
                     required: true
                   }
                 },
+                transformType: 'firstLetterUpper',
                 placeholder: 'placeholder.enterSubParameter'
               },
               {

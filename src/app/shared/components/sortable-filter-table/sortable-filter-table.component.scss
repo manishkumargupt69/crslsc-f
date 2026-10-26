@@ -31,7 +31,10 @@
   height: 1.75rem;
   padding: 0;
 
-  &:enabled:hover { color: #0f172a; background: rgba(0,0,0,0.06); }
+  &:enabled:hover {
+    color: #0f172a;
+    background: rgba(0, 0, 0, 0.06);
+  }
 
   .p-button-icon {
     font-size: 0.75rem;
@@ -100,9 +103,11 @@
     position: sticky;
     top: 0;
     z-index: 20;
-    background-color: var(--topbar-bg, #1565C0) !important; /* must be opaque so scrolling rows don't bleed through */
+    background-color: var(--topbar-bg, #1565C0) !important;
+    /* must be opaque so scrolling rows don't bleed through */
     color: var(--topbar-item-text-color, #ffffff) !important;
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12); /* keeps the bottom border visible when stuck */
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+    /* keeps the bottom border visible when stuck */
   }
 
   th {
@@ -149,12 +154,14 @@
     white-space: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
-    max-width: 150px; /* needed for overflow to work */
+    max-width: 250px;
+    /* needed for overflow to work */
 
     /* Hide scrollbar */
     &::-webkit-scrollbar {
       display: none;
     }
+
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
@@ -164,8 +171,13 @@
     border-left: 1px solid #e5e7eb;
   }
 
-  tbody tr:nth-child(even) { background: #f9fafb; }
-  tbody tr:hover            { background: #eff6ff; }
+  tbody tr:nth-child(even) {
+    background: #f9fafb;
+  }
+
+  tbody tr:hover {
+    background: #eff6ff;
+  }
 }
 
 /* ── Column header inner row ───────────────────────────────────────────────── */
@@ -183,7 +195,9 @@
   min-width: 0;
   user-select: none;
 
-  &.sft-th-label--sortable { cursor: pointer; }
+  &.sft-th-label--sortable {
+    cursor: pointer;
+  }
 }
 
 /* ── Icon buttons (sort + filter) — match AG Grid custom header style ─────── */
@@ -236,14 +250,33 @@
 
 /* Sort icon states — same color regardless of sort direction */
 .sft-icon--neutral,
-.sft-icon--active { color: var(--topbar-item-text-color, #ffffff) !important; }
+.sft-icon--active {
+  color: var(--topbar-item-text-color, #ffffff) !important;
+}
 
 /* ── Alignment ─────────────────────────────────────────────────────────────── */
-.sft-th--center, .sft-td--center { text-align: center; }
-.sft-th--right,  .sft-td--right  { text-align: right; }
-.sft-th--action, .sft-td--action { text-align: center; white-space: nowrap; }
+.sft-th--center,
+.sft-td--center {
+  text-align: center;
+}
+
+.sft-th--right,
+.sft-td--right {
+  text-align: right;
+}
+
+.sft-th--action,
+.sft-td--action {
+  text-align: center;
+  white-space: nowrap;
+}
+
 /* Opt-out: explicit nowrap on a per-column basis via wrap: false */
-.sft-td--nowrap { white-space: nowrap !important; word-break: normal !important; overflow-wrap: normal !important; }
+.sft-td--nowrap {
+  white-space: nowrap !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
 
 /* ── Frozen (sticky) action column ───────────────────────────────────────── */
 
@@ -266,6 +299,7 @@ thead th.sft-th--frozen-right {
 .sft-table tbody tr:nth-child(even) td.sft-td--frozen-right {
   background: #f9fafb;
 }
+
 .sft-table tbody tr:hover td.sft-td--frozen-right {
   background: #eff6ff;
 }
@@ -362,6 +396,3 @@ thead th.sft-th--frozen-right {
     }
   }
 }
-
-
-

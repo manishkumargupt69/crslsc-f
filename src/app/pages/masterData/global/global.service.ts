@@ -14,18 +14,9 @@ import {
   SLA_MASTER_ENDPOINTS,
   STOCK_STATUS_ENDPOINTS,
   INVENTORY_STATUS_ENDPOINTS,
-  SHIPPER_ENDPOINTS,
-  COUNTRY_ENDPOINTS,
-  SERVICE_ENDPOINTS,
-  SUB_SERVICE_ENDPOINTS
+  SHIPPER_ENDPOINTS
 } from '@/apiEndPoint';
 import { HttpHeaders } from '@angular/common/http';
-import {
-  CreateShipperPayload,
-  UpdateShipperPayload,
-  ShipperSearchPayload,
-  ShipperDetailPayload
-} from './shipper/shipper.model';
 
 @Injectable({
   providedIn: 'root'
@@ -199,43 +190,25 @@ export class GlobalService {
     return this.apiClient.delete(INVENTORY_STATUS_ENDPOINTS.DELETE, 'api', { body: { ids } });
   }
 
-  // Shipper
-  getShipper(payload: ShipperSearchPayload): Observable<any> {
+  // shipper 
+  getShipper(payload: any): Observable<any> {
     return this.apiClient.post(SHIPPER_ENDPOINTS.GET_ALL, payload);
   }
 
-  addShipper(payload: CreateShipperPayload): Observable<any> {
+  addShipper(payload: any): Observable<any> {
     return this.apiClient.post(SHIPPER_ENDPOINTS.ADD, payload);
   }
 
-  updateShipper(id: string, payload: UpdateShipperPayload): Observable<any> {
+  updateShipper(id: string, payload: any): Observable<any> {
     return this.apiClient.put(`${SHIPPER_ENDPOINTS.UPDATE}/${id}`, payload);
   }
 
-  getShipperDetail(id: string, payload: ShipperDetailPayload = {}): Observable<any> {
+  getShipperDetail(id: string, payload: any = {}): Observable<any> {
     return this.apiClient.post(`${SHIPPER_ENDPOINTS.GET_DETAIL}/${id}`, payload);
   }
 
-  deleteShipper(ids: string[] | string): Observable<any> {
-    const idList = Array.isArray(ids) ? ids : [ids];
-    const targetId = idList[0] || '';
-    return this.apiClient.delete(`${SHIPPER_ENDPOINTS.DELETE}/${targetId}`, 'api', {
-      body: {
-        id: targetId,
-        ids: idList
-      }
-    });
+  deleteShipper(ids: string[]): Observable<any> {
+    return this.apiClient.delete(SHIPPER_ENDPOINTS.DELETE, 'api', { body: { ids } });
   }
 
-  getCountry(payload: any): Observable<any> {
-    return this.apiClient.post(COUNTRY_ENDPOINTS.GET_ALL, payload);
-  }
-
-  getService(payload: any): Observable<any> {
-    return this.apiClient.post(SERVICE_ENDPOINTS.GET_ALL, payload);
-  }
-
-  getSubService(payload: any): Observable<any> {
-    return this.apiClient.post(SUB_SERVICE_ENDPOINTS.GET_ALL, payload);
-  }
 }
