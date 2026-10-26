@@ -1514,3 +1514,10 @@ export const MAIN_PARAMETER_ENDPOINTS = {
     DELETE: 'mainParameter/delete-mainParameter',
     GET_DETAIL: 'mainParameter/details-mainParameter'
 };
+export const ASSESMENT_REQUEST_ENDPOINTS = {
+    ADD: 'assesmentRequest/add-assesmentRequest',
+    UPDATE: 'assesmentRequest/update-assesmentRequest',
+    GET_DETAIL: 'assesmentRequest/details-assesmentRequest',
+    DELETE: 'assesmentRequest/delete-assesmentRequest',
+    GET_ALL: 'assesmentRequest/search-assesmentRequest',
+}

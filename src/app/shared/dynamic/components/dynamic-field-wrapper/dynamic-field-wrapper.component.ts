@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, OnChanges, OnDestroy, SimpleChanges, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, OnDestroy, SimpleChanges, ChangeDetectorRef, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Subscription, merge } from 'rxjs';
@@ -11,7 +11,8 @@ import { FormErrorPipe } from '../../../form-error.pipe';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, FormErrorPipe],
   templateUrl: './dynamic-field-wrapper.component.html',
-  styleUrls: ['./dynamic-field-wrapper.component.scss']
+  styleUrls: ['./dynamic-field-wrapper.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DynamicFieldWrapperComponent implements OnInit, OnChanges, OnDestroy {
   @Input() field!: DynamicField;
@@ -58,7 +59,26 @@ export class DynamicFieldWrapperComponent implements OnInit, OnChanges, OnDestro
   }
 
   get colClass(): string {
-    return this.field?.colClass || 'col-span-12 md:col-span-6 lg:col-span-3';
+    const base = this.field?.colClass;
+    if (!base) {
+      return 'col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3';
+    }
+
+    if (/sm:|md:|lg:|xl:/.test(base)) {
+      return base;
+    }
+
+    const colMatch = base.match(/col-span-(\d+)/);
+    if (!colMatch) {
+      return base;
+    }
+
+    const cols = parseInt(colMatch[1], 10);
+    if (cols === 12) return 'col-span-12';
+    if (cols >= 9) return `col-span-12 md:col-span-${cols} lg:col-span-${cols}`;
+    if (cols >= 6) return `col-span-12 sm:col-span-6 md:col-span-6 lg:col-span-${cols}`;
+    if (cols >= 3) return `col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-${cols}`;
+    return 'col-span-12 sm:col-span-6 md:col-span-3 lg:col-span-2 xl:col-span-1';
   }
 
   get hasError(): boolean {

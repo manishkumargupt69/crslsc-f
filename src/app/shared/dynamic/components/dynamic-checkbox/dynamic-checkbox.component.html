@@ -1,0 +1,11 @@
+<div class="dynamic-checkbox-wrapper flex items-center min-h-[2.35rem]" *ngIf="control">
+  <p-checkbox
+    [inputId]="field.name"
+    [formControl]="control"
+    [binary]="true"
+    [disabled]="isDisabled || isReadonly"
+    [readonly]="isReadonly"
+    class="dynamic-checkbox"
+    [ngClass]="{ 'p-invalid': isInvalid }"
+  ></p-checkbox>
+</div>

@@ -1,0 +1,167 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+  <div class="card w-full mt-1.5 p-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+
+      <!-- 1) Product (Quick Code, codeType: 'MaterialGroup') -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="productId" class="font-semibold text-sm text-gray-700">
+          {{ t('label.product', 'Product') }}
+        </label>
+        <app-lazy-dropdown id="productId" formControlName="productId" [endpoint]="quickCodeEndpoint"
+          [payload]="productPayload" optionLabel="codeValue" optionValue="id" labelField="codeValue"
+          [selectedOptionData]="selectedProductOption" [value]="form.get('productId')?.value"
+          (optionSelect)="onProductSelect($event)" [placeholder]="t('placeholder.selectProduct', 'Select Product')"
+          [disabled]="viewOnly" class="w-full">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- 2) Service -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="serviceId" class="font-semibold text-sm text-gray-700">
+          {{ t('label.service', 'Service') }}
+        </label>
+        <app-lazy-dropdown id="serviceId" formControlName="serviceId" [endpoint]="serviceEndpoint"
+          [payload]="servicePayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+          [selectedOptionData]="selectedServiceOption" [value]="form.get('serviceId')?.value"
+          (optionSelect)="onServiceSelect($event)" [placeholder]="t('placeholder.selectService', 'Select Service')"
+          [disabled]="viewOnly" class="w-full">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- 3) Sub Service (Dependent on Service, Single Select) -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="subServiceId" class="font-semibold text-sm text-gray-700">
+          {{ t('label.subService', 'Sub Service') }}
+        </label>
+        <app-lazy-dropdown id="subServiceId" formControlName="subServiceId" [endpoint]="subServiceEndpoint"
+          [payload]="subServicePayload" optionLabel="name" optionValue="id" labelField="name"
+          [selectedOptionData]="selectedSubServiceOption" [value]="form.get('subServiceId')?.value"
+          (optionSelect)="onSubServiceSelect($event)"
+          [placeholder]="!form.get('serviceId')?.value ? t('placeholder.selectServiceFirst', 'Select service first') : t('placeholder.selectSubService', 'Select Sub Service')"
+          [disabled]="viewOnly || !form.get('serviceId')?.value" class="w-full">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- 4) To Be Completed By (Date) -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="toBeCompletedBy" class="font-semibold text-sm text-gray-700">
+          {{ t('label.toBeCompletedBy', 'To Be Completed By') }}
+        </label>
+        <p-datepicker id="toBeCompletedBy" formControlName="toBeCompletedBy" dateFormat="dd-mm-yy" [showIcon]="true"
+          [placeholder]="t('placeholder.selectDate', 'Select Date')" [disabled]="viewOnly" class="w-full"
+          styleClass="w-full">
+        </p-datepicker>
+      </div>
+
+      <!-- 5) Demanded By (Shipper, optionLabel: companyName) -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="demandedBy" class="font-semibold text-sm text-gray-700">
+          {{ t('label.demandedBy', 'Demanded By') }}
+        </label>
+        <app-lazy-dropdown id="demandedBy" formControlName="demandedBy" [endpoint]="shipperEndpoint"
+          [payload]="shipperPayload" optionLabel="companyName" optionValue="id" labelField="companyName"
+          [selectedOptionData]="selectedDemandedByOption" [value]="form.get('demandedBy')?.value"
+          (optionSelect)="onDemandedBySelect($event)"
+          [placeholder]="t('placeholder.selectDemandedBy', 'Select Demanded By')" [disabled]="viewOnly" class="w-full">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- 6) Assessment Of (Shipper, optionLabel: companyName) -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="assesmentOf" class="font-semibold text-sm text-gray-700">
+          {{ t('label.assesmentOf', 'Assessment Of') }}
+        </label>
+        <app-lazy-dropdown id="assesmentOf" formControlName="assesmentOf" [endpoint]="shipperEndpoint"
+          [payload]="shipperPayload" optionLabel="companyName" optionValue="id" labelField="companyName"
+          [selectedOptionData]="selectedAssesmentOfOption" [value]="form.get('assesmentOf')?.value"
+          (optionSelect)="onAssesmentOfSelect($event)"
+          [placeholder]="t('placeholder.selectAssesmentOf', 'Select Assessment Of')" [disabled]="viewOnly"
+          class="w-full">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- 7) Domains (Quick Code, codeType: 'domain') -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="domains" class="font-semibold text-sm text-gray-700">
+          {{ t('label.domains', 'Domain') }}
+        </label>
+        <app-lazy-dropdown id="domains" formControlName="domains" [endpoint]="quickCodeEndpoint"
+          [payload]="domainPayload" optionLabel="codeValue" optionValue="id" labelField="codeValue"
+          [selectedOptionData]="selectedDomainOption" [value]="form.get('domains')?.value"
+          (optionSelect)="onDomainSelect($event)" [placeholder]="t('placeholder.selectDomain', 'Select Domain')"
+          [disabled]="viewOnly" class="w-full">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- 8) Branch Location (optionLabel: nameCode) -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="locationId" class="font-semibold text-sm text-gray-700">
+          {{ t('label.location', 'Branch / Location') }}
+        </label>
+        <app-lazy-dropdown id="locationId" formControlName="locationId" [endpoint]="locationEndpoint"
+          [payload]="locationPayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+          [selectedOptionData]="selectedLocationOption" [value]="form.get('locationId')?.value"
+          (optionSelect)="onLocationSelect($event)" [placeholder]="t('placeholder.selectLocation', 'Select Location')"
+          [disabled]="viewOnly" class="w-full">
+        </app-lazy-dropdown>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Main Parameters Table Section -->
+  <div class="card w-full mt-4 p-6" *ngIf="mainParameterList.length > 0 || isLoadingParameters">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-semibold text-gray-800">
+        {{ t('label.mainParameterTitle', 'Main Parameter') }}
+      </h3>
+      <span class="text-xs text-gray-500 font-medium" *ngIf="mainParameterList.length > 0">
+        {{ mainParameterList.length }} {{ t('common.recordsFound', 'record(s) found') }}
+      </span>
+    </div>
+
+    <p-table [value]="mainParameterList" [loading]="isLoadingParameters" responsiveLayout="scroll"
+      styleClass="p-datatable-sm p-datatable-gridlines" [paginator]="mainParameterList.length > 10" [rows]="10"
+      [rowsPerPageOptions]="[10, 25, 50]">
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width: 80px;">#</th>
+          <th>{{ t('label.parameterCode', 'Parameter Code') }}</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-param let-i="rowIndex">
+        <tr>
+          <td>{{ i + 1 }}</td>
+          <td class="font-medium text-gray-900">{{ param.parameterCode }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="2" class="text-center py-4 text-gray-500">
+            {{ t('errorMessages.noDataFound', 'No parameters found.') }}
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- Sticky Actions Bar -->
+  <div class="dynamic-form-sticky-actions split-actions mt-6 flex justify-between items-center gap-4">
+    <div class="sticky-actions-left flex gap-2">
+      <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+        class="p-button-secondary">
+      </button>
+      <button *ngIf="!viewOnly" pButton type="button" (click)="onReset()" [label]="t('buttons.reset', 'Reset')"
+        icon="pi pi-refresh" class="p-button-outlined">
+      </button>
+    </div>
+    <div class="sticky-actions-right flex gap-2" *ngIf="!viewOnly">
+      <button pButton type="submit" [disabled]="isSaving"
+        [label]="isAddMode ? t('buttons.save', 'Save') : t('buttons.update', 'Update')" icon="pi pi-save"
+        class="p-button-primary">
+      </button>
+    </div>
+  </div>
+</form>
+
+<p-confirmDialog></p-confirmDialog>

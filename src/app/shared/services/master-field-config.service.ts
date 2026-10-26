@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environment/environment';
 import { TranslationService } from '@/core/i18n/translation.service';
-import { PRODUCT_MODEL_ENDPOINTS, QUICK_CODE_ENDPOINTS, PROCESS_LEVEL_ENDPOINTS, USER_ENDPOINTS, OEM_PRODUCT_ENDPOINTS, STORE_ENDPOINTS, LOCATION_ENDPOINTS, VEHICLE_ENDPOINTS, VENDOR_ENDPOINTS, ITEM_ENDPOINTS, DRIVER_MASTER_ENDPOINTS, ACCOUNT_GROUP_ENDPOINTS, ACCOUNT_MASTER_ENDPOINTS, STOCK_STATUS_ENDPOINTS, AI_DOCUMENT_TYPE, AI_SUB_DOCUMENT_TYPE, INVENTORY_STATUS_ENDPOINTS, COUNTRY_ENDPOINTS } from '@/apiEndPoint';
+import { PRODUCT_MODEL_ENDPOINTS, QUICK_CODE_ENDPOINTS, PROCESS_LEVEL_ENDPOINTS, USER_ENDPOINTS, OEM_PRODUCT_ENDPOINTS, STORE_ENDPOINTS, LOCATION_ENDPOINTS, VEHICLE_ENDPOINTS, VENDOR_ENDPOINTS, ITEM_ENDPOINTS, DRIVER_MASTER_ENDPOINTS, ACCOUNT_GROUP_ENDPOINTS, ACCOUNT_MASTER_ENDPOINTS, STOCK_STATUS_ENDPOINTS, AI_DOCUMENT_TYPE, AI_SUB_DOCUMENT_TYPE, INVENTORY_STATUS_ENDPOINTS, COUNTRY_ENDPOINTS, SERVICE_ENDPOINTS, SUB_SERVICE_ENDPOINTS, STATE_ENDPOINTS } from '@/apiEndPoint';
 import { group } from '@angular/animations';
 
 
@@ -18688,6 +18688,490 @@ export class MasterFieldConfigService {
             ]
           }
         ]
+      }
+
+      case 'mainParameter': {
+        return [
+          {
+            group: 'group.basicInformation',
+            fields: [
+              {
+                name: 'mainParameterId',
+                label: 'label.mainParameter',
+                colClass: 'col-span-3',
+                linkedField: 'mainParameter.id',
+                config: {
+                  type: 'select',
+                  editable: true,
+                  validations: {
+                    required: true
+                  },
+                  errorMessages: {
+                    required: 'errorMessages.mainParameterRequired'
+                  }
+                },
+                placeholder: 'placeholder.selectMainParameter',
+                options: {
+                  type: 'dynamic',
+                  endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
+                  payload: {
+                    filters: { codeType: 'MainParameter' },
+                    sortBy: 'codeValue',
+                    sortOrder: 'asc'
+                  },
+                  optionLabel: 'codeValue',
+                  optionValue: 'id'
+                }
+              },
+              {
+                name: 'subParameter',
+                label: 'label.subParameter',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'text',
+                  editable: true,
+                  validations: {
+                    required: true
+                  }
+                },
+                placeholder: 'placeholder.enterSubParameter'
+              },
+              {
+                name: 'parameterTypeId',
+                label: 'label.parameterType',
+                colClass: 'col-span-3',
+                linkedField: 'parameterType.id',
+                config: {
+                  type: 'select',
+                  editable: true,
+                  validations: {
+                    required: true
+                  }
+                },
+                placeholder: 'placeholder.selectParameterType',
+                options: {
+                  type: 'dynamic',
+                  endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
+                  payload: {
+                    filters: { codeType: 'ParameterType' },
+                    sortBy: 'codeValue',
+                    sortOrder: 'asc'
+                  },
+                  optionLabel: 'codeValue',
+                  optionValue: 'id'
+                }
+              },
+              {
+                name: 'weightage',
+                label: 'label.weightage',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'number',
+                  editable: true,
+                  step: 'any',
+                  validations: {
+                    min: 0,
+                    max: 100
+                  }
+                },
+                placeholder: 'placeholder.enterWeightage'
+              },
+              {
+                name: 'lastDateAmendment',
+                label: 'label.lastDateAmendment',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'date',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectLastDateAmendment'
+              },
+              {
+                name: 'domainId',
+                label: 'label.domain',
+                colClass: 'col-span-3',
+                linkedField: 'domain.id',
+                config: {
+                  type: 'select',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectDomain',
+                options: {
+                  type: 'dynamic',
+                  endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
+                  payload: {
+                    filters: { codeType: 'DomainType' },
+                    sortBy: 'codeValue',
+                    sortOrder: 'asc'
+                  },
+                  optionLabel: 'codeValue',
+                  optionValue: 'id'
+                }
+              },
+              {
+                name: 'sourceId',
+                label: 'label.source',
+                colClass: 'col-span-3',
+                linkedField: 'source.id',
+                config: {
+                  type: 'select',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectSource',
+                options: {
+                  type: 'dynamic',
+                  endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
+                  payload: {
+                    filters: { codeType: 'Source' },
+                    sortBy: 'codeValue',
+                    sortOrder: 'asc'
+                  },
+                  optionLabel: 'codeValue',
+                  optionValue: 'id'
+                }
+              },
+              {
+                name: 'countryId',
+                label: 'label.country',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'select',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectCountry',
+                options: {
+                  type: 'dynamic',
+                  endpoint: COUNTRY_ENDPOINTS.GET_ALL,
+                  optionLabel: 'nameCode',
+                  optionValue: 'id',
+                  payload: {
+                    sortBy: 'nameCode',
+                    sortOrder: 'asc'
+                  }
+                }
+              },
+              {
+                name: 'stateId',
+                label: 'label.state',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'select',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectState',
+                options: {
+                  type: 'dependent',
+                  endpoint: STATE_ENDPOINTS.GET_ALL,
+                  optionLabel: 'nameCode',
+                  optionValue: 'id',
+                  parentField: 'countryId',
+                  payload: {
+                    sortBy: 'nameCode',
+                    sortOrder: 'asc'
+                  }
+                }
+              }
+            ]
+          },
+          {
+            group: 'group.servicesAndSubServices',
+            fields: [
+              {
+                name: 'serviceId',
+                label: 'label.service',
+                colClass: 'col-span-3',
+                linkedField: 'service.id',
+                config: {
+                  type: 'select',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectService',
+                options: {
+                  type: 'dynamic',
+                  endpoint: SERVICE_ENDPOINTS.GET_ALL,
+                  payload: {
+                    sortBy: 'nameCode',
+                    sortOrder: 'asc'
+                  },
+                  optionLabel: 'nameCode',
+                  optionValue: 'id'
+                }
+              },
+              {
+                name: 'subServiceId',
+                label: 'label.subService',
+                colClass: 'col-span-3',
+                linkedField: 'subService.id',
+                config: {
+                  type: 'select',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectSubService',
+                options: {
+                  type: 'dependent',
+                  endpoint: SUB_SERVICE_ENDPOINTS.GET_ALL,
+                  parentField: { field: 'serviceId', mapTo: 'serviceMasterId', flatFilter: true },
+                  payload: {
+                    sortBy: 'name',
+                    sortOrder: 'asc'
+                  },
+                  optionLabel: 'name',
+                  optionValue: 'id'
+                }
+              },
+              {
+                name: 'overallGroupingValueId',
+                label: 'label.overallGroupingValue',
+                colClass: 'col-span-3',
+                linkedField: 'overallGroupingValue.id',
+                config: {
+                  type: 'select',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectOverallGroupingValue',
+                options: {
+                  type: 'dynamic',
+                  endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
+                  payload: {
+                    filters: { codeType: 'GroupType' },
+                    sortBy: 'codeValue',
+                    sortOrder: 'asc'
+                  },
+                  optionLabel: 'codeValue',
+                  optionValue: 'id'
+                }
+              },
+              {
+                name: 'specialCommodityValueId',
+                label: 'label.specialCommodityValue',
+                colClass: 'col-span-3',
+                linkedField: 'specialCommodityValue.id',
+                config: {
+                  type: 'select',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectSpecialCommodityValue',
+                options: {
+                  type: 'dynamic',
+                  endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
+                  payload: {
+                    filters: { codeType: 'SpecialCommoditymark' },
+                    sortBy: 'codeValue',
+                    sortOrder: 'asc'
+                  },
+                  optionLabel: 'codeValue',
+                  optionValue: 'id'
+                }
+              },
+              {
+                name: 'productCategoryId',
+                label: 'label.productCategory',
+                colClass: 'col-span-3',
+                linkedField: 'productCategory.id',
+                config: {
+                  type: 'select',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectProductCategory',
+                options: {
+                  type: 'dynamic',
+                  endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
+                  payload: {
+                    filters: { codeType: 'Product Category' },
+                    sortBy: 'codeValue',
+                    sortOrder: 'asc'
+                  },
+                  optionLabel: 'codeValue',
+                  optionValue: 'id'
+                }
+              }
+            ]
+          },
+          {
+            group: 'group.additionalInformation',
+            fields: [
+              {
+                name: 'responseTypeId',
+                label: 'label.responseType',
+                colClass: 'col-span-3',
+                linkedField: 'responseType.id',
+                config: {
+                  type: 'select',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectResponseType',
+                options: {
+                  type: 'dynamic',
+                  endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
+                  payload: {
+                    filters: { codeType: 'ResponseType' },
+                    sortBy: 'codeValue',
+                    sortOrder: 'asc'
+                  },
+                  optionLabel: 'codeValue',
+                  optionValue: 'id'
+                }
+              },
+              {
+                name: 'responseOptions',
+                label: 'label.responseOptions',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'text',
+                  editable: true
+                },
+                placeholder: 'placeholder.enterResponseOption'
+              },
+              {
+                name: 'apiSourceId',
+                label: 'label.apiSource',
+                colClass: 'col-span-3',
+                linkedField: 'apiSource.id',
+                config: {
+                  type: 'select',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectApiSource',
+                options: {
+                  type: 'dynamic',
+                  endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
+                  payload: {
+                    filters: { codeType: 'APISource' },
+                    sortBy: 'codeValue',
+                    sortOrder: 'asc'
+                  },
+                  optionLabel: 'codeValue',
+                  optionValue: 'id'
+                }
+              },
+              {
+                name: 'apiUrl',
+                label: 'label.apiUrl',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'text',
+                  editable: true
+                },
+                placeholder: 'placeholder.enterApiUrl'
+              },
+              {
+                name: 'questions',
+                label: 'label.questions',
+                colClass: 'col-span-6',
+                config: {
+                  type: 'textarea',
+                  editable: true
+                },
+                placeholder: 'placeholder.enterQuestions'
+              },
+              {
+                name: 'parameterAssessment',
+                label: 'label.parameterAssessment',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'textarea',
+                  editable: true
+                },
+                placeholder: 'placeholder.enterParameterAssessment'
+              },
+              {
+                name: 'hintForParameter',
+                label: 'label.hintForParameter',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'textarea',
+                  editable: true
+                },
+                placeholder: 'placeholder.enterHintForParameter'
+              }
+            ]
+          },
+          {
+            group: 'group.status',
+            fields: [
+              {
+                name: 'mandatory',
+                label: 'label.mandatory',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'checkbox',
+                  editable: true,
+                  defaultValue: true
+                }
+              },
+              {
+                name: 'standardMandatory',
+                label: 'label.standardMandatory',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'checkbox',
+                  editable: true,
+                  defaultValue: false
+                }
+              },
+              {
+                name: 'auditTaskApplicable',
+                label: 'label.auditTaskApplicable',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'checkbox',
+                  editable: true,
+                  defaultValue: false
+                }
+              },
+              {
+                name: 'dataAnalysisApplicable',
+                label: 'label.dataAnalysisApplicable',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'checkbox',
+                  editable: true,
+                  defaultValue: false
+                }
+              },
+              {
+                name: 'complianceAmendments',
+                label: 'label.complianceAmendments',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'checkbox',
+                  editable: true,
+                  defaultValue: false
+                }
+              },
+              {
+                name: 'transport',
+                label: 'label.transportMaster',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'checkbox',
+                  editable: true,
+                  defaultValue: true
+                }
+              },
+              {
+                name: 'warehouse',
+                label: 'label.warehouse',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'checkbox',
+                  editable: true,
+                  defaultValue: true
+                }
+              },
+              {
+                name: 'accessDataFromApi',
+                label: 'label.accessDataFromApi',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'checkbox',
+                  editable: true,
+                  defaultValue: false
+                }
+              }
+            ]
+          }
+        ];
       }
 
       default: return [];
