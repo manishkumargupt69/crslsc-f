@@ -41,6 +41,7 @@ export class LazyDropdownComponent implements OnInit, OnChanges, OnDestroy, Cont
   @Output() onChange = new EventEmitter<any>();
   @Output() onResponse = new EventEmitter<any>();
   @Input() responseTransform?: (res: any) => any[];
+  @Input() customSearchFilter?: (searchTerm: string) => any;
   @Input() appendToBody: boolean = true;
   @Input() showClear: boolean = true;
 
@@ -444,13 +445,22 @@ export class LazyDropdownComponent implements OnInit, OnChanges, OnDestroy, Cont
 
     this.isLoading = true;
     this.cdr.markForCheck();
-    
+
     const activeRequestVersion = this.requestVersion;
     // Use explicit labelField first; fall back to payload.sortBy (the primary display field)
     // so the typed search value is always forwarded to the API even when labelField is not set.
-    const searchField = this.labelField ||
-      (typeof this.payload?.sortBy === 'string' ? this.payload.sortBy : '');
-    const searchFilter = searchTerm ? this.buildContainsFilter(searchField, searchTerm) : {};
+    let searchFilter: any = {};
+    if (searchTerm) {
+      if (this.customSearchFilter) {
+        searchFilter = this.customSearchFilter(searchTerm);
+      } else {
+        const searchField = this.labelField ||
+          (typeof this.payload?.sortBy === 'string' ? this.payload.sortBy : '');
+        if (searchField) {
+          searchFilter = this.buildContainsFilter(searchField, searchTerm);
+        }
+      }
+    }
     const filters = this.deepMerge(this.payload?.filters || {}, searchFilter);
 
     if (!this.payload?.include && !this.payload?.select) {
