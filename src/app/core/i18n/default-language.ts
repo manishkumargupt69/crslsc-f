@@ -694,9 +694,11 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "tripsheetDetails": "Tripsheet Details",
         "driverFleetInformation": "Driver & Fleet Information",
         "paymentInformation": "Payment Information",
-        "remarksAndComments": "Remarks & Comments"
+        "remarksAndComments": "Remarks & Comments",
+        "servicesAndSubServices": "Service & Sub-service Details"
     },
     "placeholder": {
+        "enterParameterCode": "Enter Parameter Code",
         "selectMainParameter": "Select Main Parameter",
         "enterSubParameter": "Enter Sub Parameter",
         "enterWeightage": "Enter Weightage",
@@ -1199,7 +1201,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "overallGroupingValue": "Overall Grouping Value",
         "accessDataFromApi": "Access Data From API",
         "questions": "Questions",
-        "standardMandatory": "Standard / Mandatory",
+        "standardMandatory": "Standard Mandatory",
         "specialCommodityValue": "Special Commodity Value",
         "productCategory": "Product Category",
         "activeStatus": "Active Status",
@@ -1929,6 +1931,8 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "timezone": "Time Zone",
         "stateCode": "State Code",
         "countryCode": "Country Code",
+        "country": "Country",
+        "state": "State",
         "sequence": "Sequence",
         "mandatory": "Mandatory",
         "repeat": "Repeat",
@@ -2808,6 +2812,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
 
     "errorMessages": {
         "optionAlreadyExists": "This option already exists.",
+        "mainParameterRequired": "Main Parameter is required",
         "selectMainParameterToDelete": "Please select at least one main parameter to delete.",
         "invalidRecordId": "Invalid record ID.",
         "dayDifferenceCannotBeNegative": "Day difference cannot be negative",
