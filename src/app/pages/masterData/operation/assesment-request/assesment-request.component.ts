@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation, inject, OnDestroy } from '@angular/core';
+import { Component, ViewEncapsulation, inject, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UtilityService } from '../../../../layout/service/utility.service';
 import { MasterListComponent } from '@/shared/master-list.component';
@@ -11,6 +11,7 @@ import { RoleManagementService } from '@/shared/services/role-management.service
 import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { OperationService } from '../operation.service';
+import { AuthService } from '@/pages/auth/auth.service';
 
 @Component({
   selector: 'app-assesment-request',
@@ -21,7 +22,7 @@ import { OperationService } from '../operation.service';
   styleUrl: './assesment-request.component.scss',
   encapsulation: ViewEncapsulation.None
 })
-export class AssesmentRequestComponent {
+export class AssesmentRequestComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private utilityService = inject(UtilityService);
@@ -32,6 +33,7 @@ export class AssesmentRequestComponent {
   private destroy$ = new Subject<void>();
   private commonfunctionservice = inject(CommonFunctionService);
   private translationService = inject(TranslationService);
+  private authService = inject(AuthService);
   readonly t = this.translationService.translate.bind(this.translationService);
 
   rowData: any[] = [];
@@ -125,13 +127,35 @@ export class AssesmentRequestComponent {
       ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}),
       ...extra,
       include: {
-        hod: { select: { nameCode: true } }
+        product: { select: { id: true, nameCode: true } },
+        service: { select: { id: true, nameCode: true } },
+        subService: { select: { id: true, name: true } },
+        demandedBy: { select: { id: true, companyName: true } },
+        assesmentOf: { select: { id: true, companyName: true } },
+        domain: { select: { id: true, codeValue: true } },
+        location: { select: { id: true, nameCode: true } },
+        parameters: {
+          include: {
+            mainParameter: { select: { codeValue: true } },
+            parameterType: { select: { codeValue: true } },
+            domain: { select: { codeValue: true } },
+            apiSource: { select: { codeValue: true } },
+            country: { select: { nameCode: true } },
+            state: { select: { nameCode: true } },
+            responseType: { select: { codeValue: true } },
+            service: { select: { nameCode: true } },
+            subService: { select: { name: true } },
+            overallGroupingValue: { select: { codeValue: true } },
+            specialCommodityValue: { select: { codeValue: true } },
+            productCategory: { select: { codeValue: true } }
+          }
+        }
       }
     };
   }
 
   async addData() {
-    this.router.navigate(['masterData/operation/assesment-request/assesment-request-form'], {
+    this.router.navigate(['/masterData/operation/assesment-request/assesment-request-form'], {
       info: {
         master: 'assesment-request',
         initialValue: {},
@@ -148,7 +172,10 @@ export class AssesmentRequestComponent {
       return;
     }
     const selected = Array.isArray(row) ? row[0] : row;
-    this.router.navigate(['masterData/operation/assesment-request/assesment-request-form'], {
+    this.router.navigate(['/masterData/operation/assesment-request/assesment-request-form'], {
+      queryParams: {
+        id: selected.id
+      },
       info: {
         master: 'assesment-request',
         initialValue: selected,
@@ -168,7 +195,10 @@ export class AssesmentRequestComponent {
       this.utilityService.showWarn(this.t('errorMessages.notAllowedToEdit', 'You are not allowed to edit this record.'));
       return;
     }
-    this.router.navigate(['masterData/operation/assesment-request/assesment-request-form'], {
+    this.router.navigate(['/masterData/operation/assesment-request/assesment-request-form'], {
+      queryParams: {
+        id: selected.id
+      },
       info: {
         master: 'assesment-request',
         initialValue: selected,
@@ -203,6 +233,43 @@ export class AssesmentRequestComponent {
         });
       },
     });
+  }
+
+  assignAuditor(row?: any): void {
+    const target = row || (this.lastSelectedRows.length > 0 ? this.lastSelectedRows[0] : null);
+    if (!target) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.selectRowToAssign', 'Please select a row to assign.')
+      );
+      return;
+    }
+    const selected = Array.isArray(target) ? target[0] : target;
+    if (!selected?.id) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.selectRowToAssign', 'Please select a row to assign.')
+      );
+      return;
+    }
+
+    const userData = this.authService.getUserData();
+    const auditorId = userData?.id || selected?.auditorId;
+
+    this.operationService
+      .assignAuditor(selected.id, { auditorId })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.utilityService.showSuccess(
+            this.t('info.auditorAssignedSuccess', 'Auditor assigned successfully.')
+          );
+          this.getData(this.lastPayload);
+        },
+        error: (err: any) => {
+          this.utilityService.showError(
+            err?.error?.message || this.t('info.auditorAssignedError', 'Failed to assign Auditor')
+          );
+        }
+      });
   }
 
   ngOnDestroy(): void {

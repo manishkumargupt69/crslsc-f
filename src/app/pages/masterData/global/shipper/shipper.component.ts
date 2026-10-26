@@ -1,40 +1,47 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ViewEncapsulation, inject, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { UtilityService } from '@/layout/service/utility.service';
+import { UtilityService } from '../../../../../app/layout/service/utility.service';
 import { MasterListComponent } from '@/shared/master-list.component';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
+import { MasterFormEventsService } from '@/shared/services/master-form-events.service';
+import { MasterFieldConfigService } from '@/shared/services/master-field-config.service';
+import { Subject, takeUntil } from 'rxjs';
 import { RoleManagementService } from '@/shared/services/role-management.service';
 import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { GlobalService } from '../global.service';
-import { ShipperSearchPayload } from './shipper.model';
 
 @Component({
   selector: 'app-shipper',
   standalone: true,
   providers: [ConfirmationService],
-  imports: [CommonModule, MasterListComponent, ConfirmDialogModule],
+  imports: [MasterListComponent, ConfirmDialogModule],
   templateUrl: './shipper.component.html',
-  styleUrl: './shipper.component.scss'
+  styleUrl: './shipper.component.scss',
+  encapsulation: ViewEncapsulation.None
 })
-export class ShipperComponent implements OnInit {
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-  private readonly confirmationService = inject(ConfirmationService);
-  private readonly utilityService = inject(UtilityService);
-  private readonly globalService = inject(GlobalService);
-  private readonly roleManagementService = inject(RoleManagementService);
-  private readonly commonFunctionService = inject(CommonFunctionService);
+export class ShipperComponent implements OnDestroy {
+  private router = inject(Router);
+  private confirmationService = inject(ConfirmationService);
+  private utilityService = inject(UtilityService);
+  private globalService = inject(GlobalService);
+  private formEvents = inject(MasterFormEventsService);
+  private configService = inject(MasterFieldConfigService);
+  private roleManagementService = inject(RoleManagementService);
+  private commonFunctionService = inject(CommonFunctionService);
   readonly translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
-
+  private destroy$ = new Subject<void>();
   rowData: any[] = [];
-  totalItems = 0;
-  lastPayload: any = { page: 1, limit: 10, search: '', sortBy: 'createdAt', sortOrder: 'desc' };
-  lastSelectedRows: any[] = [];
-
+  totalItems: number = 0;
+  lastPayload: any = { page: 1, limit: 25, search: '', sortBy: '', sortOrder: '' };
+  showAdd = false;
+  showEdit = false;
+  showDelete = false;
+  showView = false;
+  moduleName = '';
+  componentName = '';
   columnDefs = [];
   defaultColDef = {
     resizable: true,
@@ -49,54 +56,48 @@ export class ShipperComponent implements OnInit {
 
   gridOptions = {
     rowSelection: {
-      mode: 'multiRow' as const,
+      mode: 'multiRow',
       checkboxes: true,
       headerCheckbox: true
     }
   };
-
-  showAdd = false;
-  showEdit = false;
-  showDelete = false;
-  showView = false;
-
-  get isSuperAdmin(): boolean {
-    return this.commonFunctionService.isCurrentUserSuperAdmin();
-  }
-
-  moduleName = '';
-  componentName = '';
-
+  lastSelectedRows: any[] = [];
   exportFn = (payload: any) => {
     const selectedIds = this.lastSelectedRows.map((r: any) => r?.id).filter(Boolean);
     const extraFilters = selectedIds.length > 0
       ? { filters: { id: { in: selectedIds } } }
       : {};
-    const finalPayload = {
-      ...this.buildPayload({ ...payload, ...extraFilters }),
-      ...(payload?.format ? { format: payload.format } : {})
-    };
+    const finalPayload = this.buildPayload({ ...payload, ...extraFilters });
     return this.globalService.getShipper(finalPayload);
   };
 
+  onSelectionChange(event: any) {
+    this.lastSelectedRows = Array.isArray(event) ? event : [];
+  }
+  constructor(private route: ActivatedRoute) { }
+
   ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
+    this.route.queryParams.subscribe((params: any) => {
       if (params['moduleName'] && params['componentName']) {
         this.moduleName = params['moduleName'];
         this.componentName = params['componentName'];
         sessionStorage.setItem('currentModule', this.moduleName);
         sessionStorage.setItem('currentComponent', this.componentName);
       } else {
-        this.moduleName = sessionStorage.getItem('currentModule') || 'Global';
-        this.componentName = sessionStorage.getItem('currentComponent') || 'Shipper Master';
+        this.moduleName = sessionStorage.getItem('currentModule') || '';
+        this.componentName = sessionStorage.getItem('currentComponent') || '';
       }
-      this.setToolbarPermissions();
     });
-
     this.getData(this.lastPayload);
+    this.setToolbarPermissions();
+
   }
 
-  setToolbarPermissions(): void {
+  onTablePayload(payload: any) {
+    this.lastPayload = { ...this.lastPayload, ...payload };
+    this.getData(this.lastPayload);
+  }
+  setToolbarPermissions() {
     const permissions = this.roleManagementService.getPermissionsForComponent(this.moduleName, this.componentName);
     this.showView = permissions.includes('read');
     this.showAdd = permissions.includes('write');
@@ -104,171 +105,118 @@ export class ShipperComponent implements OnInit {
     this.showDelete = permissions.includes('delete');
   }
 
-  buildPayload(extra: any = {}): ShipperSearchPayload {
-    const page = extra.page || this.lastPayload.page || 1;
-    const limit = extra.limit || this.lastPayload.limit || 10;
-    const sortBy = extra.sortBy || this.lastPayload.sortBy || 'createdAt';
-    const sortOrder = extra.sortOrder || this.lastPayload.sortOrder || 'desc';
+  getData(payload: any) {
+    this.globalService.getShipper(this.buildPayload()).subscribe(response => {
+      this.rowData = response?.data?.data || [];
+      this.totalItems = response?.data?.totalRecords || 0;
+    });
+  }
 
-    let searchObj: Record<string, string> | undefined = undefined;
-    const rawSearch = extra.search !== undefined ? extra.search : this.lastPayload.search;
-    if (rawSearch) {
-      if (typeof rawSearch === 'object' && Object.keys(rawSearch).length > 0) {
-        searchObj = rawSearch;
-      } else if (typeof rawSearch === 'string' && rawSearch.trim()) {
-        searchObj = { companyName: rawSearch.trim() };
-      }
-    }
-
-    const filters = {
-      ...(this.lastPayload.filters || {}),
-      ...(extra.filters || {})
-    };
-
-    const include = {
-      shipperType: { select: { id: true, codeValue: true } },
-      country: { select: { id: true, name: true, nameCode: true } },
-      state: { select: { id: true, name: true, nameCode: true } },
-      city: { select: { id: true, name: true } },
-      postalCode: { select: { id: true, code: true } },
-      domain: { select: { id: true, codeValue: true } },
-      service: true,
-      subService: true,
-      services: {
-        include: {
-          service: {
-            include: {
-              serviceName: true
-            }
-          },
-          subServices: {
-            include: {
-              subService: true
-            }
-          }
-        }
-      },
-      contacts: {
-        include: {
-          role: true
-        }
-      },
-      ...(extra.include || {})
-    };
-
+  buildPayload(extra = {}) {
     return {
-      page,
-      limit,
-      sortBy,
-      sortOrder,
-      ...(searchObj ? { search: searchObj } : {}),
-      ...(Object.keys(filters).length > 0 ? { filters } : {}),
-      include,
+      page: this.lastPayload.page,
+      limit: this.lastPayload.limit,
+      ...(this.lastPayload.search ? { search: { name: this.lastPayload.search } } : {}),
+      ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}),
+      sortBy: this.lastPayload.sortBy || 'createdAt',
+      sortOrder: this.lastPayload.sortOrder || 'desc',
       ...extra
     };
   }
 
-  getData(payload: any = this.lastPayload): void {
-    this.globalService.getShipper(this.buildPayload(payload)).subscribe({
-      next: (response: any) => {
-        this.rowData = response?.data?.data || (Array.isArray(response?.data) ? response.data : []);
-        this.totalItems = response?.data?.totalRecords || response?.data?.total || this.rowData.length;
+  async addData() {
+    this.router.navigate(['/masterData/global/shipper/shipper-form'], {
+      info: {
+        master: 'shipper',
+        initialValue: {},
+        returnUrl: this.router.url
+      }
+    });
+  }
+  viewData(row: any) {
+    if (!row) {
+      this.globalService.getShipper(this.buildPayload()).subscribe(response => {
+        this.rowData = response?.data?.data || [];
+        this.totalItems = response?.data?.totalRecords || 0;
+      });
+      return;
+    }
+    const selected = Array.isArray(row) ? row[0] : row;
+    this.router.navigate(['/masterData/global/shipper/shipper-form'], {
+      queryParams: {
+        id: selected.id,
+        viewOnly: true
       },
-      error: () => {
-        this.rowData = [];
-        this.totalItems = 0;
+      info: {
+        master: 'shipper',
+        initialValue: selected,
+        returnUrl: this.router.url,
+        viewOnly: true
+      }
+    });
+  }
+  async editData(row: any) {
+    if (!row) {
+      this.utilityService.showWarn(this.t('errorMessages.pleaseSelectRowToEdit', 'Please select a row to edit.'));
+      return;
+    }
+    // Before navigating, resolve your options:
+    const selected = Array.isArray(row) ? row[0] : row;
+
+    if (!this.commonFunctionService.canEditByClientId(selected?.clientId)) {
+      this.utilityService.showWarn(this.t('errorMessages.notAllowedToEditRecord', 'You are not allowed to edit this record.'));
+      return;
+    }
+    this.router.navigate(['/masterData/global/shipper/shipper-form'], {
+      queryParams: {
+        id: selected.id
+      },
+      info: {
+        master: 'shipper',
+        initialValue: selected,
+        returnUrl: this.router.url
       }
     });
   }
 
-  onTablePayload(payload: any): void {
-    this.lastPayload = { ...this.lastPayload, ...payload };
-    this.getData(this.lastPayload);
-  }
 
-  onSelectionChange(event: any): void {
-    this.lastSelectedRows = Array.isArray(event) ? event : [];
-  }
+  confirmDelete(item: string | any | any[]) {
+    const idArray = Array.isArray(item)
+      ? item.map((row: any) => row.id || row).filter((id: any) => !!id)
+      : typeof item === 'string'
+        ? [item]
+        : item && typeof item === 'object' && item.id
+          ? [item.id]
+          : [];
 
-  addData(): void {
-    const navData = {
-      master: 'shipper',
-      initialValue: {},
-      returnUrl: this.router.url
-    };
-    this.router.navigate(['/masterData/global/shipper/shipper-form'], {
-      info: navData,
-      state: navData
-    });
-  }
-
-  editData(row: any): void {
-    if (!row) {
-      this.utilityService.showWarn(this.t('errorMessages.selectRowToEdit', 'Please select a row to edit.'));
-      return;
-    }
-    const selected = Array.isArray(row) ? row[0] : row;
-    if (!this.commonFunctionService.canEditByClientId(selected?.clientId)) {
-      this.utilityService.showWarn(this.t('errorMessages.notAllowedToEdit', 'You are not allowed to edit this record.'));
-      return;
-    }
-    const navData = {
-      master: 'shipper',
-      initialValue: selected,
-      returnUrl: this.router.url
-    };
-    this.router.navigate(['/masterData/global/shipper/shipper-form'], {
-      queryParams: { id: selected?.id },
-      info: navData,
-      state: navData
-    });
-  }
-
-  viewData(row: any): void {
-    if (!row) {
-      this.getData(this.lastPayload);
-      return;
-    }
-    const selected = Array.isArray(row) ? row[0] : row;
-    const navData = {
-      master: 'shipper',
-      initialValue: selected,
-      returnUrl: this.router.url,
-      viewOnly: true
-    };
-    this.router.navigate(['/masterData/global/shipper/shipper-form'], {
-      queryParams: { id: selected?.id, viewOnly: 'true' },
-      info: navData,
-      state: navData
-    });
-  }
-
-  confirmDelete(row: any): void {
-    if (!row) {
+    if (idArray.length === 0) {
       this.utilityService.showWarn(this.t('errorMessages.selectAtLeastOneRecordToDelete', 'Please select at least one record to delete.'));
-      return;
-    }
-    const rowsToDelete = Array.isArray(row) ? row : [row];
-    const ids = rowsToDelete
-      .map((r: any) => (typeof r === 'string' ? r : r?.id))
-      .filter(Boolean);
-
-    if (ids.length === 0) {
       return;
     }
 
     this.confirmationService.confirm({
-      message: this.t('dialogs.confirmDeleteRecords', 'Are you sure you want to delete {count} record(s)?', { count: ids.length }),
+      message: this.t(
+        'dialogs.confirmDeleteRecords',
+        `Are you sure you want to delete ${idArray.length} record(s)?`,
+        { count: idArray.length }
+      ),
       header: this.t('dialogs.deleteConfirmation', 'Delete Confirmation'),
       icon: 'pi pi-exclamation-triangle',
       accept: () => {
-        this.globalService.deleteShipper(ids).subscribe({
+        this.globalService.deleteShipper(idArray).subscribe({
           next: () => {
-            this.utilityService.showSuccess(this.t('errorMessages.shipperDeletedSuccess', 'Shipper deleted successfully.'));
             this.getData(this.lastPayload);
           }
         });
-      }
+      },
     });
+  }
+
+
+
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }
