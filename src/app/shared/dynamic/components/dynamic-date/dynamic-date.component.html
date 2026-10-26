@@ -1,0 +1,20 @@
+<div class="dynamic-date-wrapper w-full" *ngIf="control">
+  <p-datepicker
+    [id]="field.name"
+    [formControl]="control"
+    [placeholder]="placeholder"
+    [dateFormat]="dateFormat"
+    [minDate]="minDate"
+    [maxDate]="maxDate"
+    [showTime]="showTime"
+    [hourFormat]="hourFormat"
+    [showIcon]="!isReadonly && !isDisabled"
+    [showOnFocus]="false"
+    [readonlyInput]="isReadonly || isDisabled"
+    [disabled]="isDisabled"
+    [appendTo]="'body'"
+    class="w-full dynamic-datepicker"
+    styleClass="w-full"
+    [ngClass]="{ 'p-invalid': isInvalid }"
+  ></p-datepicker>
+</div>
