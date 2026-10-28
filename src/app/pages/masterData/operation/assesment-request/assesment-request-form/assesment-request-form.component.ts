@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy, AfterViewInit, ViewEncapsulation, ViewChild, TemplateRef, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil, combineLatest } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
@@ -171,15 +171,20 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
 
   private buildForm(): void {
     this.form = this.fb.group({
-      productId: [null],
-      serviceId: [null],
-      subServiceId: [null],
-      toBeCompletedBy: [null],
-      demandedById: [null],
-      assesmentOfId: [null],
-      domainId: [null],
-      locationId: [null]
+      productId: [null, Validators.required],
+      serviceId: [null, Validators.required],
+      subServiceId: [null, Validators.required],
+      toBeCompletedBy: [null, Validators.required],
+      demandedById: [null, Validators.required],
+      assesmentOfId: [null, Validators.required],
+      domainId: [null, Validators.required],
+      locationId: [null, Validators.required]
     });
+  }
+
+  isFieldRequired(controlName: string): boolean {
+    const control = this.form?.get(controlName);
+    return control ? control.hasValidator(Validators.required) : false;
   }
 
   getDetails(id: string): void {
