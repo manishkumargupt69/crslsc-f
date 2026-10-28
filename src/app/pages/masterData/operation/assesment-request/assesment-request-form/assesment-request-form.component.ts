@@ -154,7 +154,7 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     ])
       .pipe(takeUntil(this.destroy$))
       .subscribe(([serviceId, subServiceId, domainId]) => {
-        if (!this.isAddMode || this.viewOnly || this.isPopulating) return;
+        if (this.viewOnly || this.isPopulating) return;
         if (serviceId && subServiceId && domainId) {
           this.fetchParameters(serviceId, subServiceId, domainId);
         } else {
@@ -299,7 +299,7 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     this.operationService.getMainParameter(payload).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res: any) => {
         this.isLoadingParameters = false;
-        this.mainParameterList = res.data.data;
+        this.mainParameterList = res?.data?.data || [];
         this.cdr.markForCheck();
       },
       error: (err: any) => {
