@@ -19018,10 +19018,15 @@ export class MasterFieldConfigService {
                 label: 'label.responseOptions',
                 colClass: 'col-span-3',
                 config: {
-                  type: 'text',
+                  type: 'chips',
                   editable: true
                 },
-                placeholder: 'placeholder.enterResponseOption'
+                placeholder: 'placeholder.enterResponseOption',
+                showWhen: {
+                  field: 'responseTypeId',
+                  value: ['Multiple Choice Multiple Response', 'Multiple Choice Single Response'],
+                  matchByLabel: true
+                }
               },
               {
                 name: 'apiSourceId',
