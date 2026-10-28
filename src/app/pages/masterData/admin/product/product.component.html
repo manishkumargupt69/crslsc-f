@@ -1,6 +1,6 @@
 <p-confirmDialog></p-confirmDialog>
 
-<app-master-list [tableKey]="'PREFIX'" [rowData]="rowData" [columnDefs]="columnDefs" [defaultColDef]="defaultColDef"
+<app-master-list [tableKey]="'PRODUCT'" [rowData]="rowData" [columnDefs]="columnDefs" [defaultColDef]="defaultColDef"
     [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit"
     (add)="addData()" (edit)="editData($event)" (delete)="confirmDelete($event)" (view)="viewData($event)"
     [showActionToolbar]="true" [showGlobalSearch]="true" [exportFn]="exportFn" [showExportButtons]="true"
