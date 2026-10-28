@@ -33,7 +33,8 @@ import {
   TRIP_ADVANCE_BUDGET_MATRIX_ENDPOINTS,
   PROBLEM_TYPE_ENDPOINTS,
   LEDGER_CONFIG_ENDPOINTS,
-  MAIN_PARAMETER_ENDPOINTS
+  MAIN_PARAMETER_ENDPOINTS,
+  PRODUCT_ENDPOINTS
 } from '@/apiEndPoint';
 
 export interface MasterDetailConfig {
@@ -674,6 +675,9 @@ export class MasterDetailConfigService {
           documentType: { select: { codeValue: true } }
         },
       }
+    },
+    'product': {
+      endpoint: PRODUCT_ENDPOINTS.GET_DETAIL
     },
     'mainParameter': {
       endpoint: MAIN_PARAMETER_ENDPOINTS.GET_DETAIL,

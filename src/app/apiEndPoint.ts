@@ -1523,3 +1523,10 @@ export const ASSESMENT_REQUEST_ENDPOINTS = {
     ASSIGN_AUDITOR: 'assessment/assign-auditor',
     AUDIT_PARAMETERS: 'assessment/audit-parameters'
 };
+export const PRODUCT_ENDPOINTS = {
+    ADD: 'product/add-product',
+    GET_ALL: 'product/search-product',
+    UPDATE: 'product/update-product',
+    DELETE: 'product/delete-product',
+    GET_DETAIL: 'product/details-product'
+}

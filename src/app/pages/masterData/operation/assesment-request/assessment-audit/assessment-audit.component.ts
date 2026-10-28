@@ -11,6 +11,8 @@ import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { TextareaModule } from 'primeng/textarea';
+import { RadioButtonModule } from 'primeng/radiobutton';
+import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
 import { SortableFilterTableComponent, SortableFilterColumn } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
 import { SimpleDocumentUploadComponent, FileUploadConfig, UploadedFile } from '@/shared/components/simple-document-upload/simple-document-upload.component';
@@ -30,6 +32,8 @@ import { getAuditParameterTableColumns } from '../assesment-request-form/main-pa
     InputNumberModule,
     TextareaModule,
     TooltipModule,
+    RadioButtonModule,
+    CheckboxModule,
     SortableFilterTableComponent,
     SimpleDocumentUploadComponent
   ],
@@ -68,6 +72,9 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
   activeParam: any = null;
   popupRating: number | null = null;
   popupAnswer = '';
+  popupSingleAnswer = '';
+  popupMultipleAnswers: string[] = [];
+  activeParamOptions: string[] = [];
   popupRatingError = false;
   activeParamFiles: UploadedFile[] = [];
 
@@ -191,10 +198,93 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     return Boolean(param?.mandatory);
   }
 
+  getResponseType(param: any): string {
+    return param?.responseType?.codeValue || '';
+  }
+
+  isSingleChoice(param: any): boolean {
+    const rt = this.getResponseType(param).toLowerCase();
+    return rt === 'multiple choice single response' || (rt.includes('single') && rt.includes('choice'));
+  }
+
+  isMultipleChoice(param: any): boolean {
+    const rt = this.getResponseType(param).toLowerCase();
+    return (
+      (rt === 'multiple choice multiple response' || (rt.includes('multiple') && rt.includes('choice'))) &&
+      !this.isSingleChoice(param)
+    );
+  }
+
+  isDescriptive(param: any): boolean {
+    const rt = this.getResponseType(param).toLowerCase();
+    return rt === 'descriptive' || (!this.isSingleChoice(param) && !this.isMultipleChoice(param));
+  }
+
+  getResponseOptions(param: any): string[] {
+    if (!param) return [];
+    const opts = param.responseOptions ?? param.mainParameter?.responseOptions;
+    if (Array.isArray(opts)) {
+      return opts.map(o => (typeof o === 'string' ? o.trim() : String(o).trim())).filter(Boolean);
+    }
+    if (typeof opts === 'string' && opts.trim()) {
+      try {
+        const parsed = JSON.parse(opts);
+        if (Array.isArray(parsed)) {
+          return parsed.map(o => String(o).trim()).filter(Boolean);
+        }
+      } catch {
+        // Not JSON string
+      }
+      return opts.includes(',')
+        ? opts.split(',').map(s => s.trim()).filter(Boolean)
+        : [opts.trim()];
+    }
+    return [];
+  }
+
+  parseMultipleAnswer(answer: any): string[] {
+    if (!answer) return [];
+    if (Array.isArray(answer)) {
+      return answer.map(x => (typeof x === 'string' ? x.trim() : String(x).trim())).filter(Boolean);
+    }
+    if (typeof answer === 'string' && answer.trim()) {
+      try {
+        const parsed = JSON.parse(answer);
+        if (Array.isArray(parsed)) {
+          return parsed.map(x => String(x).trim()).filter(Boolean);
+        }
+      } catch {
+        // Not JSON
+      }
+      return answer.includes(',')
+        ? answer.split(',').map(s => s.trim()).filter(Boolean)
+        : [answer.trim()];
+    }
+    return [];
+  }
+
+  hasAnswerSection(param: any): boolean {
+    if (!param) return false;
+    return Boolean(param.questions || this.getResponseType(param) || this.getResponseOptions(param).length > 0);
+  }
+
   openAuditParamDialog(param: any): void {
     this.activeParam = param;
     this.popupRating = param.rating != null ? Number(param.rating) : null;
     this.popupAnswer = param.answer || '';
+    this.activeParamOptions = this.getResponseOptions(param);
+
+    if (this.isSingleChoice(param)) {
+      this.popupSingleAnswer = typeof param.answer === 'string' ? param.answer : '';
+      this.popupMultipleAnswers = [];
+    } else if (this.isMultipleChoice(param)) {
+      this.popupMultipleAnswers = this.parseMultipleAnswer(param.answer);
+      this.popupSingleAnswer = '';
+    } else {
+      this.popupSingleAnswer = '';
+      this.popupMultipleAnswers = [];
+    }
+
     this.activeParamFiles = param.uploadedFiles ? [...param.uploadedFiles] : [];
     this.popupRatingError = false;
     this.auditParamDialogVisible = true;
@@ -204,6 +294,9 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
   closeAuditParamDialog(): void {
     this.auditParamDialogVisible = false;
     this.activeParam = null;
+    this.popupSingleAnswer = '';
+    this.popupMultipleAnswers = [];
+    this.activeParamOptions = [];
     this.cdr.markForCheck();
   }
 
@@ -225,10 +318,20 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
       }
     }
 
+    // Resolve answer based on responseType
+    if (this.isSingleChoice(this.activeParam) && this.activeParamOptions.length > 0) {
+      this.activeParam.answer = this.popupSingleAnswer || '';
+    } else if (this.isMultipleChoice(this.activeParam) && this.activeParamOptions.length > 0) {
+      this.activeParam.answer = this.popupMultipleAnswers.length > 0
+        ? this.popupMultipleAnswers.join(', ')
+        : '';
+    } else {
+      this.activeParam.answer = this.popupAnswer || '';
+    }
+
     this.activeParam.rating = this.popupRating != null && (this.popupRating as any) !== ''
       ? Math.round(Number(this.popupRating))
       : null;
-    this.activeParam.answer = this.popupAnswer || '';
     this.activeParam.uploadedFiles = [...this.activeParamFiles];
     const attached = this.activeParamFiles.find(f => f.attachmentUrl || f.signedUrl || f.originalFile);
     this.activeParam.document = attached ? (attached.attachmentUrl || attached.signedUrl || attached.name) : null;
