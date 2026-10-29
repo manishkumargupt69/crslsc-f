@@ -19,6 +19,7 @@ import { ButtonModule } from 'primeng/button';
 import { RoleMenuMappingComponent } from '../role-menu-mapping/role-menu-mapping.component';
 import { FileUploadModule } from 'primeng/fileupload';
 import { TranslationService } from '@/core/i18n/translation.service';
+import { AdminService } from '../../admin/admin.service';
 
 @Component({
   selector: 'app-client',
@@ -34,6 +35,7 @@ export class ClientComponent implements OnDestroy {
   private confirmationService = inject(ConfirmationService);
   private utilityService = inject(UtilityService);
   private globalService = inject(GlobalService);
+  private adminService = inject(AdminService);
   private formEvents = inject(MasterFormEventsService);
   private configService = inject(MasterFieldConfigService);
   private roleManagementService = inject(RoleManagementService);
@@ -68,6 +70,11 @@ export class ClientComponent implements OnDestroy {
   showLogoUploadDialog = false;
   selectedClientForLogo: any = null;
   isUploadingLogo = false;
+  showCompany = true;
+  showCompanyDialog = false;
+  isLoadingCompanies = false;
+  clientCompanies: any[] = [];
+  selectedClientForCompany: any = null;
   statusForm = {
     isActive: true,
     reason: '',
@@ -273,6 +280,68 @@ export class ClientComponent implements OnDestroy {
 
     return !!this.selectedClientRow;
   }
+
+  get enableCompany(): boolean {
+    if (Array.isArray(this.selectedClientRow)) {
+      return this.selectedClientRow.length === 1;
+    }
+
+    return !!this.selectedClientRow;
+  }
+
+  openCompanyDialog(row: any): void {
+    if (!row) {
+      this.utilityService.showWarn(this.t('errorMessages.selectRowToViewCompanies', 'Please select a row to view companies.'));
+      return;
+    }
+    if (Array.isArray(row) && row.length !== 1) {
+      this.utilityService.showWarn(this.t('errorMessages.selectSingleClientToViewCompanies', 'Please select a single client to view companies.'));
+      return;
+    }
+    this.selectedClientForCompany = Array.isArray(row) ? row[0] : row;
+    this.showCompanyDialog = true;
+    this.loadClientCompanies(this.selectedClientForCompany?.clientId ?? this.selectedClientForCompany?.id);
+  }
+
+  loadClientCompanies(clientId: any): void {
+    if (clientId === undefined || clientId === null || clientId === '') {
+      this.clientCompanies = [];
+      return;
+    }
+    this.isLoadingCompanies = true;
+    this.clientCompanies = [];
+    const payload = {
+      filters: {
+        clientId: !isNaN(Number(clientId)) ? Number(clientId) : clientId
+      },
+      include: {
+        state: { select: { name: true } },
+        city: { select: { name: true } },
+        postalCode: { select: { code: true } },
+        gstDetail: {
+          include: { state: { select: { nameCode: true } } }
+        }
+      }
+    };
+    this.adminService.getCompany(payload).subscribe({
+      next: (response: any) => {
+        this.isLoadingCompanies = false;
+        this.clientCompanies = response?.data?.data || [];
+      },
+      error: (err: any) => {
+        this.isLoadingCompanies = false;
+        this.clientCompanies = [];
+        this.utilityService.showError(err?.error?.message || this.t('errorMessages.failedToLoadCompanies', 'Failed to load company details.'));
+      }
+    });
+  }
+
+  closeCompanyDialog(): void {
+    this.showCompanyDialog = false;
+    this.selectedClientForCompany = null;
+    this.clientCompanies = [];
+  }
+
 
 
   openApiAssignmentDialog(row: any): void {

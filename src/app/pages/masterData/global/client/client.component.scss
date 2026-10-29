@@ -272,3 +272,10 @@
     gap: 10px;
     padding-top: 12px;
 }
+
+.company-dialog-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 250px;
+    max-height: 70vh;
+}

@@ -12,8 +12,8 @@ import { RoleManagementService } from '@/shared/services/role-management.service
 import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { OperationService } from '../operation.service';
-import { AuthService } from '@/pages/auth/auth.service';
 import { AssessmentAuditComponent } from './assessment-audit/assessment-audit.component';
+import { AssignAuditorComponent } from './assign-auditor/assign-auditor.component';
 
 @Component({
   selector: 'app-assesment-request',
@@ -23,7 +23,8 @@ import { AssessmentAuditComponent } from './assessment-audit/assessment-audit.co
     CommonModule,
     MasterListComponent,
     ConfirmDialogModule,
-    AssessmentAuditComponent
+    AssessmentAuditComponent,
+    AssignAuditorComponent
   ],
   templateUrl: './assesment-request.component.html',
   styleUrl: './assesment-request.component.scss',
@@ -40,10 +41,11 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private commonfunctionservice = inject(CommonFunctionService);
   private translationService = inject(TranslationService);
-  private authService = inject(AuthService);
   readonly t = this.translationService.translate.bind(this.translationService);
   auditDialogVisible = false;
   selectedAssessment: any = null;
+  assignAuditorDialogVisible = false;
+  selectedAssessmentForAssign: any = null;
 
   rowData: any[] = [];
   totalItems: number = 0;
@@ -143,6 +145,7 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
         assesmentOf: { select: { id: true, companyName: true } },
         domain: { select: { id: true, codeValue: true } },
         location: { select: { id: true, nameCode: true } },
+        auditors: { include: { auditor: { select: { id: true, nameCode: true } } } },
         parameters: {
           include: {
             mainParameter: { select: { codeValue: true } },
@@ -261,25 +264,12 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const userData = this.authService.getUserData();
-    const auditorId = userData?.id || selected?.auditorId;
+    this.selectedAssessmentForAssign = selected;
+    this.assignAuditorDialogVisible = true;
+  }
 
-    this.operationService
-      .assignAuditor(selected.id, { auditorId })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.utilityService.showSuccess(
-            this.t('info.auditorAssignedSuccess', 'Auditor assigned successfully.')
-          );
-          this.getData(this.lastPayload);
-        },
-        error: (err: any) => {
-          this.utilityService.showError(
-            err?.error?.message || this.t('info.auditorAssignedError', 'Failed to assign Auditor')
-          );
-        }
-      });
+  onAuditorAssigned(): void {
+    this.getData(this.lastPayload);
   }
 
   openAuditDialog(row?: any): void {

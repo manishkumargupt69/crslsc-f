@@ -1,0 +1,58 @@
+<p-dialog [(visible)]="visible" [header]="t('dialogs.assignAuditor', 'Assign Auditor')" [modal]="true"
+  [draggable]="false" [resizable]="false" [closable]="!isSaving" [style]="{ width: '560px', maxWidth: '95vw' }"
+  appendTo="body" (onHide)="closeDialog()">
+
+  <div class="flex flex-col gap-4 pt-2">
+    <!-- Optional Assessment Details Summary -->
+    <div *ngIf="assessmentInfo"
+      class="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-300">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div *ngIf="assessmentInfo.assessmentNo">
+          <span class="text-gray-500 dark:text-gray-400">{{ t('label.assessmentNo', 'Assessment No') }}:</span>
+          <span class="font-semibold ml-1 text-gray-800 dark:text-gray-100">{{ assessmentInfo.assessmentNo }}</span>
+        </div>
+        <div *ngIf="assessmentInfo.serviceName">
+          <span class="text-gray-500 dark:text-gray-400">{{ t('label.service', 'Service') }}:</span>
+          <span class="font-semibold ml-1 text-gray-800 dark:text-gray-100">{{ assessmentInfo.serviceName }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Auditors Multi-Select -->
+    <div class="flex flex-col gap-1 w-full">
+      <label class="font-semibold text-sm text-gray-700 dark:text-gray-200">
+        {{ t('label.auditors', 'Auditors') }} <span class="text-red-500 font-bold ml-0.5">*</span>
+      </label>
+      <app-lazy-multiselect-dropdown [endpoint]="userEndpoint" [payload]="userPayload" optionLabel="nameCode"
+        optionValue="id" labelField="nameCode" [(value)]="selectedAuditorIds"
+        [selectedOptionsData]="selectedAuditorsData" [placeholder]="t('placeholder.selectAuditors', 'Select Auditors')"
+        [appendToBody]="true" [disabled]="isSaving" class="w-full">
+      </app-lazy-multiselect-dropdown>
+      <small *ngIf="submitted && !selectedAuditorIds.length" class="text-red-500 text-xs mt-0.5">
+        {{ t('errorMessages.selectAtLeastOneAuditor', 'Please select at least one auditor.') }}
+      </small>
+    </div>
+
+    <!-- Remarks Input -->
+    <div class="flex flex-col gap-1 w-full">
+      <label for="assignAuditorRemarks" class="font-semibold text-sm text-gray-700 dark:text-gray-200">
+        {{ t('label.remarks', 'Remarks') }}
+      </label>
+      <textarea id="assignAuditorRemarks" pTextarea [(ngModel)]="remarks" rows="3" [disabled]="isSaving"
+        [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')" class="w-full text-sm">
+      </textarea>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2 pt-2">
+      <button pButton type="button" class="p-button-outlined p-button-secondary p-button-sm" icon="pi pi-times"
+        [disabled]="isSaving" [label]="t('buttons.cancel', 'Cancel')" (click)="closeDialog()">
+      </button>
+      <button pButton type="button" class="p-button-sm" icon="pi pi-check" [loading]="isSaving"
+        [disabled]="isSaving || !selectedAuditorIds.length" [label]="t('buttons.submit', 'Submit')"
+        (click)="onSubmit()">
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
