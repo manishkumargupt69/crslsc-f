@@ -458,12 +458,12 @@ small.p-error,
   font-weight: 500;
 
   a {
-    color: #ea580c !important;
+    color: var(--topbar-menu-button-bg) !important;
     font-weight: 600;
     text-decoration: none;
 
     &:hover {
-      color: #c2410c !important;
+      color: var(--topbar-menu-button-hover-bg, var(--topbar-menu-button-bg)) !important;
       text-decoration: underline;
     }
   }
@@ -642,7 +642,7 @@ button,
 
 .ag-header-cell-text {
   font-weight: var(--app-table-header-font-weight);
-  color: var(--topbar-item-text-color) !important;
+  color: var(--topbar-menu-button-text-color) !important;
 }
 
 label,
@@ -816,14 +816,15 @@ table td {
 }
 
 .ag-header {
-  background: var(--topbar-bg) !important;
-  background-color: #ea580c !important;
-  color: var(--topbar-item-text-color, #ffffff) !important;
+  background: var(--topbar-menu-button-bg) !important;
+  background-color: var(--topbar-menu-button-bg) !important;
+  border-color: var(--topbar-menu-button-bg) !important;
+  color: var(--topbar-menu-button-text-color, #ffffff) !important;
 }
 
 .ag-header-cell-resize {
   background-color: var(--topbar-menu-button-text-color, #ffffff) !important;
-  color: var(--topbar-item-text-color, #ffffff) !important;
+  color: var(--topbar-menu-button-text-color, #ffffff) !important;
   width: 0.21rem !important;
   margin: 0.1rem !important;
 }
@@ -880,34 +881,50 @@ body .p-button {
   padding: 0.3rem 0.5rem 0.3rem 0.5rem !important;
 }
 
+body .p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-info):not(.p-button-warning):not(.p-button-help),
+body button[pbutton]:not(.p-button-outlined):not(.p-button-text):not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-info):not(.p-button-warning):not(.p-button-help) {
+  color: var(--topbar-menu-button-text-color);
+  background: var(--topbar-menu-button-bg);
+  border: 1px solid var(--topbar-menu-button-bg);
+}
+
 body .p-button.p-button-icon-only {
   width: 35px;
   min-width: 1rem;
   padding: 0.3rem 0.5rem 0.3rem 0.5rem !important;
-  color: var(--topbar-menu-button-bg);
+  color: var(--topbar-menu-button-text-color);
+  background: var(--topbar-menu-button-bg);
+  border: 1px solid var(--topbar-menu-button-bg);
 }
 
 ::ng-deep {
 
   .p-datatable {
     .p-datatable-thead>tr>th {
-      background-color: var(--topbar-bg) !important;
-      color: var(--topbar-item-text-color) !important;
+      background: var(--topbar-menu-button-bg) !important;
+      background-color: var(--topbar-menu-button-bg) !important;
+      border-color: var(--topbar-menu-button-bg) !important;
+      color: var(--topbar-menu-button-text-color) !important;
       white-space: nowrap !important;
     }
 
     .p-datatable-thead>tr>th.p-frozen-column {
-      background-color: var(--topbar-bg) !important;
-      color: var(--topbar-item-text-color) !important;
+      background: var(--topbar-menu-button-bg) !important;
+      background-color: var(--topbar-menu-button-bg) !important;
+      border-color: var(--topbar-menu-button-bg) !important;
+      color: var(--topbar-menu-button-text-color) !important;
     }
 
     .p-datatable-thead>tr>th.p-sortable-column {
-      background-color: var(--topbar-bg) !important;
-      color: var(--topbar-item-text-color) !important;
+      background: var(--topbar-menu-button-bg) !important;
+      background-color: var(--topbar-menu-button-bg) !important;
+      border-color: var(--topbar-menu-button-bg) !important;
+      color: var(--topbar-menu-button-text-color) !important;
 
       &:hover {
-        background-color: var(--topbar-bg) !important;
-        color: var(--topbar-item-text-color) !important;
+        background: var(--topbar-menu-button-hover-bg, var(--topbar-menu-button-bg)) !important;
+        background-color: var(--topbar-menu-button-hover-bg, var(--topbar-menu-button-bg)) !important;
+        color: var(--topbar-menu-button-text-color) !important;
       }
     }
 
@@ -918,39 +935,50 @@ body .p-button.p-button-icon-only {
 
   .p-treetable {
     .p-treetable-thead>tr>th {
-      background-color: var(--topbar-bg) !important;
-      color: var(--topbar-item-text-color) !important;
+      background: var(--topbar-menu-button-bg) !important;
+      background-color: var(--topbar-menu-button-bg) !important;
+      border-color: var(--topbar-menu-button-bg) !important;
+      color: var(--topbar-menu-button-text-color) !important;
     }
 
     .p-treetable-thead>tr>th.p-sortable-column {
-      background-color: var(--topbar-bg) !important;
-      color: var(--topbar-item-text-color) !important;
+      background: var(--topbar-menu-button-bg) !important;
+      background-color: var(--topbar-menu-button-bg) !important;
+      border-color: var(--topbar-menu-button-bg) !important;
+      color: var(--topbar-menu-button-text-color) !important;
 
       &:hover {
-        background-color: var(--topbar-bg) !important;
-        color: var(--topbar-item-text-color) !important;
+        background: var(--topbar-menu-button-hover-bg, var(--topbar-menu-button-bg)) !important;
+        background-color: var(--topbar-menu-button-hover-bg, var(--topbar-menu-button-bg)) !important;
+        color: var(--topbar-menu-button-text-color) !important;
       }
     }
   }
 
   .p-table {
     thead tr th {
-      background-color: var(--topbar-bg) !important;
-      color: var(--topbar-item-text-color) !important;
+      background: var(--topbar-menu-button-bg) !important;
+      background-color: var(--topbar-menu-button-bg) !important;
+      border-color: var(--topbar-menu-button-bg) !important;
+      color: var(--topbar-menu-button-text-color) !important;
     }
   }
 
   .p-orderlist {
     .p-orderlist-header {
-      background-color: var(--topbar-bg) !important;
-      color: var(--topbar-item-text-color) !important;
+      background: var(--topbar-menu-button-bg) !important;
+      background-color: var(--topbar-menu-button-bg) !important;
+      border-color: var(--topbar-menu-button-bg) !important;
+      color: var(--topbar-menu-button-text-color) !important;
     }
   }
 
   .p-picklist {
     .p-picklist-header {
-      background-color: var(--topbar-bg) !important;
-      color: var(--topbar-item-text-color) !important;
+      background: var(--topbar-menu-button-bg) !important;
+      background-color: var(--topbar-menu-button-bg) !important;
+      border-color: var(--topbar-menu-button-bg) !important;
+      color: var(--topbar-menu-button-text-color) !important;
     }
   }
 }
@@ -959,50 +987,64 @@ table {
   thead {
     tr {
       th {
-        background-color: var(--topbar-bg) !important;
-        color: var(--topbar-item-text-color) !important;
+        background: var(--topbar-menu-button-bg) !important;
+        background-color: var(--topbar-menu-button-bg) !important;
+        border-color: var(--topbar-menu-button-bg) !important;
+        color: var(--topbar-menu-button-text-color) !important;
       }
     }
   }
 
   th {
-    background-color: var(--topbar-bg) !important;
-    color: var(--topbar-item-text-color) !important;
+    background: var(--topbar-menu-button-bg) !important;
+    background-color: var(--topbar-menu-button-bg) !important;
+    border-color: var(--topbar-menu-button-bg) !important;
+    color: var(--topbar-menu-button-text-color) !important;
   }
 }
 
 .table {
   thead {
     th {
-      background-color: var(--topbar-bg) !important;
-      color: var(--topbar-item-text-color) !important;
+      background: var(--topbar-menu-button-bg) !important;
+      background-color: var(--topbar-menu-button-bg) !important;
+      border-color: var(--topbar-menu-button-bg) !important;
+      color: var(--topbar-menu-button-text-color) !important;
     }
   }
 
   th {
-    background-color: var(--topbar-bg) !important;
-    color: var(--topbar-item-text-color) !important;
+    background: var(--topbar-menu-button-bg) !important;
+    background-color: var(--topbar-menu-button-bg) !important;
+    border-color: var(--topbar-menu-button-bg) !important;
+    color: var(--topbar-menu-button-text-color) !important;
   }
 }
 
 .mat-table {
   .mat-header-cell {
-    background-color: var(--topbar-bg) !important;
-    color: var(--topbar-item-text-color) !important;
+    background: var(--topbar-menu-button-bg) !important;
+    background-color: var(--topbar-menu-button-bg) !important;
+    border-color: var(--topbar-menu-button-bg) !important;
+    color: var(--topbar-menu-button-text-color) !important;
   }
 }
 
 ::ng-deep {
   .p-datatable-scrollable .p-datatable-thead {
     tr>th {
-      background-color: var(--topbar-bg) !important;
-      color: var(--topbar-item-text-color) !important;
+      background: var(--topbar-menu-button-bg) !important;
+      background-color: var(--topbar-menu-button-bg) !important;
+      border-color: var(--topbar-menu-button-bg) !important;
+      color: var(--topbar-menu-button-text-color) !important;
     }
   }
 
   .p-datatable .p-datatable-thead>tr>th.p-sticky-column {
-    background-color: var(--topbar-bg) !important;
-    color: var(--topbar-item-text-color) !important;
+    background: var(--topbar-menu-button-bg) !important;
+    background-color: var(--topbar-menu-button-bg) !important;
+    border-color: var(--topbar-menu-button-bg) !important;
+    color: var(--topbar-menu-button-text-color) !important;
   }
 }
 
@@ -1010,8 +1052,10 @@ table {
 
   thead.sticky th,
   th.sticky {
-    background-color: var(--topbar-bg) !important;
-    color: var(--topbar-item-text-color) !important;
+    background: var(--topbar-menu-button-bg) !important;
+    background-color: var(--topbar-menu-button-bg) !important;
+    border-color: var(--topbar-menu-button-bg) !important;
+    color: var(--topbar-menu-button-text-color) !important;
   }
 }
 
@@ -1059,18 +1103,20 @@ table {
 
   ::ng-deep {
     .p-datatable-responsive .p-datatable-thead>tr>th {
-      background: var(--topbar-bg) !important;
-      background-color: #ea580c !important;
-      color: var(--topbar-item-text-color, #ffffff) !important;
+      background: var(--topbar-menu-button-bg) !important;
+      background-color: var(--topbar-menu-button-bg) !important;
+      border-color: var(--topbar-menu-button-bg) !important;
+      color: var(--topbar-menu-button-text-color, #ffffff) !important;
       white-space: nowrap !important;
     }
   }
 
   table.table-responsive {
     thead th {
-      background: var(--topbar-bg) !important;
-      background-color: #ea580c !important;
-      color: var(--topbar-item-text-color, #ffffff) !important;
+      background: var(--topbar-menu-button-bg) !important;
+      background-color: var(--topbar-menu-button-bg) !important;
+      border-color: var(--topbar-menu-button-bg) !important;
+      color: var(--topbar-menu-button-text-color, #ffffff) !important;
     }
   }
 
