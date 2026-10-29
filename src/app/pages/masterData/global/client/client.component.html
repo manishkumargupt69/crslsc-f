@@ -6,15 +6,21 @@
     [showGlobalSearch]="true" [showExportButtons]="true" [showPagination]="true" [exportFn]="exportFn"
     (payloadChange)="onTablePayload($event)" (selectionChange)="onSelectionChange($event)" [showAdd]="showAdd"
     [showEdit]="showEdit" [showDelete]="false" [showView]="showView" [button1Show]="showMenuAccess"
-    [button1Enable]="enableMenuAccess" [button1Label]="t('buttons.menuAccess', 'Menu Access')" [button1Icon]="'pi pi-sitemap'"
-    [button1Tooltip]="t('tooltips.manageMenuAccess', 'Manage Menu Access')" (button1Function)="openMenuAccessDialog($event)"
-    [button2Show]="showApiAssignment" [button2Label]="t('buttons.apiAssignments', 'API Assignments')" [button2Icon]="'pi pi-link'"
-    [button2Tooltip]="t('tooltips.viewApiAssignments', 'View API Assignments')" (button2Function)="openApiAssignmentDialog($event)"
-    [button3Show]="showStatusUpdate" [button3Enable]="enableMenuAccess" [button3Label]="t('buttons.updateStatus', 'Update Status')"
+    [button1Enable]="enableMenuAccess" [button1Label]="t('buttons.menuAccess', 'Menu Access')"
+    [button1Icon]="'pi pi-sitemap'" [button1Tooltip]="t('tooltips.manageMenuAccess', 'Manage Menu Access')"
+    (button1Function)="openMenuAccessDialog($event)" [button2Show]="showApiAssignment"
+    [button2Label]="t('buttons.apiAssignments', 'API Assignments')" [button2Icon]="'pi pi-link'"
+    [button2Tooltip]="t('tooltips.viewApiAssignments', 'View API Assignments')"
+    (button2Function)="openApiAssignmentDialog($event)" [button3Show]="showStatusUpdate"
+    [button3Enable]="enableMenuAccess" [button3Label]="t('buttons.updateStatus', 'Update Status')"
     [button3Icon]="'pi pi-power-off'" [button3Tooltip]="t('tooltips.updateClientStatus', 'Update Client Status')"
     (button3Function)="openStatusDialog($event)" [button4Show]="showLogoUpload" [button4Enable]="enableLogoUpload"
-    [button4Label]="t('buttons.logoUpload', 'Logo Upload')" [button4Icon]="'pi pi-upload'" [button4Tooltip]="t('tooltips.uploadCompanyLogo', 'Upload Company Logo')"
-    (button4Function)="openLogoUploadDialog($event)" [moduleName]="moduleName" [componentName]="componentName">
+    [button4Label]="t('buttons.logoUpload', 'Logo Upload')" [button4Icon]="'pi pi-upload'"
+    [button4Tooltip]="t('tooltips.uploadCompanyLogo', 'Upload Company Logo')"
+    (button4Function)="openLogoUploadDialog($event)" [button5Show]="showCompany" [button5Enable]="enableCompany"
+    [button5Label]="t('buttons.company', 'Company')" [button5Icon]="'pi pi-building'"
+    [button5Tooltip]="t('tooltips.viewClientCompanies', 'View Client Companies')"
+    (button5Function)="openCompanyDialog($event)" [moduleName]="moduleName" [componentName]="componentName">
 </app-master-list>
 
 <!-- Menu Access Dialog -->
@@ -30,7 +36,8 @@
 
 <!-- API Assignments Dialog -->
 <p-dialog [(visible)]="showApiAssignmentDialog" [modal]="true" [closable]="true" [dismissableMask]="true"
-    styleClass="api-assignment-fullscreen-dialog" [header]="t('dialogs.apiAssignments', 'API Assignments')" (onHide)="closeApiAssignmentDialog()">
+    styleClass="api-assignment-fullscreen-dialog" [header]="t('dialogs.apiAssignments', 'API Assignments')"
+    (onHide)="closeApiAssignmentDialog()">
 
     <div class="api-assignment-dialog-body">
         <div class="api-assignment-card">
@@ -40,7 +47,8 @@
                     <div class="api-assignment-card__title">{{ selectedClientForAssignment?.displayName ||
                         selectedClientForAssignment?.name }}</div>
                     <div class="api-assignment-card__subtitle">
-                        {{ t('label.clientId', 'Client ID') }}: {{ selectedClientForAssignment?.clientId }} &nbsp;|&nbsp;
+                        {{ t('label.clientId', 'Client ID') }}: {{ selectedClientForAssignment?.clientId }}
+                        &nbsp;|&nbsp;
                         {{ t('label.code', 'Code') }}: {{ selectedClientForAssignment?.clientCode }}
                     </div>
                 </div>
@@ -78,7 +86,8 @@
                             <td>
                                 <span class="api-config-badge"
                                     [class.api-config-badge--allowed]="assignment.isCustomConfigAllowed">
-                                    {{ assignment.isCustomConfigAllowed ? t('common.allowed', 'Allowed') : t('common.notAllowed', 'Not Allowed') }}
+                                    {{ assignment.isCustomConfigAllowed ? t('common.allowed', 'Allowed') :
+                                    t('common.notAllowed', 'Not Allowed') }}
                                 </span>
                             </td>
                             <td>{{ assignment.grantedBy || '—' }}</td>
@@ -105,8 +114,8 @@
 
 <!-- Status Update Dialog -->
 <p-dialog [(visible)]="showStatusDialog" [modal]="true" [closable]="!isUpdatingStatus"
-    [dismissableMask]="!isUpdatingStatus" [header]="t('dialogs.updateClientStatus', 'Update Client Status')" [style]="{ width: '460px' }"
-    (onHide)="closeStatusDialog()">
+    [dismissableMask]="!isUpdatingStatus" [header]="t('dialogs.updateClientStatus', 'Update Client Status')"
+    [style]="{ width: '460px' }" (onHide)="closeStatusDialog()">
 
     <div class="status-dialog-body" *ngIf="selectedClientForStatus">
 
@@ -125,35 +134,100 @@
                 {{ t('label.reason', 'Reason') }} <span class="required-star">*</span>
             </label>
             <input pInputText type="text" [(ngModel)]="statusForm.reason"
-                [placeholder]="t('placeholder.statusReasonExample', 'e.g. Account suspended, Compliance issue…')" class="w-full" />
+                [placeholder]="t('placeholder.statusReasonExample', 'e.g. Account suspended, Compliance issue…')"
+                class="w-full" />
         </div>
 
         <!-- Remarks -->
         <div class="status-field">
             <label class="status-field-label">{{ t('label.remarks', 'Remarks') }}</label>
-            <input pInputText type="text" [(ngModel)]="statusForm.remarks" [placeholder]="t('placeholder.additionalNotes', 'Additional notes…')"
-                class="w-full" />
+            <input pInputText type="text" [(ngModel)]="statusForm.remarks"
+                [placeholder]="t('placeholder.additionalNotes', 'Additional notes…')" class="w-full" />
         </div>
 
     </div>
 
     <ng-template pTemplate="footer">
-        <button pButton class="p-button-primary" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" class="p-button-text"
-            [disabled]="isUpdatingStatus" (click)="closeStatusDialog()">
+        <button pButton class="p-button-primary" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
+            class="p-button-text" [disabled]="isUpdatingStatus" (click)="closeStatusDialog()">
         </button>
-        <button pButton class="p-button-primary p-button-outlined" [label]="t('buttons.submit', 'Submit')" icon="pi pi-check"
-            [disabled]="isUpdatingStatus || !statusForm.reason.trim()" [loading]="isUpdatingStatus"
+        <button pButton class="p-button-primary p-button-outlined" [label]="t('buttons.submit', 'Submit')"
+            icon="pi pi-check" [disabled]="isUpdatingStatus || !statusForm.reason.trim()" [loading]="isUpdatingStatus"
             (click)="confirmStatusUpdate()">
         </button>
     </ng-template>
 </p-dialog>
 
-<p-dialog [(visible)]="showLogoUploadDialog" [modal]="true" [header]="t('dialogs.uploadCompanyLogo', 'Upload Company Logo')"
-    [style]="{ width: '400px' }">
+<p-dialog [(visible)]="showLogoUploadDialog" [modal]="true"
+    [header]="t('dialogs.uploadCompanyLogo', 'Upload Company Logo')" [style]="{ width: '400px' }">
     <div class="p-4 flex flex-col items-center gap-4">
-        <p-fileUpload mode="basic" [chooseLabel]="t('buttons.selectLogoImage', 'Select Logo Image')" accept="image/*" maxFileSize="2000000"
-            [customUpload]="true" [disabled]="isUploadingLogo" [auto]="true"
+        <p-fileUpload mode="basic" [chooseLabel]="t('buttons.selectLogoImage', 'Select Logo Image')" accept="image/*"
+            maxFileSize="2000000" [customUpload]="true" [disabled]="isUploadingLogo" [auto]="true"
             (uploadHandler)="onLogoFileSelect($event)"></p-fileUpload>
         <small class="text-gray-500">{{ t('info.supportsImageMax2mb', 'Supports JPG, PNG (Max 2MB)') }}</small>
+    </div>
+</p-dialog>
+
+<!-- Client Companies Dialog -->
+<p-dialog [(visible)]="showCompanyDialog" [modal]="true" [closable]="true" [dismissableMask]="true"
+    [header]="t('dialogs.clientCompanies', 'Client Companies')" [style]="{ width: '80vw', maxWidth: '1100px' }"
+    (onHide)="closeCompanyDialog()">
+
+    <div class="company-dialog-body">
+        <div class="api-assignment-card">
+
+            <!-- Loading Spinner -->
+            <div *ngIf="isLoadingCompanies" class="flex flex-col items-center justify-center p-8 gap-3"
+                style="min-height: 200px;">
+                <i class="pi pi-spin pi-spinner text-3xl text-primary"></i>
+                <span class="text-sm text-gray-500">{{ t('common.loading', 'Loading...') }}</span>
+            </div>
+
+            <!-- Table of Companies -->
+            <div class="api-assignment-table-wrapper"
+                *ngIf="!isLoadingCompanies && clientCompanies.length; else emptyCompanies">
+                <table class="api-assignment-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>{{ t('label.code', 'Code') }}</th>
+                            <th>{{ t('label.companyName', 'Company Name') }}</th>
+                            <th>{{ t('label.email', 'Email') }}</th>
+                            <th>{{ t('label.phone', 'Phone') }}</th>
+                            <th>{{ t('label.city', 'City') }}</th>
+                            <th>{{ t('label.state', 'State') }}</th>
+                            <th>{{ t('label.panNo', 'PAN No') }}</th>
+                            <th>{{ t('label.status', 'Status') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let company of clientCompanies; let i = index">
+                            <td>{{ i + 1 }}</td>
+                            <td><span class="api-id-cell">{{ company.code || '—' }}</span></td>
+                            <td class="font-semibold">{{ company.name || company.nameCode || '—' }}</td>
+                            <td>{{ company.email || '—' }}</td>
+                            <td>{{ company.phone || '—' }}</td>
+                            <td>{{ company.city?.name || company.address1 || '—' }}</td>
+                            <td>{{ company.state?.name || '—' }}</td>
+                            <td>{{ company.panNo || '—' }}</td>
+                            <td>
+                                <span class="api-status-badge" [class.api-status-badge--inactive]="!company.active">
+                                    {{ company.active ? t('common.active', 'Active') : t('common.inactive', 'Inactive')
+                                    }}
+                                </span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <ng-template #emptyCompanies>
+                <div *ngIf="!isLoadingCompanies" class="api-assignment-empty">
+                    <i class="pi pi-building" style="font-size: 2.5rem; color: #94a3b8;"></i>
+                    <p>{{ t('common.noCompaniesFound', 'No companies found for this client.') }}</p>
+                </div>
+            </ng-template>
+
+        </div>
     </div>
 </p-dialog>
