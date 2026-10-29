@@ -19018,10 +19018,15 @@ export class MasterFieldConfigService {
                 label: 'label.responseOptions',
                 colClass: 'col-span-3',
                 config: {
-                  type: 'text',
+                  type: 'chips',
                   editable: true
                 },
-                placeholder: 'placeholder.enterResponseOption'
+                placeholder: 'placeholder.enterResponseOption',
+                showWhen: {
+                  field: 'responseTypeId',
+                  value: ['Multiple Choice Multiple Response', 'Multiple Choice Single Response'],
+                  matchByLabel: true
+                }
               },
               {
                 name: 'apiSourceId',
@@ -19175,6 +19180,77 @@ export class MasterFieldConfigService {
         ];
       }
 
+      case 'product': {
+        return [
+          {
+            group: 'group.basicInformation',
+            fields: [
+              {
+                name: 'code',
+                label: 'label.code',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'text',
+                  editable: true,
+                  validations: {
+                    required: true,
+                  },
+                  errorMessages: {
+                    required: 'Code is required',
+                  }
+                },
+                transformType: 'firstLetterUpper',
+                placeholder: 'Code'
+              },
+              {
+                name: 'name',
+                label: 'label.name',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'text',
+                  editable: true,
+                  validations: {
+                    required: true,
+                  },
+                  errorMessages: {
+                    required: 'Name is required',
+                  }
+                },
+                transformType: 'firstLetterUpper',
+                placeholder: 'Name'
+              },
+              {
+                name: 'description',
+                label: 'label.description',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'text',
+                  editable: true,
+                  validations: {
+                    required: false,
+                  }
+                },
+                transformType: 'firstLetterUpper',
+                placeholder: 'Description'
+              },
+              {
+                name: 'remarks',
+                label: 'label.remarks',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'text',
+                  editable: true,
+                  validations: {
+                    required: false,
+                  },
+                },
+                transformType: 'firstLetterUpper',
+                placeholder: 'Remarks'
+              }
+            ]
+          }
+        ]
+      }
       default: return [];
 
     }

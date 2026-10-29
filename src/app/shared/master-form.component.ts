@@ -17,7 +17,7 @@ export const NEW_DYNAMIC_MASTERS: string[] = ['country', 'language', 'systemLeve
   'quickCode', 'item', 'stationary', 'ai-document-type', 'item', 'vehicle-type',
   'account-head', 'account-group', 'account-sub-group', 'store', 'oda', 'fleetTraffic',
   'dailyFuelRate', 'tripAdvanceBudgetMatrix', 'application', 'problem-type', 'ledgerConfig',
-  'mainParameter'
+  'mainParameter', 'product'
 ];
 
 @Component({
@@ -410,6 +410,7 @@ export class MasterFormComponent implements OnInit {
       'material': '/master/config/material',
       'service': '/master/config/service',
       'quickCode': '/masterData/global/quick-code',
+      'product': '/masterData/admin/product',
       'client': '/masterData/global/client',
       'company': '/masterData/admin/company',
       'user': '/master/org/user',
