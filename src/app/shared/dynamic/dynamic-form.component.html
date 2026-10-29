@@ -18,6 +18,11 @@
               <app-dynamic-field-wrapper [field]="field" [control]="form.get(field.name)"
                 [isRequired]="isRequired(field)">
                 <ng-container [ngSwitch]="field.config?.type">
+                  <!-- Chips -->
+                  <app-dynamic-chips *ngSwitchCase="'chips'" [field]="field" [form]="form"
+                    [readonly]="viewOnly || isViewMode" [disabled]="viewOnly || isViewMode">
+                  </app-dynamic-chips>
+
                   <!-- Textarea -->
                   <app-dynamic-textarea *ngSwitchCase="'textarea'" [field]="field" [form]="form"
                     [readonly]="viewOnly || isViewMode" [disabled]="viewOnly || isViewMode">

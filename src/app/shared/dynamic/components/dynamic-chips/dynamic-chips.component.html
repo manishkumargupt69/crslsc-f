@@ -1,0 +1,30 @@
+<ng-container *ngIf="control">
+  <div class="dynamic-chips-wrapper w-full" [ngClass]="{
+      'is-readonly': isReadonly,
+      'is-disabled': isDisabled,
+      'has-error': isInvalid
+    }">
+    <!-- Normal / Editable Chips Input -->
+    <p-chips *ngIf="!isReadonly; else viewOnlyTemplate" [id]="field.name" [formControl]="control"
+      [placeholder]="placeholder" [disabled]="isDisabled" [allowDuplicate]="allowDuplicate"
+      [max]="max" (onAdd)="onChipAdd($event)" (onRemove)="onChipRemove($event)" styleClass="w-full"
+      [ngClass]="{ 'p-invalid': isInvalid, 'bg-gray-100': isDisabled }"></p-chips>
+
+    <!-- View Mode / Readonly Mode Display -->
+    <ng-template #viewOnlyTemplate>
+      <div
+        class="dynamic-chips-readonly w-full border border-gray-300 rounded-md bg-gray-50 p-2 flex flex-wrap gap-1.5 items-center"
+        [id]="field.name">
+        <ng-container *ngIf="chipsList.length > 0; else noChipsView">
+          <span *ngFor="let chip of chipsList"
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800 border border-primary-200">
+            {{ chip }}
+          </span>
+        </ng-container>
+        <ng-template #noChipsView>
+          <span class="text-sm text-gray-500 italic">-</span>
+        </ng-template>
+      </div>
+    </ng-template>
+  </div>
+</ng-container>

@@ -227,8 +227,8 @@ export class ShipperFormComponent {
     const cityId = this.shipperForm.controls.cityId.value;
     return {
       filters: cityId ? { cityId } : {},
-      include: { area: { orderBy: { code: 'asc' } } },
-      sortBy: '',
+      include: { area: true },
+      sortBy: 'code',
       sortOrder: 'asc'
     };
   }
@@ -239,16 +239,6 @@ export class ShipperFormComponent {
       (a.code || '').localeCompare(b.code || '')
     );
   };
-
-  postalCodeCustomSearchFilter = (searchTerm: string) => ({
-    area: {
-      some: {
-        code: {
-          contains: searchTerm
-        }
-      }
-    }
-  });
 
   get subServicePayload(): Record<string, unknown> {
     return {

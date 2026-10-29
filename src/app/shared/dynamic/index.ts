@@ -6,4 +6,5 @@ export * from './components/dynamic-textarea/dynamic-textarea.component';
 export * from './components/dynamic-checkbox/dynamic-checkbox.component';
 export * from './components/dynamic-date/dynamic-date.component';
 export * from './components/dynamic-select/dynamic-select.component';
+export * from './components/dynamic-chips/dynamic-chips.component';
 export * from './dynamic-form.component';

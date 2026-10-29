@@ -12,6 +12,7 @@ import { DynamicTextareaComponent } from './components/dynamic-textarea/dynamic-
 import { DynamicCheckboxComponent } from './components/dynamic-checkbox/dynamic-checkbox.component';
 import { DynamicDateComponent } from './components/dynamic-date/dynamic-date.component';
 import { DynamicSelectComponent } from './components/dynamic-select/dynamic-select.component';
+import { DynamicChipsComponent } from './components/dynamic-chips/dynamic-chips.component';
 import { TranslationService } from '@/core/i18n/translation.service';
 
 @Component({
@@ -27,7 +28,8 @@ import { TranslationService } from '@/core/i18n/translation.service';
     DynamicTextareaComponent,
     DynamicCheckboxComponent,
     DynamicDateComponent,
-    DynamicSelectComponent
+    DynamicSelectComponent,
+    DynamicChipsComponent
   ],
   templateUrl: './dynamic-form.component.html',
   styleUrls: ['./dynamic-form.component.scss'],
