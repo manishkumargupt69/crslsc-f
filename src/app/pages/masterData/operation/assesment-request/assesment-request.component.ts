@@ -1,4 +1,5 @@
 import { Component, ViewEncapsulation, inject, OnDestroy, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UtilityService } from '../../../../layout/service/utility.service';
 import { MasterListComponent } from '@/shared/master-list.component';
@@ -12,12 +13,18 @@ import { CommonFunctionService } from '@/shared/services/common-function.service
 import { TranslationService } from '@/core/i18n/translation.service';
 import { OperationService } from '../operation.service';
 import { AuthService } from '@/pages/auth/auth.service';
+import { AssessmentAuditComponent } from './assessment-audit/assessment-audit.component';
 
 @Component({
   selector: 'app-assesment-request',
   standalone: true,
   providers: [ConfirmationService],
-  imports: [MasterListComponent, ConfirmDialogModule],
+  imports: [
+    CommonModule,
+    MasterListComponent,
+    ConfirmDialogModule,
+    AssessmentAuditComponent
+  ],
   templateUrl: './assesment-request.component.html',
   styleUrl: './assesment-request.component.scss',
   encapsulation: ViewEncapsulation.None
@@ -35,6 +42,8 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
   private translationService = inject(TranslationService);
   private authService = inject(AuthService);
   readonly t = this.translationService.translate.bind(this.translationService);
+  auditDialogVisible = false;
+  selectedAssessment: any = null;
 
   rowData: any[] = [];
   totalItems: number = 0;
@@ -163,6 +172,7 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
       }
     });
   }
+
   viewData(row: any) {
     if (!row) {
       this.operationService.getAssesmentRequest(this.buildPayload()).subscribe(response => {
@@ -270,6 +280,23 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
           );
         }
       });
+  }
+
+  openAuditDialog(row?: any): void {
+    const selected = Array.isArray(row) ? row[0] : row;
+    if (!selected?.id) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.selectRowToAudit', 'Please select a row to audit.')
+      );
+      return;
+    }
+
+    this.selectedAssessment = selected;
+    this.auditDialogVisible = true;
+  }
+
+  onAuditSaved(): void {
+    this.getData(this.lastPayload);
   }
 
   ngOnDestroy(): void {

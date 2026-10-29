@@ -96,6 +96,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "noActiveSessions": "No active sessions found."
     },
     "tooltips": {
+        "openAuditPopup": "Click to rate, answer and attach documents",
+        "documentAttached": "Document attached",
+        "answerProvided": "Answer provided",
         "switchToDayMode": "Switch to Day Mode",
         "switchToNightMode": "Switch to Night Mode",
         "activeStatusPending": "Active Status codeType is not defined in Quick Code workbook; disabled pending backend contract specification.",
@@ -166,6 +169,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "subEvent": "Sub Event",
         "assignAsset": "Assign Asset",
         "assignAuditor": "Assign Auditor",
+        "audit": "Audit Assessment",
+        "uploadDocument": "Upload photos/documents for this parameter",
+        "ratingMandatory": "Rating is mandatory for this parameter",
         "upsertSubService": "Upsert Sub-Service",
         "save": "Save",
         "saving": "Saving...",
@@ -232,6 +238,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "skills": "Manage Work Items"
     },
     "dialogs": {
+        "parameterAudit": "Parameter Assessment",
         "activateEmployee": "Activate Employee",
         "deactivateEmployee": "Deactivate Employee",
         "verifyTool": "Verify Tool",
@@ -374,7 +381,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "enquiryEscalationAnalysis": "Enquiry Escalation Analysis",
         "viewRating": "Call Rating",
         "confirmDeleteContact": "Are you sure you want to delete this contact?",
-        "deleteContactHeader": "Delete Contact"
+        "deleteContactHeader": "Delete Contact",
+        "auditAssessment": "Audit Assessment",
+        "uploadParameterDoc": "Upload Document / Photo"
     },
     "tabs": {
         "mechanicAssign": "Mechanic Assign",
@@ -570,6 +579,10 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "end": "End",
         "assignMechanic": "Assign Mechanic",
         "assignAuditor": "Assign Auditor",
+        "audit": "Audit",
+        "rate": "Rate",
+        "uploadDoc": "Upload",
+        "choosePhotoOrDoc": "Choose Photo / Document",
         "reassignMechanic": "Reassign Mechanic",
         "addMechanic": "Add Mechanic",
         "newChat": "New Chat",
@@ -713,6 +726,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "enterApiUrl": "Enter API URL",
         "selectResponseType": "Select Response Type",
         "enterResponseOption": "Enter response option",
+        "enterRating": "Enter Rating",
+        "rating": "1-10",
+        "enterAnswer": "Enter your answer or audit remarks here...",
         "selectSource": "Select Source",
         "selectOverallGroupingValue": "Select Overall Grouping Value",
         "enterQuestions": "Enter Questions",
@@ -1210,6 +1226,9 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "productCategory": "Product Category",
         "activeStatus": "Active Status",
         "lineNo": "#",
+        "answer": "Answer / Remarks",
+        "question": "Question",
+        "hint": "Hint",
         "operationsFleet": "Operations & Fleet",
         "bookingConsignments": "Booking & Consignments",
         "fleetMaintenanceJobSheets": "Fleet Maintenance & Job Sheets",
@@ -2812,7 +2831,11 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "shipperContacts": "Shipper Contacts",
         "contactName": "Contact Name",
         "servicesAndSubServices": "Services & Sub Services",
-        "subServices": "Sub Services"
+        "subServices": "Sub Services",
+        "documentUpload": "Document Upload",
+        "assessmentDetails": "Assessment Details",
+        "uploadedFiles": "Uploaded Files",
+        "parameter": "Parameter"
     },
 
     "errorMessages": {
@@ -3358,7 +3381,15 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "atLeastOneServiceRequired": "Please add at least one service with sub-services.",
         "duplicateServiceError": "This service has already been added. Please edit the existing entry to change its sub-services.",
         "failedToLoadData": "Failed to load parameters.",
-        "noDataFound": "No parameters found."
+        "noDataFound": "No parameters found.",
+        "selectRowToAudit": "Please select a row to audit.",
+        "ratingRequiredForMandatory": "Rating is mandatory for all parameters marked as mandatory.",
+        "ratingRequired": "Rating is required",
+        "failedToSaveAudit": "Failed to save audit details.",
+        "demandedByRequired": "Demanded By is required.",
+        "assesmentOfRequired": "Assessment Of is required.",
+        "toBeCompletedByRequired": "Completion Date is required.",
+        "materialRequired": "Material is required."
     },
     "common": {
         "recordsFound": "record(s) found",
@@ -3531,6 +3562,12 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "mechanicAssignedError": "Failed to assign Mechanic",
         "auditorAssignedSuccess": "Auditor assigned successfully",
         "auditorAssignedError": "Failed to assign Auditor",
+        "auditSavedSuccess": "Audit details saved successfully",
+        "auditSavedError": "Failed to save audit details",
+        "clickOrDragToUpload": "Click to browse or drag & drop photos/documents",
+        "supportedFileTypes": "Supported: Images (PNG, JPG, JPEG, WEBP), PDF, Word (Max 10MB)",
+        "noParametersFound": "No parameters found for this assessment request",
+        "mandatoryNotice": "Rating is mandatory for parameters marked as Yes",
         "mechanicReassignedSuccess": "Mechanic reassigned successfully",
         "mechanicReassignedError": "Failed to reassign Mechanic",
         "mechanicAddedSuccess": "Mechanic added successfully",
@@ -3708,7 +3745,8 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "onlySuperAdminCanDeleteShipper": "Only Super Admin can delete shipper records.",
         "failedToLoadDetails": "Failed to load details.",
         "failedToSave": "Failed to save record.",
-        "failedToUpdate": "Failed to update record."
+        "failedToUpdate": "Failed to update record.",
+        "clickStarToRate": "Click star to rate"
     },
     "meta": {
         "lang": "en",

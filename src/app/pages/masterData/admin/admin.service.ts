@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService } from '@/core/api/api-client.service';
-import { USER_ENDPOINTS, COMPANY_ENDPOINTS, DOCUMENT_TYPE_ENDPOINTS, LOCATION_ENDPOINTS, PREFIX_ENDPOINTS, MAIN_PARAMETER_ENDPOINTS } from '@/apiEndPoint';
+import { USER_ENDPOINTS, COMPANY_ENDPOINTS, DOCUMENT_TYPE_ENDPOINTS, LOCATION_ENDPOINTS, PREFIX_ENDPOINTS, MAIN_PARAMETER_ENDPOINTS, PRODUCT_ENDPOINTS } from '@/apiEndPoint';
 import { HttpHeaders } from '@angular/common/http';
 
 @Injectable({
@@ -57,6 +57,15 @@ export class AdminService {
 
   deletePrefix(ids: string[]): Observable<any> {
     return this.apiClient.delete(PREFIX_ENDPOINTS.DELETE, 'api', { body: { ids } });
+  }
+
+  // product master
+  getProduct(payload: any): Observable<any> {
+    return this.apiClient.post(PRODUCT_ENDPOINTS.GET_ALL, payload);
+  }
+
+  deleteProduct(ids: string[]): Observable<any> {
+    return this.apiClient.delete(PRODUCT_ENDPOINTS.DELETE, 'api', { body: { ids } });
   }
 
   // Main Parameter

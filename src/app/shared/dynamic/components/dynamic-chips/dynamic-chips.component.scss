@@ -1,0 +1,168 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.dynamic-chips-wrapper {
+  width: 100%;
+  position: relative;
+
+  ::ng-deep {
+
+    /* 1. Eliminate any outer duplicate wrapper borders, outlines, or fixed heights */
+    p-chips,
+    .dynamic-chips,
+    .p-inputchips,
+    .p-inputchips.p-inputwrapper,
+    .p-inputchips.p-component {
+      display: block !important;
+      width: 100% !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      height: auto !important;
+      min-height: unset !important;
+    }
+
+    /* 2. Single clean input container border */
+    .p-inputchips-input,
+    .p-chips-multiple-container {
+      width: 100% !important;
+      min-height: var(--app-control-height, 2.375rem) !important;
+      height: auto !important;
+      max-height: 5.5rem !important;
+      border: 1px solid var(--app-border-soft, #d1d5db) !important;
+      border-radius: var(--app-radius-sm, 6px) !important;
+      background: var(--app-surface-elevated, #ffffff) !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 0.35rem !important;
+      padding: 0.25rem 0.5rem !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+      outline: none !important;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+      overflow-y: auto !important;
+
+      /* Thin scrollbar when 3-4+ chips wrap into multiple rows */
+      scrollbar-width: thin;
+      scrollbar-color: rgba(156, 163, 175, 0.4) transparent;
+
+      &::-webkit-scrollbar {
+        width: 4px !important;
+        height: 4px !important;
+      }
+
+      &::-webkit-scrollbar-button {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+      }
+
+      &::-webkit-scrollbar-track {
+        background: transparent !important;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background: rgba(156, 163, 175, 0.4) !important;
+        border-radius: 4px !important;
+      }
+
+      &::-webkit-scrollbar-thumb:hover {
+        background: rgba(107, 114, 128, 0.6) !important;
+      }
+    }
+
+    /* 3. Focus state */
+    .p-inputchips:not(.p-disabled).p-focus .p-inputchips-input,
+    .p-inputchips-input:focus-within {
+      border-color: var(--primary-color, #3b82f6) !important;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+    }
+
+    /* 4. Invalid error state */
+    .p-inputchips.p-invalid .p-inputchips-input,
+    .has-error .p-inputchips-input {
+      border-color: #ef4444 !important;
+    }
+
+    /* 5. Chips token pills */
+    .p-inputchips-chip,
+    .p-inputchips-token,
+    .p-chips-token,
+    p-chip.p-inputchips-chip {
+      height: 1.6rem !important;
+      min-height: 1.6rem !important;
+      max-height: 1.6rem !important;
+      padding: 0 0.5rem !important;
+      margin: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 0.25rem !important;
+      border-radius: 9999px !important;
+      font-size: 0.75rem !important;
+      line-height: 1 !important;
+      box-sizing: border-box !important;
+      border: 1px solid var(--primary-200, #bfdbfe) !important;
+      background: var(--primary-50, #eff6ff) !important;
+      color: var(--primary-700, #1d4ed8) !important;
+    }
+
+    /* 6. Input token */
+    .p-inputchips-input-item,
+    .p-chips-input-token {
+      height: 1.6rem !important;
+      min-height: 1.6rem !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      flex: 1 1 60px !important;
+
+      input {
+        height: 1.6rem !important;
+        min-height: unset !important;
+        line-height: 1.6rem !important;
+        padding: 0 0.25rem !important;
+        margin: 0 !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        font-family: inherit;
+        font-size: var(--app-body-font-size, 0.875rem) !important;
+      }
+    }
+  }
+
+  /* Read-only / View mode display */
+  .dynamic-chips-readonly {
+    min-height: var(--app-control-height, 2.375rem);
+    max-height: 5.5rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(156, 163, 175, 0.4) transparent;
+
+    &::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+
+    &::-webkit-scrollbar-button {
+      display: none !important;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.4);
+      border-radius: 4px;
+    }
+  }
+}
