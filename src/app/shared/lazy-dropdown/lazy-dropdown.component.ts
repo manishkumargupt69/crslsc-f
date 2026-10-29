@@ -28,6 +28,7 @@ export class LazyDropdownComponent implements OnInit, OnChanges, OnDestroy, Cont
   @Input() optionValue: string = 'value';
   @Input() placeholder: string = 'Select';
   @Input() disabled: boolean = false;
+  @Input() object: boolean = false;
   /**
    * Readonly mode: value is displayed, panel cannot be opened, clear button is hidden.
    * Unlike disabled, the form control value IS still included in form submission.
@@ -41,7 +42,6 @@ export class LazyDropdownComponent implements OnInit, OnChanges, OnDestroy, Cont
   @Output() onChange = new EventEmitter<any>();
   @Output() onResponse = new EventEmitter<any>();
   @Input() responseTransform?: (res: any) => any[];
-  @Input() customSearchFilter?: (searchTerm: string) => any;
   @Input() appendToBody: boolean = true;
   @Input() showClear: boolean = true;
 
@@ -134,14 +134,25 @@ export class LazyDropdownComponent implements OnInit, OnChanges, OnDestroy, Cont
   // --------------------------------------------
 
 
+  private buildNestedObject(path: string, value: any): any {
+    return path.split('.').reduceRight(
+      (result, key) => ({ [key]: result }),
+      value
+    );
+  }
   private buildContainsFilter(fieldPath: string, searchTerm: string): any {
     if (!fieldPath || !searchTerm) {
       return {};
     }
 
-    return { [fieldPath]: { contains: searchTerm } };
-  }
+    const value = { contains: searchTerm };
 
+    if (this.object) {
+      return this.buildNestedObject(fieldPath, value);
+    }
+
+    return { [fieldPath]: value };
+  }
   private deepMerge(target: any, source: any): any {
     if (!source || typeof source !== 'object') {
       return target;
@@ -449,18 +460,9 @@ export class LazyDropdownComponent implements OnInit, OnChanges, OnDestroy, Cont
     const activeRequestVersion = this.requestVersion;
     // Use explicit labelField first; fall back to payload.sortBy (the primary display field)
     // so the typed search value is always forwarded to the API even when labelField is not set.
-    let searchFilter: any = {};
-    if (searchTerm) {
-      if (this.customSearchFilter) {
-        searchFilter = this.customSearchFilter(searchTerm);
-      } else {
-        const searchField = this.labelField ||
-          (typeof this.payload?.sortBy === 'string' ? this.payload.sortBy : '');
-        if (searchField) {
-          searchFilter = this.buildContainsFilter(searchField, searchTerm);
-        }
-      }
-    }
+    const searchField = this.labelField ||
+      (typeof this.payload?.sortBy === 'string' ? this.payload.sortBy : '');
+    const searchFilter = searchTerm ? this.buildContainsFilter(searchField, searchTerm) : {};
     const filters = this.deepMerge(this.payload?.filters || {}, searchFilter);
 
     if (!this.payload?.include && !this.payload?.select) {
