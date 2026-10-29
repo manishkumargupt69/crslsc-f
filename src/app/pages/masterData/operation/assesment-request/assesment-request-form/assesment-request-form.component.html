@@ -1,25 +1,9 @@
 <form [formGroup]="form">
-  <div class="card w-full mt-1.5 p-6">
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+  <div class="card w-full mt-1 p-4">
+    <div class=" grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
 
-      <!-- 1) Material / Product (Quick Code, codeType: 'MaterialGroup') -->
-      <div class="form-field flex flex-col gap-1 w-full">
-        <label for="productId" class="font-semibold text-sm text-gray-700">
-          {{ t('label.material', 'Material') }}
-          <span *ngIf="isFieldRequired('productId')" class="text-red-500 font-bold ml-0.5">*</span>
-        </label>
-        <app-lazy-dropdown id="productId" formControlName="productId" [endpoint]="productEndpoint"
-          [payload]="productPayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
-          [selectedOptionData]="selectedProductData" [value]="form.get('productId')?.value"
-          (optionSelect)="onProductSelect($event)" [placeholder]="t('placeholder.selectMaterial', 'Select Material')"
-          [disabled]="viewOnly" class="w-full">
-        </app-lazy-dropdown>
-        <small *ngIf="form.get('productId')?.touched && form.get('productId')?.invalid" class="text-red-500 text-xs mt-0.5">
-          {{ t('errorMessages.materialRequired', 'Material is required.') }}
-        </small>
-      </div>
 
-      <!-- 2) Service -->
+      <!-- Service -->
       <div class="form-field flex flex-col gap-1 w-full">
         <label for="serviceId" class="font-semibold text-sm text-gray-700">
           {{ t('label.service', 'Service') }}
@@ -30,12 +14,13 @@
           [selectedOptionData]="selectedServiceData" (optionSelect)="onServiceSelect($event)"
           [placeholder]="t('placeholder.selectService', 'Select Service')" [disabled]="viewOnly" class="w-full">
         </app-lazy-dropdown>
-        <small *ngIf="form.get('serviceId')?.touched && form.get('serviceId')?.invalid" class="text-red-500 text-xs mt-0.5">
+        <small *ngIf="form.get('serviceId')?.touched && form.get('serviceId')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
           {{ t('errorMessages.serviceRequired', 'Service is required.') }}
         </small>
       </div>
 
-      <!-- 3) Sub Service (Dependent on Service, Single Select) -->
+      <!--Sub Service (Dependent on Service, Single Select) -->
       <div class="form-field flex flex-col gap-1 w-full">
         <label for="subServiceId" class="font-semibold text-sm text-gray-700">
           {{ t('label.subService', 'Sub Service') }}
@@ -47,27 +32,65 @@
           [placeholder]="!form.get('serviceId')?.value ? t('placeholder.selectServiceFirst', 'Select service first') : t('placeholder.selectSubService', 'Select Sub Service')"
           [disabled]="viewOnly || !form.get('serviceId')?.value" class="w-full">
         </app-lazy-dropdown>
-        <small *ngIf="form.get('subServiceId')?.touched && form.get('subServiceId')?.invalid" class="text-red-500 text-xs mt-0.5">
+        <small *ngIf="form.get('subServiceId')?.touched && form.get('subServiceId')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
           {{ t('errorMessages.subServiceRequired', 'Sub service is required.') }}
         </small>
       </div>
 
-      <!-- 4) To Be Completed By (Date) -->
+      <!-- Domains (Quick Code, codeType: 'DomainType') -->
       <div class="form-field flex flex-col gap-1 w-full">
-        <label for="toBeCompletedBy" class="font-semibold text-sm text-gray-700">
-          {{ t('label.toBeCompletedBy', 'To Be Completed By') }}
-          <span *ngIf="isFieldRequired('toBeCompletedBy')" class="text-red-500 font-bold ml-0.5">*</span>
+        <label for="domainId" class="font-semibold text-sm text-gray-700">
+          {{ t('label.domains', 'Domain') }}
+          <span *ngIf="isFieldRequired('domainId')" class="text-red-500 font-bold ml-0.5">*</span>
         </label>
-        <p-datepicker id="toBeCompletedBy" formControlName="toBeCompletedBy" dateFormat="dd-mm-yy" [showIcon]="true"
-          [placeholder]="t('placeholder.selectDate', 'Select Date')" [disabled]="viewOnly" class="w-full"
-          styleClass="w-full">
-        </p-datepicker>
-        <small *ngIf="form.get('toBeCompletedBy')?.touched && form.get('toBeCompletedBy')?.invalid" class="text-red-500 text-xs mt-0.5">
-          {{ t('errorMessages.toBeCompletedByRequired', 'Completion Date is required.') }}
+        <app-lazy-dropdown id="domainId" formControlName="domainId" [endpoint]="quickCodeEndpoint"
+          [payload]="domainPayload" optionLabel="codeValue" optionValue="id" labelField="codeValue"
+          [selectedOptionData]="selectedDomainData" (optionSelect)="onDomainSelect($event)"
+          [placeholder]="t('placeholder.selectDomain', 'Select Domain')" [disabled]="viewOnly" class="w-full">
+        </app-lazy-dropdown>
+        <small *ngIf="form.get('domainId')?.touched && form.get('domainId')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
+          {{ t('errorMessages.domainRequired', 'Domain is required.') }}
         </small>
       </div>
 
-      <!-- 5) Demanded By (Shipper, optionLabel: companyName) -->
+      <!-- Material / Product (Quick Code, codeType: 'MaterialGroup') -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="productId" class="font-semibold text-sm text-gray-700">
+          {{ t('label.material', 'Material') }}
+          <span *ngIf="isFieldRequired('productId')" class="text-red-500 font-bold ml-0.5">*</span>
+        </label>
+        <app-lazy-dropdown id="productId" formControlName="productId" [endpoint]="productEndpoint"
+          [payload]="productPayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+          [selectedOptionData]="selectedProductData" [value]="form.get('productId')?.value"
+          (optionSelect)="onProductSelect($event)" [placeholder]="t('placeholder.selectMaterial', 'Select Material')"
+          [disabled]="viewOnly" class="w-full">
+        </app-lazy-dropdown>
+        <small *ngIf="form.get('productId')?.touched && form.get('productId')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
+          {{ t('errorMessages.materialRequired', 'Material is required.') }}
+        </small>
+      </div>
+
+      <!--  Branch Location (optionLabel: nameCode) -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="locationId" class="font-semibold text-sm text-gray-700">
+          {{ t('label.location', 'Branch / Location') }}
+          <span *ngIf="isFieldRequired('locationId')" class="text-red-500 font-bold ml-0.5">*</span>
+        </label>
+        <app-lazy-dropdown id="locationId" formControlName="locationId" [endpoint]="locationEndpoint"
+          [payload]="locationPayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+          [selectedOptionData]="selectedLocationData" (optionSelect)="onLocationSelect($event)"
+          [placeholder]="t('placeholder.selectLocation', 'Select Location')" [disabled]="viewOnly" class="w-full">
+        </app-lazy-dropdown>
+        <small *ngIf="form.get('locationId')?.touched && form.get('locationId')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
+          {{ t('errorMessages.locationRequired', 'Branch / Location is required.') }}
+        </small>
+      </div>
+
+      <!-- Demanded By (Shipper, optionLabel: companyName) -->
       <div class="form-field flex flex-col gap-1 w-full">
         <label for="demandedById" class="font-semibold text-sm text-gray-700">
           {{ t('label.demandedBy', 'Demanded By') }}
@@ -78,12 +101,13 @@
           [selectedOptionData]="selectedDemandedByData" (optionSelect)="onDemandedBySelect($event)"
           [placeholder]="t('placeholder.selectDemandedBy', 'Select Demanded By')" [disabled]="viewOnly" class="w-full">
         </app-lazy-dropdown>
-        <small *ngIf="form.get('demandedById')?.touched && form.get('demandedById')?.invalid" class="text-red-500 text-xs mt-0.5">
+        <small *ngIf="form.get('demandedById')?.touched && form.get('demandedById')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
           {{ t('errorMessages.demandedByRequired', 'Demanded By is required.') }}
         </small>
       </div>
 
-      <!-- 6) Assessment Of (Shipper, optionLabel: companyName) -->
+      <!-- Assessment Of (Shipper, optionLabel: companyName) -->
       <div class="form-field flex flex-col gap-1 w-full">
         <label for="assesmentOfId" class="font-semibold text-sm text-gray-700">
           {{ t('label.assesmentOf', 'Assessment Of') }}
@@ -95,40 +119,25 @@
           [placeholder]="t('placeholder.selectAssesmentOf', 'Select Assessment Of')" [disabled]="viewOnly"
           class="w-full">
         </app-lazy-dropdown>
-        <small *ngIf="form.get('assesmentOfId')?.touched && form.get('assesmentOfId')?.invalid" class="text-red-500 text-xs mt-0.5">
+        <small *ngIf="form.get('assesmentOfId')?.touched && form.get('assesmentOfId')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
           {{ t('errorMessages.assesmentOfRequired', 'Assessment Of is required.') }}
         </small>
       </div>
 
-      <!-- 7) Domains (Quick Code, codeType: 'DomainType') -->
+      <!-- To Be Completed By (Date) -->
       <div class="form-field flex flex-col gap-1 w-full">
-        <label for="domainId" class="font-semibold text-sm text-gray-700">
-          {{ t('label.domains', 'Domain') }}
-          <span *ngIf="isFieldRequired('domainId')" class="text-red-500 font-bold ml-0.5">*</span>
+        <label for="toBeCompletedBy" class="font-semibold text-sm text-gray-700">
+          {{ t('label.toBeCompletedBy', 'To Be Completed By') }}
+          <span *ngIf="isFieldRequired('toBeCompletedBy')" class="text-red-500 font-bold ml-0.5">*</span>
         </label>
-        <app-lazy-dropdown id="domainId" formControlName="domainId" [endpoint]="quickCodeEndpoint"
-          [payload]="domainPayload" optionLabel="codeValue" optionValue="id" labelField="codeValue"
-          [selectedOptionData]="selectedDomainData" (optionSelect)="onDomainSelect($event)"
-          [placeholder]="t('placeholder.selectDomain', 'Select Domain')" [disabled]="viewOnly" class="w-full">
-        </app-lazy-dropdown>
-        <small *ngIf="form.get('domainId')?.touched && form.get('domainId')?.invalid" class="text-red-500 text-xs mt-0.5">
-          {{ t('errorMessages.domainRequired', 'Domain is required.') }}
-        </small>
-      </div>
-
-      <!-- 8) Branch Location (optionLabel: nameCode) -->
-      <div class="form-field flex flex-col gap-1 w-full">
-        <label for="locationId" class="font-semibold text-sm text-gray-700">
-          {{ t('label.location', 'Branch / Location') }}
-          <span *ngIf="isFieldRequired('locationId')" class="text-red-500 font-bold ml-0.5">*</span>
-        </label>
-        <app-lazy-dropdown id="locationId" formControlName="locationId" [endpoint]="locationEndpoint"
-          [payload]="locationPayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
-          [selectedOptionData]="selectedLocationData" (optionSelect)="onLocationSelect($event)"
-          [placeholder]="t('placeholder.selectLocation', 'Select Location')" [disabled]="viewOnly" class="w-full">
-        </app-lazy-dropdown>
-        <small *ngIf="form.get('locationId')?.touched && form.get('locationId')?.invalid" class="text-red-500 text-xs mt-0.5">
-          {{ t('errorMessages.locationRequired', 'Branch / Location is required.') }}
+        <p-datepicker id="toBeCompletedBy" formControlName="toBeCompletedBy" dateFormat="dd-mm-yy" [showIcon]="true"
+          [minDate]="minDate" [placeholder]="t('placeholder.selectDate', 'Select Date')" [disabled]="viewOnly"
+          class="w-full" styleClass="w-full">
+        </p-datepicker>
+        <small *ngIf="form.get('toBeCompletedBy')?.touched && form.get('toBeCompletedBy')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
+          {{ t('errorMessages.toBeCompletedByRequired', 'Completion Date is required.') }}
         </small>
       </div>
 
@@ -175,6 +184,9 @@
       </button>
     </div>
     <div class="sticky-actions-right">
+      <button *ngIf="!isAddMode && recordId" pButton type="button" class="p-button p-button-outlined" icon="pi pi-user-plus"
+        [label]="t('buttons.assignAuditor', 'Assign Auditor')" (click)="openAssignAuditorDialog()">
+      </button>
       <button *ngIf="!viewOnly && isAddMode" pButton type="button" class="p-button" icon="pi pi-check"
         [disabled]="isSaving" [label]="t('buttons.save', 'Save')" (click)="onSubmit(false)">
       </button>
@@ -189,3 +201,11 @@
 </form>
 
 <p-confirmDialog></p-confirmDialog>
+
+<!-- Standalone Assign Auditor Dialog Component -->
+<app-assign-auditor
+  [(visible)]="assignAuditorDialogVisible"
+  [assessment]="initialLoadedData"
+  [assessmentId]="recordId"
+  (saved)="onAuditorAssigned()">
+</app-assign-auditor>
