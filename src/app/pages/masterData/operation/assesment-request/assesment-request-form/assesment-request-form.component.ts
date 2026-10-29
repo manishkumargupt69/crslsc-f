@@ -21,7 +21,7 @@ import {
   SUB_SERVICE_ENDPOINTS,
   SHIPPER_ENDPOINTS,
   LOCATION_ENDPOINTS,
-  MATERIAL_ENDPOINTS
+  PRODUCT_ENDPOINTS
 } from '@/apiEndPoint';
 
 @Component({
@@ -92,11 +92,11 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   readonly subServiceEndpoint = SUB_SERVICE_ENDPOINTS.GET_ALL;
   readonly shipperEndpoint = SHIPPER_ENDPOINTS.GET_ALL;
   readonly locationEndpoint = LOCATION_ENDPOINTS.GET_ALL;
-  readonly productEndpoint = MATERIAL_ENDPOINTS.GET_ALL;
+  readonly productEndpoint = PRODUCT_ENDPOINTS.GET_ALL;
 
   // Payloads
   readonly productPayload = {
-    sortBy: 'nameCode',
+    sortBy: 'name',
     sortOrder: 'asc'
   };
 
@@ -197,7 +197,7 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   getDetails(id: string): void {
     const payload = {
       include: {
-        product: { select: { id: true, nameCode: true } },
+        product: { select: { id: true, name: true } },
         service: { select: { id: true, nameCode: true } },
         subService: { select: { id: true, name: true } },
         demandedBy: { select: { id: true, companyName: true } },
@@ -238,7 +238,7 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     this.initialLoadedData = data;
 
     this.selectedProductData = data.product
-      ? { ...data.product, id: data.productId || data.product.id, nameCode: data.product.nameCode }
+      ? { ...data.product, id: data.productId || data.product.id, name: data.product.name }
       : (data.productId ? { id: data.productId } : null);
 
     this.selectedServiceData = data.service
