@@ -63,6 +63,10 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   isSaving = false;
   private isPopulating = false;
   private initialLoadedData: any = null;
+  readonly today = new Date(new Date().setHours(0, 0, 0, 0));
+  get minDate(): Date | null {
+    return this.isAddMode ? this.today : null;
+  }
 
   // Main Parameter Table State
   mainParameterList: any[] = [];
