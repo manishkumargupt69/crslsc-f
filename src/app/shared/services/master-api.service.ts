@@ -110,7 +110,8 @@ import {
   AI_DOCUMENT_TYPE,
   AI_SUB_DOCUMENT_TYPE,
   VEHICLE_DAILY_KILOMETER_ENDPOINTS,
-  CARRIER_ENDPOINTS
+  CARRIER_ENDPOINTS,
+  PRODUCT_ENDPOINTS
 } from '../../apiEndPoint';
 
 @Injectable({
@@ -145,6 +146,7 @@ export class MasterApiService {
       'material': MATERIAL_ENDPOINTS,
       'service': SERVICE_ENDPOINTS,
       'quickCode': QUICK_CODE_ENDPOINTS,
+      'product': PRODUCT_ENDPOINTS,
       'mainParameter': MAIN_PARAMETER_ENDPOINTS,
       'roleBasedDataSecurity': ROLE_BASED_DATA_SECURITY_ENDPOINTS,
       'client': CLIENT_ENDPOINTS,

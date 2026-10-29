@@ -245,7 +245,7 @@ export class HtmlTooltipComponent {
         [button1Enable]="button1Enable"
         (button1Function)="button1Function.emit(selectedRow)"
 
-        [button2Show]="(tableKey === 'BR-EXECUTION-PLAN' || tableKey === 'BIDDING_LIST' || tableKey==='QUESTIONARY-CONFIG'|| tableKey === 'EMPTY-TRIP'|| tableKey === 'CONSIGNMENT-NOTE' || tableKey === 'CLIENT' ||tableKey==='ON-HAND-INVENTORY' || tableKey === 'TRIP'||tableKey === 'SUPPORT-TICKET' || tableKey === 'API-MODULE' || tableKey === 'USER' || tableKey === 'TRIP-ADVANCE-DISBURSE' || tableKey === 'MECHANIC-WORK' || tableKey === 'TRIPSHEET' || tableKey === 'JOB-SHEET' || tableKey === 'TYRE'|| tableKey === 'MATERIAL-AGAINST-JS' || tableKey === 'JOBSHEET-WORK-REASSIGN' || tableKey === 'VEHICLE')  && button2Show"
+        [button2Show]="(tableKey === 'BR-EXECUTION-PLAN' || tableKey === 'BIDDING_LIST' || tableKey==='QUESTIONARY-CONFIG'|| tableKey === 'EMPTY-TRIP'|| tableKey === 'CONSIGNMENT-NOTE' || tableKey === 'CLIENT' ||tableKey==='ON-HAND-INVENTORY' || tableKey === 'TRIP'||tableKey === 'SUPPORT-TICKET' || tableKey === 'API-MODULE' || tableKey === 'USER' || tableKey === 'TRIP-ADVANCE-DISBURSE' || tableKey === 'MECHANIC-WORK' || tableKey === 'TRIPSHEET' || tableKey === 'JOB-SHEET' || tableKey === 'TYRE'|| tableKey === 'MATERIAL-AGAINST-JS' || tableKey === 'JOBSHEET-WORK-REASSIGN' || tableKey === 'VEHICLE' || tableKey === 'ASSESSMENT-REQUEST')  && button2Show"
         [button2Label]="button2Label"
         [button2Icon]="button2Icon"
         [button2Tooltip]="button2Tooltip"

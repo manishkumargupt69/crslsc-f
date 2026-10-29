@@ -6,7 +6,16 @@
   (selectionChange)="onSelectionChange($event)" [showAdd]="showAdd" [showEdit]="showEdit" [showDelete]="showDelete"
   [showView]="showView" [moduleName]="moduleName" [componentName]="componentName" [button1Show]="true"
   [button1Label]="t('buttons.assignAuditor', 'Assign Auditor')" [button1Icon]="'pi pi-user-plus'"
-  [button1Tooltip]="t('tooltips.assignAuditor', 'Assign Auditor')" (button1Function)="assignAuditor($event)">
+  [button1Tooltip]="t('tooltips.assignAuditor', 'Assign Auditor')" (button1Function)="assignAuditor($event)"
+  [button2Show]="true" [button2Label]="t('buttons.audit', 'Audit')" [button2Icon]="'pi pi-clipboard'"
+  [button2Tooltip]="t('tooltips.audit', 'Audit')" (button2Function)="openAuditDialog($event)">
 </app-master-list>
 
 <p-confirmDialog></p-confirmDialog>
+
+<!-- Standalone Assessment Audit Dialog Component -->
+<app-assessment-audit
+  [(visible)]="auditDialogVisible"
+  [assessment]="selectedAssessment"
+  (saved)="onAuditSaved()">
+</app-assessment-audit>

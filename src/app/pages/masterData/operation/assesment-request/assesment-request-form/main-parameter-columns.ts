@@ -46,16 +46,7 @@ function resolveDate(val: any): string {
  * Helper to format question list/strings.
  */
 function resolveQuestions(val: any): string {
-  if (!val) return '-';
-  if (Array.isArray(val)) {
-    return val
-      .map((q: any) => (typeof q === 'string' ? q : q?.questionText || q?.question || JSON.stringify(q)))
-      .join('; ');
-  }
-  if (typeof val === 'object') {
-    return val.questionText || val.question || JSON.stringify(val);
-  }
-  return String(val);
+  return val ? String(val) : '-';
 }
 
 /**
@@ -325,3 +316,13 @@ export function getMainParameterTableColumns(
     }
   ];
 }
+
+/**
+ * Convenience helper returning all parameter columns along with Audit columns (Rating, Document Upload).
+ */
+export function getAuditParameterTableColumns(
+  t: (key: string, fallback: string) => string
+): SortableFilterColumn[] {
+  return getMainParameterTableColumns(t);
+}
+

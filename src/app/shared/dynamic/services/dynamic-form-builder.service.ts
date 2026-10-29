@@ -54,6 +54,14 @@ export class DynamicFormBuilderService {
           } else {
             initialVal = null;
           }
+        } else if (fieldType === 'chips') {
+          if (Array.isArray(rawVal)) {
+            initialVal = [...rawVal];
+          } else if (typeof rawVal === 'string' && rawVal.trim()) {
+            initialVal = rawVal.includes(',') ? rawVal.split(',').map(s => s.trim()).filter(Boolean) : [rawVal.trim()];
+          } else {
+            initialVal = [];
+          }
         } else {
           initialVal = rawVal;
         }
@@ -80,6 +88,8 @@ export class DynamicFormBuilderService {
             } else {
               initialVal = null;
             }
+          } else if (fieldType === 'chips') {
+            initialVal = Array.isArray(def) ? [...def] : (typeof def === 'string' && def.trim() ? [def.trim()] : []);
           } else {
             initialVal = def;
           }
@@ -88,6 +98,8 @@ export class DynamicFormBuilderService {
             initialVal = false;
           } else if (fieldType === 'date' || fieldType === 'dateTime') {
             initialVal = null;
+          } else if (fieldType === 'chips') {
+            initialVal = [];
           } else {
             initialVal = '';
           }
@@ -164,6 +176,14 @@ export class DynamicFormBuilderService {
 
         if (type === 'checkbox') {
           control.patchValue(val !== undefined && val !== null ? Boolean(val) : false, { emitEvent: false });
+        } else if (type === 'chips') {
+          if (Array.isArray(val)) {
+            control.patchValue([...val], { emitEvent: false });
+          } else if (typeof val === 'string' && val.trim()) {
+            control.patchValue(val.includes(',') ? val.split(',').map(s => s.trim()).filter(Boolean) : [val.trim()], { emitEvent: false });
+          } else {
+            control.patchValue([], { emitEvent: false });
+          }
         } else if (type === 'date' || type === 'dateTime') {
           if (val instanceof Date) {
             control.patchValue(val, { emitEvent: false });
@@ -344,12 +364,27 @@ export class DynamicFormBuilderService {
           payload[field.name] = null;
         }
       }
-      // 4. Strings: trimmed (empty string becomes null)
+      // 4. Chips: array of cleaned strings
+      else if (fieldType === 'chips') {
+        if (Array.isArray(value)) {
+          const cleaned = value
+            .map(v => typeof v === 'string' ? v.trim() : String(v).trim())
+            .filter(v => v.length > 0);
+          payload[field.name] = cleaned;
+        } else if (typeof value === 'string' && value.trim()) {
+          payload[field.name] = value.includes(',')
+            ? value.split(',').map(s => s.trim()).filter(Boolean)
+            : [value.trim()];
+        } else {
+          payload[field.name] = [];
+        }
+      }
+      // 5. Strings: trimmed (empty string becomes null)
       else if (typeof value === 'string') {
         const trimmed = value.trim();
         payload[field.name] = trimmed === '' ? null : trimmed;
       }
-      // 5. Default: preserve as is (empty string or undefined becomes null)
+      // 6. Default: preserve as is (empty string or undefined becomes null)
       else {
         payload[field.name] = (value === '' || value === undefined) ? null : value;
       }
