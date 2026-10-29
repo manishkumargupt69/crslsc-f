@@ -184,6 +184,9 @@
       </button>
     </div>
     <div class="sticky-actions-right">
+      <button *ngIf="!isAddMode && recordId" pButton type="button" class="p-button p-button-outlined" icon="pi pi-user-plus"
+        [label]="t('buttons.assignAuditor', 'Assign Auditor')" (click)="openAssignAuditorDialog()">
+      </button>
       <button *ngIf="!viewOnly && isAddMode" pButton type="button" class="p-button" icon="pi pi-check"
         [disabled]="isSaving" [label]="t('buttons.save', 'Save')" (click)="onSubmit(false)">
       </button>
@@ -198,3 +201,11 @@
 </form>
 
 <p-confirmDialog></p-confirmDialog>
+
+<!-- Standalone Assign Auditor Dialog Component -->
+<app-assign-auditor
+  [(visible)]="assignAuditorDialogVisible"
+  [assessment]="initialLoadedData"
+  [assessmentId]="recordId"
+  (saved)="onAuditorAssigned()">
+</app-assign-auditor>

@@ -13,6 +13,14 @@
 
 <p-confirmDialog></p-confirmDialog>
 
+<!-- Standalone Assign Auditor Dialog Component -->
+<app-assign-auditor
+  [(visible)]="assignAuditorDialogVisible"
+  [assessment]="selectedAssessmentForAssign"
+  [assessmentId]="selectedAssessmentForAssign?.id"
+  (saved)="onAuditorAssigned()">
+</app-assign-auditor>
+
 <!-- Standalone Assessment Audit Dialog Component -->
 <app-assessment-audit
   [(visible)]="auditDialogVisible"
