@@ -62,7 +62,7 @@
           <span *ngIf="isFieldRequired('productId')" class="text-red-500 font-bold ml-0.5">*</span>
         </label>
         <app-lazy-dropdown id="productId" formControlName="productId" [endpoint]="productEndpoint"
-          [payload]="productPayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+          [payload]="productPayload" optionLabel="name" optionValue="id" labelField="name"
           [selectedOptionData]="selectedProductData" [value]="form.get('productId')?.value"
           (optionSelect)="onProductSelect($event)" [placeholder]="t('placeholder.selectMaterial', 'Select Material')"
           [disabled]="viewOnly" class="w-full">
@@ -184,9 +184,6 @@
       </button>
     </div>
     <div class="sticky-actions-right">
-      <button *ngIf="!isAddMode && recordId" pButton type="button" class="p-button p-button-outlined" icon="pi pi-user-plus"
-        [label]="t('buttons.assignAuditor', 'Assign Auditor')" (click)="openAssignAuditorDialog()">
-      </button>
       <button *ngIf="!viewOnly && isAddMode" pButton type="button" class="p-button" icon="pi pi-check"
         [disabled]="isSaving" [label]="t('buttons.save', 'Save')" (click)="onSubmit(false)">
       </button>
@@ -201,11 +198,3 @@
 </form>
 
 <p-confirmDialog></p-confirmDialog>
-
-<!-- Standalone Assign Auditor Dialog Component -->
-<app-assign-auditor
-  [(visible)]="assignAuditorDialogVisible"
-  [assessment]="initialLoadedData"
-  [assessmentId]="recordId"
-  (saved)="onAuditorAssigned()">
-</app-assign-auditor>
