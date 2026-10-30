@@ -70,13 +70,16 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
   // Parameter Audit Modal State (takes Rating, Answer, and Document)
   auditParamDialogVisible = false;
   activeParam: any = null;
+  activeParamIndex = -1;
   popupRating: number | null = null;
   popupAnswer = '';
+  popupRatingRemarks = '';
   popupSingleAnswer = '';
   popupMultipleAnswers: string[] = [];
   activeParamOptions: string[] = [];
   popupRatingError = false;
   activeParamFiles: UploadedFile[] = [];
+  isParamDetailsExpanded = false;
 
   docUploadConfig: FileUploadConfig = {
     maxFileSize: 25,
@@ -146,18 +149,16 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
       .subscribe({
         next: (res: any) => {
           this.isLoading = false;
-          const assessmentData = res?.data?.data || {};
-          if (assessmentData && typeof assessmentData === 'object') {
+          const assessmentData = res?.data?.data;
+          if (assessmentData) {
             this.assessment = { ...this.assessment, ...assessmentData };
           }
-          const paramsList = assessmentData?.parameters || [];
-          this.parameters = this.mapRawParameters(paramsList);
+          this.parameters = this.mapRawParameters(assessmentData?.parameters || []);
           this.cdr.markForCheck();
         },
-        error: (err: any) => {
+        error: () => {
           this.isLoading = false;
-          const paramsList = this.assessment?.parameters || [];
-          this.parameters = this.mapRawParameters(paramsList);
+          this.parameters = this.mapRawParameters(this.assessment?.parameters || []);
           this.cdr.markForCheck();
         }
       });
@@ -183,15 +184,29 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
         });
       }
 
+      const q = p.questions || p.question || '';
       return {
         ...p,
-        rating: p.rating != null && p.rating !== '' ? Math.round(Number(p.rating)) : null,
+        question: q,
+        questions: q,
         answer: p.answer || '',
+        rating: p.rating != null ? Math.round(Number(p.rating)) : null,
+        ratingRemarks: p.ratingRemarks || p.remarks || '',
         ratingError: false,
         document: docStr || null,
         uploadedFiles: initialFiles
       };
     });
+  }
+
+  getRelationName(val: any, field = 'codeValue'): string {
+    if (!val) return '';
+    if (typeof val === 'string') return val;
+    return val[field] || val.nameCode || val.name || val.code || val.codeValue || '';
+  }
+
+  toggleParamDetails(): void {
+    this.isParamDetailsExpanded = !this.isParamDetailsExpanded;
   }
 
   isMandatory(param: any): boolean {
@@ -209,58 +224,40 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
 
   isMultipleChoice(param: any): boolean {
     const rt = this.getResponseType(param).toLowerCase();
-    return (
-      (rt === 'multiple choice multiple response' || (rt.includes('multiple') && rt.includes('choice'))) &&
-      !this.isSingleChoice(param)
-    );
+    return rt.includes('multiple') && rt.includes('choice') && !this.isSingleChoice(param);
   }
 
   isDescriptive(param: any): boolean {
-    const rt = this.getResponseType(param).toLowerCase();
-    return rt === 'descriptive' || (!this.isSingleChoice(param) && !this.isMultipleChoice(param));
+    return !this.isSingleChoice(param) && !this.isMultipleChoice(param);
   }
 
-  getResponseOptions(param: any): string[] {
-    if (!param) return [];
-    const opts = param.responseOptions ?? param.mainParameter?.responseOptions;
-    if (Array.isArray(opts)) {
-      return opts.map(o => (typeof o === 'string' ? o.trim() : String(o).trim())).filter(Boolean);
+  private parseStringList(val: any): string[] {
+    if (!val) return [];
+    if (Array.isArray(val)) {
+      return val.map(x => String(x).trim()).filter(Boolean);
     }
-    if (typeof opts === 'string' && opts.trim()) {
+    if (typeof val === 'string' && val.trim()) {
       try {
-        const parsed = JSON.parse(opts);
-        if (Array.isArray(parsed)) {
-          return parsed.map(o => String(o).trim()).filter(Boolean);
-        }
-      } catch {
-        // Not JSON string
-      }
-      return opts.includes(',')
-        ? opts.split(',').map(s => s.trim()).filter(Boolean)
-        : [opts.trim()];
-    }
-    return [];
-  }
-
-  parseMultipleAnswer(answer: any): string[] {
-    if (!answer) return [];
-    if (Array.isArray(answer)) {
-      return answer.map(x => (typeof x === 'string' ? x.trim() : String(x).trim())).filter(Boolean);
-    }
-    if (typeof answer === 'string' && answer.trim()) {
-      try {
-        const parsed = JSON.parse(answer);
+        const parsed = JSON.parse(val);
         if (Array.isArray(parsed)) {
           return parsed.map(x => String(x).trim()).filter(Boolean);
         }
       } catch {
-        // Not JSON
+        // Fallback to comma-separated parsing
       }
-      return answer.includes(',')
-        ? answer.split(',').map(s => s.trim()).filter(Boolean)
-        : [answer.trim()];
+      return val.includes(',')
+        ? val.split(',').map(s => s.trim()).filter(Boolean)
+        : [val.trim()];
     }
     return [];
+  }
+
+  getResponseOptions(param: any): string[] {
+    return this.parseStringList(param?.responseOptions ?? param?.mainParameter?.responseOptions);
+  }
+
+  parseMultipleAnswer(answer: any): string[] {
+    return this.parseStringList(answer);
   }
 
   hasAnswerSection(param: any): boolean {
@@ -268,21 +265,45 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     return Boolean(param.questions || this.getResponseType(param) || this.getResponseOptions(param).length > 0);
   }
 
+  get paramDialogHeader(): string {
+    const title = this.t('dialogs.parameterAudit', 'Parameter Assessment');
+    if (!this.activeParam) return title;
+    const code = this.activeParam.parameterCode ? ` - ${this.activeParam.parameterCode}` : '';
+    const counter = this.activeParamIndex >= 0 && this.parameters.length > 0
+      ? ` (${this.activeParamIndex + 1} / ${this.parameters.length})`
+      : '';
+    return `${title}${code}${counter}`;
+  }
+
+  get hasPreviousParam(): boolean {
+    return this.activeParamIndex > 0;
+  }
+
+  get hasNextParam(): boolean {
+    return this.activeParamIndex >= 0 && this.activeParamIndex < this.parameters.length - 1;
+  }
+
   openAuditParamDialog(param: any): void {
+    const idx = this.parameters.findIndex(p => p === param || (p.id && p.id === param?.id));
+    this.openParamByIndex(idx !== -1 ? idx : 0);
+  }
+
+  openParamByIndex(index: number): void {
+    if (index < 0 || index >= this.parameters.length) return;
+    this.activeParamIndex = index;
+    const param = this.parameters[index];
     this.activeParam = param;
     this.popupRating = param.rating != null ? Number(param.rating) : null;
     this.popupAnswer = param.answer || '';
+    this.popupRatingRemarks = param.ratingRemarks || '';
     this.activeParamOptions = this.getResponseOptions(param);
+    this.popupSingleAnswer = '';
+    this.popupMultipleAnswers = [];
 
     if (this.isSingleChoice(param)) {
       this.popupSingleAnswer = typeof param.answer === 'string' ? param.answer : '';
-      this.popupMultipleAnswers = [];
     } else if (this.isMultipleChoice(param)) {
       this.popupMultipleAnswers = this.parseMultipleAnswer(param.answer);
-      this.popupSingleAnswer = '';
-    } else {
-      this.popupSingleAnswer = '';
-      this.popupMultipleAnswers = [];
     }
 
     this.activeParamFiles = param.uploadedFiles ? [...param.uploadedFiles] : [];
@@ -291,9 +312,44 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     this.cdr.markForCheck();
   }
 
+  prevParam(): void {
+    if (!this.hasPreviousParam) return;
+    this.saveActiveParamValues();
+    this.openParamByIndex(this.activeParamIndex - 1);
+  }
+
+  nextParam(): void {
+    if (!this.hasNextParam) return;
+    this.saveActiveParamValues();
+    this.openParamByIndex(this.activeParamIndex + 1);
+  }
+
+  private saveActiveParamValues(): void {
+    if (!this.activeParam) return;
+
+    if (this.isSingleChoice(this.activeParam) && this.activeParamOptions.length > 0) {
+      this.activeParam.answer = this.popupSingleAnswer;
+    } else if (this.isMultipleChoice(this.activeParam) && this.activeParamOptions.length > 0) {
+      this.activeParam.answer = this.popupMultipleAnswers.join(', ');
+    } else {
+      this.activeParam.answer = this.popupAnswer;
+    }
+
+    this.activeParam.rating = this.popupRating != null ? Math.round(this.popupRating) : null;
+    this.activeParam.ratingRemarks = this.popupRatingRemarks;
+    this.activeParam.uploadedFiles = [...this.activeParamFiles];
+    const attached = this.activeParamFiles.find(f => f.attachmentUrl || f.signedUrl || f.originalFile);
+    this.activeParam.document = attached ? (attached.attachmentUrl || attached.signedUrl || attached.name) : null;
+    this.activeParam.ratingError = false;
+  }
+
   closeAuditParamDialog(): void {
     this.auditParamDialogVisible = false;
     this.activeParam = null;
+    this.activeParamIndex = -1;
+    this.popupRating = null;
+    this.popupAnswer = '';
+    this.popupRatingRemarks = '';
     this.popupSingleAnswer = '';
     this.popupMultipleAnswers = [];
     this.activeParamOptions = [];
@@ -304,42 +360,25 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     this.activeParamFiles = files;
   }
 
+  private isRatingInvalid(rating: number | null | undefined, mandatory: boolean): boolean {
+    if (!mandatory) return false;
+    const num = Number(rating);
+    return rating == null || isNaN(num) || num < 1 || num > 10;
+  }
+
   applyParamAudit(): void {
     if (!this.activeParam) return;
 
-    if (this.isMandatory(this.activeParam)) {
-      const num = Number(this.popupRating);
-      if (this.popupRating == null || isNaN(num) || num < 1 || num > 10) {
-        this.popupRatingError = true;
-        this.utilityService.showWarn(
-          this.t('errorMessages.ratingRequiredForMandatory', 'Rating is mandatory for this parameter.')
-        );
-        return;
-      }
+    if (this.isRatingInvalid(this.popupRating, this.isMandatory(this.activeParam))) {
+      this.popupRatingError = true;
+      this.utilityService.showWarn(
+        this.t('errorMessages.ratingRequiredForMandatory', 'Rating is mandatory for this parameter.')
+      );
+      return;
     }
 
-    // Resolve answer based on responseType
-    if (this.isSingleChoice(this.activeParam) && this.activeParamOptions.length > 0) {
-      this.activeParam.answer = this.popupSingleAnswer || '';
-    } else if (this.isMultipleChoice(this.activeParam) && this.activeParamOptions.length > 0) {
-      this.activeParam.answer = this.popupMultipleAnswers.length > 0
-        ? this.popupMultipleAnswers.join(', ')
-        : '';
-    } else {
-      this.activeParam.answer = this.popupAnswer || '';
-    }
-
-    this.activeParam.rating = this.popupRating != null && (this.popupRating as any) !== ''
-      ? Math.round(Number(this.popupRating))
-      : null;
-    this.activeParam.uploadedFiles = [...this.activeParamFiles];
-    const attached = this.activeParamFiles.find(f => f.attachmentUrl || f.signedUrl || f.originalFile);
-    this.activeParam.document = attached ? (attached.attachmentUrl || attached.signedUrl || attached.name) : null;
-    this.activeParam.ratingError = false;
-
-    this.auditParamDialogVisible = false;
-    this.activeParam = null;
-    this.cdr.markForCheck();
+    this.saveActiveParamValues();
+    this.closeAuditParamDialog();
   }
 
   getStarIcon(rating: number | null | undefined, starIndex: number): string {
@@ -356,7 +395,7 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
   setPopupRating(value: number): void {
     const intVal = Math.round(Math.min(10, Math.max(1, value)));
     this.popupRating = this.popupRating === intVal && !this.isMandatory(this.activeParam) ? null : intVal;
-    if (this.popupRating != null && !isNaN(this.popupRating)) {
+    if (this.popupRating != null) {
       this.popupRatingError = false;
     }
   }
@@ -366,12 +405,9 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
 
     let hasMandatoryError = false;
     for (const p of this.parameters) {
-      const num = Number(p.rating);
-      if (this.isMandatory(p) && (p.rating == null || p.rating === '' || isNaN(num) || num < 1 || num > 10)) {
-        p.ratingError = true;
+      p.ratingError = this.isRatingInvalid(p.rating, this.isMandatory(p));
+      if (p.ratingError) {
         hasMandatoryError = true;
-      } else {
-        p.ratingError = false;
       }
     }
 
@@ -385,12 +421,14 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
 
     this.isSaving = true;
 
-    // Parameters payload array with integer ratings (1 to 10), answer, and document
+    // Parameters payload array arranged with question, answer, rating, ratingRemarks, and document
     const parametersPayload = this.parameters.map((p: any) => ({
       id: p.id,
-      rating: p.rating != null && p.rating !== '' ? Math.round(Number(p.rating)) : null,
+      question: p.question,
       answer: p.answer || null,
-      document: p.document || null
+      rating: p.rating,
+      ratingRemarks: p.ratingRemarks || null,
+      document: p.document
     }));
 
     // Collect all new files across parameters for standard FormData submission

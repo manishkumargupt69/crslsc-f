@@ -10,7 +10,6 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.component';
 import { SortableFilterTableComponent, SortableFilterColumn } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
-import { AssignAuditorComponent } from '../assign-auditor/assign-auditor.component';
 import { UtilityService } from '@/layout/service/utility.service';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { OperationService } from '../../operation.service';
@@ -35,8 +34,7 @@ import {
     TooltipModule,
     ConfirmDialogModule,
     LazyDropdownComponent,
-    SortableFilterTableComponent,
-    AssignAuditorComponent
+    SortableFilterTableComponent
   ],
   providers: [ConfirmationService],
   templateUrl: './assesment-request-form.component.html',
@@ -65,7 +63,6 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   isSaving = false;
   private isPopulating = false;
   initialLoadedData: any = null;
-  assignAuditorDialogVisible = false;
   readonly today = new Date(new Date().setHours(0, 0, 0, 0));
   get minDate(): Date | null {
     return this.isAddMode ? this.today : null;
@@ -419,22 +416,6 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
 
   onCancel(): void {
     this.router.navigateByUrl(this.returnUrl);
-  }
-
-  openAssignAuditorDialog(): void {
-    if (!this.recordId) {
-      this.utilityService.showWarn(
-        this.t('errorMessages.selectRowToAssign', 'Please select a row to assign.')
-      );
-      return;
-    }
-    this.assignAuditorDialogVisible = true;
-  }
-
-  onAuditorAssigned(): void {
-    if (this.recordId) {
-      this.getDetails(this.recordId);
-    }
   }
 
   ngOnDestroy(): void {
