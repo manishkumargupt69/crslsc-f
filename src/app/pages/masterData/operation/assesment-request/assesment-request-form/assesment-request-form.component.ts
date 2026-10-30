@@ -10,7 +10,6 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.component';
 import { SortableFilterTableComponent, SortableFilterColumn } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
-import { AssignAuditorComponent } from '../assign-auditor/assign-auditor.component';
 import { UtilityService } from '@/layout/service/utility.service';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { OperationService } from '../../operation.service';
@@ -21,7 +20,7 @@ import {
   SUB_SERVICE_ENDPOINTS,
   SHIPPER_ENDPOINTS,
   LOCATION_ENDPOINTS,
-  MATERIAL_ENDPOINTS
+  PRODUCT_ENDPOINTS
 } from '@/apiEndPoint';
 
 @Component({
@@ -35,8 +34,7 @@ import {
     TooltipModule,
     ConfirmDialogModule,
     LazyDropdownComponent,
-    SortableFilterTableComponent,
-    AssignAuditorComponent
+    SortableFilterTableComponent
   ],
   providers: [ConfirmationService],
   templateUrl: './assesment-request-form.component.html',
@@ -65,7 +63,6 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   isSaving = false;
   private isPopulating = false;
   initialLoadedData: any = null;
-  assignAuditorDialogVisible = false;
   readonly today = new Date(new Date().setHours(0, 0, 0, 0));
   get minDate(): Date | null {
     return this.isAddMode ? this.today : null;
@@ -92,11 +89,11 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   readonly subServiceEndpoint = SUB_SERVICE_ENDPOINTS.GET_ALL;
   readonly shipperEndpoint = SHIPPER_ENDPOINTS.GET_ALL;
   readonly locationEndpoint = LOCATION_ENDPOINTS.GET_ALL;
-  readonly productEndpoint = MATERIAL_ENDPOINTS.GET_ALL;
+  readonly productEndpoint = PRODUCT_ENDPOINTS.GET_ALL;
 
   // Payloads
   readonly productPayload = {
-    sortBy: 'nameCode',
+    sortBy: 'name',
     sortOrder: 'asc'
   };
 
@@ -197,7 +194,7 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   getDetails(id: string): void {
     const payload = {
       include: {
-        product: { select: { id: true, nameCode: true } },
+        product: { select: { id: true, name: true } },
         service: { select: { id: true, nameCode: true } },
         subService: { select: { id: true, name: true } },
         demandedBy: { select: { id: true, companyName: true } },
@@ -238,7 +235,7 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     this.initialLoadedData = data;
 
     this.selectedProductData = data.product
-      ? { ...data.product, id: data.productId || data.product.id, nameCode: data.product.nameCode }
+      ? { ...data.product, id: data.productId || data.product.id, name: data.product.name }
       : (data.productId ? { id: data.productId } : null);
 
     this.selectedServiceData = data.service
@@ -419,22 +416,6 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
 
   onCancel(): void {
     this.router.navigateByUrl(this.returnUrl);
-  }
-
-  openAssignAuditorDialog(): void {
-    if (!this.recordId) {
-      this.utilityService.showWarn(
-        this.t('errorMessages.selectRowToAssign', 'Please select a row to assign.')
-      );
-      return;
-    }
-    this.assignAuditorDialogVisible = true;
-  }
-
-  onAuditorAssigned(): void {
-    if (this.recordId) {
-      this.getDetails(this.recordId);
-    }
   }
 
   ngOnDestroy(): void {
