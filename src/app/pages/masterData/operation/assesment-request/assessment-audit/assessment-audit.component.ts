@@ -80,6 +80,7 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
   popupRatingError = false;
   activeParamFiles: UploadedFile[] = [];
   isParamDetailsExpanded = false;
+  auditViewMode: 'list' | 'tab' = 'tab';
 
   docUploadConfig: FileUploadConfig = {
     maxFileSize: 25,
@@ -88,7 +89,7 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     showPreview: true,
     showDownload: true,
     showDelete: true,
-    viewMode: 'both',
+    viewMode: 'grid',
     groupByDocumentType: false
   };
 
@@ -106,6 +107,7 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible'] && this.visible && this.assessment?.id) {
+      this.auditViewMode = 'tab';
       this.loadParameters();
     }
   }
@@ -154,11 +156,17 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
             this.assessment = { ...this.assessment, ...assessmentData };
           }
           this.parameters = this.mapRawParameters(assessmentData?.parameters || []);
+          if (this.parameters.length > 0) {
+            this.openParamByIndex(0);
+          }
           this.cdr.markForCheck();
         },
         error: () => {
           this.isLoading = false;
           this.parameters = this.mapRawParameters(this.assessment?.parameters || []);
+          if (this.parameters.length > 0) {
+            this.openParamByIndex(0);
+          }
           this.cdr.markForCheck();
         }
       });
@@ -283,9 +291,26 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     return this.activeParamIndex >= 0 && this.activeParamIndex < this.parameters.length - 1;
   }
 
+  setViewMode(mode: 'list' | 'tab'): void {
+    if (this.auditViewMode === 'tab') {
+      this.saveActiveParamValues();
+    }
+    this.auditViewMode = mode;
+    if (mode === 'tab') {
+      const idx = this.activeParamIndex >= 0 && this.activeParamIndex < this.parameters.length
+        ? this.activeParamIndex
+        : 0;
+      if (this.parameters.length > 0) {
+        this.openParamByIndex(idx);
+      }
+    }
+    this.cdr.markForCheck();
+  }
+
   openAuditParamDialog(param: any): void {
     const idx = this.parameters.findIndex(p => p === param || (p.id && p.id === param?.id));
     this.openParamByIndex(idx !== -1 ? idx : 0);
+    this.setViewMode('tab');
   }
 
   openParamByIndex(index: number): void {
@@ -322,6 +347,12 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     if (!this.hasNextParam) return;
     this.saveActiveParamValues();
     this.openParamByIndex(this.activeParamIndex + 1);
+  }
+
+  switchParamTab(index: number): void {
+    if (index === this.activeParamIndex) return;
+    this.saveActiveParamValues();
+    this.openParamByIndex(index);
   }
 
   private saveActiveParamValues(): void {
@@ -403,15 +434,25 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
   saveAudit(): void {
     if (!this.assessment?.id) return;
 
+    if (this.auditViewMode === 'tab') {
+      this.saveActiveParamValues();
+    }
+
     let hasMandatoryError = false;
-    for (const p of this.parameters) {
+    let firstErrorIndex = -1;
+    for (let i = 0; i < this.parameters.length; i++) {
+      const p = this.parameters[i];
       p.ratingError = this.isRatingInvalid(p.rating, this.isMandatory(p));
-      if (p.ratingError) {
+      if (p.ratingError && !hasMandatoryError) {
         hasMandatoryError = true;
+        firstErrorIndex = i;
       }
     }
 
     if (hasMandatoryError) {
+      if (this.auditViewMode === 'tab' && firstErrorIndex >= 0) {
+        this.openParamByIndex(firstErrorIndex);
+      }
       this.utilityService.showWarn(
         this.t('errorMessages.ratingRequiredForMandatory', 'Rating is mandatory for all parameters marked as mandatory.')
       );
@@ -492,6 +533,9 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
   }
 
   closeDialog(): void {
+    if (this.auditViewMode === 'tab') {
+      this.saveActiveParamValues();
+    }
     this.visible = false;
     this.visibleChange.emit(false);
   }
