@@ -2309,7 +2309,24 @@ export class MasterListComponent implements OnInit, OnChanges, OnDestroy {
               if (val == null) return '';
               return this.extractAllValuesAsString(val);
             }
-          } : {})
+          } : {
+            filterValueGetter: (params: any) => {
+              const val = params.data ? this.getRawNestedValue(params.data, setting.field) : null;
+              if (val && typeof val === 'object') {
+                if (Array.isArray(val)) {
+                  return this.extractAllValuesAsString(val);
+                }
+                return val.codeValue || val.codeDescription || val.name || val.nameCode || val.label || '';
+              }
+              if (setting.isDateTime && val) {
+                return this.tmsDatePipe.transform(val, 'datetime') || String(val);
+              }
+              if (setting.isDate && val) {
+                return this.tmsDatePipe.transform(val, 'date') || String(val);
+              }
+              return val != null ? String(val) : '';
+            }
+          })
         } as ColDef);
 
         return defs;
@@ -2724,9 +2741,18 @@ export class MasterListComponent implements OnInit, OnChanges, OnDestroy {
             }
           } : {
             filterValueGetter: (params: any) => {
-              const val = params.data ? params.data[setting.field] : null;
-              if (val && typeof val === 'object' && !Array.isArray(val)) {
+              const val = params.data ? this.getRawNestedValue(params.data, setting.field) : null;
+              if (val && typeof val === 'object') {
+                if (Array.isArray(val)) {
+                  return this.extractAllValuesAsString(val);
+                }
                 return val.codeValue || val.codeDescription || val.name || val.nameCode || val.label || '';
+              }
+              if (setting.isDateTime && val) {
+                return this.tmsDatePipe.transform(val, 'datetime') || String(val);
+              }
+              if (setting.isDate && val) {
+                return this.tmsDatePipe.transform(val, 'date') || String(val);
               }
               return val != null ? String(val) : '';
             }
