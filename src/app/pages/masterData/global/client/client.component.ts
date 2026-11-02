@@ -122,7 +122,7 @@ export class ClientComponent implements OnDestroy {
     });
     this.getData(this.lastPayload);
     this.setToolbarPermissions();
-    if (this.commonfunctionservice.getCurrentUserClientId() === 1000) {
+    if (this.commonfunctionservice.getCurrentUserClientId() === 1000 || this.commonfunctionservice.getCurrentUserClientId() === 1001) {
       this.showMenuAccess = true;
     }
   }
