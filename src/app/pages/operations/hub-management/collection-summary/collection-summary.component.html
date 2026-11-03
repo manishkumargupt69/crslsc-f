@@ -1,31 +1,31 @@
 <div class="p-card">
-  <h2>Collection Summary</h2>
+  <h2>{{ t('label.collectionSummary', 'Collection Summary') }}</h2>
   <form class="p-fluid">
     <div class="p-grid">
       <div class="p-col-12 p-md-4">
-        <label>Date From</label>
+        <label>{{ t('label.dateFrom', 'Date From') }}</label>
         <p-datepicker [showIcon]="true" [showOnFocus]="false" appendTo="body" dateFormat="dd-M-yy"></p-datepicker>
       </div>
       <div class="p-col-12 p-md-4">
-        <label>Date To</label>
+        <label>{{ t('label.dateTo', 'Date To') }}</label>
         <p-datepicker [showIcon]="true" [showOnFocus]="false" appendTo="body" dateFormat="dd-M-yy"></p-datepicker>
       </div>
       <div class="p-col-12 p-md-4">
-        <label>Location</label>
+        <label>{{ t('label.location', 'Location') }}</label>
         <input pInputText />
       </div>
     </div>
     <div class="p-mt-3">
-      <button pButton type="button" label="Search" icon="pi pi-search" class="p-button-primary"></button>
+      <button pButton type="button" [label]="t('buttons.search', 'Search')" icon="pi pi-search" class="p-button-primary"></button>
     </div>
   </form>
-  <h3>Summary</h3>
+  <h3>{{ t('label.summary', 'Summary') }}</h3>
   <p-table [value]="summaryList">
     <ng-template pTemplate="header">
       <tr>
-        <th>Consignment #</th>
-        <th>Amount</th>
-        <th>Status</th>
+        <th>{{ t('label.consignmentNumber', 'Consignment #') }}</th>
+        <th>{{ t('label.amount', 'Amount') }}</th>
+        <th>{{ t('label.status', 'Status') }}</th>
       </tr>
     </ng-template>
     <ng-template pTemplate="body" let-row>

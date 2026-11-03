@@ -324,7 +324,7 @@ export class RegionFormComponent implements OnInit, OnDestroy {
         error: (err: any) => {
           this.loading = false;
           this.utilityService.showError(
-            err?.error?.message || 'Failed to update region'
+            err?.error?.message || this.t('errorMessages.failedToUpdateRegion', 'Failed to update region')
           );
           this.cdr.markForCheck();
         }
@@ -342,7 +342,7 @@ export class RegionFormComponent implements OnInit, OnDestroy {
         error: (err: any) => {
           this.loading = false;
           this.utilityService.showError(
-            err?.error?.message || 'Failed to add region'
+            err?.error?.message || this.t('errorMessages.failedToAddRegion', 'Failed to add region')
           );
           this.cdr.markForCheck();
         }

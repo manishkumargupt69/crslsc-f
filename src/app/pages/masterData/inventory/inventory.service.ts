@@ -92,8 +92,24 @@ export class InventoryService {
     return this.apiClient.post(ARTICLE_ENDPOINTS.GET_ALL, payload);
   }
 
+  addArticle(payload: any): Observable<any> {
+    return this.apiClient.post(ARTICLE_ENDPOINTS.ADD, payload);
+  }
+
+  updateArticle(id: string, payload: any): Observable<any> {
+    return this.apiClient.put(`${ARTICLE_ENDPOINTS.UPDATE}/${id}`, payload);
+  }
+
   deleteArticle(ids: string[]): Observable<any> {
     return this.apiClient.delete(ARTICLE_ENDPOINTS.DELETE, 'api', { body: { ids } });
+  }
+
+  detailArticle(id: string, payload?: any): Observable<any> {
+    return this.apiClient.post(`${ARTICLE_ENDPOINTS.GET_DETAIL}/${id}`, payload ?? {});
+  }
+
+  getArticleDetail(id: string, payload?: any): Observable<any> {
+    return this.detailArticle(id, payload);
   }
 
   // hsn code 
@@ -117,10 +133,6 @@ export class InventoryService {
   // on hand inventory
   getOnHandInventoryList(payload: any): Observable<any> {
     return this.apiClient.post(ON_HAND_INVENTORY_ENDPOINTS.GET_ALL, payload);
-  }
-
-  deleteOnHandInventory(ids: string[]): Observable<any> {
-    return this.apiClient.delete(ON_HAND_INVENTORY_ENDPOINTS.DELETE, 'api', { body: { ids } });
   }
 
   // on hand inventory day wise

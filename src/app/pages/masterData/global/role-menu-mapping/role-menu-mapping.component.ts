@@ -133,21 +133,15 @@ export class RoleMenuMappingComponent {
   }
 
   getRoles(searchTerm: string = '') {
-    let payload: any = {
-      sortBy: 'roleName', sortOrder: 'asc', filters: {
-      }, include: { company: { select: { name: true } } }
+    const payload: any = {
+      sortBy: 'roleName',
+      sortOrder: 'asc',
+      // filters: {
+      //   clientId: this.commonFunctionService.getCurrentUserClientId(),
+      //   roleName: this.isClientAddPage ? 'Client Admin' : 'Super Admin'
+      // },
+      include: { company: { select: { name: true } } }
     };
-
-    if (this.selectedRoleId) {
-      payload.filters.id = this.selectedRoleId;
-    } else {
-      payload.filters.clientId = this.commonFunctionService.getCurrentUserClientId();
-      if (this.commonFunctionService.getCurrentUserClientId() === 1000 && !this.isClientAddPage) {
-        payload.filters.roleName = "Super Admin";
-      } else if (this.commonFunctionService.getCurrentUserClientId() === 1000 && this.isClientAddPage) {
-        payload.filters.roleName = "Client Admin";
-      }
-    }
 
     if (searchTerm) {
       payload.filters.roleName = { contains: searchTerm, mode: 'insensitive' };

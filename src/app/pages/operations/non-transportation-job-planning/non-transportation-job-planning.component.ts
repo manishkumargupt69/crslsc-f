@@ -20,6 +20,7 @@ import { environment } from '../../../../environment/environment';
 import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { UtilityService } from '@/layout/service/utility.service';
 import { primeNgModules } from '@/importPrimeNg';
+import { TranslationService } from '@/core/i18n/translation.service';
 import {
   BOOKING_ENDPOINTS,
   LOCATION_ENDPOINTS,
@@ -83,11 +84,12 @@ interface bookingJob {
   styleUrl: './non-transportation-job-planning.component.scss'
 })
 export class NonTransportationJobPlanningComponent implements OnInit {
-
-  constructor(private fb: FormBuilder, private hubService: HubManagementService) { }
-  
+  private translationService = inject(TranslationService);
+  readonly t = this.translationService.translate.bind(this.translationService);
   private commonFunctionService = inject(CommonFunctionService);
   private utilityService = inject(UtilityService);
+
+  constructor(private fb: FormBuilder, private hubService: HubManagementService) { }
   
   fromPage: string = '';
   isFilterVisible = signal(false);
@@ -184,7 +186,7 @@ export class NonTransportationJobPlanningComponent implements OnInit {
 
   openResourceAllocationDialog(): void {
     if (!this.selectedJob) {
-      this.utilityService.showWarn('Please select a job first', 'Close');
+      this.utilityService.showWarn(this.t('errorMessages.selectJobFirst', 'Please select a job first'), this.t('buttons.close', 'Close'));
       return;
     }
     this.resourceAllocationForm.reset();
@@ -198,7 +200,7 @@ export class NonTransportationJobPlanningComponent implements OnInit {
 
   allocateResourceAndPlan(): void {
     if (this.resourceAllocationForm.invalid || !this.selectedJob) {
-      this.utilityService.showWarn('Please fill all required fields', 'Close');
+      this.utilityService.showWarn(this.t('errorMessages.fillAllRequiredFields', 'Please fill all required fields'), this.t('buttons.close', 'Close'));
       return;
     }
 
@@ -236,7 +238,7 @@ export class NonTransportationJobPlanningComponent implements OnInit {
       this.filteredEligibleJobs = [...this.eligibleJobs];
       this.selectedJob = null;
       this.closeResourceDialog();
-      this.utilityService.showSuccess('Job planned successfully', 'Close');
+      this.utilityService.showSuccess(this.t('info.jobPlannedSuccess', 'Job planned successfully'), this.t('buttons.close', 'Close'));
     }, 500);
 
     // Uncomment when actual API is available:
@@ -415,10 +417,10 @@ export class NonTransportationJobPlanningComponent implements OnInit {
     const endpoint = environment.baseUrls.api + BOOKING_ENDPOINTS.ALLOCATE_BOOKINGJOBS;
     this.commonFunctionService.searchDropdown(endpoint, payload)
       .subscribe((response: any) => {
-        this.utilityService.showSuccess('Trip allocated successfully', 'Close');
+        this.utilityService.showSuccess(this.t('info.tripAllocatedSuccess', 'Trip allocated successfully'), this.t('buttons.close', 'Close'));
         window.location.reload();
       }, (error: any) => {
-        this.utilityService.showError(error.message || 'Error allocating booking jobs', error.status || 'Unknown error');
+        this.utilityService.showError(error.message || this.t('errorMessages.errorAllocatingJobs', 'Error allocating booking jobs'), error.status || this.t('common.unknownError', 'Unknown error'));
       });
   }
 

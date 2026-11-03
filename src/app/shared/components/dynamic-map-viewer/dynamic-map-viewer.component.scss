@@ -27,6 +27,7 @@
 
 .dynamic-map-viewer-map {
   min-width: 0;
+  position: relative;
 }
 
 .dynamic-map-canvas {
@@ -77,30 +78,30 @@
   text-align: right;
 }
 
-:host ::ng-deep .dynamic-map-list-scroll .p-datatable-wrapper {
+.dynamic-map-viewer-dialog .dynamic-map-list-scroll .p-datatable-wrapper {
   overflow-x: auto;
 }
 
-:host ::ng-deep .dynamic-map-list-scroll .p-datatable-table {
+.dynamic-map-viewer-dialog .dynamic-map-list-scroll .p-datatable-table {
   table-layout: auto;
   width: 100%;
 }
 
-:host ::ng-deep .dynamic-map-list-scroll .p-datatable-thead > tr > th {
+.dynamic-map-viewer-dialog .dynamic-map-list-scroll .p-datatable-thead > tr > th {
   white-space: nowrap;
   vertical-align: middle;
   padding-top: 0.3rem;
   padding-bottom: 0.3rem;
 }
 
-:host ::ng-deep .dynamic-map-list-scroll .p-datatable-tbody > tr > td {
+.dynamic-map-viewer-dialog .dynamic-map-list-scroll .p-datatable-tbody > tr > td {
   white-space: nowrap;
   vertical-align: middle;
   padding-top: 0.3rem;
   padding-bottom: 0.3rem;
 }
 
-:host ::ng-deep .dynamic-map-list-scroll .dynamic-map-reorder-col {
+.dynamic-map-viewer-dialog .dynamic-map-list-scroll .dynamic-map-reorder-col {
   width: 2.4rem;
   min-width: 2.4rem;
   max-width: 2.4rem;
@@ -108,12 +109,12 @@
   padding-right: 0.2rem;
 }
 
-:host ::ng-deep .dynamic-map-list-scroll .dynamic-map-location-col {
+.dynamic-map-viewer-dialog .dynamic-map-list-scroll .dynamic-map-location-col {
   min-width: 8rem;
   max-width: 12rem;
 }
 
-:host ::ng-deep .dynamic-map-list-scroll .dynamic-map-eta-col {
+.dynamic-map-viewer-dialog .dynamic-map-list-scroll .dynamic-map-eta-col {
   min-width: 6.5rem;
   max-width: 8rem;
 }
@@ -179,7 +180,7 @@
   }
 }
 
-:host ::ng-deep .popup-seq-badge {
+.dynamic-map-viewer-dialog .popup-seq-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -202,7 +203,7 @@
   }
 }
 
-:host ::ng-deep .leaflet-div-icon {
+.dynamic-map-viewer-dialog .leaflet-div-icon {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -221,3 +222,174 @@
     height: 420px;
   }
 }
+
+.dynamic-map-vehicle-floating-card {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 500;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(4px);
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  max-width: 280px;
+
+  &:hover {
+    background: #ffffff;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    border-color: #93c5fd;
+    transform: translateY(-1px);
+  }
+}
+
+.dynamic-map-viewer-dialog .dynamic-map-vehicle-marker-container {
+  overflow: visible !important;
+}
+
+.dynamic-map-viewer-dialog .dynamic-map-vehicle-marker-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  width: 34px;
+  height: 34px;
+}
+
+.dynamic-map-viewer-dialog .dynamic-map-vehicle-pulse {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: rgba(30, 64, 175, 0.28);
+  animation: vehicleMarkerPulse 2.2s infinite ease-in-out;
+  pointer-events: none;
+}
+
+@keyframes vehicleMarkerPulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.7);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.35);
+    opacity: 0.2;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(0.7);
+    opacity: 0.9;
+  }
+}
+
+.dynamic-map-viewer-dialog .dynamic-map-vehicle-marker {
+  background: linear-gradient(135deg, #2563eb, #1e40af);
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(30, 64, 175, 0.45);
+  cursor: pointer;
+  z-index: 10;
+  transition: transform 0.2s ease;
+
+  &:hover {
+    transform: scale(1.12);
+  }
+}
+
+.dynamic-map-viewer-dialog .dynamic-map-vehicle-label {
+  position: absolute;
+  left: 38px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  letter-spacing: 0.3px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+}
+
+.dynamic-map-viewer-dialog .dynamic-map-vehicle-popup {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  min-width: 200px;
+  color: #1e293b;
+
+  .dynamic-map-vehicle-popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .dynamic-map-vehicle-popup-title {
+    font-weight: 700;
+    color: #1e40af;
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dynamic-map-vehicle-popup-badge {
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 9999px;
+  }
+
+  .dynamic-map-vehicle-popup-row {
+    margin-bottom: 3px;
+    word-break: break-word;
+  }
+
+  .dynamic-map-vehicle-popup-label {
+    font-weight: 600;
+    color: #64748b;
+    margin-right: 4px;
+  }
+
+  .dynamic-map-vehicle-popup-val {
+    color: #0f172a;
+  }
+
+  .dynamic-map-vehicle-popup-footer {
+    color: #64748b;
+    font-size: 0.72rem;
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px solid #f1f5f9;
+  }
+}
+
+.dynamic-map-viewer-dialog {
+  &.p-dialog-maximized {
+    .dynamic-map-canvas {
+      height: calc(100vh - 180px);
+    }
+
+    .dynamic-map-list-scroll {
+      max-height: calc(100vh - 180px);
+    }
+  }
+}
+

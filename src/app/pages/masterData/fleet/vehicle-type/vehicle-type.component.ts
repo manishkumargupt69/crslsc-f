@@ -70,9 +70,9 @@ export class VehicleTypeComponent implements OnDestroy {
       sortOrder: this.lastPayload.sortOrder || 'desc',
       ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}), ...extra,
       include: {
-        vehicleCategory: { select: { codeValue: true, id: true } },
-        bodyType: { select: { codeValue: true, id: true } },
-        transportMode: true
+        vehicleCategory: { select: { codeValue: true } },
+        bodyType: { select: { codeValue: true } },
+        transportMode: { select: { codeValue: true } }
       }
     };
   }

@@ -64,6 +64,7 @@ import { OperationService } from '@/pages/masterData/operation/operation.service
 type DropdownOption = { label: string; value: string; id?: string };
 
 export interface ExcelRow {
+    rowNum?: number;
     raw: any;
     errors: string[]; // basic/required errors  shown immediately
     serverErrors: string[]; // backend errors  shown only after Validate clicked
@@ -192,8 +193,8 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
         { key: 'km', header: this.t('label.kms', 'KMs'), minWidth: '7rem', align: 'right', wrap: false, getValue: (row) => row.get?.('km')?.value ?? row?.km ?? '—' },
         { key: 'transitUom', header: this.t('label.transitUom', 'Transit UOM'), minWidth: '9rem', getValue: (row) => this.getOptionLabel(row.get?.('transitUom')?.value ?? row?.transitUom, this.transitUom) || '—' },
         { key: 'transitTime', header: this.t('label.transitTime', 'Transit Time'), minWidth: '7rem', align: 'right', wrap: false, getValue: (row) => row.get?.('transitTime')?.value ?? row?.transitTime ?? '—' },
-        { key: 'startDate', header: this.t('label.startDate', 'Start Date'), minWidth: '9rem', wrap: false, getValue: (row) => this.formatDisplayDate(row.get?.('startDate')?.value ?? row?.startDate) || '—' },
-        { key: 'endDate', header: this.t('label.endDate', 'End Date'), minWidth: '9rem', wrap: false, getValue: (row) => this.formatDisplayDate(row.get?.('endDate')?.value ?? row?.endDate) || '—' },
+        { key: 'startDate', header: this.t('label.startDate', 'Start Date'), minWidth: '11.5rem', wrap: false, getValue: (row) => this.formatDisplayDate(row.get?.('startDate')?.value ?? row?.startDate) || '—' },
+        { key: 'endDate', header: this.t('label.endDate', 'End Date'), minWidth: '11.5rem', wrap: false, getValue: (row) => this.formatDisplayDate(row.get?.('endDate')?.value ?? row?.endDate) || '—' },
         { key: 'freightRate', header: this.t('label.rate', 'Rate'), minWidth: '7rem', align: 'right', wrap: false, getValue: (row) => row.get?.('freightRate')?.value ?? row?.freightRate ?? '—' },
         { key: 'rateBasisCode', header: this.t('label.rateBasis', 'Rate Basis'), minWidth: '9rem', getValue: (row) => this.getOptionLabel(row.get?.('rateBasisCode')?.value ?? row?.rateBasisCode, this.rateBasisCodeOptions) || '—' },
         { key: 'rateBasisUom', header: this.t('label.rateBasisUom', 'Rate Basis UOM'), minWidth: '9rem', getValue: (row) => this.getOptionLabel(row.get?.('rateBasisUom')?.value ?? row?.rateBasisUom, this.rateBasisUomOptions) || '—' },
@@ -216,8 +217,8 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
         { key: 'geoType', header: this.t('label.geoType', 'Geo Type'), minWidth: '9rem', getValue: (row) => this.getGeoTypeLabel(row.get?.('geoType')?.value ?? row?.geoType) || '—' },
         { key: 'GeoName', header: this.t('label.geoName', 'Geo Name'), minWidth: '11rem', getValue: (row) => (row.get?.('GeoName')?.value ?? row?.GeoName) || '—' },
-        { key: 'startDate', header: this.t('label.startDate', 'Start Date'), minWidth: '9rem', wrap: false, getValue: (row) => this.formatDisplayDate(row.get?.('startDate')?.value ?? row?.startDate) || '—' },
-        { key: 'endDate', header: this.t('label.endDate', 'End Date'), minWidth: '9rem', wrap: false, getValue: (row) => this.formatDisplayDate(row.get?.('endDate')?.value ?? row?.endDate) || '—' },
+        { key: 'startDate', header: this.t('label.startDate', 'Start Date'), minWidth: '11.5rem', wrap: false, getValue: (row) => this.formatDisplayDate(row.get?.('startDate')?.value ?? row?.startDate) || '—' },
+        { key: 'endDate', header: this.t('label.endDate', 'End Date'), minWidth: '11.5rem', wrap: false, getValue: (row) => this.formatDisplayDate(row.get?.('endDate')?.value ?? row?.endDate) || '—' },
         { key: 'rateBasisCode', header: this.t('label.rateBasis', 'Rate Basis'), minWidth: '9rem', getValue: (row) => this.getOptionLabel(row.get?.('rateBasisCode')?.value ?? row?.rateBasisCode, this.rateBasisCodeOptions) || '—' },
         { key: 'rateBasisUom', header: this.t('label.rateBasisUom', 'Rate Basis UOM'), minWidth: '9rem', getValue: (row) => this.getOptionLabel(row.get?.('rateBasisUom')?.value ?? row?.rateBasisUom, this.rateBasisUomOptions) || '—' },
         { key: 'freightRate', header: this.t('label.rate', 'Rate'), minWidth: '7rem', align: 'right', wrap: false, getValue: (row) => row.get?.('freightRate')?.value ?? row?.freightRate ?? '—' },
@@ -240,8 +241,8 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
         { key: 'workSubGroupId', header: this.t('label.workGroup', 'Work Group'), minWidth: '11rem', getValue: (row) => this.getWorkGroupLabel(row.get?.('workSubGroupId')?.value ?? row?.workSubGroupId) || '—' },
         { key: 'workItemId', header: this.t('label.workItem', 'Work Item'), minWidth: '11rem', getValue: (row) => this.getWorkItemLabel(row.get?.('workItemId')?.value ?? row?.workItemId) || '—' },
         { key: 'rate', header: this.t('label.rate', 'Rate'), minWidth: '7rem', align: 'right', wrap: false, getValue: (row) => row.get?.('rate')?.value ?? row?.rate ?? '—' },
-        { key: 'startDate', header: this.t('label.startDate', 'Start Date'), minWidth: '9rem', wrap: false, getValue: (row) => this.formatDisplayDate(row.get?.('startDate')?.value ?? row?.startDate) || '—' },
-        { key: 'endDate', header: this.t('label.endDate', 'End Date'), minWidth: '9rem', wrap: false, getValue: (row) => this.formatDisplayDate(row.get?.('endDate')?.value ?? row?.endDate) || '—' }
+        { key: 'startDate', header: this.t('label.startDate', 'Start Date'), minWidth: '11.5rem', wrap: false, getValue: (row) => this.formatDisplayDate(row.get?.('startDate')?.value ?? row?.startDate) || '—' },
+        { key: 'endDate', header: this.t('label.endDate', 'End Date'), minWidth: '11.5rem', wrap: false, getValue: (row) => this.formatDisplayDate(row.get?.('endDate')?.value ?? row?.endDate) || '—' }
     ];
 
     /** Column definitions for the Diesel table (inline-row edit mode). */
@@ -1107,28 +1108,69 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // --- Getters for Excel dialog counts -----------------------------
     get transportValidCount(): number {
-        return this.transportExcelRows.filter((r) => r.isValid).length;
+        return this.transportExcelRows.filter((r) => r.isValid && !this.hasRowError(r)).length;
     }
     get transportInvalidCount(): number {
-        return this.transportExcelRows.filter((r) => !r.isValid).length;
+        return this.transportExcelRows.filter((r) => !r.isValid || this.hasRowError(r)).length;
     }
-    get ntValidCount(): number {
-        return this.ntExcelRows.filter((r) => r.isValid).length;
-    }
-    get ntInvalidCount(): number {
-        return this.ntExcelRows.filter((r) => !r.isValid).length;
+    get transportVerifiedCount(): number {
+        return this.transportExcelRows.filter((r) => r.isValid && r.serverValid && !this.hasRowError(r)).length;
     }
     get transportSelectedCount(): number {
-        return this.transportExcelRows.filter((r) => r.isValid && r.selected).length;
+        return this.transportExcelRows.filter((r) => r.isValid && !this.hasRowError(r) && r.selected).length;
+    }
+    get transportVerifiedSelectedCount(): number {
+        return this.transportExcelRows.filter((r) => r.isValid && r.serverValid && !this.hasRowError(r) && r.selected).length;
     }
     get transportCanImport(): boolean {
-        return this.transportValidated && this.transportExcelRows.length > 0 && this.transportExcelRows.every((r) => r.errors.length === 0 && r.serverErrors.length === 0 && r.serverValid);
+        return this.transportVerifiedSelectedCount > 0;
     }
-    get ntCanImport(): boolean {
-        return this.ntValidated && this.ntExcelRows.length > 0 && this.ntExcelRows.every((r) => r.errors.length === 0 && r.serverErrors.length === 0 && r.serverValid);
+    get hasUnvalidatedTransportRows(): boolean {
+        return this.transportExcelRows.some((r) => r.isValid && (!r.serverValid || r.editing || !r.validated));
+    }
+    get transportImportButtonLabel(): string {
+        const count = this.transportVerifiedSelectedCount;
+        const invalidCount = this.transportInvalidCount;
+        if (count === 0) {
+            return this.t('buttons.importZeroRows', 'Import 0 Rows');
+        }
+        if (invalidCount === 0) {
+            return `${this.t('buttons.import', 'Import')} ${count} ${count !== 1 ? this.t('label.rows', 'Rows') : this.t('label.row', 'Row')}`;
+        }
+        return `${this.t('buttons.import', 'Import')} ${count} ${this.t('label.verified', 'Verified')} ${count !== 1 ? this.t('label.rows', 'Rows') : this.t('label.row', 'Row')}`;
+    }
+
+    get ntValidCount(): number {
+        return this.ntExcelRows.filter((r) => r.isValid && !this.hasRowError(r)).length;
+    }
+    get ntInvalidCount(): number {
+        return this.ntExcelRows.filter((r) => !r.isValid || this.hasRowError(r)).length;
+    }
+    get ntVerifiedCount(): number {
+        return this.ntExcelRows.filter((r) => r.isValid && r.serverValid && !this.hasRowError(r)).length;
     }
     get ntSelectedCount(): number {
-        return this.ntExcelRows.filter((r) => r.isValid && r.selected).length;
+        return this.ntExcelRows.filter((r) => r.isValid && !this.hasRowError(r) && r.selected).length;
+    }
+    get ntVerifiedSelectedCount(): number {
+        return this.ntExcelRows.filter((r) => r.isValid && r.serverValid && !this.hasRowError(r) && r.selected).length;
+    }
+    get ntCanImport(): boolean {
+        return this.ntVerifiedSelectedCount > 0;
+    }
+    get hasUnvalidatedNtRows(): boolean {
+        return this.ntExcelRows.some((r) => r.isValid && (!r.serverValid || r.editing || !r.validated));
+    }
+    get ntImportButtonLabel(): string {
+        const count = this.ntVerifiedSelectedCount;
+        const invalidCount = this.ntInvalidCount;
+        if (count === 0) {
+            return this.t('buttons.importZeroRows', 'Import 0 Rows');
+        }
+        if (invalidCount === 0) {
+            return `${this.t('buttons.import', 'Import')} ${count} ${count !== 1 ? this.t('label.rows', 'Rows') : this.t('label.row', 'Row')}`;
+        }
+        return `${this.t('buttons.import', 'Import')} ${count} ${this.t('label.verified', 'Verified')} ${count !== 1 ? this.t('label.rows', 'Rows') : this.t('label.row', 'Row')}`;
     }
 
     constructor(
@@ -1880,12 +1922,7 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     convertToDate(value: any): Date | null {
-        if (value instanceof Date) return value;
-        else if (typeof value === 'string' || typeof value === 'number') {
-            const parsedDate = new Date(value);
-            return isNaN(parsedDate.getTime()) ? null : parsedDate;
-        }
-        return null;
+        return this.parseExcelDate(value);
     }
 
     showContractVersion(index: number) {
@@ -2588,9 +2625,10 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
         this.cdr.markForCheck();
     }
 
-    formatDisplayDate(dateStr: string): string {
-        if (!dateStr) return '';
-        const date = new Date(dateStr);
+    formatDisplayDate(dateVal: any): string {
+        if (!dateVal) return '';
+        const date = this.parseExcelDate(dateVal);
+        if (!date) return '';
         const day = date.getDate().toString().padStart(2, '0');
         const month = date.toLocaleString('en-US', { month: 'short' });
         const year = date.getFullYear();
@@ -5046,19 +5084,39 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
                 const data = new Uint8Array(e.target.result);
                 const workbook = XLSX.read(data, { type: 'array', cellDates: true });
                 const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                const rows: any[] = XLSX.utils.sheet_to_json(sheet, { raw: false, dateNF: 'yyyy-mm-dd', defval: '' });
-                const normalized = rows.map((row) => {
+                const formattedRows: any[] = XLSX.utils.sheet_to_json(sheet, { raw: false, dateNF: 'yyyy-mm-dd', defval: '' });
+                const rawRows: any[] = XLSX.utils.sheet_to_json(sheet, { raw: true, defval: '' });
+
+                const maxLen = Math.max(formattedRows.length, rawRows.length);
+                const normalized: any[] = [];
+
+                for (let idx = 0; idx < maxLen; idx++) {
+                    const fRow = formattedRows[idx] || {};
+                    const rRow = rawRows[idx] || {};
                     const n: any = {};
-                    Object.keys(row).forEach((k) => {
-                        n[
-                            k
-                                .replace(/\*/g, '')
-                                .replace(/\s*\(.*?\)/g, '')
-                                .trim()
-                        ] = row[k];
+                    const allKeys = Array.from(new Set([...Object.keys(fRow), ...Object.keys(rRow)]));
+
+                    allKeys.forEach((k) => {
+                        const cleanKey = k
+                            .replace(/\*/g, '')
+                            .replace(/\s*\([\s\S]*?\)/g, '')
+                            .trim();
+
+                        // Prefer raw Date instance if SheetJS parsed it
+                        if (rRow[k] instanceof Date && !isNaN(rRow[k].getTime())) {
+                            n[cleanKey] = rRow[k];
+                            n[k] = rRow[k];
+                        } else if (fRow[k] !== undefined && fRow[k] !== '') {
+                            n[cleanKey] = fRow[k];
+                            n[k] = fRow[k];
+                        } else {
+                            n[cleanKey] = rRow[k];
+                            n[k] = rRow[k];
+                        }
                     });
-                    return n;
-                });
+                    normalized.push(n);
+                }
+
                 this.transportExcelRows = normalized.map((row, idx) => this.validateTransportRow(row, idx + 2));
                 this.transportValidated = false;
                 this.transportExcelDialogVisible = true;
@@ -5078,19 +5136,38 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
                 const data = new Uint8Array(e.target.result);
                 const workbook = XLSX.read(data, { type: 'array', cellDates: true });
                 const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                const rows: any[] = XLSX.utils.sheet_to_json(sheet, { raw: false, dateNF: 'yyyy-mm-dd', defval: '' });
-                const normalized = rows.map((row) => {
+                const formattedRows: any[] = XLSX.utils.sheet_to_json(sheet, { raw: false, dateNF: 'yyyy-mm-dd', defval: '' });
+                const rawRows: any[] = XLSX.utils.sheet_to_json(sheet, { raw: true, defval: '' });
+
+                const maxLen = Math.max(formattedRows.length, rawRows.length);
+                const normalized: any[] = [];
+
+                for (let idx = 0; idx < maxLen; idx++) {
+                    const fRow = formattedRows[idx] || {};
+                    const rRow = rawRows[idx] || {};
                     const n: any = {};
-                    Object.keys(row).forEach((k) => {
-                        n[
-                            k
-                                .replace(/\*/g, '')
-                                .replace(/\s*\(.*?\)/g, '')
-                                .trim()
-                        ] = row[k];
+                    const allKeys = Array.from(new Set([...Object.keys(fRow), ...Object.keys(rRow)]));
+
+                    allKeys.forEach((k) => {
+                        const cleanKey = k
+                            .replace(/\*/g, '')
+                            .replace(/\s*\([\s\S]*?\)/g, '')
+                            .trim();
+
+                        if (rRow[k] instanceof Date && !isNaN(rRow[k].getTime())) {
+                            n[cleanKey] = rRow[k];
+                            n[k] = rRow[k];
+                        } else if (fRow[k] !== undefined && fRow[k] !== '') {
+                            n[cleanKey] = fRow[k];
+                            n[k] = fRow[k];
+                        } else {
+                            n[cleanKey] = rRow[k];
+                            n[k] = rRow[k];
+                        }
                     });
-                    return n;
-                });
+                    normalized.push(n);
+                }
+
                 this.ntExcelRows = normalized.map((row, idx) => this.validateNtRow(row, idx + 2));
                 this.ntValidated = false;
                 this.ntExcelDialogVisible = true;
@@ -5114,17 +5191,138 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
         return options.find((opt) => opt.label?.toString().toLowerCase() === val || opt.value?.toString().toLowerCase() === val || opt.name?.toString().toLowerCase() === val) || null;
     }
 
-    private parseExcelDate(val: any): Date | null {
-        if (!val) return null;
-        if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
-        const str = val.toString().trim();
-        if (!str) return null;
-        const d = new Date(str);
-        return isNaN(d.getTime()) ? null : d;
+    private getExcelRowValue(row: any, ...keys: string[]): any {
+        if (!row || typeof row !== 'object') return undefined;
+        // 1. Exact match on candidate keys
+        for (const k of keys) {
+            if (row[k] !== undefined && row[k] !== null && row[k] !== '') {
+                return row[k];
+            }
+        }
+        // 2. Normalized match (remove non-alphanumeric, lowercase)
+        const normalizedCandidates = keys.map((k) => k.replace(/[^a-zA-Z0-9]/g, '').toLowerCase());
+        const rowKeys = Object.keys(row);
+        for (const rk of rowKeys) {
+            const normRk = rk.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+            if (normalizedCandidates.includes(normRk)) {
+                if (row[rk] !== undefined && row[rk] !== null && row[rk] !== '') {
+                    return row[rk];
+                }
+            }
+        }
+        // 3. Substring match for candidates with length >= 4
+        for (const rk of rowKeys) {
+            const normRk = rk.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+            for (const cand of normalizedCandidates) {
+                if (cand.length >= 4 && (normRk.startsWith(cand) || normRk.includes(cand))) {
+                    if (row[rk] !== undefined && row[rk] !== null && row[rk] !== '') {
+                        return row[rk];
+                    }
+                }
+            }
+        }
+        return undefined;
     }
 
-    // Returns "YYYY-MM-DD" string for storage in row.mapped  compatible with
-    // input[type=date] binding. Returns null if the value is invalid.
+    private parseExcelDate(val: any): Date | null {
+        if (val === undefined || val === null || val === '') return null;
+
+        // 1. Native Date instance
+        if (val instanceof Date) {
+            if (isNaN(val.getTime())) return null;
+            if (val.getUTCHours() === 0 && val.getUTCMinutes() === 0 && val.getUTCSeconds() === 0 && val.getHours() !== 0) {
+                return new Date(val.getUTCFullYear(), val.getUTCMonth(), val.getUTCDate());
+            }
+            return new Date(val.getFullYear(), val.getMonth(), val.getDate());
+        }
+
+        // 2. Excel numeric serial date (e.g. 45658 or "45658")
+        if (typeof val === 'number' || (typeof val === 'string' && /^\d+(\.\d+)?$/.test(val.trim()))) {
+            const num = typeof val === 'number' ? val : parseFloat(val.trim());
+            if (!isNaN(num) && num > 0 && num < 2958465) {
+                const msPerDay = 86400 * 1000;
+                const totalMs = Math.round((num - 25569) * msPerDay);
+                const utcDate = new Date(totalMs);
+                if (!isNaN(utcDate.getTime())) {
+                    return new Date(utcDate.getUTCFullYear(), utcDate.getUTCMonth(), utcDate.getUTCDate());
+                }
+            }
+        }
+
+        const str = val.toString().trim();
+        if (!str) return null;
+
+        // 3. YYYY-MM-DD or YYYY/MM/DD or YYYY.MM.DD
+        const ymdMatch = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/);
+        if (ymdMatch) {
+            const y = parseInt(ymdMatch[1], 10);
+            const m = parseInt(ymdMatch[2], 10) - 1;
+            const d = parseInt(ymdMatch[3], 10);
+            const dt = new Date(y, m, d);
+            if (!isNaN(dt.getTime()) && dt.getFullYear() === y && dt.getMonth() === m && dt.getDate() === d) {
+                return dt;
+            }
+        }
+
+        // 4. DD-MM-YYYY or DD/MM/YYYY or DD.MM.YYYY
+        const dmyMatch = str.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:[T\s].*)?$/);
+        if (dmyMatch) {
+            let part1 = parseInt(dmyMatch[1], 10);
+            let part2 = parseInt(dmyMatch[2], 10);
+            const y = parseInt(dmyMatch[3], 10);
+            let d = part1;
+            let m = part2 - 1;
+
+            if (part1 <= 12 && part2 > 12) {
+                d = part2;
+                m = part1 - 1;
+            }
+            const dt = new Date(y, m, d);
+            if (!isNaN(dt.getTime()) && dt.getFullYear() === y && dt.getMonth() === m && dt.getDate() === d) {
+                return dt;
+            }
+        }
+
+        // 5. DD-MMM-YYYY or DD MMM YYYY or DD-MMM-YY (e.g. 01-Jan-2025, 27-Oct-26, 15 Nov 2024)
+        const monthMap: Record<string, number> = {
+            jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+            jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+        };
+        const dMmmYMatch = str.match(/^(\d{1,2})[-/\s]([a-zA-Z]{3,9})[-/\s](\d{2,4})$/);
+        if (dMmmYMatch) {
+            const d = parseInt(dMmmYMatch[1], 10);
+            const mStr = dMmmYMatch[2].substring(0, 3).toLowerCase();
+            let y = parseInt(dMmmYMatch[3], 10);
+            if (y < 100) y += y < 50 ? 2000 : 1900;
+            if (monthMap[mStr] !== undefined) {
+                const dt = new Date(y, monthMap[mStr], d);
+                if (!isNaN(dt.getTime())) return dt;
+            }
+        }
+
+        // 6. MMM-DD-YYYY or MMM DD, YYYY (e.g. Oct 27, 2026)
+        const mmmDYMatch = str.match(/^([a-zA-Z]{3,9})[-/\s](\d{1,2})[,\s]+(\d{2,4})$/);
+        if (mmmDYMatch) {
+            const mStr = mmmDYMatch[1].substring(0, 3).toLowerCase();
+            const d = parseInt(mmmDYMatch[2], 10);
+            let y = parseInt(mmmDYMatch[3], 10);
+            if (y < 100) y += y < 50 ? 2000 : 1900;
+            if (monthMap[mStr] !== undefined) {
+                const dt = new Date(y, monthMap[mStr], d);
+                if (!isNaN(dt.getTime())) return dt;
+            }
+        }
+
+        // 7. General fallback
+        const fallback = new Date(str);
+        if (!isNaN(fallback.getTime())) {
+            return new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
+        }
+
+        return null;
+    }
+
+    // Returns "YYYY-MM-DD" string for storage or comparison. Returns null if invalid.
     private parseExcelDateString(val: any): string | null {
         const d = this.parseExcelDate(val);
         if (!d) return null;
@@ -5203,17 +5401,49 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
             errors.push('Increment Rate must be a non-negative number');
         }
 
-        const startDate = this.parseExcelDate(row['Start Date']);
-        const startDateStr = this.parseExcelDateString(row['Start Date']);
-        if (!row['Start Date']?.toString().trim()) errors.push('Start Date is required');
-        else if (!startDate) errors.push(`Start Date "${row['Start Date']}" is invalid  use YYYY-MM-DD`);
+        const rawStartVal = this.getExcelRowValue(
+            row,
+            'Start Date',
+            'StartDate',
+            'Start_Date',
+            'From Date',
+            'FromDate',
+            'Valid From',
+            'ValidFrom',
+            'Contract Start Date',
+            'Effective Date'
+        );
+        const startDate = this.parseExcelDate(rawStartVal);
+        if (rawStartVal === undefined || rawStartVal === null || rawStartVal === '') {
+            errors.push('Start Date is required');
+        } else if (!startDate) {
+            errors.push(`Start Date "${rawStartVal}" is invalid — use YYYY-MM-DD or DD-MM-YYYY`);
+        }
 
-        const endDate = this.parseExcelDate(row['End Date']);
-        const endDateStr = this.parseExcelDateString(row['End Date']);
-        if (!row['End Date']?.toString().trim()) errors.push('End Date is required');
-        else if (!endDate) errors.push(`End Date "${row['End Date']}" is invalid  use YYYY-MM-DD`);
+        const rawEndVal = this.getExcelRowValue(
+            row,
+            'End Date',
+            'EndDate',
+            'End_Date',
+            'To Date',
+            'ToDate',
+            'Valid To',
+            'ValidTo',
+            'Valid Till',
+            'ValidTill',
+            'Contract End Date',
+            'Expiry Date'
+        );
+        const endDate = this.parseExcelDate(rawEndVal);
+        if (rawEndVal === undefined || rawEndVal === null || rawEndVal === '') {
+            errors.push('End Date is required');
+        } else if (!endDate) {
+            errors.push(`End Date "${rawEndVal}" is invalid — use YYYY-MM-DD or DD-MM-YYYY`);
+        }
 
-        if (startDate && endDate && startDate > endDate) errors.push('Start Date cannot be greater than End Date');
+        if (startDate && endDate && startDate > endDate) {
+            errors.push('Start Date cannot be greater than End Date');
+        }
 
         const chargeTypeStr = (row['Charge Type'] ?? row['ChargeTypeId'] ?? row['ChargeType'] ?? row['Charge Type Name'] ?? row['ChargeType '])?.toString().trim() || null;
         const includingChargeTypeStr = row['Including Charge Type']?.toString().trim() || null;
@@ -5225,6 +5455,7 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
         }
 
         return {
+            rowNum,
             raw: row,
             errors,
             serverErrors: [],
@@ -5244,8 +5475,8 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
                 km: isNaN(km) ? null : km,
                 transitUom: row['Transit UOM']?.toString().trim() || null,
                 transitTime: isNaN(transitTime) ? null : transitTime,
-                startDate: startDateStr,
-                endDate: endDateStr,
+                startDate: startDate,
+                endDate: endDate,
                 freightRate: isNaN(freightRate) ? null : freightRate,
                 rateBasisCode: row['Rate Basis']?.toString().trim() || null,
                 rateBasisUom: (row['Rate Basis UOM'] ?? row['Rate Basis Uom'] ?? row['Rate Basis UOM '] ?? row['Rate Basis Uom '])?.toString().trim() || null,
@@ -5281,17 +5512,49 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
             errors.push('Increment Rate must be a non-negative number');
         }
 
-        const startDate = this.parseExcelDate(row['Start Date']);
-        const startDateStr = this.parseExcelDateString(row['Start Date']);
-        if (!row['Start Date']?.toString().trim()) errors.push('Start Date is required');
-        else if (!startDate) errors.push(`Start Date "${row['Start Date']}" is invalid  use YYYY-MM-DD`);
+        const rawStartVal = this.getExcelRowValue(
+            row,
+            'Start Date',
+            'StartDate',
+            'Start_Date',
+            'From Date',
+            'FromDate',
+            'Valid From',
+            'ValidFrom',
+            'Contract Start Date',
+            'Effective Date'
+        );
+        const startDate = this.parseExcelDate(rawStartVal);
+        if (rawStartVal === undefined || rawStartVal === null || rawStartVal === '') {
+            errors.push('Start Date is required');
+        } else if (!startDate) {
+            errors.push(`Start Date "${rawStartVal}" is invalid — use YYYY-MM-DD or DD-MM-YYYY`);
+        }
 
-        const endDate = this.parseExcelDate(row['End Date']);
-        const endDateStr = this.parseExcelDateString(row['End Date']);
-        if (!row['End Date']?.toString().trim()) errors.push('End Date is required');
-        else if (!endDate) errors.push(`End Date "${row['End Date']}" is invalid  use YYYY-MM-DD`);
+        const rawEndVal = this.getExcelRowValue(
+            row,
+            'End Date',
+            'EndDate',
+            'End_Date',
+            'To Date',
+            'ToDate',
+            'Valid To',
+            'ValidTo',
+            'Valid Till',
+            'ValidTill',
+            'Contract End Date',
+            'Expiry Date'
+        );
+        const endDate = this.parseExcelDate(rawEndVal);
+        if (rawEndVal === undefined || rawEndVal === null || rawEndVal === '') {
+            errors.push('End Date is required');
+        } else if (!endDate) {
+            errors.push(`End Date "${rawEndVal}" is invalid — use YYYY-MM-DD or DD-MM-YYYY`);
+        }
 
-        if (startDate && endDate && startDate > endDate) errors.push('Start Date cannot be greater than End Date');
+        if (startDate && endDate && startDate > endDate) {
+            errors.push('Start Date cannot be greater than End Date');
+        }
 
         // here am checking for all the headers
         const ntChargeTypeStr = (row['Charge Type'] ?? row['ChargeTypeId'] ?? row['ChargeType '])?.toString().trim() || null;
@@ -5304,6 +5567,7 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
         }
 
         return {
+            rowNum,
             raw: row,
             errors,
             serverErrors: [],
@@ -5318,8 +5582,8 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
                 materialGroup: (row['Material Group'] ?? row['Material Type'])?.toString().trim() || null,
                 geoType: row['Geo Type']?.toString().trim() || null,
                 GeoName: row['Geo Name']?.toString().trim() || null,
-                startDate: startDateStr,
-                endDate: endDateStr,
+                startDate: startDate,
+                endDate: endDate,
                 freightRate: isNaN(freightRate) ? null : freightRate,
                 rateBasisCode: row['Rate Basis']?.toString().trim() || null,
                 rateBasisUom: (row['Rate Basis UOM'] ?? row['Rate Basis Uom'] ?? row['Rate Basis UOM '] ?? row['Rate Basis Uom '])?.toString().trim() || null,
@@ -5593,10 +5857,10 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // --- VALIDATE Transport Excel (API call ? then dedup with resolved IDs) -----
     validateTransportExcel(): void {
-        const selectedRows = this.transportExcelRows.filter((r) => r.isValid && r.selected);
+        const selectedRows = this.transportExcelRows.filter((r) => r.isValid && (r.selected || !r.serverValid || r.editing || !r.validated));
         if (!selectedRows.length) return;
 
-        this.transportExcelRows.forEach((r) => {
+        selectedRows.forEach((r) => {
             r.serverErrors = [];
             r.serverValid = false;
             r.validated = false;
@@ -5693,8 +5957,8 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // --- SUBMIT Transport Excel ---------------------------------------
     submitTransportExcel(): void {
-        if (!this.transportValidated) return;
-        const validRows = this.transportExcelRows.filter((r) => r.isValid && r.serverValid && r.selected);
+        const validRows = this.transportExcelRows.filter((r) => r.isValid && r.serverValid && !this.hasRowError(r) && r.selected);
+        if (!validRows.length) return;
         validRows.forEach((r) => {
             this.rateCharts.push(
                 this.fb.group(
@@ -5733,18 +5997,29 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
             );
         });
         this._updateRateChartsSignal();
-        this.transportExcelDialogVisible = false;
-        this.transportExcelRows = [];
-        this.transportValidated = false;
+
+        // Remove the imported rows from transportExcelRows
+        this.transportExcelRows = this.transportExcelRows.filter((r) => !validRows.includes(r));
+
+        if (this.transportExcelRows.length === 0) {
+            this.transportExcelDialogVisible = false;
+            this.transportValidated = false;
+            this.utilityService.showSuccess(this.t('info.allRateChartsImported', 'All rate charts imported successfully.'));
+        } else {
+            this.transportValidated = false;
+            this.utilityService.showSuccess(
+                this.t('info.partialRateChartsImported', `${validRows.length} verified row(s) imported successfully. Please fix the remaining ${this.transportExcelRows.length} row(s) and validate again.`)
+            );
+        }
         this.cdr.markForCheck();
     }
 
     // --- VALIDATE NT Excel (dedup + API call) -------------------------
     validateNtExcel(): void {
-        const selectedRows = this.ntExcelRows.filter((r) => r.isValid && r.selected);
+        const selectedRows = this.ntExcelRows.filter((r) => r.isValid && (r.selected || !r.serverValid || r.editing || !r.validated));
         if (!selectedRows.length) return;
 
-        this.ntExcelRows.forEach((r) => {
+        selectedRows.forEach((r) => {
             r.serverErrors = [];
             r.serverValid = false;
             r.validated = false;
@@ -5837,8 +6112,8 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // --- SUBMIT NT Excel ----------------------------------------------
     submitNtExcel(): void {
-        if (!this.ntValidated) return;
-        const validRows = this.ntExcelRows.filter((r) => r.isValid && r.serverValid && r.selected);
+        const validRows = this.ntExcelRows.filter((r) => r.isValid && r.serverValid && !this.hasRowError(r) && r.selected);
+        if (!validRows.length) return;
         validRows.forEach((r) => {
             this.ntRateCharts.push(
                 this.fb.group(
@@ -5871,9 +6146,20 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
             );
         });
         this._updateNtRateChartsSignal();
-        this.ntExcelDialogVisible = false;
-        this.ntExcelRows = [];
-        this.ntValidated = false;
+
+        // Remove the imported rows from ntExcelRows
+        this.ntExcelRows = this.ntExcelRows.filter((r) => !validRows.includes(r));
+
+        if (this.ntExcelRows.length === 0) {
+            this.ntExcelDialogVisible = false;
+            this.ntValidated = false;
+            this.utilityService.showSuccess(this.t('info.allNtRateChartsImported', 'All Non-Transport rate charts imported successfully.'));
+        } else {
+            this.ntValidated = false;
+            this.utilityService.showSuccess(
+                this.t('info.partialNtRateChartsImported', `${validRows.length} verified row(s) imported successfully. Please fix the remaining ${this.ntExcelRows.length} row(s) and validate again.`)
+            );
+        }
         this.cdr.markForCheck();
     }
 
@@ -5900,7 +6186,6 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
         const errs: string[] = [];
         if (!m.service?.trim()) errs.push('Service is required');
         if (!m.subService?.trim()) errs.push('Sub Service is required');
-        if (!m.vehicleType?.trim()) errs.push('Vehicle Type is required');
         if (!m.geoType?.trim()) errs.push('Geo Type is required');
         if (!m.fromGeoName?.trim()) errs.push('From Geo Name is required');
         // if (!m.fromDeliveryZone?.trim()) errs.push('From Delivery Zone is required');
@@ -5913,6 +6198,22 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
         if (m.freightRate === null || m.freightRate === undefined || isNaN(Number(m.freightRate))) errs.push('Rate must be a non-negative number');
         if (m.baseValue !== null && m.baseValue !== undefined && m.baseValue !== '' && isNaN(Number(m.baseValue))) errs.push('Base Value must be a non-negative number');
         if (m.incrementRate !== null && m.incrementRate !== undefined && m.incrementRate !== '' && isNaN(Number(m.incrementRate))) errs.push('Increment Rate must be a non-negative number');
+
+        const startDate = this.parseExcelDate(m.startDate);
+        const endDate = this.parseExcelDate(m.endDate);
+        if (!m.startDate) {
+            errs.push('Start Date is required');
+        } else if (!startDate) {
+            errs.push('Start Date is invalid — use YYYY-MM-DD or DD-MM-YYYY');
+        }
+        if (!m.endDate) {
+            errs.push('End Date is required');
+        } else if (!endDate) {
+            errs.push('End Date is invalid — use YYYY-MM-DD or DD-MM-YYYY');
+        }
+        if (startDate && endDate && startDate > endDate) {
+            errs.push('Start Date cannot be greater than End Date');
+        }
 
         // Offline mutual exclusion check between Charge Type and Services Included
         if (m.chargeType && m.includingChargeType) {
@@ -5945,6 +6246,22 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
         if (m.freightRate === null || m.freightRate === undefined || isNaN(Number(m.freightRate))) errs.push('Rate must be a non-negative number');
         if (m.baseValue !== null && m.baseValue !== undefined && m.baseValue !== '' && isNaN(Number(m.baseValue))) errs.push('Base Value must be a non-negative number');
         if (m.incrementRate !== null && m.incrementRate !== undefined && m.incrementRate !== '' && isNaN(Number(m.incrementRate))) errs.push('Increment Rate must be a non-negative number');
+
+        const startDate = this.parseExcelDate(m.startDate);
+        const endDate = this.parseExcelDate(m.endDate);
+        if (!m.startDate) {
+            errs.push('Start Date is required');
+        } else if (!startDate) {
+            errs.push('Start Date is invalid — use YYYY-MM-DD or DD-MM-YYYY');
+        }
+        if (!m.endDate) {
+            errs.push('End Date is required');
+        } else if (!endDate) {
+            errs.push('End Date is invalid — use YYYY-MM-DD or DD-MM-YYYY');
+        }
+        if (startDate && endDate && startDate > endDate) {
+            errs.push('Start Date cannot be greater than End Date');
+        }
 
         // Offline mutual exclusion check between Charge Type and Services Included
         if (m.chargeType && m.includingChargeType) {
@@ -6197,10 +6514,10 @@ export class ContractFormComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     toggleAllTransportRows(checked: boolean): void {
-        this.transportExcelRows.filter((r) => r.isValid).forEach((r) => (r.selected = checked));
+        this.transportExcelRows.filter((r) => r.isValid && !this.hasRowError(r)).forEach((r) => (r.selected = checked));
     }
     toggleAllNtRows(checked: boolean): void {
-        this.ntExcelRows.filter((r) => r.isValid).forEach((r) => (r.selected = checked));
+        this.ntExcelRows.filter((r) => r.isValid && !this.hasRowError(r)).forEach((r) => (r.selected = checked));
     }
 
     getDisplayLabel(options: any[], id: any): string {

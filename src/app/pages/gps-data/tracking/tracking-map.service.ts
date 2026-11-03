@@ -44,6 +44,8 @@ export class TrackingMapService {
     satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
   };
 
+  private resizeObserver?: ResizeObserver;
+
   constructor(private ngZone: NgZone) {}
 
   // ─── Init ──────────────────────────────────────────────────────────────────
@@ -51,20 +53,89 @@ export class TrackingMapService {
   initMap(containerId: string): void {
     if (this.map) { this.map.remove(); }
 
-    this.map = L.map(containerId, {
+    const containerEl = document.getElementById(containerId);
+    if (!containerEl) return;
+
+    this.map = L.map(containerEl, {
       center: [22.5, 79],
       zoom: 5,
       zoomControl: true,
       attributionControl: false
     });
 
-    this.tileLayer = L.tileLayer(this.TILE_LAYERS.map, {
-      maxZoom: 19, attribution: '© OpenStreetMap'
-    }).addTo(this.map);
+    this.tileLayer = this.createTileLayer('map').addTo(this.map);
 
     L.control.attribution({ position: 'bottomright', prefix: false }).addTo(this.map);
     this.initClusterGroup();
     this.fitIndia();
+
+    // Auto-sync Leaflet bounds with container resizes to prevent grey unloaded zones
+    this.setupResizeObserver(containerEl);
+
+    // Initial resize syncs once layout settles
+    setTimeout(() => this.invalidateSize(), 100);
+    setTimeout(() => this.invalidateSize(), 350);
+  }
+
+  private setupResizeObserver(containerEl: HTMLElement): void {
+    this.resizeObserver?.disconnect();
+    if (typeof ResizeObserver !== 'undefined') {
+      let rafId: number | null = null;
+      this.resizeObserver = new ResizeObserver(() => {
+        if (rafId !== null) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          this.invalidateSize();
+        });
+      });
+      this.resizeObserver.observe(containerEl);
+    }
+  }
+
+  private createTileLayer(type: 'map' | 'satellite'): L.TileLayer {
+    const isSatellite = type === 'satellite';
+    const url = isSatellite ? this.TILE_LAYERS.satellite : this.TILE_LAYERS.map;
+
+    const layer = L.tileLayer(url, {
+      maxZoom: 19,
+      maxNativeZoom: isSatellite ? 18 : 19,
+      keepBuffer: 8,
+      updateWhenIdle: false,
+      updateWhenZooming: false,
+      crossOrigin: true,
+      subdomains: isSatellite ? ['server', 'services'] : ['a', 'b', 'c'],
+      attribution: isSatellite
+        ? '© Esri, Maxar, Earthstar Geographics'
+        : '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'
+    });
+
+    // Automatic fallback & retry on tile loading errors (rate limit 429, timeouts)
+    layer.on('tileerror', (event: any) => {
+      const tile = event?.tile as HTMLImageElement;
+      if (!tile) return;
+
+      const currentRetry = Number(tile.dataset['retryCount'] || '0');
+      if (currentRetry < 2) {
+        tile.dataset['retryCount'] = String(currentRetry + 1);
+
+        const coords = event.coords;
+        if (!isSatellite && coords) {
+          // If OpenStreetMap drops a tile, seamlessly fallback to high-availability CartoDB Voyager mirror
+          const sub = ['a', 'b', 'c', 'd'][Math.floor(Math.random() * 4)];
+          const fallbackUrl = `https://${sub}.basemaps.cartocdn.com/rastertiles/voyager/${coords.z}/${coords.x}/${coords.y}.png`;
+          setTimeout(() => {
+            tile.src = fallbackUrl;
+          }, 200);
+        } else {
+          const originalSrc = tile.src;
+          setTimeout(() => {
+            tile.src = originalSrc;
+          }, 300);
+        }
+      }
+    });
+
+    return layer;
   }
 
   private initClusterGroup(): void {
@@ -187,22 +258,23 @@ export class TrackingMapService {
   // ─── Map Type ─────────────────────────────────────────────────────────────
 
   setMapType(type: 'map' | 'satellite'): void {
-    if (!this.map || !this.tileLayer) return;
-    this.map.removeLayer(this.tileLayer);
-    this.tileLayer = L.tileLayer(this.TILE_LAYERS[type], { maxZoom: 19 }).addTo(this.map);
+    if (!this.map) return;
     if (this.tileLayer) {
-      this.tileLayer.bringToBack();
+      this.map.removeLayer(this.tileLayer);
     }
+    this.tileLayer = this.createTileLayer(type).addTo(this.map);
+    this.tileLayer.bringToBack();
   }
 
   // ─── Playback ─────────────────────────────────────────────────────────────
 
-  startPlayback(session: PlaybackSession, speed: PlaybackSpeed): void {
-    this.stopPlayback();
+  displayPlaybackRoute(session: PlaybackSession): void {
+    this.pausePlayback();
+    this.clearPlaybackLayers();
     this.playbackSession = session;
     this.currentPointIndex = 0;
 
-    if (!this.map || session.points.length === 0) return;
+    if (!this.map || !session.points || session.points.length === 0) return;
 
     this.cumulativeDistances = buildCumulativeDistances(session.points);
     const totalKm = this.cumulativeDistances[this.cumulativeDistances.length - 1];
@@ -224,7 +296,7 @@ export class TrackingMapService {
         if (!this.map || !this.playbackPolylineFull) return;
         this.map.invalidateSize();
         this.map.fitBounds(this.playbackPolylineFull.getBounds(), { padding: [60, 60] });
-      }, 350);
+      }, 250);
     }
 
     // Arrow markers along route
@@ -245,11 +317,31 @@ export class TrackingMapService {
       interactive: false
     }).addTo(this.map);
 
+    const nextPt = session.points[Math.min(1, session.points.length - 1)];
+    const angle = this.bearing(firstPt.lat, firstPt.lng, nextPt.lat, nextPt.lng);
+
     this.playbackMarker = L.marker([firstPt.lat, firstPt.lng], {
-      icon: this.buildPlaybackTruckIcon(firstPt.speed, firstPt.eventType, 0),
+      icon: this.buildPlaybackTruckIcon(firstPt.speed, firstPt.eventType, angle),
       zIndexOffset: 1000
     }).addTo(this.map);
 
+    this.ngZone.run(() => this.onPlaybackProgressCb?.({
+      progress: 0,
+      point: firstPt,
+      coveredKm: 0,
+      remainingKm: parseFloat(totalKm.toFixed(2)),
+      totalKm: parseFloat(totalKm.toFixed(2))
+    }));
+  }
+
+  startPlayback(session: PlaybackSession, speed: PlaybackSpeed): void {
+    if (!this.playbackSession || this.playbackSession !== session || !this.playbackMarker) {
+      this.displayPlaybackRoute(session);
+    } else if (this.currentPointIndex >= session.points.length - 1) {
+      this.stopPlayback();
+    }
+
+    const totalKm = this.cumulativeDistances[this.cumulativeDistances.length - 1] ?? 0;
     this.runPlaybackInterval(speed, totalKm);
   }
 
@@ -295,44 +387,47 @@ export class TrackingMapService {
   }
 
   private runPlaybackInterval(speed: PlaybackSpeed, totalKm: number): void {
+    this.pausePlayback();
     const intervalMs = Math.max(80, 400 / speed);
 
-    this.playbackTimer = setInterval(() => {
-      if (!this.playbackSession) { this.stopPlayback(); return; }
+    this.ngZone.runOutsideAngular(() => {
+      this.playbackTimer = setInterval(() => {
+        if (!this.playbackSession) { this.stopPlayback(); return; }
 
-      const len = this.playbackSession.points.length;
-      if (this.currentPointIndex >= len - 1) {
-        this.currentPointIndex = len - 1;
-        this.pausePlayback();
-        this.ngZone.run(() => this.onPlaybackEndCb?.());
-        return;
-      }
+        const len = this.playbackSession.points.length;
+        if (this.currentPointIndex >= len - 1) {
+          this.currentPointIndex = len - 1;
+          this.pausePlayback();
+          this.ngZone.run(() => this.onPlaybackEndCb?.());
+          return;
+        }
 
-      const pt = this.playbackSession.points[this.currentPointIndex];
-      const nextPt = this.playbackSession.points[Math.min(this.currentPointIndex + 1, len - 1)];
+        const pt = this.playbackSession.points[this.currentPointIndex];
+        const nextPt = this.playbackSession.points[Math.min(this.currentPointIndex + 1, len - 1)];
 
-      this.playbackMarker?.setLatLng([pt.lat, pt.lng]);
+        this.playbackMarker?.setLatLng([pt.lat, pt.lng]);
 
-      // heading for rotation
-      const angle = this.bearing(pt.lat, pt.lng, nextPt.lat, nextPt.lng);
-      this.playbackMarker?.setIcon(this.buildPlaybackTruckIcon(pt.speed, pt.eventType, angle));
+        // heading for rotation
+        const angle = this.bearing(pt.lat, pt.lng, nextPt.lat, nextPt.lng);
+        this.playbackMarker?.setIcon(this.buildPlaybackTruckIcon(pt.speed, pt.eventType, angle));
 
-      // Covered polyline
-      const traveled: [number, number][] = this.playbackSession.points
-        .slice(0, this.currentPointIndex + 1).map(p => [p.lat, p.lng]);
-      this.playbackPolylineCovered?.setLatLngs(traveled);
+        // Covered polyline
+        const traveled: [number, number][] = this.playbackSession.points
+          .slice(0, this.currentPointIndex + 1).map(p => [p.lat, p.lng]);
+        this.playbackPolylineCovered?.setLatLngs(traveled);
 
-      const coveredKm = parseFloat((this.cumulativeDistances[this.currentPointIndex] ?? 0).toFixed(2));
-      const remainingKm = parseFloat((totalKm - coveredKm).toFixed(2));
-      const progress = Math.round((this.currentPointIndex / (len - 1)) * 100);
+        const coveredKm = parseFloat((this.cumulativeDistances[this.currentPointIndex] ?? 0).toFixed(2));
+        const remainingKm = parseFloat((totalKm - coveredKm).toFixed(2));
+        const progress = Math.round((this.currentPointIndex / (len - 1)) * 100);
 
-      this.ngZone.run(() => this.onPlaybackProgressCb?.({
-        progress, point: pt,
-        coveredKm, remainingKm, totalKm: parseFloat(totalKm.toFixed(2))
-      }));
+        this.ngZone.run(() => this.onPlaybackProgressCb?.({
+          progress, point: pt,
+          coveredKm, remainingKm, totalKm: parseFloat(totalKm.toFixed(2))
+        }));
 
-      this.currentPointIndex++;
-    }, intervalMs);
+        this.currentPointIndex++;
+      }, intervalMs);
+    });
   }
 
   pausePlayback(): void {
@@ -345,6 +440,31 @@ export class TrackingMapService {
   }
 
   stopPlayback(): void {
+    this.pausePlayback();
+    this.currentPointIndex = 0;
+
+    if (!this.playbackSession || !this.playbackSession.points || this.playbackSession.points.length === 0) return;
+
+    const firstPt = this.playbackSession.points[0];
+    const nextPt = this.playbackSession.points[Math.min(1, this.playbackSession.points.length - 1)];
+    const angle = this.bearing(firstPt.lat, firstPt.lng, nextPt.lat, nextPt.lng);
+
+    this.playbackMarker?.setLatLng([firstPt.lat, firstPt.lng]);
+    this.playbackMarker?.setIcon(this.buildPlaybackTruckIcon(firstPt.speed, firstPt.eventType, angle));
+    this.playbackPolylineCovered?.setLatLngs([]);
+
+    const totalKm = this.cumulativeDistances[this.cumulativeDistances.length - 1] ?? 0;
+
+    this.ngZone.run(() => this.onPlaybackProgressCb?.({
+      progress: 0,
+      point: firstPt,
+      coveredKm: 0,
+      remainingKm: parseFloat(totalKm.toFixed(2)),
+      totalKm: parseFloat(totalKm.toFixed(2))
+    }));
+  }
+
+  clearPlayback(): void {
     this.pausePlayback();
     this.currentPointIndex = 0;
     this.clearPlaybackLayers();
@@ -429,10 +549,11 @@ export class TrackingMapService {
     const color = eventType === 'running' ? '#1d4ed8'
       : eventType === 'idle' ? '#d97706'
       : '#dc2626';
+    const roundedSpeed = Math.round(Number(speed) || 0);
     return this.buildTruckMarkerIcon({
       color,
       ignition: speed > 0,
-      badgeText: `${speed} km/h`,
+      badgeText: `${roundedSpeed} km/h`,
       angleDeg,
       className: 'playback-div-icon'
     });
@@ -583,10 +704,15 @@ export class TrackingMapService {
 
   // ─── Utilities ────────────────────────────────────────────────────────────
 
-  invalidateSize(): void { this.map?.invalidateSize(); }
+  invalidateSize(): void {
+    if (!this.map) return;
+    this.map.invalidateSize({ debounceMoveend: true });
+  }
 
   destroy(): void {
-    this.stopPlayback();
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
+    this.clearPlayback();
     this.map?.remove();
     this.map = null;
     this.clusterGroup = null;

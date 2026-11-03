@@ -48,6 +48,11 @@ export interface PrintConfig {
   download?: boolean;
 
   /**
+   * Automatically open the system print dialog when the preview loads.
+   */
+  autoPrint?: boolean;
+
+  /**
    * Set to `false` to use `endPoint` as the complete URL — no ID segment will
    * be appended. Useful when the endpoint already encodes all required params.
    * Defaults to `true`.
@@ -160,11 +165,10 @@ export class PrintPreviewService {
 
     const doc = iframe.contentWindow?.document;
     if (doc) {
-      doc.open();
-      doc.write(htmlContent);
-      doc.close();
-
-      iframe.onload = () => {
+      let printed = false;
+      const triggerPrint = () => {
+        if (printed) return;
+        printed = true;
         const win = iframe.contentWindow;
         if (win) {
           fromEvent(win, 'afterprint').pipe(take(1)).subscribe(() => {
@@ -174,6 +178,46 @@ export class PrintPreviewService {
           win.print();
         }
       };
+
+      doc.open();
+      doc.write(htmlContent);
+      doc.close();
+
+      const images = Array.from(doc.images || []);
+      if (images.length === 0) {
+        setTimeout(() => triggerPrint(), 150);
+      } else {
+        const imagePromises = images.map((img) => {
+          if (img.complete && img.naturalWidth > 0) {
+            return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+          }
+          return new Promise<void>((resolve) => {
+            let done = false;
+            const onDone = () => {
+              if (done) return;
+              done = true;
+              if (img.decode) {
+                img.decode().catch(() => {}).then(() => resolve());
+              } else {
+                resolve();
+              }
+            };
+            img.addEventListener('load', onDone, { once: true });
+            img.addEventListener('error', () => {
+              if (done) return;
+              done = true;
+              resolve();
+            }, { once: true });
+          });
+        });
+
+        // Safety timeout so print dialog is never blocked indefinitely
+        const timeoutPromise = new Promise<void>((resolve) => setTimeout(resolve, 3000));
+
+        Promise.race([Promise.all(imagePromises), timeoutPromise]).then(() => {
+          setTimeout(() => triggerPrint(), 150);
+        });
+      }
     } else {
       this.cleanup();
     }

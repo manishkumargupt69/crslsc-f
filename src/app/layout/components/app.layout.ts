@@ -63,6 +63,7 @@ import { AppBreadcrumb } from './app.breadcrumb';
 })
 export class AppLayout implements OnDestroy {
     overlayMenuOpenSubscription: Subscription;
+    private routerSub?: Subscription;
 
     menuOutsideClickListener: any;
 
@@ -105,7 +106,7 @@ export class AppLayout implements OnDestroy {
             }
         });
 
-        this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
+        this.routerSub = this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
             this.hideMenu();
         });
     }
@@ -180,8 +181,18 @@ export class AppLayout implements OnDestroy {
             this.overlayMenuOpenSubscription.unsubscribe();
         }
 
+        if (this.routerSub) {
+            this.routerSub.unsubscribe();
+        }
+
         if (this.menuOutsideClickListener) {
             this.menuOutsideClickListener();
+            this.menuOutsideClickListener = null;
+        }
+
+        if (this.menuScrollListener) {
+            this.menuScrollListener();
+            this.menuScrollListener = null;
         }
     }
 }

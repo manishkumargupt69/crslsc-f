@@ -59,15 +59,6 @@ export class AdminService {
     return this.apiClient.delete(PREFIX_ENDPOINTS.DELETE, 'api', { body: { ids } });
   }
 
-  // product master
-  getProduct(payload: any): Observable<any> {
-    return this.apiClient.post(PRODUCT_ENDPOINTS.GET_ALL, payload);
-  }
-
-  deleteProduct(ids: string[]): Observable<any> {
-    return this.apiClient.delete(PRODUCT_ENDPOINTS.DELETE, 'api', { body: { ids } });
-  }
-
   // Main Parameter
   getMainParameter(payload: any): Observable<any> {
     return this.apiClient.post(MAIN_PARAMETER_ENDPOINTS.GET_ALL, payload);
@@ -75,5 +66,14 @@ export class AdminService {
 
   deleteMainParameter(ids: string[]): Observable<any> {
     return this.apiClient.delete(MAIN_PARAMETER_ENDPOINTS.DELETE, 'api', { body: { ids } });
+  }
+
+  // product master
+  getProduct(payload: any): Observable<any> {
+    return this.apiClient.post(PRODUCT_ENDPOINTS.GET_ALL, payload);
+  }
+
+  deleteProduct(ids: string[]): Observable<any> {
+    return this.apiClient.delete(PRODUCT_ENDPOINTS.DELETE, 'api', { body: { ids } });
   }
 }

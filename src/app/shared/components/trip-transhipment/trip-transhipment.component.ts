@@ -10,14 +10,14 @@ import { TagModule } from 'primeng/tag';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SortableFilterTableComponent, SortableFilterColumn } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
 import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.component';
-import { DynamicMapViewerComponent, DynamicMapPoint } from '@/shared/components/dynamic-map-viewer/dynamic-map-viewer.component';
+import { DynamicMapViewerComponent, DynamicMapPoint, DynamicMapVehicleMarker } from '@/shared/components/dynamic-map-viewer/dynamic-map-viewer.component';
 import { TooltipModule } from 'primeng/tooltip';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { UtilityService } from '@/layout/service/utility.service';
 import { ScannerService } from '@/core/services/scanner.service';
 import { OlaMapsService } from '@/core/ola-maps/ola-maps.service';
-import { VEHICLE_ENDPOINTS, DRIVER_MASTER_ENDPOINTS, QUICK_CODE_ENDPOINTS, CITY_ENDPOINTS } from '@/apiEndPoint';
-import { TripTranshipmentService } from './trip-transhipment.service';
+import { TRIP_ENDPOINTS, VEHICLE_ENDPOINTS, DRIVER_MASTER_ENDPOINTS, QUICK_CODE_ENDPOINTS, CITY_ENDPOINTS } from '@/apiEndPoint';
+import { TripTranshipmentService, TripTranshipmentPayload } from './trip-transhipment.service';
 import { ChangeDetectorRef, signal, WritableSignal, computed, OnDestroy } from '@angular/core';
 import { ConfirmationService } from 'primeng/api';
 
@@ -61,10 +61,12 @@ export class TripTranshipmentComponent implements OnDestroy {
   isScanningActive = signal<boolean>(false);
   scannerStatus = signal<string>('Stopped');
   lastScannedGhu = signal<string | null>(null);
+  scannerBuffer = signal<string>('');
   
   private scanQueue: string[] = [];
   private isProcessingScan = false;
   private scannerSubscription: any;
+  private bufferSubscription: any;
   private deviceAttachedSubscription: any;
   
   isScannerAttached = signal<boolean>(false);
@@ -76,6 +78,7 @@ export class TripTranshipmentComponent implements OnDestroy {
   
   balanceGhus: any[] = [];
   shiftedGhus: any[] = [];
+  totalBalanceGhuCount: number = 0;
   selectedBalanceGhus: any[] = [];
   selectedShiftedGhus: any[] = [];
   toLocation: string | null = null;
@@ -88,6 +91,7 @@ export class TripTranshipmentComponent implements OnDestroy {
 
   routeMapVisible = false;
   routeMapPoints: DynamicMapPoint[] = [];
+  routeVehicleMarker: DynamicMapVehicleMarker | null = null;
   isRouteLoading = false;
   waypointRequestId = 0;
 
@@ -109,7 +113,7 @@ export class TripTranshipmentComponent implements OnDestroy {
 
   cityPayload = {
     filters: {},
-    select: { id: 1, name: 1 },
+    select: { id: 1, name: 1, latitude: 1, longitude: 1 },
     sortBy: 'name',
     sortOrder: 'asc'
   };
@@ -128,11 +132,12 @@ export class TripTranshipmentComponent implements OnDestroy {
       vehicleStatus:{codeValue: { in: ['DNA', 'Available'] }}
     },
     select:{
-      id: 1,
-      vehicleNumber: 1,
-      driverId: 1,
-      driverName: 1,
-      ownershipType: 1
+      id: true,
+      vehicleNumber: true,
+      driverId: true,
+      driverName: true,
+      ownershipType: true,
+      currentGPSStatus: true
     },
     sortBy: 'vehicleNumber',
     sortOrder: 'asc'
@@ -185,12 +190,24 @@ export class TripTranshipmentComponent implements OnDestroy {
   open(tripId: string, tripNumber?: string, balanceGhus?: any[], toLocation?: string, toCityId?: string, currentTravelledDistance?: number, remainingRouteSegments?: any[]) {
     this.tripId = tripId;
     this.tripNumber = tripNumber || null;
-    this.balanceGhus = balanceGhus ? [...balanceGhus] : [];
+    this.balanceGhus = (balanceGhus || []).map(g => {
+      const serialNum = g.serialNo || g.serialNumber || g.ghuSl || g.ghuNumber || g.number || (typeof g === 'string' ? g : '');
+      const ghuName = g.ghuNameCode || g.ghuName || g.name || serialNum;
+      return {
+        ...g,
+        ghuSl: serialNum,
+        ghuNumber: serialNum,
+        ghuName: ghuName,
+        cnNumber: g.cnNumber || ''
+      };
+    });
     this.shiftedGhus = [];
+    this.totalBalanceGhuCount = this.balanceGhus.length;
     this.selectedBalanceGhus = [];
     this.selectedShiftedGhus = [];
     this.toLocation = toLocation || null;
     this.selectedDriverData = null;
+    this.routeVehicleMarker = null;
     
     this.updateMaxDate();
     
@@ -204,7 +221,13 @@ export class TripTranshipmentComponent implements OnDestroy {
     this.originalRemainingSegments = remainingRouteSegments ? JSON.parse(JSON.stringify(remainingRouteSegments)) : [];
     this.displayRouteSegments = [];
     this.selectedFromCityName = null;
-    this.remainingDistance = this.originalRemainingSegments.reduce((sum, seg) => sum + Number(seg.distance || 0), 0);
+    const totalRemaining = this.originalRemainingSegments.reduce((sum, seg) => sum + Number(seg.distance || 0), 0);
+    this.remainingDistance = totalRemaining > 0 ? (totalRemaining > 1000 ? Math.round((totalRemaining / 1000) * 100) / 100 : Math.round(totalRemaining * 100) / 100) : 0;
+
+    if ((!this.toLocation || this.toLocation === '-') && this.originalRemainingSegments.length > 0) {
+      const lastSeg = this.originalRemainingSegments[this.originalRemainingSegments.length - 1];
+      this.toLocation = lastSeg?.location || lastSeg?.segmentName || (typeof lastSeg?.toLocation === 'object' ? lastSeg.toLocation?.name : lastSeg?.toLocation) || null;
+    }
 
     this.form.reset({
       ownershipType: null,
@@ -234,6 +257,13 @@ export class TripTranshipmentComponent implements OnDestroy {
       });
     }
 
+    if (!this.bufferSubscription) {
+      this.bufferSubscription = this.scannerService.getBufferObservable().subscribe(buf => {
+        this.scannerBuffer.set(buf);
+        this.cdr.markForCheck();
+      });
+    }
+
     if (!this.deviceAttachedSubscription) {
       this.deviceAttachedSubscription = this.scannerService.getDeviceAttachedObservable().subscribe(attached => {
         this.isScannerAttached.set(attached);
@@ -252,6 +282,9 @@ export class TripTranshipmentComponent implements OnDestroy {
     if (this.scannerSubscription) {
       this.scannerSubscription.unsubscribe();
     }
+    if (this.bufferSubscription) {
+      this.bufferSubscription.unsubscribe();
+    }
     if (this.deviceAttachedSubscription) {
       this.deviceAttachedSubscription.unsubscribe();
     }
@@ -263,9 +296,9 @@ export class TripTranshipmentComponent implements OnDestroy {
 
   onFromCitySelect(event: any) {
     const selectedCity = event?.data || event;
-    this.selectedFromCityName = selectedCity?.name || null;
-    this.selectedFromCityLat = selectedCity?.latitude || selectedCity?.lat || null;
-    this.selectedFromCityLng = selectedCity?.longitude || selectedCity?.lng || null;
+    this.selectedFromCityName = selectedCity?.name || selectedCity?.cityName || selectedCity?.label || null;
+    this.selectedFromCityLat = Number(selectedCity?.latitude ?? selectedCity?.lat ?? 0) || null;
+    this.selectedFromCityLng = Number(selectedCity?.longitude ?? selectedCity?.lng ?? 0) || null;
     this.updateDisplayRouteSegments();
   }
 
@@ -315,7 +348,7 @@ export class TripTranshipmentComponent implements OnDestroy {
   }
 
   onOpenRouteMap(): void {
-    if (!this.displayRouteSegments || !this.displayRouteSegments.length) {
+    if ((!this.displayRouteSegments || !this.displayRouteSegments.length) && !this.routeVehicleMarker) {
       this.utilityService.showWarn(this.t('errorMessages.noRouteLocationsForMap', 'No route locations available to show on map.'), this.t('buttons.close', 'Close'));
       return;
     }
@@ -325,7 +358,7 @@ export class TripTranshipmentComponent implements OnDestroy {
   }
 
   private updateRouteMapPoints(): void {
-    this.routeMapPoints = this.displayRouteSegments.map((segment, index) => ({
+    this.routeMapPoints = (this.displayRouteSegments || []).map((segment, index) => ({
       id: segment.location || segment.segmentName || `segment-${index}`,
       location: segment.location || segment.segmentName,
       lat: Number(segment.lat || 0),
@@ -381,13 +414,24 @@ export class TripTranshipmentComponent implements OnDestroy {
     let runningBalance = 0;
     
     for (const point of points) {
-      runningBalance += Number(point.pickupWeight || 0);
-      runningBalance -= Number(point.deliveryWeight || 0);
+      const pickupWeight = Number(point.pickupWeight || 0);
+      const deliveryWeight = Number(point.deliveryWeight || 0);
+      const availableLoad = runningBalance + pickupWeight;
+      runningBalance = availableLoad - deliveryWeight;
       
-      if (runningBalance < 0) {
+      if (Math.abs(runningBalance) < 0.0001) {
+        runningBalance = 0;
+      }
+      if (runningBalance < -0.0001) {
         return {
           valid: false,
-          message: 'Without loading, unloading cannot be done. Balance weight cannot be negative.'
+          message: availableLoad <= 0 && deliveryWeight > 0
+            ? ((point.unloadCns || []).filter(Boolean).length
+                ? `Without loading, unloading cannot be done at ${point.label || 'this location'} for CN: ${(point.unloadCns || []).filter(Boolean).join(', ')}.`
+                : `Without loading, unloading cannot be done at ${point.label || 'this location'}.`)
+            : ((point.unloadCns || []).filter(Boolean).length
+                ? `Balance weight cannot be negative (${runningBalance.toFixed(3)}) at ${point.label || 'this location'} for CN: ${(point.unloadCns || []).filter(Boolean).join(', ')}.`
+                : `Balance weight cannot be negative (${runningBalance.toFixed(3)}) at ${point.label || 'this location'}.`)
         };
       }
     }
@@ -522,17 +566,22 @@ export class TripTranshipmentComponent implements OnDestroy {
 
     const input = this.scanQueue.shift();
     if (input) {
-      const existsInBalance = this.balanceGhus.find(g => g.ghuNumber === input || g.ghuName === input || g.ghuSl === input);
+      const existsInBalance = this.balanceGhus.find(g =>
+        g.ghuNumber === input || g.ghuName === input || g.ghuSl === input || g.serialNo === input || g.number === input
+      );
       if (existsInBalance) {
-        this.balanceGhus = this.balanceGhus.filter(g => g.ghuSl !== existsInBalance.ghuSl);
+        const idToMatch = existsInBalance.ghuSl || existsInBalance.ghuNumber;
+        this.balanceGhus = this.balanceGhus.filter(g => (g.ghuSl || g.ghuNumber) !== idToMatch);
         this.shiftedGhus = [...this.shiftedGhus, existsInBalance];
         
         // Remove from selected balance if present
-        this.selectedBalanceGhus = this.selectedBalanceGhus.filter(g => g.ghuSl !== existsInBalance.ghuSl);
+        this.selectedBalanceGhus = this.selectedBalanceGhus.filter(g => (g.ghuSl || g.ghuNumber) !== idToMatch);
         this.updateHeaderCheckboxes();
         this.lastScannedGhu.set(existsInBalance.ghuNumber || existsInBalance.ghuSl || input);
       } else {
-        const existsInShifted = this.shiftedGhus.find(g => g.ghuNumber === input || g.ghuName === input || g.ghuSl === input);
+        const existsInShifted = this.shiftedGhus.find(g =>
+          g.ghuNumber === input || g.ghuName === input || g.ghuSl === input || g.serialNo === input || g.number === input
+        );
         if (existsInShifted) {
           this.utilityService.showWarn(this.t('errorMessages.ghuAlreadyScanned', `GHU ${input} is already scanned (shifted).`));
         } else {
@@ -576,6 +625,7 @@ export class TripTranshipmentComponent implements OnDestroy {
     // Reset vehicle and driver selection
     this.form.patchValue({ vehicleId: null, driverId: null });
     this.selectedDriverData = null;
+    this.routeVehicleMarker = null;
   }
 
   onOwnershipClear() {
@@ -586,20 +636,150 @@ export class TripTranshipmentComponent implements OnDestroy {
     };
     this.form.patchValue({ vehicleId: null, driverId: null });
     this.selectedDriverData = null;
+    this.routeVehicleMarker = null;
   }
 
-  onVehicleSelect(vehicleData: any) {
-    if (vehicleData && vehicleData.driverId) {
-      // Assuming vehicleData returns driver object or ID. 
-      // If driver details are populated on vehicle:
+  onVehicleSelect(vehicleData: any): void {
+    if (!vehicleData) {
+      this.onVehicleClear();
+      return;
+    }
+
+    this.routeVehicleMarker = this.extractVehicleMarker(vehicleData);
+    if (!this.routeVehicleMarker) {
+      const vehId = vehicleData?.vehicleId || vehicleData?.id || vehicleData?.vehicle?.id;
+      if (vehId) {
+        this.fetchVehicleGPS(vehId);
+      }
+    }
+
+    if (vehicleData.driverId) {
       this.selectedDriverData = vehicleData.driverDetails || { id: vehicleData.driverId, name: vehicleData.driverName };
       this.form.patchValue({ driverId: vehicleData.driverId });
     } else {
       this.selectedDriverData = null;
       this.form.patchValue({ driverId: null });
     }
+    this.cdr.markForCheck();
   }
 
+  onVehicleClear(): void {
+    this.routeVehicleMarker = null;
+    this.selectedDriverData = null;
+    this.form.patchValue({ vehicleId: null, driverId: null });
+    this.cdr.markForCheck();
+  }
+
+  private extractVehicleMarker(rawVehicle: any): DynamicMapVehicleMarker | null {
+    if (!rawVehicle) {
+      return null;
+    }
+    const vehicleObj = rawVehicle.data || rawVehicle;
+    const innerVehicle = vehicleObj.vehicle || vehicleObj;
+
+    const gpsStatusRaw =
+      innerVehicle?.currentGPSStatus ||
+      vehicleObj?.currentGPSStatus ||
+      rawVehicle?.currentGPSStatus;
+
+    const gpsStatus = Array.isArray(gpsStatusRaw)
+      ? (gpsStatusRaw.length > 0 ? gpsStatusRaw[0] : null)
+      : (gpsStatusRaw || null);
+
+    const lat = Number(
+      gpsStatus?.lat ??
+      gpsStatus?.latitude ??
+      innerVehicle?.lat ??
+      innerVehicle?.latitude ??
+      vehicleObj?.lat ??
+      vehicleObj?.latitude ??
+      0
+    );
+
+    const lng = Number(
+      gpsStatus?.lng ??
+      gpsStatus?.long ??
+      gpsStatus?.longitude ??
+      innerVehicle?.lng ??
+      innerVehicle?.long ??
+      innerVehicle?.longitude ??
+      vehicleObj?.lng ??
+      vehicleObj?.long ??
+      vehicleObj?.longitude ??
+      0
+    );
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      return null;
+    }
+
+    const vehicleNumber =
+      gpsStatus?.vehicleNumber ||
+      innerVehicle?.vehicleNumber ||
+      vehicleObj?.vehicleNumber ||
+      rawVehicle?.vehicleNumber ||
+      '';
+
+    const rawAddress =
+      gpsStatus?.address ||
+      innerVehicle?.address ||
+      vehicleObj?.address ||
+      '';
+    const address = rawAddress ? (rawAddress.includes('_') ? rawAddress.replace(/_/g, ' ') : rawAddress) : '';
+
+    const time =
+      gpsStatus?.trackingTime ||
+      gpsStatus?.time ||
+      gpsStatus?.updatedAt ||
+      innerVehicle?.trackingTime ||
+      innerVehicle?.gpsLastLocationTime ||
+      '';
+
+    const driverName =
+      gpsStatus?.driverName ||
+      innerVehicle?.driverName ||
+      innerVehicle?.drivers?.[0]?.nameCode ||
+      vehicleObj?.driver?.nameCode ||
+      '';
+
+    const driverMobile =
+      gpsStatus?.driverContact ||
+      gpsStatus?.driverMobile ||
+      innerVehicle?.driverContact ||
+      innerVehicle?.driverMobile ||
+      '';
+
+    const speed = gpsStatus?.speed != null ? Number(gpsStatus.speed) : undefined;
+
+    return {
+      lat,
+      lng,
+      vehicleNumber,
+      address,
+      time,
+      driverName,
+      driverMobile,
+      speed
+    };
+  }
+
+  private fetchVehicleGPS(vehicleId: string): void {
+    if (!vehicleId) return;
+    this.transhipmentService.getVehicleDetails(vehicleId).subscribe({
+      next: (res: any) => {
+        const vehicles = res?.data?.data || res?.data || [];
+        const veh = Array.isArray(vehicles) ? vehicles[0] : vehicles;
+        if (veh) {
+          const marker = this.extractVehicleMarker(veh);
+          if (marker) {
+            this.routeVehicleMarker = marker;
+            this.cdr.markForCheck();
+          }
+        }
+      },
+      error: () => {}
+    });
+  }
   moveToShifted() {
     if (!this.selectedBalanceGhus.length) return;
     this.shiftedGhus = [...this.shiftedGhus, ...this.selectedBalanceGhus];
@@ -628,6 +808,7 @@ export class TripTranshipmentComponent implements OnDestroy {
     if (!this.shiftedGhus.length) return;
     this.balanceGhus = [...this.balanceGhus, ...this.shiftedGhus];
     this.shiftedGhus = [];
+    this.totalBalanceGhuCount = this.balanceGhus.length;
     this.selectedShiftedGhus = [];
     this.updateHeaderCheckboxes();
   }
@@ -656,10 +837,11 @@ export class TripTranshipmentComponent implements OnDestroy {
   }
 
   toggleBalanceRow(row: any) {
-    if (!row || !row.ghuSl) return;
-    const idx = this.selectedBalanceGhus.findIndex(g => g && g.ghuSl === row.ghuSl);
+    const rowId = row?.ghuSl || row?.ghuNumber;
+    if (!rowId) return;
+    const idx = this.selectedBalanceGhus.findIndex(g => g && (g.ghuSl || g.ghuNumber) === rowId);
     if (idx >= 0) {
-      this.selectedBalanceGhus = this.selectedBalanceGhus.filter(g => g && g.ghuSl !== row.ghuSl);
+      this.selectedBalanceGhus = this.selectedBalanceGhus.filter(g => g && (g.ghuSl || g.ghuNumber) !== rowId);
     } else {
       this.selectedBalanceGhus = [...this.selectedBalanceGhus, row];
     }
@@ -667,15 +849,17 @@ export class TripTranshipmentComponent implements OnDestroy {
   }
 
   isBalanceSelected(row: any) {
-    if (!row || !row.ghuSl) return false;
-    return this.selectedBalanceGhus.some(g => g && g.ghuSl === row.ghuSl);
+    const rowId = row?.ghuSl || row?.ghuNumber;
+    if (!rowId) return false;
+    return this.selectedBalanceGhus.some(g => g && (g.ghuSl || g.ghuNumber) === rowId);
   }
 
   toggleShiftedRow(row: any) {
-    if (!row || !row.ghuSl) return;
-    const idx = this.selectedShiftedGhus.findIndex(g => g && g.ghuSl === row.ghuSl);
+    const rowId = row?.ghuSl || row?.ghuNumber;
+    if (!rowId) return;
+    const idx = this.selectedShiftedGhus.findIndex(g => g && (g.ghuSl || g.ghuNumber) === rowId);
     if (idx >= 0) {
-      this.selectedShiftedGhus = this.selectedShiftedGhus.filter(g => g && g.ghuSl !== row.ghuSl);
+      this.selectedShiftedGhus = this.selectedShiftedGhus.filter(g => g && (g.ghuSl || g.ghuNumber) !== rowId);
     } else {
       this.selectedShiftedGhus = [...this.selectedShiftedGhus, row];
     }
@@ -683,8 +867,17 @@ export class TripTranshipmentComponent implements OnDestroy {
   }
 
   isShiftedSelected(row: any) {
-    if (!row || !row.ghuSl) return false;
-    return this.selectedShiftedGhus.some(g => g && g.ghuSl === row.ghuSl);
+    const rowId = row?.ghuSl || row?.ghuNumber;
+    if (!rowId) return false;
+    return this.selectedShiftedGhus.some(g => g && (g.ghuSl || g.ghuNumber) === rowId);
+  }
+
+  private formatDateTime(value: Date | string | null): string {
+    if (!value) return '';
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return typeof value === 'string' ? value : '';
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   }
 
   onSubmit() {
@@ -700,23 +893,44 @@ export class TripTranshipmentComponent implements OnDestroy {
       return;
     }
 
+    if (!this.selectedFromCityName) {
+      this.utilityService.showError(this.t('errorMessages.fromCityRequired', 'From City is required.'));
+      return;
+    }
+
+    const toCity = this.toLocation && this.toLocation !== '-' ? this.toLocation : '';
+    if (!toCity) {
+      this.utilityService.showError(this.t('errorMessages.toCityRequired', 'To City is required.'));
+      return;
+    }
+
+    const totalBalanceCount = this.totalBalanceGhuCount ?? (this.balanceGhus.length + this.shiftedGhus.length);
+    if (this.shiftedGhus.length !== totalBalanceCount || this.balanceGhus.length > 0) {
+      this.utilityService.showError(
+        this.t(
+          'errorMessages.balanceShiftedGhuCountMismatch',
+          'Balance GHU and Shifted GHU count should be equal.'
+        )
+      );
+      return;
+    }
+
     const formValue = this.form.getRawValue();
-    const payload = {
+    const payload: TripTranshipmentPayload = {
       tripId: this.tripId,
       fromCity: this.selectedFromCityName,
-      toCity: this.toLocation,
-      km: formValue.km,
+      toCity: toCity,
+      km: Number(formValue.km),
       vehicleId: formValue.vehicleId,
       driverId: formValue.driverId,
       reason: formValue.reason,
-      transhipmentDateTime: formValue.transhipmentDateTime,
-      remarks: formValue.remarks,
-      remainingKm: this.remainingDistance,
-      remainingRouteSegments: this.displayRouteSegments.length > 0 ? this.displayRouteSegments : this.originalRemainingSegments,
+      transhipmentDateTime: this.formatDateTime(formValue.transhipmentDateTime),
+      remarks: formValue.remarks?.trim() || '',
+      remainingKm: this.remainingDistance != null ? Math.round(Number(this.remainingDistance) * 100) / 100 : 0,
       shiftedGhus: this.shiftedGhus.map(g => ({
-        cnNumber: g.cnNumber,
-        ghuSl: g.ghuSl,
-        ghuName: g.ghuName
+        cnNumber: String(g.cnNumber || ''),
+        ghuSl: String(g.ghuSl || g.ghuNumber || ''),
+        ghuName: String(g.ghuName || '')
       }))
     };
 
@@ -724,13 +938,14 @@ export class TripTranshipmentComponent implements OnDestroy {
     this.transhipmentService.submitTranshipment(payload).subscribe({
       next: (res: any) => {
         this.loading = false;
-        this.utilityService.showSuccess(this.t('successMessages.transhipmentSuccess', 'Trip transhipment submitted successfully.'));
+        this.utilityService.showSuccess(this.t('common.transhipmentSuccess', 'Trip transhipment submitted successfully.'));
         this.onTranshipmentComplete.emit(res);
         this.close();
       },
       error: (err) => {
         this.loading = false;
-        this.utilityService.showError(this.t('errorMessages.transhipmentError', 'Error submitting trip transhipment.'));
+        const msg = err?.error?.message || err?.message || this.t('errorMessages.transhipmentError', 'Error submitting trip transhipment.');
+        this.utilityService.showError(msg);
       }
     });
   }

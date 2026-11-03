@@ -14,6 +14,7 @@ import { ButtonModule } from 'primeng/button';
 import { QuickFilterOption, QuickFilterComponent } from '@/shared/components/quick-filter/quick-filter.component';
 import { TicketGridComponent } from '@/shared/components/ticket-grid/ticket-grid.component';
 import { TicketService } from '../ticket.service';
+import { TranslationService } from '@/core/i18n/translation.service';
 import { SupportTicketService } from '@/pages/masterData/supportTicket/support-ticket.service';
 
 @Component({
@@ -26,6 +27,8 @@ import { SupportTicketService } from '@/pages/masterData/supportTicket/support-t
   encapsulation: ViewEncapsulation.None
 })
 export class MyTicketComponent implements OnDestroy {
+  private translationService = inject(TranslationService);
+  readonly t = this.translationService.translate.bind(this.translationService);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private utilityService = inject(UtilityService);
@@ -39,7 +42,7 @@ export class MyTicketComponent implements OnDestroy {
   totalItems: number = 0;
   lastPayload: any = { page: 1, limit: 25, search: '', sortBy: '', sortOrder: '' };
   activeStatusFilter: string | null = null;
-  statusFilterOptions: QuickFilterOption[] = [{ label: 'All', value: null }];
+  statusFilterOptions: QuickFilterOption[] = [{ label: this.t('label.all', 'All'), value: null }];
   showView = false;
   moduleName = '';
   componentName = '';
@@ -69,7 +72,7 @@ export class MyTicketComponent implements OnDestroy {
 
   exportFn = (payload: any) => {
     const finalPayload = this.buildPayload(payload);
-    return this.supportTicketService.getProblemType(finalPayload);
+    return this.ticketService.getMyTickets(finalPayload);
   };
 
   buildPayload(extra: any = {}) {
@@ -200,7 +203,7 @@ export class MyTicketComponent implements OnDestroy {
 
   private buildFilterOptionsFromStatusSummary(byStatus: any[], total: number): void {
     this.statusFilterOptions = [
-      { label: `All (${total})`, value: null },
+      { label: `${this.t('label.all', 'All')} (${total})`, value: null },
       ...byStatus.map((s: any) => ({ label: `${s.statusName} (${s.count})`, value: s.statusId }))
     ];
   }
@@ -239,7 +242,7 @@ export class MyTicketComponent implements OnDestroy {
       try {
         sessionStorage.setItem('ticket_grid_selected_id_my', selected.id);
         sessionStorage.setItem('ticket_grid_selected_id_last', selected.id);
-      } catch {}
+      } catch { }
     }
     this.router.navigate(['/operations/ticket/support-ticket/support-ticket-form'], {
       state: {

@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { ApplicationConfig, provideAppInitializer, inject } from '@angular/core';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { provideRouter, withEnabledBlockingInitialNavigation, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, withEnabledBlockingInitialNavigation, withInMemoryScrolling, withRouterConfig } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import { appRoutes } from './app.routes';
 import { definePreset } from '@primeng/themes';
@@ -11,21 +11,23 @@ import Aura from '@primeng/themes/aura';
 import { MessageService } from 'primeng/api';
 import { AuthSyncService } from './app/core/auth/auth-sync.service';
 import { TranslationService } from './app/core/i18n/translation.service';
+import { DropdownAutoPositionService } from './app/core/services/dropdown-auto-position.service';
+import { provideMarkdown } from 'ngx-markdown';
 
 const MyPreset = definePreset(Aura, {
     semantic: {
         primary: {
-            50: '{orange.50}',
-            100: '{orange.100}',
-            200: '{orange.200}',
-            300: '{orange.300}',
-            400: '{orange.400}',
-            500: '{orange.500}',
-            600: '{orange.600}',
-            700: '{orange.700}',
-            800: '{orange.800}',
-            900: '{orange.900}',
-            950: '{orange.950}'
+            50: '{indigo.50}',
+            100: '{indigo.100}',
+            200: '{indigo.200}',
+            300: '{indigo.300}',
+            400: '{indigo.400}',
+            500: '{indigo.500}',
+            600: '{indigo.600}',
+            700: '{indigo.700}',
+            800: '{indigo.800}',
+            900: '{indigo.900}',
+            950: '{indigo.950}'
         },
         formField: {
             paddingX: '0.5rem',
@@ -246,18 +248,11 @@ export const appConfig: ApplicationConfig = {
     providers: [
         MessageService,
         provideAppInitializer(() => {
-            try {
-                inject(AuthSyncService).init();
-            } catch (err) {
-                console.warn('AuthSyncService init failed:', err);
-            }
+            inject(AuthSyncService).init();
         }),
-        provideAppInitializer(async () => {
-            try {
-                await inject(TranslationService).initializeLanguage();
-            } catch (err) {
-                console.warn('TranslationService init failed:', err);
-            }
+        provideAppInitializer(() => inject(TranslationService).initializeLanguage()),
+        provideAppInitializer(() => {
+            inject(DropdownAutoPositionService).init();
         }),
         provideRouter(
             appRoutes,
@@ -265,7 +260,10 @@ export const appConfig: ApplicationConfig = {
                 anchorScrolling: 'enabled',
                 scrollPositionRestoration: 'enabled'
             }),
-            withEnabledBlockingInitialNavigation()
+            withEnabledBlockingInitialNavigation(),
+            withRouterConfig({
+                canceledNavigationResolution: 'computed'
+            })
         ),
         provideHttpClient(withInterceptorsFromDi()),
         {
@@ -276,14 +274,18 @@ export const appConfig: ApplicationConfig = {
         provideAnimationsAsync(),
         providePrimeNG({
             ripple: true,
-            inputStyle: 'outlined',
+            inputStyle: 'filled',
             theme: { preset: MyPreset, options: { darkModeSelector: '.app-dark' } },
             zIndex: {
                 modal: 1100,
-                overlay: 1000,
-                menu: 1000,
-                tooltip: 1100
+                overlay: 10000,
+                menu: 10000,
+                tooltip: 11000
+            },
+            overlayOptions: {
+                appendTo: 'body'
             }
-        })
+        }),
+        provideMarkdown()
     ]
 };

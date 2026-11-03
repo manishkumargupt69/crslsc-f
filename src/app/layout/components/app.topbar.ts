@@ -1,4 +1,4 @@
-import { Component, ElementRef, effect, inject, viewChild, ViewChild, OnInit, OnDestroy, Signal, ChangeDetectorRef, HostListener } from '@angular/core';
+import { Component, ElementRef, effect, inject, viewChild, ViewChild, OnInit, OnDestroy, Signal, ChangeDetectorRef, HostListener, NgZone } from '@angular/core';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { StyleClassModule } from 'primeng/styleclass';
@@ -27,8 +27,6 @@ import { DEFAULT_LANGUAGE_CODE } from '@/core/i18n/default-language';
 import { GlobalService } from '@/pages/masterData/global/global.service';
 import { SessionContextService } from '@/core/session/session-context.service';
 
-import { BrandService } from '@/core/services/brand.service';
-
 @Component({
     selector: '[app-topbar]',
     standalone: true,
@@ -36,13 +34,10 @@ import { BrandService } from '@/core/services/brand.service';
     template: ` <div class="layout-topbar-start topbar-start-shell">
             <div class="topbar-start-left">
                 <a class="flex justify-center align-center" [routerLink]="[dashboardUrl]">
-                    <span *ngIf="brand.hasLogo()" class="flex items-center h-[34px] max-w-[150px]">
-                        <img [src]="brand.logoUrl()" [alt]="brand.appName() || 'Logo'" class="h-full w-auto max-w-[150px] object-contain" />
+                    <span class="flex justify-center align-center w-[34px] h-[34px] rounded-[50%] overflow-hidden bg-white">
+                        <img src="images/csrlsc-image/favicon.png" alt="CSRLSC Design Logo" class="w-full h-full object-contain scale-75" />
                     </span>
-                    <span *ngIf="!brand.hasLogo()" class="flex justify-center align-center w-[34px] h-[34px] rounded-[10px] overflow-hidden bg-white/10 backdrop-blur border border-orange-500/50 shadow-sm">
-                        <span *ngIf="brand.appName()" class="text-orange-400 font-black text-xs">{{ brand.appName().slice(0, 2) }}</span>
-                        <span *ngIf="!brand.appName()" class="w-3.5 h-3.5 rounded-sm border border-orange-400/80 bg-orange-500/30"></span>
-                    </span>
+ 
                 </a>
                 <a #menuButton class="layout-menu-button" (click)="onMenuButtonClick()" [attr.aria-label]="'Toggle Navigation Menu'">
                     <i class="pi pi-chevron-right desktop-menu-icon"></i>
@@ -77,7 +72,7 @@ import { BrandService } from '@/core/services/brand.service';
             <div class="layout-topbar-actions-end">
                 <ul class="layout-topbar-items">
                     <li ngi>
-                        <marquee *ngIf="selectedCompany.length" class="selected-company" [pTooltip]="tr('label.company', 'Company')" style="font-weight: 500; display: flex; align-items: center; font-size: 1rem">
+                        <marquee *ngIf="selectedCompany?.length" class="selected-company" [pTooltip]="tr('label.company', 'Company')" style="font-weight: 500; display: flex; align-items: center; font-size: 1rem">
                             <i class="pi pi-building" style="font-size: 0.7rem;">&nbsp;&nbsp;</i>{{ selectedCompany }}
                         </marquee>
                         <span class="selected-company" [pTooltip]="tr('label.userName', 'User Name')" style="font-size: 0.8rem">
@@ -117,7 +112,7 @@ import { BrandService } from '@/core/services/brand.service';
                 </div>
                 <div class="min-w-0 flex-1">
                     <div class="font-semibold text-sm truncate text-gray-800">{{ userName || tr('common.user', 'User') }}</div>
-                    <div *ngIf="clientName.length" class="text-xs text-gray-500 truncate flex items-center gap-1 mt-0.5">
+                    <div *ngIf="clientName?.length" class="text-xs text-gray-500 truncate flex items-center gap-1 mt-0.5">
                         <i class="pi pi-building text-xs"></i>
                         <span>{{ clientName }}</span>
                     </div>
@@ -868,7 +863,6 @@ export class AppTopbar implements OnInit, OnDestroy {
     readonly defaultProfileImage = '/images/default-image.png';
     layoutService = inject(LayoutService);
     auth = inject(AuthService);
-    readonly brand = inject(BrandService);
 
     get dashboardUrl(): string {
         return this.auth.isVendor() ? '/dashboards/vendor-dashboard' : '/dashboards/analytics';
@@ -879,6 +873,8 @@ export class AppTopbar implements OnInit, OnDestroy {
     globalService = inject(GlobalService);
     private sessionCtx = inject(SessionContextService);
     private cdr = inject(ChangeDetectorRef);
+    private ngZone = inject(NgZone);
+    private profileImageSub?: Subscription;
     clientLogoUrl: string = '';
     hasClientLogo: boolean = false;
     quickCode: any[] = [];
@@ -955,9 +951,12 @@ export class AppTopbar implements OnInit, OnDestroy {
 
     ngOnInit() {
         this.updateTime();
-        this.timerId = window.setInterval(() => {
-            this.updateTime();
-        }, 1000);
+        this.ngZone.runOutsideAngular(() => {
+            this.timerId = window.setInterval(() => {
+                this.updateTime();
+                this.cdr.markForCheck();
+            }, 1000);
+        });
         this.fetchLanguage();
         this.financialYear();
         this.FetchCompany();
@@ -1044,6 +1043,7 @@ export class AppTopbar implements OnInit, OnDestroy {
         clearInterval(this.timerId);
         this.crossTabLangSub?.unsubscribe();
         this.routerSub?.unsubscribe();
+        this.profileImageSub?.unsubscribe();
     }
 
     private updateTime(): void {
@@ -1072,9 +1072,10 @@ export class AppTopbar implements OnInit, OnDestroy {
         private commonService: CommonFunctionService,
         public roleManagementService: RoleManagementService
     ) {
-        this.commonService.profileImage$.subscribe((url) => {
+        this.profileImageSub = this.commonService.profileImage$.subscribe((url) => {
             this.profileImageUrl = url;
             this.hasTriedProfileImageRefresh = false;
+            this.cdr.markForCheck();
         });
 
         effect(() => {

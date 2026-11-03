@@ -155,15 +155,16 @@
 .eligible-action-bar {
 	display: flex;
 	flex-direction: row;
-	gap: 0.5rem;
+	gap: 0.4rem;
 	align-items: center;
 	background: #f8f9fa;
 	border-radius: 7px;
-	padding: 0.5rem 0.75rem;
+	padding: 0.35rem 0.6rem;
 	margin-bottom: 0.6rem;
 	border: 1px solid #e2e8f0;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 	min-width: 0;
+	overflow-x: auto;
 }
 
 .modern-scan-input-group {
@@ -172,28 +173,31 @@
 	background: #fff;
 	border-radius: 6px;
 	border: 1px solid #e2e8f0;
-	padding: 0.3rem 0.75rem;
-	flex: 1 1 260px;
-	min-width: 0;
-	gap: 0.5rem;
+	padding: 0.2rem 0.45rem;
+	flex: 0 0 150px;
+	width: 150px;
+	min-width: 125px;
+	max-width: 160px;
+	gap: 0.3rem;
 
 	input {
 		border: none;
 		background: transparent;
 		flex: 1;
-		font-size: 0.85rem;
+		font-size: 0.8rem;
 		outline: none;
 		min-width: 0;
+		padding: 0;
 	}
 
 	.scan-icon {
 		color: #667eea;
-		font-size: 1rem;
+		font-size: 0.9rem;
 	}
 
 	button {
-		min-width: 80px;
-		margin-left: 0.25rem;
+		min-width: 70px;
+		margin-left: 0.2rem;
 	}
 }
 
@@ -373,47 +377,74 @@
 	}
 }
 
-// --- Modern Table ---
-.modern-table {
-	border-radius: 6px;
-	overflow: hidden;
-	font-size: 12px;
+// --- Sortable Filter Table styling ---
+:host ::ng-deep app-sortable-filter-table {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
 
-	th {
-		background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-		color: #fff;
-		font-weight: 500;
-		font-size: 11px;
-		border: none;
-		letter-spacing: 0.3px;
-		padding: 5px 6px !important;
-		white-space: nowrap;
+	.sft-container {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: 100%;
+		min-height: 0;
 	}
 
-	td {
-		background: #fff;
-		font-size: 11.5px;
-		border-bottom: 0.5px solid #e2e8f0;
-		padding: 4px 6px !important;
-		transition: background 0.15s;
+	.sft-scroll {
+		flex: 1 1 auto;
+		min-height: 0;
+		width: 100%;
+		overflow-x: auto;
+		overflow-y: auto;
 	}
 
-	tbody tr:nth-child(even) td {
-		background: #f8f9fa;
+	.sft-table th {
+		padding: 0.25rem 0.4rem !important;
+		font-size: 11px !important;
+		font-weight: 600 !important;
+		height: 28px !important;
+		line-height: 1.2 !important;
 	}
 
-	tbody tr:hover td {
-		background: #eef0ff;
+	.sft-table td {
+		padding: 0.2rem 0.4rem !important;
+		font-size: 11px !important;
+		vertical-align: middle !important;
+		height: 26px !important;
+		line-height: 1.2 !important;
 	}
 
-	.p-selectable-row {
-		cursor: pointer;
+	.sft-cell-content {
+		font-size: 11px !important;
+		line-height: 1.25 !important;
+	}
+
+	.p-checkbox .p-checkbox-box {
+		width: 16px !important;
+		height: 16px !important;
+	}
+
+	.p-button.p-button-danger {
+		width: 20px !important;
+		height: 20px !important;
+		min-width: 20px !important;
+		padding: 0 !important;
 	}
 }
 
-// --- Selected Row ---
 .selected-row td {
 	background: rgba(102, 126, 234, 0.08) !important;
+}
+
+.selected-scanned-row td {
+	background: rgba(34, 197, 94, 0.12) !important;
+}
+
+.damaged-row td {
+	background: rgba(239, 68, 68, 0.08) !important;
 }
 
 // --- Footer Row ---

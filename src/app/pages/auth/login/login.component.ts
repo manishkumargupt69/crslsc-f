@@ -1,5 +1,5 @@
 import { TranslationService } from '@/core/i18n/translation.service';
-import { Component, inject, OnDestroy, OnInit, AfterViewInit, ViewChildren, QueryList, ElementRef, ViewChild, NgZone } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, ViewChildren, QueryList, ElementRef, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { Router } from '@angular/router';
@@ -10,27 +10,29 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from 'src/environment/environment';
 import { AuthFacade } from '../auth.facade';
 import { FcmMessagingService } from '@/core/push-notification/fcm-messaging.service';
-import { BrandService } from '@/core/services/brand.service';
-import { LayoutService } from '@/layout/service/layout.service';
+import { AuthLayoutComponent } from '../auth-layout/auth-layout.component';
 
-interface GoldenParticle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  radius: number;
-  alpha: number;
-  hue: number;
+import { ToastModule } from 'primeng/toast';
+
+export interface ActiveSessionItem {
+  id: string;
+  device?: string;
+  platform?: string;
+  loginSource?: string;
+  ipAddress?: string;
+  timestamp?: string;
+  lastActivityAt?: string;
+  expiresAt?: string;
 }
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterModule, ReactiveFormsModule, NgIf, NgClass, NgFor],
+  imports: [FormsModule, RouterModule, ReactiveFormsModule, NgIf, NgClass, NgFor, AuthLayoutComponent, ToastModule],
   providers: [ConfirmationService, MessageService],
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss'],
 })
-export class Login implements OnInit, AfterViewInit, OnDestroy {
+export class Login implements OnInit, OnDestroy {
   authService = inject(AuthService);
   router = inject(Router);
   commonService = inject(CommonFunctionService);
@@ -39,17 +41,6 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
   translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
   private fcmMessaging = inject(FcmMessagingService);
-  readonly brand = inject(BrandService);
-  readonly layoutService = inject(LayoutService);
-  private ngZone = inject(NgZone);
-
-  // 60fps Golden Constellation Particle Engine
-  @ViewChild('particleCanvas') particleCanvas!: ElementRef<HTMLCanvasElement>;
-  private animFrameId: number | null = null;
-  private particles: GoldenParticle[] = [];
-  private mouse = { x: -1000, y: -1000, radius: 170 };
-  private resizeHandler: (() => void) | null = null;
-  private mouseMoveHandler: ((e: MouseEvent) => void) | null = null;
 
   constructor(private confirmationService: ConfirmationService,
     private messageService: MessageService
@@ -63,10 +54,18 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
   mpinForm!: FormGroup;
 
   // UI States
-  authView: 'login' | 'forgot' | 'reset' = 'login';
+  authView: 'login' | 'forgot' | 'reset' | 'sessions' = 'login';
   loginMethod: 'password' | 'otp' | 'mpin' = 'password';
   forgotType: 'password' | 'mpin' = 'password';
   resetType: 'password' | 'mpin' = 'password';
+
+  // Active Sessions limit state
+  sessionActionToken = '';
+  activeSessions: ActiveSessionItem[] = [];
+  maxActiveSessions = 0;
+  totalActiveSessions = 0;
+  sessionLimitMessage = '';
+  loggingOutSessionId: string | null = null;
   hasMpin: boolean = false;
   show = false;
   showMpin = false;
@@ -100,33 +99,6 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.syncViewFromRoute();
-    try {
-      const savedTheme = localStorage.getItem('login_theme');
-      if (savedTheme) {
-        const isDark = savedTheme === 'dark';
-        if (this.layoutService.layoutConfig().darkTheme !== isDark) {
-          this.layoutService.layoutConfig.update(prev => ({
-            ...prev,
-            darkTheme: isDark
-          }));
-        }
-      } else {
-        const rawUserData = localStorage.getItem('userData');
-        if (rawUserData) {
-          const parsed = JSON.parse(rawUserData);
-          if (parsed.darkTheme !== undefined) {
-            const isDark = !!parsed.darkTheme;
-            localStorage.setItem('login_theme', isDark ? 'dark' : 'light');
-            if (this.layoutService.layoutConfig().darkTheme !== isDark) {
-              this.layoutService.layoutConfig.update(prev => ({
-                ...prev,
-                darkTheme: isDark
-              }));
-            }
-          }
-        }
-      }
-    } catch (_) {}
   }
 
   initializeForms() {
@@ -241,6 +213,17 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
     this.resetOtpBoxes();
     this.resetMpinBoxes();
     this.resetOldPassword = '';
+    this.sessionActionToken = '';
+    this.activeSessions = [];
+    this.maxActiveSessions = 0;
+    this.totalActiveSessions = 0;
+    this.sessionLimitMessage = '';
+    this.loggingOutSessionId = null;
+  }
+
+  backToLoginFromSessions() {
+    this.authView = 'login';
+    this.isLoading = false;
   }
 
   openForgotView(type: 'password' | 'mpin' = 'password') {
@@ -488,14 +471,9 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
 
   private async handleLoginSuccess(res: any) {
     const proceedWithLogin = async (updatedLoginData: any) => {
-      const activeDarkTheme = this.layoutService.layoutConfig().darkTheme;
       if (updatedLoginData?.userData) {
-        updatedLoginData.userData.darkTheme = activeDarkTheme;
         sessionStorage.setItem('userData', JSON.stringify(updatedLoginData.userData));
       }
-      try {
-        localStorage.setItem('login_theme', activeDarkTheme ? 'dark' : 'light');
-      } catch (_) {}
       await this.authService.saveLoginInfo(updatedLoginData);
       void this.fcmMessaging.enableForLoggedInUser();
       // Check if vendor
@@ -559,6 +537,8 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
         this.isLoading = false;
         if (res.status === "error") {
           this.authService.removeToken();
+        } else if (this.isMaxSessionsReached(res)) {
+          this.handleMaxSessionsReached(res);
         } else {
           await this.handleLoginSuccess(res);
         }
@@ -568,6 +548,93 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
         console.error('HTTP Error', err);
       }
     });
+  }
+
+  isMaxSessionsReached(res: any): boolean {
+    return !!(
+      res?.data?.maxSessionsReached ||
+      res?.data?.sessionLimitExceeded ||
+      (Array.isArray(res?.data?.activeSessions) && res?.data?.sessionActionToken)
+    );
+  }
+
+  handleMaxSessionsReached(res: any) {
+    const data = res?.data || {};
+    this.sessionActionToken = data.sessionActionToken || '';
+    this.activeSessions = Array.isArray(data.activeSessions) ? [...data.activeSessions] : [];
+    this.maxActiveSessions = data.maxActiveSessions ?? this.activeSessions.length;
+    this.totalActiveSessions = data.totalActiveSessions ?? this.activeSessions.length;
+    this.sessionLimitMessage =
+      res?.message ||
+      this.t(
+        'auth.maxSessionLimitReached',
+        'Maximum active session limit reached. Please logout from an active session to continue.'
+      );
+    this.authView = 'sessions';
+    this.messageService.add({
+      severity: 'warn',
+      summary: this.t('auth.sessionLimitReached', 'Session Limit Reached'),
+      detail: this.sessionLimitMessage,
+      life: 5000,
+    });
+  }
+
+  onLogoutSession(session: ActiveSessionItem) {
+    if (!session?.id || !this.sessionActionToken || this.loggingOutSessionId) {
+      return;
+    }
+
+    this.loggingOutSessionId = session.id;
+
+    const payload = {
+      sessionId: session.id,
+      sessionActionToken: this.sessionActionToken
+    };
+
+    this.authFacade.logoutSessionByToken(payload).subscribe({
+      next: (res: any) => {
+        this.loggingOutSessionId = null;
+        if (res?.status === 'error') {
+          this.messageService.add({
+            severity: 'error',
+            summary: this.t('errorMessages.operationFailed', 'Failed'),
+            detail: res?.message || this.t('errorMessages.failedToLogoutSession', 'Failed to logout session'),
+            life: 3000,
+          });
+          return;
+        }
+
+        this.activeSessions = this.activeSessions.filter(s => s.id !== session.id);
+        this.totalActiveSessions = Math.max(0, this.totalActiveSessions - 1);
+
+        this.messageService.add({
+          severity: 'success',
+          summary: this.t('common.success', 'Success'),
+          detail: res?.message || this.t('auth.sessionLoggedOutSuccessfully', 'Session logged out successfully. You can now login.'),
+          life: 4000,
+        });
+      },
+      error: (err: any) => {
+        this.loggingOutSessionId = null;
+        this.messageService.add({
+          severity: 'error',
+          summary: this.t('errorMessages.operationFailed', 'Failed'),
+          detail: err?.error?.message || err?.message || this.t('errorMessages.failedToLogoutSession', 'Failed to logout session'),
+          life: 3000,
+        });
+      }
+    });
+  }
+
+  getDeviceIcon(session: ActiveSessionItem): string {
+    const dev = (session.device || session.platform || session.loginSource || '').toLowerCase();
+    if (dev.includes('android') || dev.includes('ios') || dev.includes('mobile') || dev.includes('phone')) {
+      return 'pi pi-mobile';
+    }
+    if (dev.includes('tablet') || dev.includes('ipad')) {
+      return 'pi pi-tablet';
+    }
+    return 'pi pi-desktop';
   }
 
   onForgotSubmit() {
@@ -869,8 +936,11 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
         next: async (res) => {
           this.isLoading = false;
           if (res.status === "success") {
-            await this.handleLoginSuccess(res);
-
+            if (this.isMaxSessionsReached(res)) {
+              this.handleMaxSessionsReached(res);
+            } else {
+              await this.handleLoginSuccess(res);
+            }
           }
         },
         error: (err) => {
@@ -908,6 +978,8 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
         this.isLoading = false;
         if (res.status === "error") {
           this.authService.removeToken();
+        } else if (this.isMaxSessionsReached(res)) {
+          this.handleMaxSessionsReached(res);
         } else {
           await this.handleLoginSuccess(res);
           this.router.navigate(['/dashboards/analytics']);
@@ -953,161 +1025,8 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
     this.onOtpLogin();
   }
 
-  ngAfterViewInit(): void {
-    this.initParticleEngine();
-  }
-
-  // 60fps Interactive Golden Particle Engine
-  private initParticleEngine(): void {
-    const canvas = this.particleCanvas?.nativeElement;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    this.ngZone.runOutsideAngular(() => {
-      const resize = () => {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        this.createParticles(canvas.width, canvas.height);
-      };
-
-      this.resizeHandler = resize;
-      window.addEventListener('resize', resize, { passive: true });
-
-      this.mouseMoveHandler = (e: MouseEvent) => {
-        this.mouse.x = e.clientX;
-        this.mouse.y = e.clientY;
-      };
-      window.addEventListener('mousemove', this.mouseMoveHandler, { passive: true });
-
-      resize();
-
-      const render = () => {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        const nodeCount = this.particles.length;
-
-        for (let i = 0; i < nodeCount; i++) {
-          const p1 = this.particles[i];
-
-          // React to cursor movement: repulsion & particle attraction
-          const dxMouse = this.mouse.x - p1.x;
-          const dyMouse = this.mouse.y - p1.y;
-          const distMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
-
-          if (distMouse < this.mouse.radius && distMouse > 0) {
-            const force = (this.mouse.radius - distMouse) / this.mouse.radius;
-            // Push away from cursor smoothly
-            p1.x -= (dxMouse / distMouse) * force * 2.2;
-            p1.y -= (dyMouse / distMouse) * force * 2.2;
-          }
-
-          p1.x += p1.vx;
-          p1.y += p1.vy;
-
-          // Bounce off edges
-          if (p1.x < 0) { p1.x = 0; p1.vx *= -1; }
-          if (p1.x > canvas.width) { p1.x = canvas.width; p1.vx *= -1; }
-          if (p1.y < 0) { p1.y = 0; p1.vy *= -1; }
-          if (p1.y > canvas.height) { p1.y = canvas.height; p1.vy *= -1; }
-
-          // Connecting constellation lines for nearby particles
-          for (let j = i + 1; j < nodeCount; j++) {
-            const p2 = this.particles[j];
-            const dx = p1.x - p2.x;
-            const dy = p1.y - p2.y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-
-            if (dist < 125) {
-              const alpha = (1 - dist / 125) * 0.28;
-              ctx.beginPath();
-              // Golden amber connecting gradient line
-              ctx.strokeStyle = `rgba(255, 140, 40, ${alpha})`;
-              ctx.lineWidth = 0.85;
-              ctx.moveTo(p1.x, p1.y);
-              ctx.lineTo(p2.x, p2.y);
-              ctx.stroke();
-            }
-          }
-
-          // Draw floating golden/red dot with soft glow
-          ctx.beginPath();
-          ctx.arc(p1.x, p1.y, p1.radius, 0, Math.PI * 2);
-          // HSL: warm golden amber to glowing crimson red
-          ctx.fillStyle = `hsla(${p1.hue}, 95%, 55%, ${p1.alpha})`;
-          ctx.shadowBlur = 8;
-          ctx.shadowColor = `hsla(${p1.hue}, 100%, 50%, 0.6)`;
-          ctx.fill();
-          ctx.shadowBlur = 0;
-        }
-
-        this.animFrameId = requestAnimationFrame(render);
-      };
-
-      this.animFrameId = requestAnimationFrame(render);
-    });
-  }
-
-  private createParticles(width: number, height: number): void {
-    const count = Math.min(75, Math.max(35, Math.floor((width * height) / 22000)));
-    this.particles = [];
-
-    for (let i = 0; i < count; i++) {
-      this.particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.55,
-        vy: (Math.random() - 0.5) * 0.55,
-        radius: Math.random() * 2.2 + 1.2,
-        alpha: Math.random() * 0.45 + 0.45,
-        // Mix of warm golden amber (32), bright gold (42), and rich fiery red (10)
-        hue: Math.random() > 0.4 ? (Math.random() * 15 + 28) : (Math.random() * 12 + 6)
-      });
-    }
-  }
-
-  focusLogin(): void {
-    const el = document.getElementById('loginCard');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const firstInput = el.querySelector('input') as HTMLInputElement;
-      if (firstInput) firstInput.focus();
-    }
-  }
-
-  toggleDarkMode(): void {
-    const isDark = !this.layoutService.layoutConfig().darkTheme;
-    this.layoutService.layoutConfig.update(prev => ({
-      ...prev,
-      darkTheme: isDark
-    }));
-    try {
-      localStorage.setItem('login_theme', isDark ? 'dark' : 'light');
-      const rawUserData = localStorage.getItem('userData');
-      if (rawUserData) {
-        const parsed = JSON.parse(rawUserData);
-        parsed.darkTheme = isDark;
-        localStorage.setItem('userData', JSON.stringify(parsed));
-        sessionStorage.setItem('userData', JSON.stringify(parsed));
-      }
-    } catch (_) {}
-  }
-
-  ngOnDestroy(): void {
+  ngOnDestroy() {
     this.clearOtpTimer();
-    if (this.animFrameId !== null) {
-      cancelAnimationFrame(this.animFrameId);
-      this.animFrameId = null;
-    }
-    if (this.resizeHandler) {
-      window.removeEventListener('resize', this.resizeHandler);
-      this.resizeHandler = null;
-    }
-    if (this.mouseMoveHandler) {
-      window.removeEventListener('mousemove', this.mouseMoveHandler);
-      this.mouseMoveHandler = null;
-    }
   }
 }
 

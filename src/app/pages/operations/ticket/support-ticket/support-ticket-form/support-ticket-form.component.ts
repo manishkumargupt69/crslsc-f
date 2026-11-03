@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, inject } from '@angular/core';
 import { UtilityService } from 'src/app/layout/service/utility.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -15,6 +15,7 @@ import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.comp
 import { APPLICATION_ENDPOINTS, DEPARTMENT_ENDPOINTS, EMPLOYEE_ENDPOINTS, PROBLEM_TYPE_ENDPOINTS, PROCESS_MASTER_ENDPOINTS, QUICK_CODE_ENDPOINTS, SUB_PROCESS_FORM_ENDPOINTS } from '@/apiEndPoint';
 import { TicketService } from '../../ticket.service';
 import { SupportTicketService } from '@/pages/masterData/supportTicket/support-ticket.service';
+import { TranslationService } from '@/core/i18n/translation.service';
 
 @Component({
   selector: 'app-support-ticket-form',
@@ -25,14 +26,19 @@ import { SupportTicketService } from '@/pages/masterData/supportTicket/support-t
   encapsulation: ViewEncapsulation.None
 })
 export class SupportTicketFormComponent implements OnInit {
-  private utilityService = new UtilityService();
+  private utilityService = inject(UtilityService);
+  private translationService = inject(TranslationService);
+  readonly t = this.translationService.translate.bind(this.translationService);
+
   editForm!: FormGroup;
-  typeOptions: any[] = [
-    { label: 'Bug', value: 'BUG' },
-    { label: 'Enhancement', value: 'ENHANCEMENT' },
-    { label: 'Data Request', value: 'DATA_REQUEST' },
-    { label: 'Other', value: 'OTHER' }
-  ];
+  get typeOptions(): any[] {
+    return [
+      { label: this.t('label.bug', 'Bug'), value: 'BUG' },
+      { label: this.t('label.enhancement', 'Enhancement'), value: 'ENHANCEMENT' },
+      { label: this.t('label.dataRequest', 'Data Request'), value: 'DATA_REQUEST' },
+      { label: this.t('label.other', 'Other'), value: 'OTHER' }
+    ];
+  }
   addEditType: 'Save' | 'Update' = 'Save';
   isReadOnly = false;
   isEditMode = false;

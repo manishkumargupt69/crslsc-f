@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
@@ -6,6 +6,7 @@ import { CalendarModule } from 'primeng/calendar';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { primeNgModules } from '@/importPrimeNg';
+import { TranslationService } from '@/core/i18n/translation.service';
 
 interface SummaryItem {
   consignmentNumber: string;
@@ -29,6 +30,8 @@ interface SummaryItem {
   styleUrls: ['./collection-summary.component.scss']
 })
 export class CollectionSummaryComponent implements OnInit {
+  private translationService = inject(TranslationService);
+  readonly t = this.translationService.translate.bind(this.translationService);
   summaryList: SummaryItem[] = [];
   dateFrom: Date | null = null;
   dateTo: Date | null = null;
@@ -44,6 +47,6 @@ export class CollectionSummaryComponent implements OnInit {
 
   onSearch() {
     // Demo: just alert
-    alert('Search performed!');
+    alert(this.t('collectionSummary.alertSearchPerformed', 'Search performed!'));
   }
 }

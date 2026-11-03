@@ -68,7 +68,7 @@ export class HappayMasterComponent implements OnInit, OnDestroy {
       ...(this.lastPayload.search ? { search: { name: this.lastPayload.search } } : {}),
       sortBy: this.lastPayload.sortBy || 'createdAt',
       sortOrder: this.lastPayload.sortOrder || 'desc',
-      ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}),      ...extra
+      ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}), ...extra
     };
   }
 
@@ -117,7 +117,7 @@ export class HappayMasterComponent implements OnInit, OnDestroy {
   editData(row: any) {
     if (!row) return this.utilityService.showWarn(this.t('errorMessages.selectRowToEdit', 'Please select a row to edit.'));
     const selected = Array.isArray(row) ? row[0] : row;
-    
+
     this.router.navigate(['/masterData/fleet/happay-master/happay-master-form'], {
       info: { master: 'happay-master', initialValue: selected, returnUrl: this.router.url }
     } as any);
@@ -126,7 +126,7 @@ export class HappayMasterComponent implements OnInit, OnDestroy {
   viewData(row: any) {
     if (!row) return this.utilityService.showWarn(this.t('errorMessages.selectRowToView', 'Please select a row to view.'));
     const selected = Array.isArray(row) ? row[0] : row;
-    
+
     this.router.navigate(['/masterData/fleet/happay-master/happay-master-form'], {
       info: { master: 'happay-master', initialValue: selected, returnUrl: this.router.url, viewOnly: true }
     } as any);

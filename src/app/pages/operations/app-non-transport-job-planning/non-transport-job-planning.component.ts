@@ -17,6 +17,7 @@ import { HubManagementService } from '../hub-management/hub.service';
 import { environment } from '../../../../environment/environment';
 import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { UtilityService } from '@/layout/service/utility.service';
+import { TranslationService } from '@/core/i18n/translation.service';
 import { 
   VEHICLE_TYPE_ENDPOINTS, 
   BOOKING_ENDPOINTS, 
@@ -63,16 +64,19 @@ interface bookingJob {
   ],
 })
 export class NonTransportJobPlanningComponent {
+  private translationService = inject(TranslationService);
+  readonly t = this.translationService.translate.bind(this.translationService);
+  private commonFunctionService = inject(CommonFunctionService);
+  private utilityService = inject(UtilityService);
+
   constructor(private fb: FormBuilder, private hubService: HubManagementService) { }
-    private commonFunctionService = inject(CommonFunctionService);
-    private utilityService = inject(UtilityService);
-    fromPage: string = '';
-    selectedBranch:string = '';
-    selectedBranchId:string = '';
-    userCompany:any[] = [];
-    getBranchById=(arr: any[], id: string) => arr.flatMap(item => item.userBranch || []).find(b => b.branchId === id)?.branch || null;
-    selectedBranchObject:any = {};
-    selectedTasks:any[] = [];
+  fromPage: string = '';
+  selectedBranch:string = '';
+  selectedBranchId:string = '';
+  userCompany:any[] = [];
+  getBranchById=(arr: any[], id: string) => arr.flatMap(item => item.userBranch || []).find(b => b.branchId === id)?.branch || null;
+  selectedBranchObject:any = {};
+  selectedTasks:any[] = [];
     showTaskDialog: boolean = false;
     locationOptions: any[] = [];
     jobNameOptions:any[] = [];
@@ -332,7 +336,7 @@ export class NonTransportJobPlanningComponent {
     onFormSubmit() {
       let {mode, vehicleType, from, to, legBehavior, destination}=this.nonTransportationExecutionForm.value;
       if(mode && mode==='Road' && !vehicleType){
-        this.utilityService.showWarn('Please select vehicle type for Road transport mode','Close');
+        this.utilityService.showWarn(this.t('errorMessages.selectVehicleTypeRoad', 'Please select vehicle type for Road transport mode'), this.t('buttons.close', 'Close'));
         return;
       }
       let Payload={
@@ -352,10 +356,10 @@ export class NonTransportJobPlanningComponent {
         const endpoint = environment.baseUrls.api + BOOKING_ENDPOINTS.ALLOCATE_BOOKINGJOBS;
         this.commonFunctionService.searchDropdown(endpoint, payload)
           .subscribe((response: any) => {
-            this.utilityService.showSuccess('Trip allocated successfully','Close');
+            this.utilityService.showSuccess(this.t('toast.tripAllocatedSuccess', 'Trip allocated successfully'), this.t('buttons.close', 'Close'));
             window.location.reload();
           }, (error: any) => {
-            this.utilityService.showError(error.message||'Error allocating booking jobs',error.status || 'Unknown error');
+            this.utilityService.showError(error.message || this.t('errorMessages.errorAllocatingJobs', 'Error allocating booking jobs'), error.status || this.t('errorMessages.unknownError', 'Unknown error'));
           });
     }
 

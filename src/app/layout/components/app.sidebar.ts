@@ -4,7 +4,6 @@ import { AppMenuProfile } from '@/layout/components/app.menuprofile';
 import { CommonModule } from '@angular/common';
 import { LayoutService } from '@/layout/service/layout.service';
 import { ProjectNameService } from '../../shared/services/project-name.service';
-import { BrandService } from '@/core/services/brand.service';
 
 @Component({
     selector: '[app-sidebar]',
@@ -14,14 +13,10 @@ import { BrandService } from '@/core/services/brand.service';
         <div class="layout-sidebar-top">
             <a href="/" style="cursor:pointer;">
                 <span class="layout-sidebar-logo" style="display:flex; align-items:center; gap:8px;">
-                    <span *ngIf="brand.hasLogo()" style="height:34px; max-width:140px; display:flex; align-items:center; flex-shrink:0;">
-                        <img [src]="brand.logoUrl()" [alt]="brand.appName() || 'Logo'" style="height:100%; width:auto; max-width:140px; object-fit:contain; display:block;" />
+                    <span style="width:34px; height:34px; border-radius:50%; overflow:hidden; background:#fff; flex-shrink:0;">
+                        <img src="images/csrlsc-image/favicon.png" alt="CSRLSC Design Logo" style="width:100%; height:100%; object-fit:cover; display:block;" />
                     </span>
-                    <span *ngIf="!brand.hasLogo()" style="width:34px; height:34px; border-radius:10px; overflow:hidden; background:rgba(255,106,0,0.15); border:1px solid rgba(255,106,0,0.5); flex-shrink:0; display:flex; align-items:center; justify-content:center;">
-                        <span *ngIf="brand.appName()" style="color:#ff6a00; font-weight:800; font-size:0.75rem;">{{brand.appName().slice(0, 2)}}</span>
-                        <span *ngIf="!brand.appName()" style="width:14px; height:14px; border-radius:4px; border:1.5px solid rgba(255,150,50,0.85); background:radial-gradient(circle, rgba(255,120,30,0.4) 0%, transparent 80%);"></span>
-                    </span>
-                    <span *ngIf="isExpanded && brand.appName()" style="color:var(--topbar-item-text-color); font-weight:600; white-space:nowrap;">{{brand.appName()}}</span>
+                    <span *ngIf="isExpanded" style="color:var(--topbar-item-text-color); font-weight:600; white-space:nowrap;">{{projectName()}}</span>
                 </span>
             </a>
             <button class="layout-sidebar-anchor" type="button" (click)="anchor()"></button>
@@ -37,7 +32,6 @@ export class AppSidebar implements OnDestroy {
     el = inject(ElementRef);
 
     layoutService = inject(LayoutService);
-    readonly brand = inject(BrandService);
 
     @ViewChild(AppMenu) appMenu!: AppMenu;
 

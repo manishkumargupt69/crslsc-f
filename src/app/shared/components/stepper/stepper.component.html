@@ -12,18 +12,23 @@
         <span class="stepper__icon" *ngIf="i < currentStep - 1">
           <i class="pi pi-check"></i>
         </span>
-        <span class="stepper__number text-xs" *ngIf="i >= currentStep - 1">{{ i + 1 }}</span>
-        <span class="stepper__label text-xs">{{ step.label }}</span>
+        <span class="stepper__number" *ngIf="i >= currentStep - 1">{{ i + 1 }}</span>
+        <span class="stepper__label">{{ step.label }}</span>
       </button>
     </ng-container>
   </div>
 </div>
 
-<div class="progress-section" *ngIf="showProgressBar">
-  <p-progressBar
-    [value]="progressValue"
-    [showValue]="true"
-    [style]="{ height: '0.6rem' }">
-  </p-progressBar>
+<div class="progress-section flex items-center justify-between gap-2" *ngIf="showProgressBar">
+  <div class="flex-grow">
+    <p-progressBar
+      [value]="progressValue"
+      [showValue]="false"
+      [style]="{ height: '3px' }">
+    </p-progressBar>
+  </div>
+  <span class="text-xs font-bold text-blue-600 select-none" style="font-size: 11px;">
+    {{ progressValue }}%
+  </span>
 </div>
 

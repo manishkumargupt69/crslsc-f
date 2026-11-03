@@ -1,11 +1,47 @@
 @use '../../hub-receipt/hub-receipt.component.scss' as *;
 
+:host {
+  display: block;
+}
+
+.p-card {
+  margin-top: 0.15rem !important;
+  margin-bottom: 0.4rem;
+  padding-top: 0.4rem !important;
+}
+
+.hub-params-card {
+  margin-bottom: 0.4rem;
+}
+
 .hub-filter-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+
+  .p-button.icon-only-action-btn,
   .p-button {
-    font-size: 0.875rem;
-    padding-block: 0.375rem;
-    min-height: 0;
+    height: 32px !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 6px;
+
+    .pi {
+      font-size: 0.875rem;
+    }
   }
+}
+
+.hub-tables-card {
+  margin-bottom: 0.4rem;
+}
+
+.hub-footer-actions {
+  margin-top: 0.4rem;
 }
 
 .footer-row {

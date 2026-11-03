@@ -6,7 +6,7 @@
                 <div class="flex items-center justify-start px-0.5 py-0.5 cursor-pointer" (click)="toggleFilter()">
                     <div class="flex items-center m-0 p-0 gap-1 text-gray-800 font-semibold">
                         <i class="pi" [ngClass]="isFilterVisible() ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
-                        <span>Filters</span>
+                        <span>{{ t('label.filters', 'Filters') }}</span>
                         <i class="pi" [ngClass]="isFilterVisible() ? 'pi-filter-slash' : 'pi-filter'"></i>
                     </div>
                 </div>
@@ -14,63 +14,63 @@
                     <div class="filter-content">
                         <div class="form-grid">
                             <div class="form-field">
-                                <label for="location">Location<span class="required">*</span></label>
+                                <label for="location">{{ t('label.location', 'Location') }}<span class="required">*</span></label>
                                 <p-select id="location" [options]="locationOptions" formControlName="location"
-                                    placeholder="Select Location" class="w-full" appendTo="body" [showClear]="true"
+                                    [placeholder]="t('placeholder.selectLocation', 'Select Location')" class="w-full" appendTo="body" [showClear]="true"
                                     (onFilter)="onLocationFilter($event)" [filter]="true" optionLabel="label"
                                     optionValue="value" [required]="true">
                                 </p-select>
                                 <div class="error-message"
                                     *ngIf="ntJobPlanningForm.get('location')?.value===null && ntJobPlanningForm.get('location')?.touched">
-                                    Location is required
+                                    {{ t('errorMessages.locationRequired', 'Location is required') }}
                                 </div>
                             </div>
 
                             <div class="form-field">
-                                <label for="jobName">Job Name</label>
+                                <label for="jobName">{{ t('label.jobName', 'Job Name') }}</label>
                                 <p-select id="jobName" [options]="jobNameOptions" formControlName="jobName"
-                                    placeholder="Select Job Name" class="w-full" appendTo="body"
+                                    [placeholder]="t('placeholder.selectJobName', 'Select Job Name')" class="w-full" appendTo="body"
                                     optionLabel="labelGcNumber" optionValue="label" [showClear]="true" [filter]="true"
                                     (onFilter)="onJobNameFilter($event)">
                                 </p-select>
                             </div>
 
                             <div class="form-field">
-                                <label for="ghu">GHU Name/Code</label>
-                                <p-multiselect [options]="ghuOptions" formControlName="ghu" placeholder="Select GHU"
+                                <label for="ghu">{{ t('label.ghuNameCode', 'GHU Name/Code') }}</label>
+                                <p-multiselect [options]="ghuOptions" formControlName="ghu" [placeholder]="t('placeholder.selectGhu', 'Select GHU')"
                                     [showClear]="true" appendTo="body" class="w-full" optionLabel="label"
                                     optionValue="value" [filter]="true"
                                     (onFilter)="onGhuFilter($event)"></p-multiselect>
                             </div>
 
                             <div class="form-field">
-                                <label for="br">BR#</label>
-                                <p-multiselect [options]="brOptions" formControlName="br" placeholder="Select BR"
+                                <label for="br">{{ t('label.brNo', 'BR#') }}</label>
+                                <p-multiselect [options]="brOptions" formControlName="br" [placeholder]="t('placeholder.selectBr', 'Select BR')"
                                     [showClear]="true" appendTo="body" class="w-full" optionLabel="label"
                                     optionValue="value" [filter]="true"
                                     (onFilter)="onBrFilter($event)"></p-multiselect>
                             </div>
 
                             <div class="form-field">
-                                <label for="cn">CN#</label>
-                                <p-multiselect [options]="cnOptions" formControlName="cn" placeholder="Select CN"
+                                <label for="cn">{{ t('label.cnNo', 'CN#') }}</label>
+                                <p-multiselect [options]="cnOptions" formControlName="cn" [placeholder]="t('placeholder.selectCn', 'Select CN')"
                                     [showClear]="true" appendTo="body" class="w-full" optionLabel="label"
                                     optionValue="value" [filter]="true"
                                     (onFilter)="onCnFilter($event)"></p-multiselect>
                             </div>
 
                             <div class="form-field">
-                                <label for="customer">Customer Name</label>
+                                <label for="customer">{{ t('label.customerName', 'Customer Name') }}</label>
                                 <p-select id="customer" [options]="customerOptions" formControlName="customer"
-                                    placeholder="Select Customer Name" [showClear]="true" appendTo="body" class="w-full"
+                                    [placeholder]="t('placeholder.selectCustomerName', 'Select Customer Name')" [showClear]="true" appendTo="body" class="w-full"
                                     optionLabel="label" optionValue="value" [filter]="true"
                                     (onFilter)="onCustomerFilter($event)"></p-select>
                             </div>
 
                             <div class="form-field">
-                                <label for="consignee">Consignee Name</label>
+                                <label for="consignee">{{ t('label.consigneeName', 'Consignee Name') }}</label>
                                 <p-select id="consignee" [options]="consigneeOptions" formControlName="consignee"
-                                    placeholder="Select Consignee" [showClear]="true" appendTo="body" class="w-full"
+                                    [placeholder]="t('placeholder.selectConsignee', 'Select Consignee')" [showClear]="true" appendTo="body" class="w-full"
                                     optionLabel="label" optionValue="value" [filter]="true"
                                     (onFilter)="onConsigneeFilter($event)"></p-select>
                             </div>
@@ -83,17 +83,17 @@
         <!-- Action Bar -->
         <div class="eligible-action-bar bg-white border border-gray-200 rounded-md p-3 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3">
             <div class="flex gap-2">
-                <button pButton type="button" label="Search" icon="pi pi-search" class="p-button-primary p-button-sm"
+                <button pButton type="button" [label]="t('buttons.search', 'Search')" icon="pi pi-search" class="p-button-primary p-button-sm"
                     (click)="getNonTransportationJobs(ntJobPlanningForm.value)"></button>
-                <button pButton type="button" label="Clear" icon="pi pi-times"
+                <button pButton type="button" [label]="t('buttons.clear', 'Clear')" icon="pi pi-times"
                     class="p-button-outlined p-button-secondary p-button-sm" (click)="clearFilters()"></button>
             </div>
 
             <div class="flex gap-2">
-                <button pButton type="button" label="Plan & Resource Allocate" icon="pi pi-arrow-right"
+                <button pButton type="button" [label]="t('buttons.planResourceAllocate', 'Plan & Resource Allocate')" icon="pi pi-arrow-right"
                     class="p-button-success p-button-sm w-32" (click)="openResourceAllocationDialog()"
                     [disabled]="!selectedJob"></button>
-                <button pButton type="button" label="Undo" icon="pi pi-undo"
+                <button pButton type="button" [label]="t('buttons.undo', 'Undo')" icon="pi pi-undo"
                     class="p-button-danger p-button-outlined p-button-sm w-32"
                     (click)="onUndoScanSelected(selectedPlannedJobs)" [disabled]="!selectedPlannedJobs.length"></button>
             </div>
@@ -103,8 +103,8 @@
             <!-- Section 1: Eligible Jobs -->
             <div class="flex-1 min-w-0 w-full bg-white shadow-md rounded-lg border border-gray-200 overflow-hidden">
                 <div class="bg-gray-100 px-4 py-3 border-b border-gray-200 flex justify-between items-center">
-                    <h3 class="text-md font-bold text-gray-700 m-0">Eligible Jobs</h3>
-                    <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">{{filteredEligibleJobs.length || 0}} Items</span>
+                    <h3 class="text-md font-bold text-gray-700 m-0">{{ t('label.eligibleJobs', 'Eligible Jobs') }}</h3>
+                    <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">{{filteredEligibleJobs.length || 0}} {{ t('label.items', 'Items') }}</span>
                 </div>
 
                 <div class="overflow-x-auto w-full">
@@ -115,17 +115,17 @@
                         <ng-template pTemplate="header">
                             <tr>
                                 <th class="w-12"></th>
-                                <th class="min-w-[150px]">Job Name</th>
-                                <th class="min-w-[100px]">BR #</th>
-                                <th class="min-w-[100px]">CN #</th>
-                                <th class="min-w-[80px]">Weight</th>
-                                <th class="min-w-[80px]">Volume</th>
-                                <th class="min-w-[100px]">Mode</th>
-                                <th class="min-w-[120px]">Source</th>
-                                <th class="min-w-[120px]">Destination</th>
-                                <th class="min-w-[150px]">Consignee</th>
-                                <th class="min-w-[80px]">Ageing</th>
-                                <th class="min-w-[100px]">Exp. Delivery</th>
+                                <th class="min-w-[150px]">{{ t('label.jobName', 'Job Name') }}</th>
+                                <th class="min-w-[100px]">{{ t('label.brNo', 'BR #') }}</th>
+                                <th class="min-w-[100px]">{{ t('label.cnNo', 'CN #') }}</th>
+                                <th class="min-w-[80px]">{{ t('label.weight', 'Weight') }}</th>
+                                <th class="min-w-[80px]">{{ t('label.volume', 'Volume') }}</th>
+                                <th class="min-w-[100px]">{{ t('label.mode', 'Mode') }}</th>
+                                <th class="min-w-[120px]">{{ t('label.source', 'Source') }}</th>
+                                <th class="min-w-[120px]">{{ t('label.destination', 'Destination') }}</th>
+                                <th class="min-w-[150px]">{{ t('label.consignee', 'Consignee') }}</th>
+                                <th class="min-w-[80px]">{{ t('label.ageing', 'Ageing') }}</th>
+                                <th class="min-w-[100px]">{{ t('label.expDelivery', 'Exp. Delivery') }}</th>
                             </tr>
                         </ng-template>
 
@@ -171,7 +171,7 @@
 
                         <ng-template pTemplate="emptymessage">
                             <tr>
-                                <td colspan="12" class="text-center p-6 text-gray-500 italic">No eligible jobs found.</td>
+                                <td colspan="12" class="text-center p-6 text-gray-500 italic">{{ t('info.noEligibleJobsFound', 'No eligible jobs found.') }}</td>
                             </tr>
                         </ng-template>
                     </p-table>
@@ -181,8 +181,8 @@
             <!-- Section 2: Planned Jobs -->
             <div class="flex-1 min-w-0 w-full bg-white shadow-md rounded-lg border border-gray-200 overflow-hidden">
                 <div class="bg-gray-100 px-4 py-3 border-b border-gray-200 flex justify-between items-center">
-                    <h3 class="text-md font-bold text-gray-700 m-0">Planned Jobs</h3>
-                    <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">{{plannedJobs.length || 0}} Items</span>
+                    <h3 class="text-md font-bold text-gray-700 m-0">{{ t('label.plannedJobs', 'Planned Jobs') }}</h3>
+                    <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">{{plannedJobs.length || 0}} {{ t('label.items', 'Items') }}</span>
                 </div>
 
                 <div class="overflow-x-auto w-full">
@@ -195,17 +195,17 @@
                                 <th class="w-12 text-center">
                                     <p-tableHeaderCheckbox></p-tableHeaderCheckbox>
                                 </th>
-                                <th class="min-w-[150px]">Job Name</th>
-                                <th class="min-w-[100px]">BR #</th>
-                                <th class="min-w-[100px]">CN #</th>
-                                <th class="min-w-[80px]">Weight</th>
-                                <th class="min-w-[80px]">Volume</th>
-                                <th class="min-w-[100px]">Mode</th>
-                                <th class="min-w-[120px]">Source</th>
-                                <th class="min-w-[120px]">Destination</th>
-                                <th class="min-w-[150px]">Consignee</th>
-                                <th class="min-w-[80px]">Ageing</th>
-                                <th class="min-w-[100px]">Exp. Delivery</th>
+                                <th class="min-w-[150px]">{{ t('label.jobName', 'Job Name') }}</th>
+                                <th class="min-w-[100px]">{{ t('label.brNo', 'BR #') }}</th>
+                                <th class="min-w-[100px]">{{ t('label.cnNo', 'CN #') }}</th>
+                                <th class="min-w-[80px]">{{ t('label.weight', 'Weight') }}</th>
+                                <th class="min-w-[80px]">{{ t('label.volume', 'Volume') }}</th>
+                                <th class="min-w-[100px]">{{ t('label.mode', 'Mode') }}</th>
+                                <th class="min-w-[120px]">{{ t('label.source', 'Source') }}</th>
+                                <th class="min-w-[120px]">{{ t('label.destination', 'Destination') }}</th>
+                                <th class="min-w-[150px]">{{ t('label.consignee', 'Consignee') }}</th>
+                                <th class="min-w-[80px]">{{ t('label.ageing', 'Ageing') }}</th>
+                                <th class="min-w-[100px]">{{ t('label.expDelivery', 'Exp. Delivery') }}</th>
                             </tr>
                         </ng-template>
 
@@ -246,7 +246,7 @@
 
                         <ng-template pTemplate="emptymessage">
                             <tr>
-                                <td colspan="12" class="text-center p-6 text-gray-500 italic">No planned jobs found.</td>
+                                <td colspan="12" class="text-center p-6 text-gray-500 italic">{{ t('info.noPlannedJobsFound', 'No planned jobs found.') }}</td>
                             </tr>
                         </ng-template>
                     </p-table>
@@ -262,32 +262,32 @@
     <div class="flex gap-2 justify-center flex-grow"></div>
     <div class="flex gap-2 justify-end flex-grow">
         <button pButton type="button" [disabled]="ntJobPlanningForm.invalid || !plannedJobs.length"
-            (click)="onFormSubmit()" label="Save planning" icon="pi pi-save" class="p-button-primary"></button>
+            (click)="onFormSubmit()" [label]="t('buttons.savePlanning', 'Save planning')" icon="pi pi-save" class="p-button-primary"></button>
     </div>
 </div>
 
 <!-- Resource Allocation Dialog -->
-<p-dialog header="Resource Allocation" [(visible)]="showResourceDialog" [modal]="true" 
+<p-dialog [header]="t('dialogs.resourceAllocation', 'Resource Allocation')" [(visible)]="showResourceDialog" [modal]="true" 
     [style]="{width: '600px'}" [draggable]="false" [resizable]="false">
     
     <div class="p-4" *ngIf="selectedJob">
         <div class="mb-4">
-            <h4 class="text-lg font-semibold mb-2">Job Details</h4>
+            <h4 class="text-lg font-semibold mb-2">{{ t('label.jobDetails', 'Job Details') }}</h4>
             <div class="bg-gray-50 p-3 rounded">
-                <p class="mb-1"><strong>Job Name:</strong> {{ selectedJob.jobName }}</p>
-                <p class="mb-1"><strong>BR #:</strong> {{ selectedJob.bookingRequest?.bookingNo }}</p>
-                <p class="mb-1"><strong>CN #:</strong> {{ selectedJob.bookingRequest?.gcNumber }}</p>
+                <p class="mb-1"><strong>{{ t('label.jobName', 'Job Name') }}:</strong> {{ selectedJob.jobName }}</p>
+                <p class="mb-1"><strong>{{ t('label.brNo', 'BR #') }}:</strong> {{ selectedJob.bookingRequest?.bookingNo }}</p>
+                <p class="mb-1"><strong>{{ t('label.cnNo', 'CN #') }}:</strong> {{ selectedJob.bookingRequest?.gcNumber }}</p>
             </div>
         </div>
 
         <form [formGroup]="resourceAllocationForm">
             <div class="form-field mb-4">
-                <label for="handlers" class="block mb-2 font-medium">Handlers<span class="required">*</span></label>
+                <label for="handlers" class="block mb-2 font-medium">{{ t('label.handlers', 'Handlers') }}<span class="required">*</span></label>
                 <p-multiselect 
                     id="handlers" 
                     [options]="handlerOptions" 
                     formControlName="handlers"
-                    placeholder="Select Handlers" 
+                    [placeholder]="t('placeholder.selectHandlers', 'Select Handlers')" 
                     [showClear]="true" 
                     appendTo="body" 
                     class="w-full"
@@ -297,17 +297,17 @@
                 </p-multiselect>
                 <div class="error-message text-red-500 text-sm mt-1"
                     *ngIf="resourceAllocationForm.get('handlers')?.invalid && resourceAllocationForm.get('handlers')?.touched">
-                    At least one handler is required
+                    {{ t('errorMessages.atLeastOneHandlerRequired', 'At least one handler is required') }}
                 </div>
             </div>
 
             <div class="form-field mb-4">
-                <label for="equipment" class="block mb-2 font-medium">Equipment<span class="required">*</span></label>
+                <label for="equipment" class="block mb-2 font-medium">{{ t('label.equipment', 'Equipment') }}<span class="required">*</span></label>
                 <p-multiselect 
                     id="equipment" 
                     [options]="equipmentOptions" 
                     formControlName="equipment"
-                    placeholder="Select Equipment" 
+                    [placeholder]="t('placeholder.selectEquipment', 'Select Equipment')" 
                     [showClear]="true" 
                     appendTo="body" 
                     class="w-full"
@@ -317,17 +317,17 @@
                 </p-multiselect>
                 <div class="error-message text-red-500 text-sm mt-1"
                     *ngIf="resourceAllocationForm.get('equipment')?.invalid && resourceAllocationForm.get('equipment')?.touched">
-                    At least one equipment is required
+                    {{ t('errorMessages.atLeastOneEquipmentRequired', 'At least one equipment is required') }}
                 </div>
             </div>
 
             <div class="form-field mb-4">
-                <label for="remarks" class="block mb-2 font-medium">Remarks</label>
+                <label for="remarks" class="block mb-2 font-medium">{{ t('label.remarks', 'Remarks') }}</label>
                 <textarea 
                     pInputTextarea 
                     id="remarks" 
                     formControlName="remarks"
-                    placeholder="Enter any remarks" 
+                    [placeholder]="t('placeholder.enterRemarks', 'Enter any remarks')" 
                     rows="3" 
                     class="w-full">
                 </textarea>
@@ -336,9 +336,9 @@
     </div>
 
     <ng-template pTemplate="footer">
-        <button pButton type="button" label="Cancel" icon="pi pi-times" 
+        <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" 
             class="p-button-outlined p-button-secondary" (click)="closeResourceDialog()"></button>
-        <button pButton type="button" label="Plan" icon="pi pi-check" 
+        <button pButton type="button" [label]="t('buttons.plan', 'Plan')" icon="pi pi-check" 
             class="p-button-success" (click)="allocateResourceAndPlan()"
             [disabled]="resourceAllocationForm.invalid"></button>
     </ng-template>
@@ -346,7 +346,7 @@
 
 <!-- Booking Request Dialog -->
 <p-dialog *ngIf="openBookingDialog"
-    header="{{fromPage}} Details - {{fromPage==='CN' ? selectedBookingRequest?.gcNumber : selectedBookingRequest?.bookingNo }}"
+    [header]="fromPage + ' ' + t('dialogs.details', 'Details') + ' - ' + (fromPage==='CN' ? selectedBookingRequest?.gcNumber : selectedBookingRequest?.bookingNo)"
     [(visible)]="openBookingDialog" [modal]="true" [style]="{width: '100vw', height: '100vh'}" [draggable]="true"
     [resizable]="true" [maximizable]="true" styleClass="booking-dialog">
 
@@ -356,6 +356,6 @@
     </div>
 
     <ng-template pTemplate="footer">
-        <p-button label="Close" icon="pi pi-times" (onClick)="closeDialog()" styleClass="p-button-primary"></p-button>
+        <p-button [label]="t('buttons.close', 'Close')" icon="pi pi-times" (onClick)="closeDialog()" styleClass="p-button-primary"></p-button>
     </ng-template>
 </p-dialog>

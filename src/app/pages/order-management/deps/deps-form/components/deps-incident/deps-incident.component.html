@@ -1,0 +1,193 @@
+<div class="flex flex-col gap-3" [formGroup]="form">
+  <section class="border border-surface-200 dark:border-surface-700 rounded-xl p-3 bg-surface-0 dark:bg-surface-900">
+    <div class="flex items-center gap-2 pb-1.5 mb-2.5 border-b border-surface-100 dark:border-surface-800">
+      <i class="pi pi-file-edit text-primary text-xs"></i>
+      <h4 class="m-0 text-xs font-bold text-surface-900 dark:text-surface-0">
+        {{ t('label.incidentInfo', 'Incident Information') }} #{{ incidentIndex + 1 }}
+      </h4>
+    </div>
+
+    <div class="grid grid-cols-12 gap-2.5 text-xs">
+
+      <!-- Row 1: DEPS Type, DEPS Reason, Location, Event (4 fields) -->
+      <!-- DEPS Type -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.depsType', 'DEPS Type') }} <span class="text-red-500">*</span>
+        </label>
+        <p-dropdown formControlName="depsType" [options]="depsTypeOptions" optionLabel="label" optionValue="value"
+          class="w-full text-xs" [disabled]="isReadOnly" (onChange)="onDepsTypeSelect($event.value)">
+        </p-dropdown>
+      </div>
+
+      <!-- DEPS Reason -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.depsReason', 'DEPS Reason') }}
+        </label>
+        <app-lazy-dropdown formControlName="depsReasonId" [endpoint]="quickCodeEndpoint" [payload]="depsReasonPayload"
+          optionLabel="codeValue" optionValue="id" labelField="codeValue"
+          [placeholder]="t('placeholder.selectDepsReason', 'Select DEPS Reason')"
+          [selectedOptionData]="form.get('depsReasonOption')?.value" (optionSelect)="onDepsReasonSelect($event)"
+          [readonly]="isReadOnly">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- Incident Location -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.incidentLocation', 'Incident Location') }}
+        </label>
+        <app-lazy-dropdown formControlName="incidentLocation" [endpoint]="quickCodeEndpoint"
+          [payload]="incidentLocationPayload" optionLabel="codeValue" optionValue="codeValue" labelField="codeValue"
+          [placeholder]="t('placeholder.selectLocation', 'Select Location')"
+          [selectedOptionData]="form.get('incidentLocationOption')?.value"
+          (optionSelect)="onIncidentLocationSelect($event)" [readonly]="isReadOnly">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- Incident Event -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.incidentEvent', 'Incident Event') }}
+        </label>
+        <app-lazy-dropdown formControlName="incidentEvent" [endpoint]="quickCodeEndpoint"
+          [payload]="incidentEventPayload" optionLabel="codeValue" optionValue="codeValue" labelField="codeValue"
+          [placeholder]="t('placeholder.selectEvent', 'Select Event')"
+          [selectedOptionData]="form.get('incidentEventOption')?.value" (optionSelect)="onIncidentEventSelect($event)"
+          [readonly]="isReadOnly">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- Row 2: Date Time, Reporting Date Time, Pkg Qty, Package Numbers (4 fields) -->
+      <!-- Incident Date Time -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.incidentDateTime', 'Incident Date & Time') }} <span class="text-red-500">*</span>
+        </label>
+        <p-datePicker formControlName="incidentDateTime" [showTime]="true" hourFormat="12" dateFormat="dd/mm/yy"
+          class="w-full text-xs" [disabled]="isReadOnly">
+        </p-datePicker>
+      </div>
+
+      <!-- Reporting Date Time -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.incidentReportingDateTime', 'Reporting Date & Time') }}
+        </label>
+        <p-datePicker formControlName="incidentReportingDateTime" [showTime]="true" hourFormat="12"
+          dateFormat="dd/mm/yy" class="w-full text-xs" [disabled]="isReadOnly">
+        </p-datePicker>
+      </div>
+
+      <!-- Incident Pkg Qty -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.incidentPkgQty', 'Incident Pkg Qty') }} <span class="text-red-500">*</span>
+        </label>
+        <p-inputNumber formControlName="incidentPkgQty" mode="decimal" [min]="0" placeholder="0" class="w-full text-xs"
+          (ngModelChange)="onIncidentPkgQtyChange($event)">
+        </p-inputNumber>
+      </div>
+
+      <!-- Package Numbers (Serials selection or manual input for Excess) -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <div class="flex items-center justify-between mb-0.5">
+          <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block m-0">
+            {{ t('label.packageNumbers', 'Package Numbers') }}
+          </label>
+          <span class="text-[10px] text-surface-400 font-mono">
+            {{ (form.get('packageNumbers')?.value || []).length }} / {{ form.get('incidentPkgQty')?.value != null ? form.get('incidentPkgQty')?.value : 0 }}
+          </span>
+        </div>
+
+        <!-- Non-Excess: Dropdown selection from available shipment serials -->
+        <p-multiSelect *ngIf="!isExcess" formControlName="packageNumbers" [options]="availableSerials" optionLabel="label"
+          optionValue="value" [placeholder]="t('placeholder.selectPackageNo', 'Select Package Numbers')" [filter]="true"
+          [maxSelectedLabels]="1" class="w-full text-xs" [disabled]="isReadOnly" (onChange)="onPackageNumbersChange()">
+        </p-multiSelect>
+
+        <!-- Excess: Manual input by user using chips (Enter or comma separated) -->
+        <p-chips *ngIf="isExcess" formControlName="packageNumbers"
+          [placeholder]="t('placeholder.enterPackageNumbers', 'Type package number & press Enter')"
+          [disabled]="isReadOnly" [allowDuplicate]="false" [addOnBlur]="true" separator="," styleClass="w-full text-xs"
+          (onAdd)="onPackageNumbersChange()" (onRemove)="onPackageNumbersChange()">
+        </p-chips>
+      </div>
+
+      <!-- Row 3: Invoice Qty, Invoice Value, Claim Amount, Seal Status (4 fields) -->
+      <!-- CN Qty (Readonly) -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.cnQty', 'CN Qty') }}
+        </label>
+        <p-inputNumber formControlName="cnInvoiceQty" mode="decimal" class="w-full text-xs" [disabled]="true">
+        </p-inputNumber>
+      </div>
+
+      <!-- CN Invoice Value -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.cnInvoiceValue', 'CN Invoice Value (₹)') }}
+        </label>
+        <p-inputNumber formControlName="cnInvoiceValue" mode="decimal" [min]="0" placeholder="0" class="w-full text-xs">
+        </p-inputNumber>
+      </div>
+
+      <!-- Incident Claim Amount -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.incidentClaimAmount', 'Incident Claim Amount (₹)') }}
+        </label>
+        <p-inputNumber formControlName="incidentClaimAmount" mode="decimal" [min]="0" placeholder="0"
+          class="w-full text-xs">
+        </p-inputNumber>
+      </div>
+
+      <!-- Seal Status -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.sealStatus', 'Seal Status') }}
+        </label>
+        <input pInputText formControlName="sealStatus"
+          [placeholder]="t('placeholder.enterSealStatus', 'Enter Seal Status')" class="w-full text-xs" />
+      </div>
+
+      <!-- Row 4: Reported By, Customer Ref No -->
+      <!-- Reported By -->
+      <div class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.incidentReportedBy', 'Reported By') }}
+        </label>
+        <p-dropdown formControlName="incidentReportedBy" [options]="reportedByOptions" optionLabel="label"
+          optionValue="value" class="w-full text-xs" [disabled]="isReadOnly">
+        </p-dropdown>
+      </div>
+
+      <!-- Customer Ref No (Conditional) -->
+      <div *ngIf="form.get('incidentReportedBy')?.value === 'Customer'"
+        class="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.customerRefNo', 'Customer Ref No') }}
+        </label>
+        <input pInputText formControlName="customerRefNo"
+          [placeholder]="t('placeholder.enterRefNo', 'Enter Customer Ref No')" class="w-full text-xs" />
+      </div>
+
+      <!-- Incident Description -->
+      <div [ngClass]="form.get('incidentReportedBy')?.value === 'Customer' ? 'col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-6' : 'col-span-12 sm:col-span-6 md:col-span-8 lg:col-span-9'"
+        class="form-field">
+        <label class="form-label text-[11px] font-medium text-surface-600 dark:text-surface-300 block mb-0.5">
+          {{ t('label.incidentDescription', 'Incident Description') }}
+        </label>
+        <div class="relative w-full">
+          <textarea pTextarea formControlName="incidentDescription" rows="2"
+            [placeholder]="t('placeholder.enterDescription', 'Package missing product, type: Crushed, delivery delayed. Remark: Test.')"
+            class="w-full text-xs pr-8"></textarea>
+          <i class="pi pi-pencil absolute right-2.5 bottom-3 text-surface-400 text-xs"></i>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</div>

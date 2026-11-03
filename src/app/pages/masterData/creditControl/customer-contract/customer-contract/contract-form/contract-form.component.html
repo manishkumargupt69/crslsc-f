@@ -143,6 +143,7 @@
                 placeholder="{{ t('placeholder.selectContractStartDate', 'Select Contract Start Date') }}"
                 [appendTo]="'body'"
                 class="w-full"
+                styleClass="w-full"
                 [showIcon]="!isReadOnly"
                 [disabled]="isReadOnly"
                 [showOnFocus]="false"
@@ -161,6 +162,7 @@
                 placeholder="{{ t('placeholder.selectContractEndDate', 'Select Contract End Date') }}"
                 [appendTo]="'body'"
                 class="w-full"
+                styleClass="w-full"
                 [disabled]="isReadOnly"
                 [showOnFocus]="false"
                 [showIcon]="!isReadOnly"
@@ -241,13 +243,11 @@
             <label class="form-label">{{ t('label.progressiveSlab', 'Progressive Slab') }}</label>
             <p-checkbox id="progressiveSlab" [disabled]="isReadOnly" [readonly]="isReadOnly" formControlName="progressiveSlab" binary="true" (onChange)="$event.checked && contractForm.get('flatSlab')?.setValue(false)"></p-checkbox>
         </div>
-    </div>
 
-    <!-- ============================================ -->
-    <!-- TAB/LIST VIEW TOGGLE BUTTON -->
-    <!-- ============================================ -->
-    <div class="flex justify-end mb-6 border-t border-gray-100 pt-6">
-        <button pButton type="button" [icon]="viewMode === 'list' ? 'pi pi-table' : 'pi pi-list'" [label]="viewMode === 'list' ? 'Tab' : 'List'" class="p-button-outlined p-button-secondary" (click)="toggleViewMode()"></button>
+        <!-- Tab/List View Toggle Button -->
+        <div class="col-span-12 sm:col-span-12 md:col-span-4 md:col-start-9 lg:col-span-3 lg:col-start-10 flex justify-end items-end">
+            <button pButton type="button" [icon]="viewMode === 'list' ? 'pi pi-table' : 'pi pi-list'" [label]="viewMode === 'list' ? t('buttons.tab', 'Tab') : t('buttons.list', 'List')" class="p-button-outlined p-button-secondary" (click)="toggleViewMode()"></button>
+        </div>
     </div>
 
     <!-- ============================================ -->
@@ -498,6 +498,7 @@
                         dateFormat="dd-M-yy"
                         [appendTo]="'body'"
                         class="w-full"
+                        styleClass="w-full"
                         [showIcon]="!isReadOnly"
                         [disabled]="isReadOnly"
                         [showOnFocus]="false"
@@ -514,6 +515,7 @@
                         dateFormat="dd-M-yy"
                         [appendTo]="'body'"
                         class="w-full"
+                        styleClass="w-full"
                         [showIcon]="!isReadOnly"
                         [disabled]="isReadOnly"
                         [showOnFocus]="false"
@@ -702,6 +704,7 @@
                         dateFormat="dd-M-yy"
                         [appendTo]="'body'"
                         class="w-full"
+                        styleClass="w-full"
                         [showIcon]="!isReadOnly"
                         [disabled]="isReadOnly"
                         [showOnFocus]="false"
@@ -718,6 +721,7 @@
                         dateFormat="dd-M-yy"
                         [appendTo]="'body'"
                         class="w-full"
+                        styleClass="w-full"
                         [showIcon]="!isReadOnly"
                         [disabled]="isReadOnly"
                         [showOnFocus]="false"
@@ -1776,7 +1780,7 @@
     <ng-template #trcStartDateCol let-row let-origIdx="origIdx">
         <div [formGroup]="row" class="trc-cell">
             <ng-container *ngIf="transportEditingSet.has(origIdx); else readSD">
-                <p-datepicker [disabled]="isReadOnly" formControlName="startDate" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="!isReadOnly" [showOnFocus]="false" [dataType]="'date'" [style]="{ width: '100%' }" [placeholder]="t('placeholder.selectStartDate', 'Start Date')">
+                <p-datepicker [disabled]="isReadOnly" styleClass="w-full" formControlName="startDate" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="!isReadOnly" [showOnFocus]="false" [dataType]="'date'" [style]="{ width: '100%' }" [placeholder]="t('placeholder.selectStartDate', 'Start Date')">
                 </p-datepicker>
             </ng-container>
             <ng-template #readSD>
@@ -1788,7 +1792,7 @@
     <ng-template #trcEndDateCol let-row let-origIdx="origIdx">
         <div [formGroup]="row" class="trc-cell">
             <ng-container *ngIf="transportEditingSet.has(origIdx); else readED">
-                <p-datepicker [disabled]="isReadOnly" formControlName="endDate" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="!isReadOnly" [showOnFocus]="false" [dataType]="'date'" [style]="{ width: '100%' }" [placeholder]="t('placeholder.selectEndDate', 'End Date')">
+                <p-datepicker [disabled]="isReadOnly" styleClass="w-full" formControlName="endDate" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="!isReadOnly" [showOnFocus]="false" [dataType]="'date'" [style]="{ width: '100%' }" [placeholder]="t('placeholder.selectEndDate', 'End Date')">
                 </p-datepicker>
             </ng-container>
             <ng-template #readED>
@@ -2096,7 +2100,7 @@
     <ng-template #labourStartDateCol let-row let-origIdx="origIdx">
         <div [formGroup]="row" class="trc-cell">
             <ng-container *ngIf="labourEditingSet.has(origIdx); else readSD">
-                <p-datepicker [disabled]="isReadOnly" formControlName="startDate" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="!isReadOnly" [showOnFocus]="false" [dataType]="'date'" [style]="{ width: '100%' }" [placeholder]="t('placeholder.selectStartDate', 'Start Date')">
+                <p-datepicker [disabled]="isReadOnly" styleClass="w-full" formControlName="startDate" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="!isReadOnly" [showOnFocus]="false" [dataType]="'date'" [style]="{ width: '100%' }" [placeholder]="t('placeholder.selectStartDate', 'Start Date')">
                 </p-datepicker>
             </ng-container>
             <ng-template #readSD>
@@ -2108,7 +2112,7 @@
     <ng-template #labourEndDateCol let-row let-origIdx="origIdx">
         <div [formGroup]="row" class="trc-cell">
             <ng-container *ngIf="labourEditingSet.has(origIdx); else readED">
-                <p-datepicker [disabled]="isReadOnly" formControlName="endDate" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="!isReadOnly" [showOnFocus]="false" [dataType]="'date'" [style]="{ width: '100%' }" [placeholder]="t('placeholder.selectEndDate', 'End Date')">
+                <p-datepicker [disabled]="isReadOnly" styleClass="w-full" formControlName="endDate" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="!isReadOnly" [showOnFocus]="false" [dataType]="'date'" [style]="{ width: '100%' }" [placeholder]="t('placeholder.selectEndDate', 'End Date')">
                 </p-datepicker>
             </ng-container>
             <ng-template #readED>
@@ -2216,7 +2220,7 @@
     <ng-template #ntStartDateCol let-row let-origIdx="origIdx">
         <div [formGroup]="row" class="trc-cell">
             <ng-container *ngIf="ntEditingSet.has(origIdx); else readNtSD">
-                <p-datepicker [disabled]="isReadOnly" formControlName="startDate" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="!isReadOnly" [showOnFocus]="false" [dataType]="'date'" [style]="{ width: '100%' }" [placeholder]="t('placeholder.selectStartDate', 'Start Date')">
+                <p-datepicker [disabled]="isReadOnly" styleClass="w-full" formControlName="startDate" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="!isReadOnly" [showOnFocus]="false" [dataType]="'date'" [style]="{ width: '100%' }" [placeholder]="t('placeholder.selectStartDate', 'Start Date')">
                 </p-datepicker>
             </ng-container>
             <ng-template #readNtSD>
@@ -2228,7 +2232,7 @@
     <ng-template #ntEndDateCol let-row let-origIdx="origIdx">
         <div [formGroup]="row" class="trc-cell">
             <ng-container *ngIf="ntEditingSet.has(origIdx); else readNtED">
-                <p-datepicker [disabled]="isReadOnly" formControlName="endDate" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="!isReadOnly" [showOnFocus]="false" [dataType]="'date'" [style]="{ width: '100%' }" [placeholder]="t('placeholder.selectEndDate', 'End Date')">
+                <p-datepicker [disabled]="isReadOnly" styleClass="w-full" formControlName="endDate" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="!isReadOnly" [showOnFocus]="false" [dataType]="'date'" [style]="{ width: '100%' }" [placeholder]="t('placeholder.selectEndDate', 'End Date')">
                 </p-datepicker>
             </ng-container>
             <ng-template #readNtED>
@@ -2648,7 +2652,7 @@
          TRANSPORT RATE CHART  Excel Preview Dialog
     ---------------------------------------------------------------- -->
     <p-dialog
-        header="Transport Rate Chart  Excel Import Preview"
+        header="{{ t('dialogs.transportRateChartExcelPreview', 'Transport Rate Chart — Excel Import Preview') }}"
         [(visible)]="transportExcelDialogVisible"
         [modal]="true"
         [closable]="true"
@@ -2659,13 +2663,28 @@
         (onHide)="closeTransportExcelDialog()"
     >
         <div class="excel-dialog-summary">
-            <span class="excel-badge excel-badge--green"> <i class="pi pi-check-circle"></i> {{ transportValidCount }} Valid </span>
-            <span class="excel-badge excel-badge--red"> <i class="pi pi-times-circle"></i> {{ transportInvalidCount }} Invalid </span>
-            <span class="excel-badge excel-badge--blue"> <i class="pi pi-check-square"></i> {{ transportSelectedCount }} Selected </span>
-            <span class="excel-badge excel-badge--summary-hint">Invalid rows cannot be imported. Fix in Excel and re-upload.</span>
-            <div class="excel-dialog-summary__select-all">
-                <p-checkbox [binary]="true" label="Select all valid" [ngModel]="transportValidCount > 0 && transportSelectedCount === transportValidCount" [ngModelOptions]="{ standalone: true }" (onChange)="toggleAllTransportRows($event.checked)">
-                </p-checkbox>
+            <span *ngIf="transportVerifiedCount > 0" class="excel-badge excel-badge--teal">
+                <i class="pi pi-verified"></i> {{ transportVerifiedCount }} {{ t('label.verified', 'Verified') }}
+            </span>
+            <span class="excel-badge excel-badge--green">
+                <i class="pi pi-check-circle"></i> {{ transportValidCount }} {{ t('label.valid', 'Valid') }}
+            </span>
+            <span class="excel-badge excel-badge--red">
+                <i class="pi pi-times-circle"></i> {{ transportInvalidCount }} {{ t('label.invalid', 'Invalid') }}
+            </span>
+            <span class="excel-badge excel-badge--blue">
+                <i class="pi pi-check-square"></i> {{ transportSelectedCount }} {{ t('label.selected', 'Selected') }}
+            </span>
+            <span class="excel-badge excel-badge--summary-hint">{{ t('info.excelPartialImportHint', 'You can import verified rows now. Fix any invalid rows below and validate them to import.') }}</span>
+            <div class="excel-dialog-summary__select-all flex items-center gap-2">
+                <p-checkbox
+                    inputId="selectAllTransportValid"
+                    [binary]="true"
+                    [ngModel]="transportValidCount > 0 && transportSelectedCount === transportValidCount"
+                    [ngModelOptions]="{ standalone: true }"
+                    (onChange)="toggleAllTransportRows($event.checked)"
+                ></p-checkbox>
+                <label for="selectAllTransportValid" class="cursor-pointer text-xs font-medium text-gray-700">{{ t('label.selectAllValid', 'Select all valid') }}</label>
             </div>
         </div>
 
@@ -2675,27 +2694,27 @@
                     <tr>
                         <th class="excel-th excel-th--num">#</th>
                         <th class="excel-th excel-th--cb"></th>
-                        <th class="excel-th">Status</th>
-                        <th class="excel-th">Service</th>
-                        <th class="excel-th">Sub Service</th>
-                        <th class="excel-th">Material Group</th>
-                        <th class="excel-th">Vehicle Type</th>
-                        <th class="excel-th">Geo Type</th>
-                        <th class="excel-th">From Geo</th>
-                        <th class="excel-th">To Geo</th>
-                        <th class="excel-th">KM</th>
-                        <th class="excel-th">Transit UOM</th>
-                        <th class="excel-th">Transit Time</th>
-                        <th class="excel-th">Start Date</th>
-                        <th class="excel-th">End Date</th>
-                        <th class="excel-th">Rate</th>
-                        <th class="excel-th">Rate Basis</th>
-                        <th class="excel-th">Rate Basis UOM</th>
-                        <th class="excel-th">Base Value</th>
-                        <th class="excel-th">Incr. Rate</th>
-                        <th class="excel-th">Charge Type</th>
-                        <th class="excel-th">Incl. Charge Types</th>
-                        <th class="excel-th excel-th--errors">Errors</th>
+                        <th class="excel-th">{{ t('label.status', 'Status') }}</th>
+                        <th class="excel-th">{{ t('label.service', 'Service') }}</th>
+                        <th class="excel-th">{{ t('label.subService', 'Sub Service') }}</th>
+                        <th class="excel-th">{{ t('label.materialGroup', 'Material Group') }}</th>
+                        <th class="excel-th">{{ t('label.vehicleType', 'Vehicle Type') }}</th>
+                        <th class="excel-th">{{ t('label.geoType', 'Geo Type') }}</th>
+                        <th class="excel-th">{{ t('label.fromGeo', 'From Geo') }}</th>
+                        <th class="excel-th">{{ t('label.toGeo', 'To Geo') }}</th>
+                        <th class="excel-th">{{ t('label.km', 'KM') }}</th>
+                        <th class="excel-th">{{ t('label.transitUom', 'Transit UOM') }}</th>
+                        <th class="excel-th">{{ t('label.transitTime', 'Transit Time') }}</th>
+                        <th class="excel-th excel-th--date">{{ t('label.startDate', 'Start Date') }}</th>
+                        <th class="excel-th excel-th--date">{{ t('label.endDate', 'End Date') }}</th>
+                        <th class="excel-th">{{ t('label.rate', 'Rate') }}</th>
+                        <th class="excel-th">{{ t('label.rateBasis', 'Rate Basis') }}</th>
+                        <th class="excel-th">{{ t('label.rateBasisUom', 'Rate Basis UOM') }}</th>
+                        <th class="excel-th">{{ t('label.baseValue', 'Base Value') }}</th>
+                        <th class="excel-th">{{ t('label.incrRate', 'Incr. Rate') }}</th>
+                        <th class="excel-th">{{ t('label.chargeType', 'Charge Type') }}</th>
+                        <th class="excel-th">{{ t('label.inclChargeTypes', 'Incl. Charge Types') }}</th>
+                        <th class="excel-th excel-th--errors">{{ t('label.errors', 'Errors') }}</th>
                         <th class="excel-th excel-th--action"></th>
                     </tr>
                 </thead>
@@ -2706,14 +2725,15 @@
                         [class.excel-row--valid-unselected]="row.isValid && !row.selected"
                         [class.excel-row--invalid]="!row.isValid"
                     >
-                        <td class="excel-td excel-td--num">{{ i + 2 }}</td>
+                        <td class="excel-td excel-td--num">{{ row.rowNum || (i + 2) }}</td>
                         <td class="excel-td excel-td--cb">
                             <p-checkbox *ngIf="row.isValid && !hasRowError(row)" [binary]="true" [(ngModel)]="row.selected" [ngModelOptions]="{ standalone: true }"></p-checkbox>
                             <i *ngIf="hasRowError(row) || !row.isValid" class="pi pi-ban" style="color: #dc2626; font-size: 0.875rem"></i>
                         </td>
                         <td class="excel-td">
-                            <span *ngIf="!hasRowError(row)" class="excel-status excel-status--ok"><i class="pi pi-check"></i> Valid</span>
-                            <span *ngIf="hasRowError(row)" class="excel-status excel-status--err"><i class="pi pi-times"></i> Error</span>
+                            <span *ngIf="row.serverValid && !hasRowError(row)" class="excel-status" style="background: #ccfbf1; color: #0f766e;"><i class="pi pi-verified"></i> {{ t('label.verified', 'Verified') }}</span>
+                            <span *ngIf="!row.serverValid && !hasRowError(row)" class="excel-status excel-status--ok"><i class="pi pi-check"></i> {{ t('label.valid', 'Valid') }}</span>
+                            <span *ngIf="hasRowError(row)" class="excel-status excel-status--err"><i class="pi pi-times"></i> {{ t('label.error', 'Error') }}</span>
                         </td>
 
                         <td class="excel-td">
@@ -2781,31 +2801,35 @@
                             />
                             <span *ngIf="!hasRowError(row)">{{ row.mapped.transitTime }}</span>
                         </td>
-                        <td class="excel-td">
+                        <td class="excel-td excel-td--date">
                             <p-datepicker [disabled]="isReadOnly"
                                 *ngIf="hasRowError(row)"
                                 dateFormat="dd-M-yy"
+                                [dataType]="'date'"
                                 [appendTo]="'body'"
                                 [showIcon]="!isReadOnly"
                                 [showOnFocus]="false"
                                 [(ngModel)]="row.mapped.startDate"
                                 [ngModelOptions]="{ standalone: true }"
                                 (ngModelChange)="onTransportRowFieldChange(row)"
+                                styleClass="w-full"
                                 [style]="{ width: '100%' }"
                             >
                             </p-datepicker>
                             <span *ngIf="!hasRowError(row)">{{ row.mapped.startDate | date: 'dd-MMM-yyyy' }}</span>
                         </td>
-                        <td class="excel-td">
+                        <td class="excel-td excel-td--date">
                             <p-datepicker [disabled]="isReadOnly"
                                 *ngIf="hasRowError(row)"
                                 dateFormat="dd-M-yy"
+                                [dataType]="'date'"
                                 [appendTo]="'body'"
                                 [showIcon]="!isReadOnly"
                                 [showOnFocus]="false"
                                 [(ngModel)]="row.mapped.endDate"
                                 [ngModelOptions]="{ standalone: true }"
                                 (ngModelChange)="onTransportRowFieldChange(row)"
+                                styleClass="w-full"
                                 [style]="{ width: '100%' }"
                             >
                             </p-datepicker>
@@ -2884,13 +2908,13 @@
                         <td class="excel-td excel-td--errors">
                             <div *ngFor="let err of row.errors" class="excel-error-item"><i class="pi pi-exclamation-triangle"></i> {{ err }}</div>
                             <div *ngFor="let err of row.serverErrors" class="excel-error-item excel-error-item--server"><i class="pi pi-server"></i> {{ err }}</div>
-                            <span *ngIf="row.serverValid && row.validated && !row.editing" style="color: #16a34a; font-size: 0.8rem; font-weight: 500"> <i class="pi pi-check-circle"></i> Validated successfully </span>
+                            <span *ngIf="row.serverValid && row.validated && !row.editing" style="color: #16a34a; font-size: 0.8rem; font-weight: 500"> <i class="pi pi-check-circle"></i> {{ t('info.validatedSuccessfully', 'Validated successfully') }} </span>
                         </td>
 
                         <td class="excel-td excel-td--action">
                             <ng-container *ngIf="hasRowError(row)">
                                 <button type="button" class="excel-row-validate-btn" pTooltip="Validate this row" [disabled]="rowValidating[i]" (click)="validateTransportRowSingle(i)">
-                                    <i class="pi" [ngClass]="rowValidating[i] ? 'pi-spin pi-spinner' : 'pi-shield'"></i>
+                                     <i class="pi" [ngClass]="rowValidating[i] ? 'pi-spin pi-spinner' : 'pi-shield'"></i>
                                 </button>
                                 <button type="button" class="excel-remove-btn" pTooltip="Remove this row" (click)="removeTransportExcelRow(i)">
                                     <i class="pi pi-trash"></i>
@@ -2899,7 +2923,7 @@
                         </td>
                     </tr>
                     <tr *ngIf="transportExcelRows.length === 0">
-                        <td colspan="23" style="text-align: center; padding: 2rem; color: #9ca3af">No data rows found in the uploaded file.</td>
+                        <td colspan="24" style="text-align: center; padding: 2rem; color: #9ca3af">{{ t('info.noDataRowsFound', 'No data rows found in the uploaded file.') }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -2909,17 +2933,17 @@
             <div class="excel-dialog-footer">
                 <span class="excel-dialog-footer__hint">
                     <i class="pi pi-info-circle"></i>
-                    Select rows, click <strong>Validate</strong>, then <strong>Import</strong>.
+                    {{ t('info.excelFooterHint', 'Select rows, click Validate, then Import.') }}
                 </span>
                 <div class="flex gap-2">
-                    <button pButton type="button" class="p-button p-button-secondary" (click)="closeTransportExcelDialog()"><i class="pi pi-times mr-1"></i> Cancel</button>
-                    <button pButton type="button" class="p-button p-button-warning" [disabled]="transportSelectedCount === 0 || transportValidating" (click)="validateTransportExcel()">
+                    <button pButton type="button" class="p-button p-button-secondary" (click)="closeTransportExcelDialog()"><i class="pi pi-times mr-1"></i> {{ t('buttons.cancel', 'Cancel') }}</button>
+                    <button pButton type="button" class="p-button p-button-warning" [disabled]="(transportSelectedCount === 0 && !hasUnvalidatedTransportRows) || transportValidating" (click)="validateTransportExcel()">
                         <i class="pi mr-1" [ngClass]="transportValidating ? 'pi-spin pi-spinner' : 'pi-shield'"></i>
-                        {{ transportValidating ? 'Validating...' : 'Validate' }}
+                        {{ transportValidating ? t('buttons.validating', 'Validating...') : t('buttons.validate', 'Validate') }}
                     </button>
                     <button pButton type="button" class="p-button p-button-success" [disabled]="!transportCanImport" (click)="submitTransportExcel()">
                         <i class="pi pi-check mr-1"></i>
-                        Import {{ transportSelectedCount }} Row{{ transportSelectedCount !== 1 ? 's' : '' }}
+                        {{ transportImportButtonLabel }}
                     </button>
                 </div>
             </div>
@@ -2930,7 +2954,7 @@
          NON-TRANSPORT RATE CHART  Excel Preview Dialog
     ---------------------------------------------------------------- -->
     <p-dialog
-        header="Non-Transport Rate Chart  Excel Import Preview"
+        header="{{ t('dialogs.ntRateChartExcelPreview', 'Non-Transport Rate Chart — Excel Import Preview') }}"
         [(visible)]="ntExcelDialogVisible"
         [modal]="true"
         [closable]="true"
@@ -2941,12 +2965,28 @@
         (onHide)="closeNtExcelDialog()"
     >
         <div class="excel-dialog-summary">
-            <span class="excel-badge excel-badge--green"> <i class="pi pi-check-circle"></i> {{ ntValidCount }} Valid </span>
-            <span class="excel-badge excel-badge--red"> <i class="pi pi-times-circle"></i> {{ ntInvalidCount }} Invalid </span>
-            <span class="excel-badge excel-badge--blue"> <i class="pi pi-check-square"></i> {{ ntSelectedCount }} Selected </span>
-            <span class="excel-badge excel-badge--summary-hint">Invalid rows cannot be imported. Fix in Excel and re-upload.</span>
-            <div class="excel-dialog-summary__select-all">
-                <p-checkbox [binary]="true" label="Select all valid" [ngModel]="ntValidCount > 0 && ntSelectedCount === ntValidCount" [ngModelOptions]="{ standalone: true }" (onChange)="toggleAllNtRows($event.checked)"> </p-checkbox>
+            <span *ngIf="ntVerifiedCount > 0" class="excel-badge excel-badge--teal">
+                <i class="pi pi-verified"></i> {{ ntVerifiedCount }} {{ t('label.verified', 'Verified') }}
+            </span>
+            <span class="excel-badge excel-badge--green">
+                <i class="pi pi-check-circle"></i> {{ ntValidCount }} {{ t('label.valid', 'Valid') }}
+            </span>
+            <span class="excel-badge excel-badge--red">
+                <i class="pi pi-times-circle"></i> {{ ntInvalidCount }} {{ t('label.invalid', 'Invalid') }}
+            </span>
+            <span class="excel-badge excel-badge--blue">
+                <i class="pi pi-check-square"></i> {{ ntSelectedCount }} {{ t('label.selected', 'Selected') }}
+            </span>
+            <span class="excel-badge excel-badge--summary-hint">{{ t('info.excelPartialImportHint', 'You can import verified rows now. Fix any invalid rows below and validate them to import.') }}</span>
+            <div class="excel-dialog-summary__select-all flex items-center gap-2">
+                <p-checkbox
+                    inputId="selectAllNtValid"
+                    [binary]="true"
+                    [ngModel]="ntValidCount > 0 && ntSelectedCount === ntValidCount"
+                    [ngModelOptions]="{ standalone: true }"
+                    (onChange)="toggleAllNtRows($event.checked)"
+                ></p-checkbox>
+                <label for="selectAllNtValid" class="cursor-pointer text-xs font-medium text-gray-700">{{ t('label.selectAllValid', 'Select all valid') }}</label>
             </div>
         </div>
 
@@ -2956,35 +2996,36 @@
                     <tr>
                         <th class="excel-th excel-th--num">#</th>
                         <th class="excel-th excel-th--cb"></th>
-                        <th class="excel-th">Status</th>
-                        <th class="excel-th">Service</th>
-                        <th class="excel-th">Sub Service</th>
-                        <th class="excel-th">Material Group</th>
-                        <th class="excel-th">Geo Type</th>
-                        <th class="excel-th">Geo Name</th>
-                        <th class="excel-th">Start Date</th>
-                        <th class="excel-th">End Date</th>
-                        <th class="excel-th">Rate</th>
-                        <th class="excel-th">Rate Basis</th>
-                        <th class="excel-th">Rate Basis UOM</th>
-                        <th class="excel-th">Base Value</th>
-                        <th class="excel-th">Incr. Rate</th>
-                        <th class="excel-th">Charge Type</th>
-                        <th class="excel-th">Incl. Charge Types</th>
-                        <th class="excel-th excel-th--errors">Errors</th>
+                        <th class="excel-th">{{ t('label.status', 'Status') }}</th>
+                        <th class="excel-th">{{ t('label.service', 'Service') }}</th>
+                        <th class="excel-th">{{ t('label.subService', 'Sub Service') }}</th>
+                        <th class="excel-th">{{ t('label.materialGroup', 'Material Group') }}</th>
+                        <th class="excel-th">{{ t('label.geoType', 'Geo Type') }}</th>
+                        <th class="excel-th">{{ t('label.geoName', 'Geo Name') }}</th>
+                        <th class="excel-th excel-th--date">{{ t('label.startDate', 'Start Date') }}</th>
+                        <th class="excel-th excel-th--date">{{ t('label.endDate', 'End Date') }}</th>
+                        <th class="excel-th">{{ t('label.rate', 'Rate') }}</th>
+                        <th class="excel-th">{{ t('label.rateBasis', 'Rate Basis') }}</th>
+                        <th class="excel-th">{{ t('label.rateBasisUom', 'Rate Basis UOM') }}</th>
+                        <th class="excel-th">{{ t('label.baseValue', 'Base Value') }}</th>
+                        <th class="excel-th">{{ t('label.incrRate', 'Incr. Rate') }}</th>
+                        <th class="excel-th">{{ t('label.chargeType', 'Charge Type') }}</th>
+                        <th class="excel-th">{{ t('label.inclChargeTypes', 'Incl. Charge Types') }}</th>
+                        <th class="excel-th excel-th--errors">{{ t('label.errors', 'Errors') }}</th>
                         <th class="excel-th excel-th--action"></th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr *ngFor="let row of ntExcelRows; let i = index" [class.excel-row--valid-selected]="row.isValid && row.selected" [class.excel-row--valid-unselected]="row.isValid && !row.selected" [class.excel-row--invalid]="!row.isValid">
-                        <td class="excel-td excel-td--num">{{ i + 2 }}</td>
+                        <td class="excel-td excel-td--num">{{ row.rowNum || (i + 2) }}</td>
                         <td class="excel-td excel-td--cb">
                             <p-checkbox *ngIf="row.isValid && !hasRowError(row)" [binary]="true" [(ngModel)]="row.selected" [ngModelOptions]="{ standalone: true }"></p-checkbox>
                             <i *ngIf="hasRowError(row) || !row.isValid" class="pi pi-ban" style="color: #dc2626; font-size: 0.875rem"></i>
                         </td>
                         <td class="excel-td">
-                            <span *ngIf="!hasRowError(row)" class="excel-status excel-status--ok"><i class="pi pi-check"></i> Valid</span>
-                            <span *ngIf="hasRowError(row)" class="excel-status excel-status--err"><i class="pi pi-times"></i> Error</span>
+                            <span *ngIf="row.serverValid && !hasRowError(row)" class="excel-status" style="background: #ccfbf1; color: #0f766e;"><i class="pi pi-verified"></i> {{ t('label.verified', 'Verified') }}</span>
+                            <span *ngIf="!row.serverValid && !hasRowError(row)" class="excel-status excel-status--ok"><i class="pi pi-check"></i> {{ t('label.valid', 'Valid') }}</span>
+                            <span *ngIf="hasRowError(row)" class="excel-status excel-status--err"><i class="pi pi-times"></i> {{ t('label.error', 'Error') }}</span>
                         </td>
 
                         <td class="excel-td">
@@ -3004,31 +3045,35 @@
                             <input *ngIf="hasRowError(row)" class="excel-inline-input" [(ngModel)]="row.mapped.GeoName" [ngModelOptions]="{ standalone: true }" placeholder="Geo Name" (ngModelChange)="onNtRowFieldChange(row)" />
                             <span *ngIf="!hasRowError(row)">{{ row.mapped.GeoName || '-' }}</span>
                         </td>
-                        <td class="excel-td">
+                        <td class="excel-td excel-td--date">
                             <p-datepicker [disabled]="isReadOnly"
                                 *ngIf="hasRowError(row)"
                                 dateFormat="dd-M-yy"
+                                [dataType]="'date'"
                                 [appendTo]="'body'"
                                 [showIcon]="!isReadOnly"
                                 [showOnFocus]="false"
                                 [(ngModel)]="row.mapped.startDate"
                                 [ngModelOptions]="{ standalone: true }"
                                 (ngModelChange)="onNtRowFieldChange(row)"
+                                styleClass="w-full"
                                 [style]="{ width: '100%' }"
                             >
                             </p-datepicker>
                             <span *ngIf="!hasRowError(row)">{{ row.mapped.startDate | date: 'dd-MMM-yyyy' }}</span>
                         </td>
-                        <td class="excel-td">
+                        <td class="excel-td excel-td--date">
                             <p-datepicker [disabled]="isReadOnly"
                                 *ngIf="hasRowError(row)"
                                 dateFormat="dd-M-yy"
+                                [dataType]="'date'"
                                 [appendTo]="'body'"
                                 [showIcon]="!isReadOnly"
                                 [showOnFocus]="false"
                                 [(ngModel)]="row.mapped.endDate"
                                 [ngModelOptions]="{ standalone: true }"
                                 (ngModelChange)="onNtRowFieldChange(row)"
+                                styleClass="w-full"
                                 [style]="{ width: '100%' }"
                             >
                             </p-datepicker>
@@ -3100,7 +3145,7 @@
                         <td class="excel-td excel-td--errors">
                             <div *ngFor="let err of row.errors" class="excel-error-item"><i class="pi pi-exclamation-triangle"></i> {{ err }}</div>
                             <div *ngFor="let err of row.serverErrors" class="excel-error-item excel-error-item--server"><i class="pi pi-server"></i> {{ err }}</div>
-                            <span *ngIf="row.serverValid && row.validated && !row.editing" style="color: #16a34a; font-size: 0.8rem; font-weight: 500"> <i class="pi pi-check-circle"></i> Validated successfully </span>
+                            <span *ngIf="row.serverValid && row.validated && !row.editing" style="color: #16a34a; font-size: 0.8rem; font-weight: 500"> <i class="pi pi-check-circle"></i> {{ t('info.validatedSuccessfully', 'Validated successfully') }} </span>
                         </td>
 
                         <td class="excel-td excel-td--action">
@@ -3115,7 +3160,7 @@
                         </td>
                     </tr>
                     <tr *ngIf="ntExcelRows.length === 0">
-                        <td colspan="18" style="text-align: center; padding: 2rem; color: #9ca3af">No data rows found in the uploaded file.</td>
+                        <td colspan="19" style="text-align: center; padding: 2rem; color: #9ca3af">{{ t('info.noDataRowsFound', 'No data rows found in the uploaded file.') }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -3125,17 +3170,17 @@
             <div class="excel-dialog-footer">
                 <span class="excel-dialog-footer__hint">
                     <i class="pi pi-info-circle"></i>
-                    Select rows, click <strong>Validate</strong>, then <strong>Import</strong>.
+                    {{ t('info.excelFooterHint', 'Select rows, click Validate, then Import.') }}
                 </span>
                 <div class="flex gap-2">
-                    <button pButton type="button" class="p-button p-button-secondary" (click)="closeNtExcelDialog()"><i class="pi pi-times mr-1"></i> Cancel</button>
-                    <button pButton type="button" class="p-button p-button-warning" [disabled]="ntSelectedCount === 0 || ntValidating" (click)="validateNtExcel()">
+                    <button pButton type="button" class="p-button p-button-secondary" (click)="closeNtExcelDialog()"><i class="pi pi-times mr-1"></i> {{ t('buttons.cancel', 'Cancel') }}</button>
+                    <button pButton type="button" class="p-button p-button-warning" [disabled]="(ntSelectedCount === 0 && !hasUnvalidatedNtRows) || ntValidating" (click)="validateNtExcel()">
                         <i class="pi mr-1" [ngClass]="ntValidating ? 'pi-spin pi-spinner' : 'pi-shield'"></i>
-                        {{ ntValidating ? 'Validating...' : 'Validate' }}
+                        {{ ntValidating ? t('buttons.validating', 'Validating...') : t('buttons.validate', 'Validate') }}
                     </button>
                     <button pButton type="button" class="p-button p-button-success" [disabled]="!ntCanImport" (click)="submitNtExcel()">
                         <i class="pi pi-check mr-1"></i>
-                        Import {{ ntSelectedCount }} Row{{ ntSelectedCount !== 1 ? 's' : '' }}
+                        {{ ntImportButtonLabel }}
                     </button>
                 </div>
             </div>

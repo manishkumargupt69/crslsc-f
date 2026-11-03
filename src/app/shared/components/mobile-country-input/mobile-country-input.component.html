@@ -1,7 +1,7 @@
 <div class="form-field mobile-country-field">
   <label [attr.for]="inputId" class="form-label">
     {{ t(labelKey, labelFallback) }}
-    <span *ngIf="required" class="text-red-500">*</span>
+    <span *ngIf="required" class="required text-red-500">*</span>
   </label>
 
   <div [class]="surfaceClass">
@@ -60,11 +60,11 @@
     </div>
   </div>
 
-  <div *ngIf="hasCountryError('required')" class="form-error">
-    {{ t('errorMessages.countryRequired', 'Please select a country.') }}
+  <div *ngIf="hasCountryError('required')" class="error-message">
+    {{ t('errorMessages.countryRequired', 'Country is required') }}
   </div>
 
-  <div *ngIf="hasMobileError()" class="form-error">
+  <div *ngIf="hasMobileError()" class="error-message">
     {{ getMobileErrorMessage() }}
   </div>
 </div>
