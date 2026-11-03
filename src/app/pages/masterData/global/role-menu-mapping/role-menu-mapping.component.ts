@@ -95,7 +95,7 @@ export class RoleMenuMappingComponent {
         this.componentName = sessionStorage.getItem('currentComponent') || '';
       }
       this.getRoles();
-      if (this.clientId === 1000 || this.commonFunctionService.isCurrentUserClientAdmin()) {
+      if (this.clientId === 1000 || this.clientId === 1001 || this.commonFunctionService.isCurrentUserClientAdmin()) {
         this.showRoleDropdown = true;
       } else {
         this.showRoleDropdown = false;
@@ -281,15 +281,11 @@ export class RoleMenuMappingComponent {
   }
 
   mapNode(item: any, parent?: TreeNode): TreeNode {
-    const rawActions = Array.isArray(item.availableActions) ? [...item.availableActions] : [];
-    if (rawActions.length > 0 && !rawActions.includes('delete')) {
-      rawActions.push('delete');
-    }
     const node: TreeNode = {
       label: item.componentName,
       key: item.id,
       icon: item.icon,
-      data: { ...item, availableActions: rawActions },
+      data: { ...item },
       selectable: true,
       expanded: true,
       parent,
