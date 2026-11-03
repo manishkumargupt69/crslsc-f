@@ -7,8 +7,7 @@
                     <label for="mapcontrole" class="block text-gray-700 font-medium mb-2">{{t('label.roleName',
                         'Role')}}</label>
                     <p-dropdown id="mapcontrole" formControlName="mapcontrole" [options]="roleOptions"
-                        optionLabel="displayLabel" optionValue="id" [disabled]="selectedClientId && clientId===1000"
-                        [readonly]="selectedClientId && clientId===1000"
+                        optionLabel="displayLabel" optionValue="id"
                         placeholder="{{t('placeholder.selectRole', 'Select Role')}}" [filter]="clientId != 1000"
                         (onFilter)="onRoleDropdownTypeahead($event)" [appendTo]="'body'"
                         [style]="{ width: '100%', minHeight: '2.5rem' }"></p-dropdown>
@@ -16,8 +15,7 @@
 
             </div>
 
-            <span style="color: red;" *ngIf="!showRoleDropdown">{{ t('info.onlyClientAdminAccess', 'Only Client Admin
-                Can Access This Page') }}</span>
+            <span style="color: red;" *ngIf="!showRoleDropdown">{{ t('info.onlyClientAdminAccess', 'Only Client Admin Can Access This Page') }}</span>
 
             <!-- Tree Structure -->
             <div class="col-span-12 md:col-span-6 mt-6" *ngIf="treeStructure.length">
