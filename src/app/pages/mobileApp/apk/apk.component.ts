@@ -20,9 +20,9 @@ export class ApkComponent {
   downloadingKey: string | null = null;
 
   apkOptions: ApkOption[] = [
-    { key: 'logimind',   label: 'Logimind',         filename: 'logimind.apk'         },
-    { key: 'staging',    label: 'APML Staging',      filename: 'apml-staging.apk'     },
-    { key: 'production', label: 'APML Production',   filename: 'apml-production.apk'  }
+    { key: 'development', label: 'Jivonex', filename: 'development.apk' },
+    { key: 'staging', label: 'Staging', filename: 'staging.apk' },
+    { key: 'production', label: 'Production', filename: 'production.apk' }
   ];
 
   downloadApp(option: ApkOption): void {

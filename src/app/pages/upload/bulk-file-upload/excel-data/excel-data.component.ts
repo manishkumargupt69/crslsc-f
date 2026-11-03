@@ -143,47 +143,6 @@ export class ExcelDataComponent implements OnInit {
     this.sheetCountsMap[sheetKey] = { total: totCount, success: succCount, error: errCount };
   }
 
-  private normalizeValue(val: any, isKnownBoolean = false, isKnownNumber = false): any {
-    if (val === null || val === undefined) return val;
-    if (typeof val === 'boolean') return val;
-
-    if (typeof val === 'string') {
-      const trimmed = val.trim();
-      if (/^true$/i.test(trimmed)) return true;
-      if (/^false$/i.test(trimmed)) return false;
-
-      if (isKnownBoolean) {
-        if (/^(yes|y|1)$/i.test(trimmed)) return true;
-        if (/^(no|n|0)$/i.test(trimmed)) return false;
-      }
-
-      if (isKnownNumber && trimmed !== '' && !isNaN(Number(trimmed))) {
-        return Number(trimmed);
-      }
-    }
-
-    if (isKnownBoolean && typeof val === 'number') {
-      if (val === 1) return true;
-      if (val === 0) return false;
-    }
-
-    return val;
-  }
-
-  private sanitizeRowData(data: Record<string, any>, referenceRow?: Record<string, any>): Record<string, any> {
-    if (!data || typeof data !== 'object') return data;
-    const sanitized: Record<string, any> = {};
-    for (const key of Object.keys(data)) {
-      if (key === 'errorMessage' || key === 'rowIndex' || key === '_originalData' || key === '_modifiedFields') {
-        continue;
-      }
-      const isKnownBool = typeof referenceRow?.[key] === 'boolean';
-      const isKnownNum = typeof referenceRow?.[key] === 'number';
-      sanitized[key] = this.normalizeValue(data[key], isKnownBool, isKnownNum);
-    }
-    return sanitized;
-  }
-
   private buildTableRows(rawRows: any[]): any[] {
     if (!rawRows || !rawRows.length) return [];
 
@@ -200,7 +159,7 @@ export class ExcelDataComponent implements OnInit {
     const allRows = rawRows.map(item => {
       const filteredData: any = {};
       filteredKeys.forEach(key => {
-        filteredData[key] = this.normalizeValue(item.data?.[key]);
+        filteredData[key] = item.data?.[key];
       });
       return {
         ...filteredData,
@@ -360,8 +319,9 @@ export class ExcelDataComponent implements OnInit {
 
   startDialogEdit(): void {
     const row = this.errorRows[this.currentErrorIndex];
+    if (!row) return;
     // copy only the data fields (exclude meta)
-    const { errorMessage, rowIndex, _originalData, _modifiedFields, ...dataFields } = row;
+    const { errorMessage, rowIndex, ...dataFields } = row;
     this.dialogEditBuffer = { ...dataFields };
     this.isDialogEditing = true;
   }
@@ -371,14 +331,28 @@ export class ExcelDataComponent implements OnInit {
     this.isDialogEditing = false;
   }
 
-  onDialogSave(): void {
+  hasDialogChanges(): boolean {
+    if (!this.isDialogEditing) return false;
     const row = this.errorRows[this.currentErrorIndex];
+    if (!row) return false;
+
+    return this.dataColumns.some(col => {
+      const orig = row[col.field] ?? '';
+      const current = this.dialogEditBuffer[col.field] ?? '';
+      return String(orig).trim() !== String(current).trim();
+    });
+  }
+
+  private saveDialogRow(onComplete?: () => void): void {
+    const row = this.errorRows[this.currentErrorIndex];
+    if (!row) {
+      onComplete?.();
+      return;
+    }
+
     const { errorMessage, rowIndex, ..._ } = row;
-
-    const sanitizedData = this.sanitizeRowData(this.dialogEditBuffer, row);
-
     const payload: any = {
-      rows: [{ rowIndex, data: sanitizedData }]
+      rows: [{ rowIndex, data: { ...this.dialogEditBuffer } }]
     };
     if (this.isMultiSheet && this.activeSheet) {
       payload.sheetName = this.activeSheet;
@@ -392,45 +366,45 @@ export class ExcelDataComponent implements OnInit {
         const result = res?.data?.results?.[0];
 
         if (result?.status === 'error') {
-          // API still returns error — update errorMessage in both arrays
           this.utilityService.showError(result?.error || res?.message);
           this.syncRowUpdate(rowIndex, {
-            ...sanitizedData,
+            ...this.dialogEditBuffer,
             errorMessage: result?.error || row.errorMessage,
             rowIndex
           });
-          this.isDialogEditing = false;
-          this.dialogEditBuffer = {};
-          return;
+        } else {
+          this.utilityService.showSuccess(res?.message);
+          this.syncRowUpdate(rowIndex, {
+            ...this.dialogEditBuffer,
+            errorMessage: null,
+            rowIndex
+          });
         }
-
-        // Success — error is fixed, remove from errorRows
-        this.utilityService.showSuccess(res?.message);
-        this.syncRowUpdate(rowIndex, {
-          ...sanitizedData,
-          errorMessage: null, // cleared
-          rowIndex
-        });
 
         this.isDialogEditing = false;
         this.dialogEditBuffer = {};
 
-        // if no more error rows, close dialog
         if (this.errorRows.length === 0) {
           this.showErrorDialog = false;
           return;
         }
 
-        // stay in dialog, adjust index if needed
         if (this.currentErrorIndex >= this.errorRows.length) {
           this.currentErrorIndex = this.errorRows.length - 1;
         }
+
+        onComplete?.();
       },
       error: (err: any) => {
         this.isDialogSaving = false;
         this.utilityService.showError(err?.error?.message);
+        onComplete?.();
       }
     });
+  }
+
+  onDialogSave(): void {
+    this.saveDialogRow();
   }
 
   // ── Delete inside dialog ──────────────────────────────────
@@ -480,13 +454,75 @@ export class ExcelDataComponent implements OnInit {
 
   // ── Prev / Next ───────────────────────────────────────────
   prevError(): void {
-    if (this.isDialogEditing) this.cancelDialogEdit();
-    if (this.currentErrorIndex > 0) this.currentErrorIndex--;
+    if (this.isDialogSaving) return;
+
+    if (this.hasDialogChanges()) {
+      const prevRow = this.currentErrorIndex > 0 ? this.errorRows[this.currentErrorIndex - 1] : null;
+      const wasEditing = this.isDialogEditing;
+
+      this.saveDialogRow(() => {
+        if (!this.showErrorDialog) return;
+
+        if (prevRow) {
+          const idx = this.errorRows.findIndex(r => r.rowIndex === prevRow.rowIndex);
+          if (idx !== -1) {
+            this.currentErrorIndex = idx;
+          }
+        }
+
+        if (wasEditing) {
+          this.startDialogEdit();
+        }
+      });
+      return;
+    }
+
+    const wasEditing = this.isDialogEditing;
+    if (this.isDialogEditing) {
+      this.cancelDialogEdit();
+    }
+    if (this.currentErrorIndex > 0) {
+      this.currentErrorIndex--;
+      if (wasEditing) {
+        this.startDialogEdit();
+      }
+    }
   }
 
   nextError(): void {
-    if (this.isDialogEditing) this.cancelDialogEdit();
-    if (this.currentErrorIndex < this.errorRows.length - 1) this.currentErrorIndex++;
+    if (this.isDialogSaving) return;
+
+    if (this.hasDialogChanges()) {
+      const nextRow = this.errorRows[this.currentErrorIndex + 1];
+      const wasEditing = this.isDialogEditing;
+
+      this.saveDialogRow(() => {
+        if (!this.showErrorDialog) return;
+
+        if (nextRow) {
+          const idx = this.errorRows.findIndex(r => r.rowIndex === nextRow.rowIndex);
+          if (idx !== -1) {
+            this.currentErrorIndex = idx;
+          }
+        }
+
+        if (wasEditing) {
+          this.startDialogEdit();
+        }
+      });
+      return;
+    }
+
+    const wasEditing = this.isDialogEditing;
+    if (this.isDialogEditing) {
+      this.cancelDialogEdit();
+    }
+    if (this.currentErrorIndex < this.errorRows.length - 1) {
+      this.currentErrorIndex++;
+      if (wasEditing) {
+        this.startDialogEdit();
+      }
+    }
   }
 
   onDialogHide(): void {
@@ -552,17 +588,13 @@ export class ExcelDataComponent implements OnInit {
     if (tIdx === -1) return;
 
     const existingRow = this.tableData[tIdx];
-    const isKnownBool = typeof existingRow[key] === 'boolean';
-    const isKnownNum = typeof existingRow[key] === 'number';
-    const normalizedVal = this.normalizeValue(newVal, isKnownBool, isKnownNum);
-
     const backupData = existingRow._originalData || { ...existingRow };
     const existingModified = existingRow._modifiedFields || [];
     const combinedModified = Array.from(new Set([...existingModified, key]));
 
     const updatedRow = {
       ...existingRow,
-      [key]: normalizedVal,
+      [key]: newVal,
       _originalData: backupData,
       _modifiedFields: combinedModified
     };
@@ -575,19 +607,17 @@ export class ExcelDataComponent implements OnInit {
       rowData[col.field] = updatedRow[col.field];
     });
 
-    const sanitizedRowData = this.sanitizeRowData(rowData, existingRow);
-
     const stagedIdx = this.stagedBatchRows.findIndex(b => b.rowIndex === rowIndex);
     if (stagedIdx !== -1) {
       this.stagedBatchRows[stagedIdx] = {
         rowIndex,
-        data: sanitizedRowData,
+        data: rowData,
         modifiedFields: combinedModified
       };
     } else {
       this.stagedBatchRows.push({
         rowIndex,
-        data: sanitizedRowData,
+        data: rowData,
         modifiedFields: combinedModified
       });
     }
@@ -649,13 +679,9 @@ export class ExcelDataComponent implements OnInit {
             this.dataColumns.forEach(col => {
               const uploadedVal = this.getUploadedValue(rawRow, col);
               if (uploadedVal !== undefined) {
-                const isKnownBool = typeof existingRow[col.field] === 'boolean';
-                const isKnownNum = typeof existingRow[col.field] === 'number';
-                const normalizedVal = this.normalizeValue(uploadedVal, isKnownBool, isKnownNum);
-                updatedData[col.field] = normalizedVal;
-
-                const oldValStr = String(existingRow[col.field] ?? '').trim().toLowerCase();
-                const newValStr = String(normalizedVal ?? '').trim().toLowerCase();
+                updatedData[col.field] = uploadedVal;
+                const oldValStr = String(existingRow[col.field] ?? '').trim();
+                const newValStr = String(uploadedVal ?? '').trim();
                 if (oldValStr !== newValStr) {
                   modifiedFields.push(col.field);
                 }
@@ -665,8 +691,7 @@ export class ExcelDataComponent implements OnInit {
             });
 
             if (modifiedFields.length > 0) {
-              const sanitized = this.sanitizeRowData(updatedData, existingRow);
-              batchRows.push({ rowIndex, data: sanitized, modifiedFields });
+              batchRows.push({ rowIndex, data: updatedData, modifiedFields });
             }
           }
 
@@ -718,13 +743,7 @@ export class ExcelDataComponent implements OnInit {
 
     this.isSavingStaged = true;
     const payload: any = {
-      rows: this.stagedBatchRows.map(b => {
-        const existingRow = this.tableData.find(r => r.rowIndex === b.rowIndex);
-        return {
-          rowIndex: b.rowIndex,
-          data: this.sanitizeRowData(b.data, existingRow)
-        };
-      })
+      rows: this.stagedBatchRows.map(b => ({ rowIndex: b.rowIndex, data: b.data }))
     };
     if (this.isMultiSheet && this.activeSheet) {
       payload.sheetName = this.activeSheet;

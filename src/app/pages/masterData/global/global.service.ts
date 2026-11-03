@@ -29,6 +29,10 @@ export class GlobalService {
     return this.apiClient.post(CLIENT_ENDPOINTS.GET_ALL, payload);
   }
 
+  updateClient(id: string, payload: any): Observable<any> {
+    return this.apiClient.put(`${CLIENT_ENDPOINTS.UPDATE}/${id}`, payload);
+  }
+
   deleteClient(ids: string[]): Observable<any> {
     return this.apiClient.delete(CLIENT_ENDPOINTS.DELETE, 'api', { body: { ids } });
   }
@@ -210,5 +214,4 @@ export class GlobalService {
   deleteShipper(ids: string[]): Observable<any> {
     return this.apiClient.delete(SHIPPER_ENDPOINTS.DELETE, 'api', { body: { ids } });
   }
-
 }

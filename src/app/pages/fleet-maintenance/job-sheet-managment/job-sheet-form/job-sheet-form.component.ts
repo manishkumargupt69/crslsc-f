@@ -99,7 +99,7 @@ export class JobSheetFormComponent implements OnInit, OnChanges {
 
   @Input() jobSheetId: string | null = null;
   @Input() viewOnly = false;
-  @Input() returnUrl = '/fleet-maintenance/job-sheet-managment';
+  @Input() returnUrl = '/fleet-maintenance/job-sheet';
   @Input() showActions = true;
 
   @Output() cancelClicked = new EventEmitter<void>();
@@ -1406,7 +1406,11 @@ export class JobSheetFormComponent implements OnInit, OnChanges {
   }
 
   onMaterialItemSubGroupChange(selectedOpt?: any): void {
-    const isgId = this.store.materialForm.get('itemSubGroupId')?.value;
+    const optId = selectedOpt?.value ?? selectedOpt?.id ?? (typeof selectedOpt === 'string' ? selectedOpt : null);
+    if (optId && this.store.materialForm.get('itemSubGroupId')?.value !== optId) {
+      this.store.materialForm.patchValue({ itemSubGroupId: optId });
+    }
+    const isgId = this.store.materialForm.get('itemSubGroupId')?.value || optId;
     this.store.materialForm.get('itemCode')?.setValue(null);
     this.materialItemOptions = [];
     this.store.materialForm.patchValue({
@@ -1426,8 +1430,12 @@ export class JobSheetFormComponent implements OnInit, OnChanges {
   }
 
   onMaterialItemChange(selectedOpt?: any): void {
-    const itemId = this.store.materialForm.get('itemCode')?.value;
-    if (!selectedOpt || selectedOpt.value !== itemId) {
+    const selectedItemId = selectedOpt?.value ?? selectedOpt?.id ?? (typeof selectedOpt === 'string' ? selectedOpt : null);
+    if (selectedItemId && this.store.materialForm.get('itemCode')?.value !== selectedItemId) {
+      this.store.materialForm.patchValue({ itemCode: selectedItemId });
+    }
+    const itemId = this.store.materialForm.get('itemCode')?.value || selectedItemId;
+    if (!selectedOpt && itemId && this.materialItemOptions?.length) {
       selectedOpt = this.materialItemOptions.find(o => o.value === itemId);
     }
 
@@ -1497,7 +1505,11 @@ export class JobSheetFormComponent implements OnInit, OnChanges {
   }
 
   onMaterialStockStatusChange(selectedOpt?: any): void {
-    const stockStatusId = this.store.materialForm.get('stockStatusId')?.value;
+    const optId = selectedOpt?.value ?? selectedOpt?.id ?? (typeof selectedOpt === 'string' ? selectedOpt : null);
+    if (optId && this.store.materialForm.get('stockStatusId')?.value !== optId) {
+      this.store.materialForm.patchValue({ stockStatusId: optId });
+    }
+    const stockStatusId = this.store.materialForm.get('stockStatusId')?.value || optId;
     if (selectedOpt) {
       const statusName = selectedOpt.label || selectedOpt.fullData?.nameCode || selectedOpt.fullData?.status || '';
       this.store.materialForm.patchValue({ stockStatusName: statusName });
@@ -1511,12 +1523,16 @@ export class JobSheetFormComponent implements OnInit, OnChanges {
   }
 
   onMaterialInventoryStatusChange(selectedOpt?: any): void {
-    const inventoryStatusId = this.store.materialForm.get('inventoryStatusId')?.value;
+    const optId = selectedOpt?.value ?? selectedOpt?.id ?? (typeof selectedOpt === 'string' ? selectedOpt : null);
+    if (optId && this.store.materialForm.get('inventoryStatusId')?.value !== optId) {
+      this.store.materialForm.patchValue({ inventoryStatusId: optId });
+    }
+    const inventoryStatusId = this.store.materialForm.get('inventoryStatusId')?.value || optId;
     if (selectedOpt) {
       const statusName = selectedOpt.label || selectedOpt.fullData?.nameCode || selectedOpt.fullData?.status || '';
       this.store.materialForm.patchValue({ inventoryStatusName: statusName });
     } else if (!inventoryStatusId) {
-      this.store.materialForm.patchValue({ inventoryStatusName: '' });
+      this.store.materialForm.patchValue({ inventoryStatusName: '', inventoryStatusId: null });
     }
     if (inventoryStatusId) {
       this.fetchMaterialOnHandQty();

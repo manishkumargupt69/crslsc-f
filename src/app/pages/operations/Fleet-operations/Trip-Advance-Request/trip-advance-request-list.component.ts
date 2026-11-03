@@ -56,37 +56,39 @@ export class TripAdvanceRequestListComponent implements OnInit, OnDestroy {
   moduleName = '';
   componentName = '';
 
-  columnDefs = [
-    { field: 'advanceRequestNo', headerName: 'Trip Advance Request No', flex: 1, minWidth: 200, checkboxSelection: true, headerCheckboxSelection: true },
-    { field: 'vehicleNumber', headerName: 'Vehicle Number', flex: 1, minWidth: 150 },
-    { field: 'tripNumber', headerName: 'Trip Number', flex: 1, minWidth: 150 },
-    {
-      field: 'trip.loadStatus',
-      headerName: 'Trip Category',
-      flex: 1,
-      minWidth: 150,
-      valueGetter: (params: any) => params.data?.trip?.loadStatus?.codeValue || params.data?.trip?.loadStatus || ''
-    },
-    { field: 'driverName', headerName: 'Driver Name', flex: 1, minWidth: 150 },
-    { field: 'driverCode', headerName: this.t('label.driverCode', 'Driver Code'), flex: 1, minWidth: 150 },
-    { field: 'fleetTrafficName', headerName: this.t('label.fleetTraffic', 'Fleet Traffic'), flex: 1, minWidth: 150 },
-    { field: 'advanceAmount', headerName: 'Amount', flex: 1, minWidth: 120 },
-    {
-      field: 'fuelCity.name',
-      headerName: 'Fuel City',
-      flex: 1,
-      minWidth: 150,
-      valueGetter: (params: any) => params.data?.fuelCity?.name || params.data?.fuelCity?.nameCode || ''
-    },
-    {
-      field: 'vehicle.gpsLastLocation',
-      headerName: 'GPS Location',
-      flex: 1,
-      minWidth: 180
-    },
-    { field: 'advanceGivenCash', headerName: 'Advance Given (Cash)', flex: 1, minWidth: 150 },
-    { field: 'status', headerName: 'Status', flex: 1, minWidth: 120 }
-  ];
+  get columnDefs() {
+    return [
+      { field: 'advanceRequestNo', headerName: this.t('label.tripAdvanceRequestNo', 'Trip Advance Request No'), flex: 1, minWidth: 200, checkboxSelection: true, headerCheckboxSelection: true },
+      { field: 'vehicleNumber', headerName: this.t('label.vehicleNumber', 'Vehicle Number'), flex: 1, minWidth: 150 },
+      { field: 'tripNumber', headerName: this.t('label.tripNumber', 'Trip Number'), flex: 1, minWidth: 150 },
+      {
+        field: 'trip.loadStatus',
+        headerName: this.t('label.tripCategory', 'Trip Category'),
+        flex: 1,
+        minWidth: 150,
+        valueGetter: (params: any) => params.data?.trip?.loadStatus?.codeValue || params.data?.trip?.loadStatus || ''
+      },
+      { field: 'driverName', headerName: this.t('label.driverName', 'Driver Name'), flex: 1, minWidth: 150 },
+      { field: 'driverCode', headerName: this.t('label.driverCode', 'Driver Code'), flex: 1, minWidth: 150 },
+      { field: 'fleetTrafficName', headerName: this.t('label.fleetTraffic', 'Fleet Traffic'), flex: 1, minWidth: 150 },
+      { field: 'advanceAmount', headerName: this.t('label.amount', 'Amount'), flex: 1, minWidth: 120 },
+      {
+        field: 'fuelCity.name',
+        headerName: this.t('label.fuelCity', 'Fuel City'),
+        flex: 1,
+        minWidth: 150,
+        valueGetter: (params: any) => params.data?.fuelCity?.name || params.data?.fuelCity?.nameCode || ''
+      },
+      {
+        field: 'vehicle.gpsLastLocation',
+        headerName: this.t('label.gpsLocation', 'GPS Location'),
+        flex: 1,
+        minWidth: 180
+      },
+      { field: 'advanceGivenCash', headerName: this.t('label.advanceGivenCash', 'Advance Given (Cash)'), flex: 1, minWidth: 150 },
+      { field: 'status', headerName: this.t('label.status', 'Status'), flex: 1, minWidth: 120 }
+    ];
+  }
 
   defaultColDef = {
     resizable: true,
@@ -266,12 +268,12 @@ export class TripAdvanceRequestListComponent implements OnInit, OnDestroy {
 
   async editData(row: any) {
     if (!row || (Array.isArray(row) && row.length === 0)) {
-      this.utilityService.showWarn('Please select a row to edit.');
+      this.utilityService.showWarn(this.t('errorMessages.selectRowToEdit', 'Please select a row to edit.'));
       return;
     }
     const selected = Array.isArray(row) ? row[0] : row;
     if (!this.commonfunctionservice.canEditByClientId(selected?.clientId)) {
-      this.utilityService.showWarn('You are not allowed to edit this record.');
+      this.utilityService.showWarn(this.t('errorMessages.notAllowedToEditRecord', 'You are not allowed to edit this record.'));
       return;
     }
     this.router.navigate(['/operations/fleet-operations/trip-advance-request/form'], {

@@ -8,6 +8,7 @@ import { MasterFormEventsService } from '@/shared/services/master-form-events.se
 import { MasterFieldConfigService } from '@/shared/services/master-field-config.service';
 import { repeat, Subject, takeUntil } from 'rxjs';
 import { RoleManagementService } from '@/shared/services/role-management.service';
+import { TranslationService } from '@/core/i18n/translation.service';
 import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -65,6 +66,8 @@ export class AssignedTicketComponent {
   private commonfunctionservice = inject(CommonFunctionService);
   private fb = inject(FormBuilder);
   private listStateService = inject(ListStateService);
+  readonly translationService = inject(TranslationService);
+  readonly t = this.translationService.translate.bind(this.translationService);
 
   private readonly FILTER_STATE_KEY = 'ASSIGNED-TICKET::status-filter';
 
@@ -114,6 +117,7 @@ export class AssignedTicketComponent {
   viewMode = signal<'list' | 'grid'>((sessionStorage.getItem('ASSIGNED-TICKET::view-mode') as 'list' | 'grid') || 'list');
 
   constructor() {
+    this.statusFilterOptions = [{ label: this.t('common.all', 'All'), value: null }];
     this.statusForm = this.fb.group({
       statusId: [null, Validators.required],
       assignedToId: [null],
@@ -150,8 +154,9 @@ export class AssignedTicketComponent {
   }
 
   private buildFilterOptionsFromStatusSummary(byStatus: any[], total: number): void {
+    const allLabel = this.t('common.all', 'All');
     this.statusFilterOptions = [
-      { label: `All (${total})`, value: null },
+      { label: `${allLabel} (${total})`, value: null },
       ...byStatus.map((s: any) => ({
         label: `${s.statusName} (${s.count})`,
         value: s.statusId
@@ -351,12 +356,12 @@ export class AssignedTicketComponent {
 
   openStatusUpdateDialog(row: any): void {
     if (!row) {
-      this.utilityService.showWarn('Please select a row to update status.');
+      this.utilityService.showWarn(this.t('errorMessages.selectRowToUpdateStatus', 'Please select a row to update status.'));
       return;
     }
     const selected = Array.isArray(row) ? row[0] : row;
     if (!this.commonfunctionservice.canEditByClientId(selected?.clientId)) {
-      this.utilityService.showWarn('You are not allowed to update this record.');
+      this.utilityService.showWarn(this.t('errorMessages.notAllowedToUpdateRecord', 'You are not allowed to update this record.'));
       return;
     }
     this.selectedTicket = selected;
@@ -380,7 +385,7 @@ export class AssignedTicketComponent {
 
   submitStatusUpdate(): void {
     if (this.statusForm.invalid) {
-      this.utilityService.showWarn('Please fill all required fields.');
+      this.utilityService.showWarn(this.t('errorMessages.fillRequiredFields', 'Please fill all required fields.'));
       return;
     }
     const formValue = this.statusForm.value;
@@ -400,7 +405,7 @@ export class AssignedTicketComponent {
       next: () => {
         this.closeStatusDialog();
         this.activeStatusFilter = null;
-        this.statusFilterOptions = [{ label: 'All', value: null }];
+        this.statusFilterOptions = [{ label: this.t('common.all', 'All'), value: null }];
         this.lastPayload = { ...this.lastPayload, page: 1 };
         this.getData(this.lastPayload);
       }

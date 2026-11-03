@@ -10,7 +10,7 @@ describe('RoleMenuMappingComponent', () => {
     await TestBed.configureTestingModule({
       imports: [RoleMenuMappingComponent]
     })
-      .compileComponents();
+    .compileComponents();
 
     fixture = TestBed.createComponent(RoleMenuMappingComponent);
     component = fixture.componentInstance;

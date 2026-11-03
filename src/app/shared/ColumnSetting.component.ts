@@ -40,7 +40,7 @@ export interface ColumnSetting {
     [(visible)]="visible"
     [modal]="true"
     header="Customize Columns"
-    [style]="{ width: '480px', maxWidth: '92vw' }"
+    [style]="{ width: '360px', maxWidth: '92vw' }"
     [contentStyle]="{ padding: '0.75rem 1rem' }"
     (onHide)="onClose()">
     
@@ -62,7 +62,6 @@ export interface ColumnSetting {
             cdkDragHandle
           ></button>
           <p-checkbox [(ngModel)]="col.visible" [binary]="true"></p-checkbox>
-          <span class="column-settings-field">{{ col.field }}</span>
           <input pInputText [(ngModel)]="col.headerName" placeholder="Column label" class="column-settings-input" />
         </div>
       </div>

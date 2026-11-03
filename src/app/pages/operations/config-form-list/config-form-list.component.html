@@ -3,15 +3,15 @@
   <!-- ── TOOLBAR ──────────────────────────────────────────────────────────── -->
   <div class="cfl-toolbar">
     <app-action-toolbar
-      [showAdd]="true"        [enableAdd]="true"            [showAddLabel]="'Add Config'"
-      [showEdit]="true"       [enableEdit]="!!selectedConfig" [showEditLabel]="'Edit Config'"
+      [showAdd]="true"        [enableAdd]="true"            [showAddLabel]="t('buttons.addConfig', 'Add Config')"
+      [showEdit]="true"       [enableEdit]="!!selectedConfig" [showEditLabel]="t('label.editConfig', 'Edit Config')"
       [showView]="false"      [showDelete]="false"
       [showCustomize]="false" [showClearFilters]="false"
       (add)="createConfig()"
       (edit)="editData(selectedConfig)">
     </app-action-toolbar>
     <app-global-search
-      [placeholder]="'Search rules...'"
+      [placeholder]="t('placeholder.searchRules', 'Search rules...')"
       [searchStringValue]="searchTerm"
       (search)="onSearch($event)">
     </app-global-search>
@@ -23,12 +23,12 @@
     <!-- ════════════════════════════════════════════════════════════════════════
          TAB 1 — FIELD VISIBILITY RULES
     ═════════════════════════════════════════════════════════════════════════ -->
-    <p-tabPanel header="Field Visibility Rules">
+    <p-tabPanel [header]="t('tabs.fieldVisibilityRules', 'Field Visibility Rules')">
       <div class="cfl-section">
         <div *ngIf="fieldRows.length === 0" class="cfl-empty">
           <i class="pi pi-inbox"></i>
-          <span *ngIf="!searchTerm">No field rules configured yet. Click <strong>Add Config</strong> to create one.</span>
-          <span *ngIf="searchTerm">No field rules match <strong>"{{ searchTerm }}"</strong>.</span>
+          <span *ngIf="!searchTerm">{{ t('info.noFieldRulesConfigured', 'No field rules configured yet. Click Add Config to create one.') }}</span>
+          <span *ngIf="searchTerm">{{ t('info.noFieldRulesMatch', 'No field rules match') }} <strong>"{{ searchTerm }}"</strong>.</span>
         </div>
 
         <div *ngIf="fieldRows.length > 0" class="cfl-table-wrap">
@@ -36,13 +36,13 @@
             <thead>
               <tr>
                 <th class="c-num">#</th>
-                <th class="c-form">Form</th>
-                <th class="c-name">Field Name</th>
-                <th class="c-key">Field Key</th>
-                <th class="c-vis">Visible</th>
-                <th class="c-logic">Logic</th>
-                <th class="c-conds">Conditions</th>
-                <th class="c-act">Actions</th>
+                <th class="c-form">{{ t('label.form', 'Form') }}</th>
+                <th class="c-name">{{ t('label.fieldName', 'Field Name') }}</th>
+                <th class="c-key">{{ t('label.fieldKey', 'Field Key') }}</th>
+                <th class="c-vis">{{ t('label.visible', 'Visible') }}</th>
+                <th class="c-logic">{{ t('label.logic', 'Logic') }}</th>
+                <th class="c-conds">{{ t('label.conditions', 'Conditions') }}</th>
+                <th class="c-act">{{ t('label.actions', 'Actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -56,7 +56,7 @@
                   <td class="c-vis">
                     <span class="vis" [class.vis--yes]="cfg.visible !== false" [class.vis--no]="cfg.visible === false">
                       <i class="pi" [class.pi-eye]="cfg.visible !== false" [class.pi-eye-slash]="cfg.visible === false"></i>
-                      {{ cfg.visible !== false ? 'Yes' : 'No' }}
+                      {{ cfg.visible !== false ? t('common.yes', 'Yes') : t('common.no', 'No') }}
                     </span>
                   </td>
                   <td class="c-logic">
@@ -70,18 +70,18 @@
                       </span>
                       <button class="expand-btn" [class.expand-btn--open]="isExpanded('f', i)"
                         (click)="$event.stopPropagation(); toggleExpand('f', i)"
-                        [pTooltip]="isExpanded('f', i) ? 'Collapse' : 'View conditions'" tooltipPosition="left">
+                        [pTooltip]="isExpanded('f', i) ? t('buttons.collapse', 'Collapse') : t('tooltips.viewConditions', 'View conditions')" tooltipPosition="left">
                         <i class="pi" [class.pi-chevron-up]="isExpanded('f', i)" [class.pi-chevron-down]="!isExpanded('f', i)"></i>
                       </button>
                     </ng-container>
-                    <span *ngIf="!hasConditions(cfg)" class="always">Always</span>
+                    <span *ngIf="!hasConditions(cfg)" class="always">{{ t('common.always', 'Always') }}</span>
                   </td>
                   <td class="c-act" (click)="$event.stopPropagation()">
                     <div class="c-act-container">
                       <button pButton type="button" icon="pi pi-pencil" class="p-button-text p-button-sm p-button-info"
-                        pTooltip="Edit" tooltipPosition="left" (click)="editData(cfg)"></button>
+                        [pTooltip]="t('buttons.edit', 'Edit')" tooltipPosition="left" (click)="editData(cfg)"></button>
                       <button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-sm p-button-danger"
-                        pTooltip="Delete" tooltipPosition="left" (click)="deleteConfig(cfg)"></button>
+                        [pTooltip]="t('buttons.delete', 'Delete')" tooltipPosition="left" (click)="deleteConfig(cfg)"></button>
                     </div>
                   </td>
                 </tr>
@@ -92,12 +92,12 @@
                     <div class="detail-box">
                       <div class="detail-box__label">
                         <i class="pi pi-filter"></i>
-                        Conditions for <strong>{{ getTargetLabel(cfg) }}</strong>
+                        {{ t('label.conditionsFor', 'Conditions for') }} <strong>{{ getTargetLabel(cfg) }}</strong>
                         <span class="logic ml-xs">{{ getLogicLabel(cfg) }}</span>
                         <span class="detail-summary">{{ readableCondition(cfg.condition, cfg.formName) }}</span>
                       </div>
                       <table class="inner-table">
-                        <thead><tr><th>#</th><th>Depends On Field</th><th>Key</th><th>Operator</th><th>Value(s)</th></tr></thead>
+                        <thead><tr><th>#</th><th>{{ t('label.dependsOnField', 'Depends On Field') }}</th><th>{{ t('label.key', 'Key') }}</th><th>{{ t('label.operator', 'Operator') }}</th><th>{{ t('label.values', 'Value(s)') }}</th></tr></thead>
                         <tbody>
                           <tr *ngFor="let c of flattenConditions(cfg.condition); let j = index">
                             <td class="td-muted">{{ j + 1 }}</td>
@@ -122,12 +122,12 @@
     <!-- ════════════════════════════════════════════════════════════════════════
          TAB 2 — TAB VISIBILITY RULES
     ═════════════════════════════════════════════════════════════════════════ -->
-    <p-tabPanel header="Tab Visibility Rules">
+    <p-tabPanel [header]="t('tabs.tabVisibilityRules', 'Tab Visibility Rules')">
       <div class="cfl-section cfl-section--tab">
         <div *ngIf="tabRows.length === 0" class="cfl-empty">
           <i class="pi pi-inbox"></i>
-          <span *ngIf="!searchTerm">No tab rules configured yet. Click <strong>Add Config</strong> to create one.</span>
-          <span *ngIf="searchTerm">No tab rules match <strong>"{{ searchTerm }}"</strong>.</span>
+          <span *ngIf="!searchTerm">{{ t('info.noTabRulesConfigured', 'No tab rules configured yet. Click Add Config to create one.') }}</span>
+          <span *ngIf="searchTerm">{{ t('info.noTabRulesMatch', 'No tab rules match') }} <strong>"{{ searchTerm }}"</strong>.</span>
         </div>
 
         <div *ngIf="tabRows.length > 0" class="cfl-table-wrap">
@@ -135,13 +135,13 @@
             <thead>
               <tr class="thead--tab">
                 <th class="c-num">#</th>
-                <th class="c-form">Form</th>
-                <th class="c-name">Stepper Tab</th>
-                <th class="c-key">Tab Key</th>
-                <th class="c-vis">Shown</th>
-                <th class="c-logic">Logic</th>
-                <th class="c-conds">Conditions</th>
-                <th class="c-act">Actions</th>
+                <th class="c-form">{{ t('label.form', 'Form') }}</th>
+                <th class="c-name">{{ t('label.stepperTab', 'Stepper Tab') }}</th>
+                <th class="c-key">{{ t('label.tabKey', 'Tab Key') }}</th>
+                <th class="c-vis">{{ t('label.shown', 'Shown') }}</th>
+                <th class="c-logic">{{ t('label.logic', 'Logic') }}</th>
+                <th class="c-conds">{{ t('label.conditions', 'Conditions') }}</th>
+                <th class="c-act">{{ t('label.actions', 'Actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -158,7 +158,7 @@
                   <td class="c-vis">
                     <span class="vis" [class.vis--yes]="cfg.visible !== false" [class.vis--no]="cfg.visible === false">
                       <i class="pi" [class.pi-eye]="cfg.visible !== false" [class.pi-eye-slash]="cfg.visible === false"></i>
-                      {{ cfg.visible !== false ? 'Yes' : 'No' }}
+                      {{ cfg.visible !== false ? t('common.yes', 'Yes') : t('common.no', 'No') }}
                     </span>
                   </td>
                   <td class="c-logic">
@@ -172,18 +172,18 @@
                       </span>
                       <button class="expand-btn expand-btn--tab" [class.expand-btn--open]="isExpanded('t', i)"
                         (click)="$event.stopPropagation(); toggleExpand('t', i)"
-                        [pTooltip]="isExpanded('t', i) ? 'Collapse' : 'View conditions'" tooltipPosition="left">
+                        [pTooltip]="isExpanded('t', i) ? t('buttons.collapse', 'Collapse') : t('tooltips.viewConditions', 'View conditions')" tooltipPosition="left">
                         <i class="pi" [class.pi-chevron-up]="isExpanded('t', i)" [class.pi-chevron-down]="!isExpanded('t', i)"></i>
                       </button>
                     </ng-container>
-                    <span *ngIf="!hasConditions(cfg)" class="always always--tab">Always</span>
+                    <span *ngIf="!hasConditions(cfg)" class="always always--tab">{{ t('common.always', 'Always') }}</span>
                   </td>
                   <td class="c-act" (click)="$event.stopPropagation()">
                     <div class="c-act-container">
                       <button pButton type="button" icon="pi pi-pencil" class="p-button-text p-button-sm p-button-info"
-                        pTooltip="Edit" tooltipPosition="left" (click)="editData(cfg)"></button>
+                        [pTooltip]="t('buttons.edit', 'Edit')" tooltipPosition="left" (click)="editData(cfg)"></button>
                       <button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-sm p-button-danger"
-                        pTooltip="Delete" tooltipPosition="left" (click)="deleteConfig(cfg)"></button>
+                        [pTooltip]="t('buttons.delete', 'Delete')" tooltipPosition="left" (click)="deleteConfig(cfg)"></button>
                     </div>
                   </td>
                 </tr>
@@ -194,12 +194,12 @@
                     <div class="detail-box detail-box--tab">
                       <div class="detail-box__label">
                         <i class="pi pi-filter"></i>
-                        Tab <strong>{{ getTargetLabel(cfg) }}</strong> is shown when:
+                        {{ t('label.tab', 'Tab') }} <strong>{{ getTargetLabel(cfg) }}</strong> {{ t('label.isShownWhen', 'is shown when:') }}
                         <span class="logic logic--tab ml-xs">{{ getLogicLabel(cfg) }}</span>
                         <span class="detail-summary">{{ readableCondition(cfg.condition, cfg.formName) }}</span>
                       </div>
                       <table class="inner-table inner-table--tab">
-                        <thead><tr><th>#</th><th>Depends On Field</th><th>Key</th><th>Operator</th><th>Value(s)</th></tr></thead>
+                        <thead><tr><th>#</th><th>{{ t('label.dependsOnField', 'Depends On Field') }}</th><th>{{ t('label.key', 'Key') }}</th><th>{{ t('label.operator', 'Operator') }}</th><th>{{ t('label.values', 'Value(s)') }}</th></tr></thead>
                         <tbody>
                           <tr *ngFor="let c of flattenConditions(cfg.condition); let j = index">
                             <td class="td-muted">{{ j + 1 }}</td>

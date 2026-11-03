@@ -173,9 +173,9 @@ export const FLEET_ROUTES: Routes = [
     loadComponent: () => import('./trip/trip.component').then((m) => m.TripComponent)
   },
   {
-    path: 'trip/trip-form',
-    data: { breadcrumb: 'Trip Form' },
-    loadComponent: () => import('@/shared/master-form.component').then((m) => m.MasterFormComponent),
+    path: 'trip/transport-job-planning',
+    data: { breadcrumb: 'Planning Form' },
+    loadComponent: () => import('@/pages/operations/transport-job-planning/transport-job-planning.component').then(m => m.TransportJobPlanningComponent),
     canActivate: [FormAccessGuard]
   },
   {

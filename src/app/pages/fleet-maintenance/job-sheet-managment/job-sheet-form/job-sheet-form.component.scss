@@ -31,9 +31,8 @@ $spacing-xl: 2rem;
 // Container & Layout
 // ----------------------------------------------------------------------------
 .booking-request-create-container {
-  padding-bottom: 80px;
+  padding-bottom: 0;
   background: var(--p-surface-ground);
-  min-height: calc(100vh - 120px);
 
   // Global date picker width fix
   :host ::ng-deep .p-datepicker {
@@ -103,24 +102,311 @@ $spacing-xl: 2rem;
 
 
 // ----------------------------------------------------------------------------
-// Form Container
+// Form Container & Card (MATCHES BOOKING REQUEST)
 // ----------------------------------------------------------------------------
+::ng-deep {
+  .p-card.form-card,
+  .form-card {
+    border-radius: $border-radius-md !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05) !important;
+    border: 1px solid #e2e8f0 !important;
+
+    .p-card-body {
+      padding: 4px 6px 6px 6px !important;
+      margin: 0 !important;
+    }
+
+    .p-card-content {
+      padding: 0 !important;
+    }
+  }
+}
+
 .form-container {
-  // margin: 1rem 0;
+  margin: 0;
+  padding: 0 0.15rem;
   width: 100%;
+}
 
-  ::ng-deep .form-card {
-    &.p-card {
-      background: var(--p-card-background) !important;
-      border-radius: $border-radius-xl !important;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08) !important;
-      border: 1px solid var(--p-surface-border) !important;
+// ----------------------------------------------------------------------------
+// Form Layout & Grid (MATCHES BOOKING REQUEST)
+// ----------------------------------------------------------------------------
+::ng-deep {
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6rem 0.9rem;
 
-      .p-card-body {
-        // background-color: white;
-        // padding: 1.5rem !important;
-        // margin: 0 !important;
+    @media (min-width: 1440px) {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.7rem 1.05rem;
+    }
+
+    @media (max-width: 991px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.55rem 0.8rem;
+    }
+
+    @media (max-width: 640px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem 0.7rem;
+    }
+
+    @media (max-width: 440px) {
+      grid-template-columns: 1fr;
+      gap: 0.45rem;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3.5px !important;
+      min-width: 0;
+
+      &.full-width {
+        grid-column: 1 / -1;
       }
+
+      label {
+        font-weight: 600 !important;
+        color: #374151 !important;
+        font-size: 11.5px !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        .required {
+          color: $danger-color !important;
+          font-weight: bold;
+          margin-left: 2px;
+        }
+      }
+
+      input,
+      .p-dropdown,
+      .p-select,
+      .p-datepicker,
+      .p-multiselect,
+      .p-inputtextarea,
+      .p-inputnumber {
+        width: 100% !important;
+      }
+
+      .error-message {
+        color: $danger-color;
+        font-size: 0.7rem;
+        font-weight: 500;
+        margin-top: 1px;
+        padding: 1px 4px;
+        background: #fdf2f2;
+        border: 1px solid #fecaca;
+        border-radius: $border-radius-sm;
+        animation: fadeIn 0.3s ease-in;
+
+        span:not(:last-child) {
+          display: block;
+          margin-bottom: 2px;
+        }
+      }
+
+      &.ng-invalid.ng-touched {
+        input,
+        .p-dropdown,
+        .p-datepicker,
+        .p-multiselect,
+        .p-inputtextarea,
+        .p-inputnumber {
+          border-color: $danger-color !important;
+          box-shadow: 0 0 0 1px $danger-color !important;
+        }
+      }
+
+      &.ng-valid.ng-touched {
+        input,
+        .p-dropdown,
+        .p-datepicker,
+        .p-multiselect,
+        .p-inputtextarea,
+        .p-inputnumber {
+          border-color: #10b981 !important;
+          box-shadow: 0 0 0 1px #10b981 !important;
+        }
+      }
+
+      .p-checkbox {
+        margin-top: 1px !important;
+        display: inline-flex;
+        align-items: center;
+      }
+    }
+  }
+
+  // Compact Input Styling inside Form Fields (32px standard)
+  .form-field {
+    .p-inputtext {
+      height: 32px !important;
+      padding: 0.25rem 0.5rem !important;
+      font-size: 12px !important;
+      line-height: 1.25 !important;
+    }
+
+    .p-dropdown,
+    .p-select {
+      height: 32px !important;
+      min-height: 32px !important;
+
+      .p-dropdown-label,
+      .p-select-label {
+        padding: 0.25rem 0.5rem !important;
+        font-size: 12px !important;
+        line-height: 1.5 !important;
+      }
+
+      .p-dropdown-trigger,
+      .p-select-trigger {
+        width: 24px !important;
+
+        .pi {
+          font-size: 11px !important;
+        }
+      }
+
+      .p-dropdown-clear-icon,
+      .p-select-clear-icon {
+        right: 24px !important;
+        font-size: 10px !important;
+      }
+    }
+
+    p-datepicker,
+    .p-datepicker {
+      display: inline-flex !important;
+      align-items: stretch !important;
+      position: relative !important;
+      width: 100% !important;
+      height: 32px !important;
+      min-height: 32px !important;
+      max-height: 32px !important;
+      border: 1px solid var(--app-border-soft, #cbd5e1) !important;
+      border-radius: var(--app-radius-sm, 6px) !important;
+      background: var(--app-surface-elevated, #fff) !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+      transition: border-color 0.15s ease !important;
+
+      input,
+      .p-inputtext,
+      .p-datepicker-input {
+        flex: 1 1 auto !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 100% !important;
+        max-height: 100% !important;
+        padding: 0.25rem 0.6rem !important;
+        font-size: 12px !important;
+        line-height: 1.25 !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        outline: none !important;
+      }
+
+      .p-datepicker-trigger {
+        flex: 0 0 28px !important;
+        width: 28px !important;
+        height: 100% !important;
+        min-height: 100% !important;
+        max-height: 100% !important;
+        position: relative !important;
+        top: auto !important;
+        right: auto !important;
+        bottom: auto !important;
+        left: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border: none !important;
+        border-left: 1px solid #cbd5e1 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        cursor: pointer !important;
+
+        .pi,
+        .p-icon {
+          font-size: 11px !important;
+          width: 12px !important;
+          height: 12px !important;
+          color: #64748b !important;
+        }
+      }
+
+      &:hover {
+        border-color: var(--app-border-strong, #94a3b8) !important;
+
+        .p-datepicker-trigger {
+          border-left-color: #475569 !important;
+        }
+      }
+
+      &:focus-within {
+        border-color: var(--p-primary-500, #3b82f6) !important;
+        box-shadow: 0 0 0 1px var(--p-primary-500, #3b82f6) !important;
+      }
+
+      &.p-disabled,
+      &:has(input:disabled) {
+        background-color: #f8fafc !important;
+        opacity: 0.9 !important;
+        cursor: not-allowed !important;
+
+        input,
+        .p-inputtext,
+        .p-datepicker-input {
+          background: transparent !important;
+          cursor: not-allowed !important;
+        }
+
+        .p-datepicker-trigger {
+          background: transparent !important;
+          border-left: 1px solid #cbd5e1 !important;
+          cursor: not-allowed !important;
+        }
+      }
+    }
+
+    .lazy-dropdown-wrapper {
+      .lazy-dropdown-trigger {
+        padding: 0.25rem 0.5rem !important;
+        min-height: 32px !important;
+        height: 32px !important;
+
+        .lazy-dropdown-value {
+          font-size: 12px !important;
+          line-height: 1.25 !important;
+        }
+
+        .lazy-dropdown-icons .pi {
+          font-size: 11px !important;
+        }
+      }
+    }
+
+    textarea.p-inputtextarea {
+      min-height: 32px !important;
+      height: 32px !important;
+      padding: 0.25rem 0.5rem !important;
+      font-size: 12px !important;
+      line-height: 1.25 !important;
+      resize: vertical;
     }
   }
 }
@@ -251,7 +537,7 @@ $spacing-xl: 2rem;
   bottom: 0;
   z-index: 100;
   background: var(--topbar-bg, #3f51b5);
-  padding: 0.5rem 1.5rem;
+  padding: 0.3rem 0.7rem;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 
@@ -262,7 +548,8 @@ $spacing-xl: 2rem;
     border: 1px solid var(--topbar-menu-button-bg, rgba(255, 255, 255, 0.2)) !important;
     font-weight: 600 !important;
     border-radius: $border-radius-md !important;
-    padding: 0.5rem 1.25rem !important;
+    padding: 0.35rem 0.85rem !important;
+    font-size: 12px !important;
     transition: all 0.2s ease !important;
 
     &:hover:not(:disabled) {

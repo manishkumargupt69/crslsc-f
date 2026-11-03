@@ -41,6 +41,7 @@ export interface Vehicle {
   // ── Section 3: Trip Info
   driver: string;
   driverMobile: string;
+  tripNo?: string;
   tripStatus: string;
   lastUpdate: string;
   stoppedSince?: string;
@@ -99,6 +100,74 @@ export interface VehicleEvent {
   stopNumber?: number;
 }
 
+// ─── Playback API Request & Response Shapes ──────────────────────────────────
+export interface ApiPlaybackRequest {
+  vehicleId: string;
+  vehicleNo: string;
+  fromDate: string;
+  toDate: string;
+}
+
+export interface ApiPlaybackTrackPoint {
+  lat?: number;
+  lng?: number;
+  latitude?: number;
+  longitude?: number;
+  timestamp?: string | Date;
+  gpsTime?: string | Date;
+  deviceTime?: string | Date;
+  speed?: number | string;
+  ignition?: boolean | number | string;
+  acc?: boolean | number | string;
+  heading?: number;
+  course?: number;
+  eventType?: 'running' | 'stopped' | 'idle' | string;
+  status?: string;
+  location?: string;
+  address?: string;
+}
+
+export interface ApiPlaybackEvent {
+  id?: number | string;
+  type: 'movement' | 'stoppage' | 'alert' | 'diagnostic';
+  timestamp: string;
+  duration?: string;
+  distance?: number;
+  location?: string;
+  description?: string;
+  stopNumber?: number;
+}
+
+export interface ApiPlaybackSummary {
+  runningTime?: string;
+  totalDistance?: number;
+  stoppedTime?: string;
+  idleTime?: string;
+  averageSpeed?: number;
+  maxSpeed?: number;
+  startLocation?: string;
+  endLocation?: string;
+}
+
+export interface ApiPlaybackResponse {
+  status: string | number;
+  message?: string;
+  data: {
+    vehicleId?: string;
+    vehicleNo?: string;
+    fromDate?: string;
+    toDate?: string;
+    summary?: ApiPlaybackSummary;
+    runningTime?: string;
+    totalDistance?: number;
+    stoppedTime?: string;
+    points?: ApiPlaybackTrackPoint[];
+    trackPoints?: ApiPlaybackTrackPoint[];
+    history?: ApiPlaybackTrackPoint[];
+    events?: ApiPlaybackEvent[];
+  } | ApiPlaybackTrackPoint[];
+}
+
 export interface VehicleSummary {
   totalVehicles: number;
   withGps: number;
@@ -150,6 +219,58 @@ export interface VehicleActivityDetails {
   toDate: Date;
   summary: VehicleActivitySummary;
   items: VehicleActivityItem[];
+}
+
+// ─── Journey Details API Request & Response Shapes ───────────────────────────
+export interface ApiJourneyDetailsRequest {
+  vehicleId?: string;
+  vehicleNo?: string;
+  fromDate: string;
+  toDate: string;
+}
+
+export interface ApiJourneyActivityItem {
+  id: number | string;
+  type: 'movement' | 'stoppage' | 'alert';
+  title: string;
+  subtitle?: string;
+  timestamp: string;
+  duration?: string;
+  distance?: string;
+  location?: string;
+  speed?: number;
+  latitude?: number;
+  longitude?: number;
+}
+
+export interface ApiJourneyDetailsSummary {
+  runningTime?: string;
+  totalDistance?: string | number;
+  stoppedTime?: string;
+  alertCount?: number;
+  movementCount?: number;
+  stoppageCount?: number;
+}
+
+export interface ApiJourneyDetailsResponse {
+  status?: string | number;
+  message?: string;
+  data?: {
+    vehicleId?: string;
+    vehicleNo?: string;
+    fromDate?: string;
+    toDate?: string;
+    summary?: ApiJourneyDetailsSummary;
+    runningTime?: string;
+    totalDistance?: string | number;
+    stoppedTime?: string;
+    items?: ApiJourneyActivityItem[];
+    details?: ApiJourneyActivityItem[];
+    activities?: ApiJourneyActivityItem[];
+    records?: ApiJourneyActivityItem[];
+    history?: ApiJourneyActivityItem[];
+    events?: ApiJourneyActivityItem[];
+  } | ApiJourneyActivityItem[];
 }
 
 export const STATUS_COLORS: Record<string, string> = {

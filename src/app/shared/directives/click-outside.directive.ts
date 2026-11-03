@@ -17,8 +17,7 @@ export class ClickOutsideDirective {
     }
 
     const isInside = this.elementRef.nativeElement.contains(target);
-    const el = target instanceof Element ? target : (target instanceof Node ? target.parentElement : null);
-    const isDropdownPanel = el && (el.closest('.lazy-dropdown-panel') || el.closest('.lms-panel'));
+    const isDropdownPanel = target instanceof HTMLElement && target.closest('.lazy-dropdown-panel');
 
     if (!isInside && !isDropdownPanel) {
       this.clickOutside.emit();

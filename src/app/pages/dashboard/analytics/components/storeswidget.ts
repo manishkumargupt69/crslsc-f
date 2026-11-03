@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ChartModule, UIChart } from 'primeng/chart';
 import { LayoutService } from '@/layout/service/layout.service';
@@ -63,6 +63,8 @@ export class StoresWidget implements OnInit, OnDestroy {
     layoutService = inject(LayoutService);
     readonly translationService = inject(TranslationService);
     readonly t = this.translationService.translate.bind(this.translationService);
+    private readonly ngZone = inject(NgZone);
+    private readonly cdr = inject(ChangeDetectorRef);
 
     @ViewChild('storeA') storeAViewChild!: UIChart;
 
@@ -138,38 +140,44 @@ export class StoresWidget implements OnInit, OnDestroy {
 
             return { diff, totalValue, status };
         };
-        this.storeInterval = setInterval(() => {
-            requestAnimationFrame(() => {
-                const { diff: storeADiff, totalValue: storeATotalValue, status: storeAStatus } = calculateStore(this.storeAData, this.storeATotalValue);
-                this.storeADiff = storeADiff;
-                this.storeATotalValue = storeATotalValue;
-                this.storeAStatus = storeAStatus;
-                this.storeAViewChild.refresh();
+        this.ngZone.runOutsideAngular(() => {
+            this.storeInterval = setInterval(() => {
+                requestAnimationFrame(() => {
+                    const { diff: storeADiff, totalValue: storeATotalValue, status: storeAStatus } = calculateStore(this.storeAData, this.storeATotalValue);
+                    this.storeADiff = storeADiff;
+                    this.storeATotalValue = storeATotalValue;
+                    this.storeAStatus = storeAStatus;
+                    this.storeAViewChild?.refresh();
 
-                const { diff: storeBDiff, totalValue: storeBTotalValue, status: storeBStatus } = calculateStore(this.storeBData, this.storeBTotalValue);
-                this.storeBDiff = storeBDiff;
-                this.storeBTotalValue = storeBTotalValue;
-                this.storeBStatus = storeBStatus;
-                this.storeBViewChild.refresh();
+                    const { diff: storeBDiff, totalValue: storeBTotalValue, status: storeBStatus } = calculateStore(this.storeBData, this.storeBTotalValue);
+                    this.storeBDiff = storeBDiff;
+                    this.storeBTotalValue = storeBTotalValue;
+                    this.storeBStatus = storeBStatus;
+                    this.storeBViewChild?.refresh();
 
-                const { diff: storeCDiff, totalValue: storeCTotalValue, status: storeCStatus } = calculateStore(this.storeCData, this.storeCTotalValue);
-                this.storeCDiff = storeCDiff;
-                this.storeCTotalValue = storeCTotalValue;
-                this.storeCStatus = storeCStatus;
-                this.storeCViewChild.refresh();
+                    const { diff: storeCDiff, totalValue: storeCTotalValue, status: storeCStatus } = calculateStore(this.storeCData, this.storeCTotalValue);
+                    this.storeCDiff = storeCDiff;
+                    this.storeCTotalValue = storeCTotalValue;
+                    this.storeCStatus = storeCStatus;
+                    this.storeCViewChild?.refresh();
 
-                const { diff: storeDDiff, totalValue: storeDTotalValue, status: storeDStatus } = calculateStore(this.storeDData, this.storeDTotalValue);
-                this.storeDDiff = storeDDiff;
-                this.storeDTotalValue = storeDTotalValue;
-                this.storeDStatus = storeDStatus;
-                this.storeDViewChild.refresh();
-            });
-        }, 2000);
+                    const { diff: storeDDiff, totalValue: storeDTotalValue, status: storeDStatus } = calculateStore(this.storeDData, this.storeDTotalValue);
+                    this.storeDDiff = storeDDiff;
+                    this.storeDTotalValue = storeDTotalValue;
+                    this.storeDStatus = storeDStatus;
+                    this.storeDViewChild?.refresh();
+
+                    this.cdr.markForCheck();
+                });
+            }, 2000);
+        });
     }
 
     ngOnDestroy() {
-        clearInterval(this.storeInterval);
-        this.subscription.unsubscribe();
+        if (this.storeInterval) {
+            clearInterval(this.storeInterval);
+        }
+        this.subscription?.unsubscribe();
     }
 
     initCharts() {

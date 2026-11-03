@@ -45,31 +45,14 @@ export interface TabCloseEvent {
     providedIn: 'root'
 })
 export class LayoutService {
-    private static getInitialDarkTheme(): boolean {
-        try {
-            const saved = localStorage.getItem('login_theme');
-            if (saved !== null) {
-                return saved === 'dark';
-            }
-            const userData = localStorage.getItem('userData');
-            if (userData) {
-                const parsed = JSON.parse(userData);
-                if (parsed.darkTheme !== undefined) {
-                    return !!parsed.darkTheme;
-                }
-            }
-        } catch (_) {}
-        return false;
-    }
-
     _config: layoutConfig = {
         fontFamily: DEFAULT_ERP_FONT_FAMILY,
-        primary: 'orange',
+        primary: 'cyan',
         surface: null,
-        darkTheme: LayoutService.getInitialDarkTheme(),
+        darkTheme: false,
         menuMode: 'static',
-        menuTheme: 'sunset',
-        topbarTheme: 'sunset',
+        menuTheme: 'jivonex',
+        topbarTheme: 'jivonex',
         menuProfilePosition: 'end'
     };
 
@@ -130,12 +113,13 @@ export class LayoutService {
     private initialized = false;
 
     constructor() {
-        this.toggleDarkMode(this._config);
+        this.updateBodyTopbarTheme(this.layoutConfig());
 
         effect(() => {
             const config = this.layoutConfig();
             if (config) {
                 this.onConfigUpdate();
+                this.updateBodyTopbarTheme(config);
             }
         });
 
@@ -153,6 +137,18 @@ export class LayoutService {
         effect(() => {
             this.isSidebarStateChanged() && this.reset();
         });
+    }
+
+    updateBodyTopbarTheme(config?: layoutConfig): void {
+        const _config = config || this.layoutConfig();
+        const topbarTheme = _config?.topbarTheme;
+        if (typeof document !== 'undefined' && document?.body) {
+            const classesToRemove = Array.from(document.body.classList).filter((c) => c.startsWith('layout-topbar-'));
+            classesToRemove.forEach((c) => document.body.classList.remove(c));
+            if (topbarTheme) {
+                document.body.classList.add(`layout-topbar-${topbarTheme}`);
+            }
+        }
     }
 
     private handleDarkModeTransition(config: layoutConfig): void {

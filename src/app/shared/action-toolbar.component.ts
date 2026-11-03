@@ -1,5 +1,5 @@
-import { NgIf } from '@angular/common';
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { NgIf, NgClass } from '@angular/common';
+import { Component, EventEmitter, Input, Output, inject, HostListener } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { TranslationService } from '@/core/i18n/translation.service';
@@ -7,7 +7,7 @@ import { TranslationService } from '@/core/i18n/translation.service';
 @Component({
   selector: 'app-action-toolbar',
   standalone: true,
-  imports: [ButtonModule, TooltipModule, NgIf],
+  imports: [ButtonModule, TooltipModule, NgIf, NgClass],
   template: `
   <div class="action-toolbar">
       <div class="toolbar-group toolbar-group-start">
@@ -67,7 +67,7 @@ import { TranslationService } from '@/core/i18n/translation.service';
         <button *ngIf="button6Show" [label]="button6Label" [icon]="button6Icon" pButton class="p-button-sm icon-only-button rounded-lg px-5 py-2 transition-all" style="min-width:120px;" [pTooltip]="button6Tooltip" tooltipPosition="top" [disabled]="!button6Enable" (click)="button6Function.emit()">
         </button>
 
-        <button *ngIf="button7Show" [label]="button7Label" [icon]="button7Icon" pButton class="p-button-sm icon-only-button rounded-lg px-5 py-2 transition-all" style="min-width:120px;" [pTooltip]="button7Tooltip" tooltipPosition="top" [disabled]="!button7Enable" (click)="button7Function.emit()">
+        <button *ngIf="button7Show" [label]="button7Label" [icon]="button7Icon" pButton class="p-button-sm icon-only-button rounded-lg px-5 py-2 transition-all" [ngClass]="button7Class" style="min-width:120px;" [pTooltip]="button7Tooltip" tooltipPosition="top" [disabled]="!button7Enable" (click)="button7Function.emit()">
         </button>
 
         <button *ngIf="button8Show" [label]="button8Label" [icon]="button8Icon" pButton class="p-button-sm icon-only-button rounded-lg px-5 py-2 transition-all" style="min-width:120px;" [pTooltip]="button8Tooltip" tooltipPosition="top" [disabled]="!button8Enable" (click)="button8Function.emit()">
@@ -107,7 +107,7 @@ import { TranslationService } from '@/core/i18n/translation.service';
       display: inline-flex;
       align-items: center;
       min-width: 0;
-      max-width: 100%;
+      max-width: none;
       flex-shrink: 0;
     }
     :host ::ng-deep .action-toolbar {
@@ -115,25 +115,20 @@ import { TranslationService } from '@/core/i18n/translation.service';
       align-items: center;
       gap: 0.35rem;
       min-width: 0;
-      max-width: 100%;
+      max-width: none;
       flex-wrap: nowrap;
       overflow-x: auto;
       overflow-y: hidden;
       white-space: nowrap;
       -webkit-overflow-scrolling: touch;
-      scrollbar-width: thin;
-      scrollbar-color: var(--surface-border, #cbd5e1) transparent;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
       padding-bottom: 1px;
     }
     :host ::ng-deep .action-toolbar::-webkit-scrollbar {
-      height: 3px;
-    }
-    :host ::ng-deep .action-toolbar::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    :host ::ng-deep .action-toolbar::-webkit-scrollbar-thumb {
-      background: var(--surface-border, #cbd5e1);
-      border-radius: 3px;
+      display: none;
+      width: 0;
+      height: 0;
     }
     :host ::ng-deep .action-toolbar .toolbar-group {
       display: inline-flex;
@@ -262,6 +257,7 @@ export class ActionToolbarComponent {
   @Input() button7Label: string = '';
   @Input() button7Icon: string = 'pi pi-plus';
   @Input() button7Tooltip: string = '';
+  @Input() button7Class: string = '';
   @Input() button7Enable = false;
   @Output() button7Function = new EventEmitter<void>();
 
@@ -308,10 +304,9 @@ export class ActionToolbarComponent {
   @Output() addPo = new EventEmitter<void>();
   isMobile = window.innerWidth < 768;
 
-  constructor() {
-    window.addEventListener('resize', () => {
-      this.isMobile = window.innerWidth < 768;
-    });
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.isMobile = window.innerWidth < 768;
   }
   @Input() showAdd = true;
   @Input() showView = true;

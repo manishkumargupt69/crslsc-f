@@ -2,13 +2,11 @@
 
 <app-master-list [tableKey]="'ON-HAND-INVENTORY'" [rowData]="rowData" [columnDefs]="columnDefs"
   [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
-  [limit]="lastPayload.limit" (add)="addData()" (edit)="editData($event)" (delete)="confirmDelete($event)"
-  (view)="viewData($event)" [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true"
-  [exportFn]="exportFn" [showPagination]="true" (payloadChange)="onTablePayload($event)" [showAdd]="showAdd"
-  [showEdit]="showEdit" [showDelete]="showDelete" [showView]="showView" [moduleName]="moduleName"
-  [componentName]="componentName" [button1Show]="showItemCoInventory"
-  [button1Label]="t('buttons.coInventory', 'Co. Inventory')" [button1Icon]="'pi pi-calendar-times'"
-  [button1Tooltip]="t('tooltips.itemCompanyInventory', 'Item Company Inventory')"
+  [limit]="lastPayload.limit" [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true"
+  [exportFn]="exportFn" [showPagination]="true" (payloadChange)="onTablePayload($event)" [showAdd]=false
+  [showEdit]=false [showDelete]="false" [showView]="false" [moduleName]="moduleName" [componentName]="componentName"
+  [button1Show]="showItemCoInventory" [button1Label]="t('buttons.coInventory', 'Co. Inventory')"
+  [button1Icon]="'pi pi-calendar-times'" [button1Tooltip]="t('tooltips.itemCompanyInventory', 'Item Company Inventory')"
   (button1Function)="onShowItemCoInventory($event)" [button2Show]="showDownloadReport"
   [button2Label]="t('buttons.downloadReport', 'Download Report')" [button2Icon]="'pi pi-upload'"
   [button2Tooltip]="t('tooltips.downloadReport', 'Download Report')" (button2Function)="downloadReport($event)">

@@ -1,192 +1,185 @@
-<div class="jivonex-dashboard-container">
+<div class="jivonex-dashboard-container gap-1">
 
   <!-- Row 1: Cross-Functional Core KPI Scorecards -->
-  <div *ngIf="dashboardData() as data" class="kpi-grid">
-    <!-- 1. Operations & Fleet Card -->
-    <div
-      class="kpi-card cursor-pointer"
-      [style.--card-accent]="data.kpiCards.operations.accentColor"
-      (click)="navigate(data.kpiCards.operations.routeLink)">
-      <div class="kpi-top">
-        <span class="kpi-title" [title]="data.kpiCards.operations.title">
-          {{ t('label.operationsFleet', data.kpiCards.operations.title) }}
-        </span>
-        <div class="icon-box bg-teal-50 text-teal-700">
-          <i [class]="data.kpiCards.operations.icon"></i>
-        </div>
-      </div>
-      <div class="kpi-value-row">
-        <span class="kpi-main-val">{{ data.kpiCards.operations.mainValue }}</span>
-        <p-tag [value]="data.kpiCards.operations.highlightBadge" severity="success"></p-tag>
-      </div>
-      <div class="kpi-footer-note" [title]="data.kpiCards.operations.trendText">
-        <i class="pi pi-arrow-up-right text-emerald-600"></i>
-        <span>{{ data.kpiCards.operations.trendText }}</span>
-      </div>
-    </div>
-
-    <!-- 2. Booking & Consignments Card -->
-    <div
-      class="kpi-card cursor-pointer"
-      [style.--card-accent]="data.kpiCards.bookings.accentColor"
-      (click)="navigate(data.kpiCards.bookings.routeLink)">
-      <div class="kpi-top">
-        <span class="kpi-title" [title]="data.kpiCards.bookings.title">
-          {{ t('label.bookingConsignments', data.kpiCards.bookings.title) }}
-        </span>
-        <div class="icon-box bg-blue-50 text-blue-900">
-          <i [class]="data.kpiCards.bookings.icon"></i>
-        </div>
-      </div>
-      <div class="kpi-value-row">
-        <span class="kpi-main-val">{{ data.kpiCards.bookings.mainValue }}</span>
-        <p-tag [value]="data.kpiCards.bookings.highlightBadge" severity="info"></p-tag>
-      </div>
-      <div class="kpi-footer-note" [title]="data.kpiCards.bookings.trendText">
-        <i class="pi pi-chart-bar text-blue-700"></i>
-        <span>{{ data.kpiCards.bookings.trendText }}</span>
-      </div>
-    </div>
-
-    <!-- 3. Fleet Maintenance & Job Sheets Card -->
-    <div
-      class="kpi-card cursor-pointer"
-      [style.--card-accent]="data.kpiCards.jobSheets.accentColor"
-      (click)="navigate(data.kpiCards.jobSheets.routeLink)">
-      <div class="kpi-top">
-        <span class="kpi-title" [title]="data.kpiCards.jobSheets.title">
-          {{ t('label.fleetMaintenanceJobSheets', data.kpiCards.jobSheets.title) }}
-        </span>
-        <div class="icon-box bg-amber-50 text-amber-700">
-          <i [class]="data.kpiCards.jobSheets.icon"></i>
-        </div>
-      </div>
-      <div class="kpi-value-row">
-        <span class="kpi-main-val">{{ data.kpiCards.jobSheets.mainValue }}</span>
-        <p-tag [value]="data.kpiCards.jobSheets.highlightBadge" severity="danger"></p-tag>
-      </div>
-      <div class="kpi-footer-note" [title]="data.kpiCards.jobSheets.trendText">
-        <i class="pi pi-clock text-amber-600"></i>
-        <span>{{ data.kpiCards.jobSheets.trendText }}</span>
-      </div>
-    </div>
-
-    <!-- 4. Procurement & Inward Flow Card -->
-    <div
-      class="kpi-card cursor-pointer"
-      [style.--card-accent]="data.kpiCards.procurement.accentColor"
-      (click)="navigate(data.kpiCards.procurement.routeLink)">
-      <div class="kpi-top">
-        <span class="kpi-title" [title]="data.kpiCards.procurement.title">
-          {{ t('label.procurementInwardFlow', data.kpiCards.procurement.title) }}
-        </span>
-        <div class="icon-box bg-indigo-50 text-indigo-700">
-          <i [class]="data.kpiCards.procurement.icon"></i>
-        </div>
-      </div>
-      <div class="kpi-value-row">
-        <span class="kpi-main-val">{{ data.kpiCards.procurement.mainValue }}</span>
-        <p-tag [value]="data.kpiCards.procurement.highlightBadge" severity="warn"></p-tag>
-      </div>
-      <div class="kpi-footer-note" [title]="data.kpiCards.procurement.trendText">
-        <i class="pi pi-check-circle text-indigo-600"></i>
-        <span>{{ data.kpiCards.procurement.trendText }}</span>
-      </div>
-    </div>
-
-    <!-- 5. Trip Financials & Control Card -->
-    <div
-      class="kpi-card cursor-pointer"
-      [style.--card-accent]="data.kpiCards.financials.accentColor"
-      (click)="navigate(data.kpiCards.financials.routeLink)">
-      <div class="kpi-top">
-        <span class="kpi-title" [title]="data.kpiCards.financials.title">
-          {{ t('label.tripFinancialsControl', data.kpiCards.financials.title) }}
-        </span>
-        <div class="icon-box bg-emerald-50 text-emerald-700">
-          <i [class]="data.kpiCards.financials.icon"></i>
-        </div>
-      </div>
-      <div class="kpi-value-row">
-        <span class="kpi-main-val">{{ data.kpiCards.financials.mainValue }}</span>
-        <p-tag [value]="data.kpiCards.financials.highlightBadge" severity="warn"></p-tag>
-      </div>
-      <div class="kpi-footer-note" [title]="data.kpiCards.financials.trendText">
-        <i class="pi pi-filter text-emerald-600"></i>
-        <span>{{ data.kpiCards.financials.trendText }}</span>
-      </div>
-    </div>
+  <div *ngIf="dashboardData() as data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1">
+    @for (card of kpiCardList(); track card.title) {
+      <app-dashboard-kpi-card
+        [card]="card"
+        (cardClick)="navigate($event.routeLink)">
+      </app-dashboard-kpi-card>
+    }
   </div>
 
-  <!-- Loading Skeletons when fetching -->
-  <div *ngIf="isLoading() && !dashboardData()" class="kpi-grid">
-    <p-skeleton *ngFor="let i of [1, 2, 3, 4, 5]" height="100px" borderRadius="10px"></p-skeleton>
-  </div>
-
-  <!-- Row 2: Operations Funnel & Workshop Severity -->
-  <div *ngIf="dashboardData() as data" class="grid grid-cols-12 gap-6">
-    <!-- Trip Execution Pipeline Funnel -->
-    <div class="col-span-12 lg:col-span-8">
-      <div class="chart-card">
-        <div class="chart-header">
-          <div class="title-group">
-            <div class="chart-main-title flex items-center gap-2">
-              <i class="pi pi-sliders-h text-teal-600"></i>
-              {{ t('label.tripExecutionPipeline', 'Trip Execution Pipeline & Lifecycle') }}
-            </div>
-            <div class="chart-subtitle">
-              {{ t('info.tripLifecycleSub', 'Live shipment volume across Booking, Dispatched, In-Transit, Hub Delivery & Financial Settlement') }}
-            </div>
-          </div>
-          <p-tag value="Real-Time" severity="info" styleClass="text-xs"></p-tag>
-        </div>
-        <div class="chart-body">
-          <p-chart type="bar" [data]="data.charts.tripFunnel" [options]="barChartOptions" height="280px"></p-chart>
-        </div>
-      </div>
-    </div>
-
-    <!-- Workshop Job Sheets Severity Donut -->
-    <div class="col-span-12 lg:col-span-4">
-      <div class="chart-card">
-        <div class="chart-header">
-          <div class="title-group">
-            <div class="chart-main-title flex items-center gap-2">
-              <i class="pi pi-cog text-amber-600"></i>
-              {{ t('label.workshopSeverity', 'Workshop Job Sheets by Severity') }}
-            </div>
-            <div class="chart-subtitle">
-              {{ t('info.workshopSub', 'Preventive ORM vs Breakdown Critical vs Scheduled Service') }}
-            </div>
-          </div>
-          <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-1 rounded">18 Active Bays</span>
-        </div>
-        <div class="chart-body flex items-center justify-center">
-          <p-chart type="doughnut" [data]="data.charts.workshopSeverity" [options]="doughnutOptions" height="260px"></p-chart>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Row 3: Booking Capacity & Procurement Velocity -->
-  <div *ngIf="dashboardData() as data" class="grid grid-cols-12 gap-6">
-    <!-- Booking vs Capacity -->
+  <!-- Row 2: Operations Funnel & Workshop Severity (Balanced 50/50 Grid) -->
+  <div *ngIf="dashboardData() as data" class="grid grid-cols-12 gap-1">
+    <!-- Workshop & ORM Severity Card (Half-Grid) -->
     <div class="col-span-12 lg:col-span-6">
-      <div class="chart-card">
+      <div class="chart-card flex flex-col justify-between">
+        <!-- Header -->
         <div class="chart-header">
           <div class="title-group">
             <div class="chart-main-title flex items-center gap-2">
-              <i class="pi pi-chart-line text-[#0c3155]"></i>
-              {{ t('label.bookingVsCapacity', 'Booking Volume vs. Fleet Capacity Ratio') }}
+              <i class="pi pi-wrench text-amber-600"></i>
+              {{ t('label.workshopOrmSeverity', 'Workshop & ORM Severity') }}
             </div>
             <div class="chart-subtitle">
-              {{ t('info.bookingCapacitySub', 'Daily cargo tonnage booked vs actual fleet dispatched & capacity threshold') }}
+              {{ t('label.workshopOrmSub', 'In-Bay & Roadside Maintenance') }}
             </div>
           </div>
-          <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">Avg 88.4% Load</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span *ngIf="data.workshopMaintenance?.jobSheetTotal" class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"
+              [pTooltip]="t('label.activeJobSheetsTooltip', 'Active workshop job sheets')"
+              tooltipPosition="top">
+              {{ data.workshopMaintenance?.jobSheetTotal }} {{ t('label.workshopBays', 'Workshop') }}
+            </span>
+            <span class="text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200"
+              [pTooltip]="t('label.totalIncidentsTooltip', 'Total combined maintenance incidents across workshop and highway')"
+              tooltipPosition="top">
+              <ng-container *ngIf="workshopLoading(); else liveTotalIncidents">
+                <p-skeleton width="32px" height="14px" borderRadius="3px"></p-skeleton>
+              </ng-container>
+              <ng-template #liveTotalIncidents>
+                {{ data.workshopMaintenance?.grandTotal ?? 0 }} {{ t('label.totalIncidents', 'Total') }}
+              </ng-template>
+            </span>
+          </div>
         </div>
-        <div class="chart-body">
-          <p-chart type="bar" [data]="data.charts.bookingCapacity" [options]="lineBarChartOptions" height="280px"></p-chart>
+
+        <div class="chart-body flex flex-col gap-3 justify-between">
+          <!-- Top Control Ribbon: Quick Stats + Segmented Filter -->
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <!-- 2 Compact Quick Stat Badges -->
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="setMaintenanceView('jobsheet')"
+                class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-left transition-all cursor-pointer text-xs"
+                [ngClass]="activeMaintenanceView() === 'jobsheet'
+                ? 'bg-amber-50 border-amber-400 ring-1 ring-amber-400 shadow-xs'
+                : 'bg-slate-50 border-slate-200 hover:border-amber-300 hover:bg-amber-50/30'">
+                <i class="pi pi-cog text-amber-700"></i>
+                <span class="font-medium text-slate-600">{{ t('label.workshopBays', 'Workshop') }}:</span>
+                <span class="font-bold text-slate-900">
+                  <ng-container *ngIf="jobSheetsLoading(); else liveBayTotal">
+                    <p-skeleton width="18px" height="14px" borderRadius="3px"></p-skeleton>
+                  </ng-container>
+                  <ng-template #liveBayTotal>{{ data.workshopMaintenance?.jobSheetTotal ?? 0 }}</ng-template>
+                </span>
+                <span class="text-[10px] text-amber-700 bg-amber-100/80 px-1 py-0.2 rounded font-semibold">
+                  {{ data.workshopMaintenance?.jobSheetPercentage ?? 0 }}%
+                </span>
+              </button>
+
+              <button
+                type="button"
+                (click)="setMaintenanceView('orm')"
+                class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-left transition-all cursor-pointer text-xs"
+                [ngClass]="activeMaintenanceView() === 'orm'
+                ? 'bg-indigo-50 border-indigo-400 ring-1 ring-indigo-400 shadow-xs'
+                : 'bg-slate-50 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30'">
+                <i class="pi pi-truck text-indigo-700"></i>
+                <span class="font-medium text-slate-600">{{ t('label.roadsideOrm', 'ORM') }}:</span>
+                <span class="font-bold text-slate-900">
+                  <ng-container *ngIf="workshopLoading(); else liveOrmTotal">
+                    <p-skeleton width="18px" height="14px" borderRadius="3px"></p-skeleton>
+                  </ng-container>
+                  <ng-template #liveOrmTotal>{{ data.workshopMaintenance?.ormTotal ?? 0 }}</ng-template>
+                </span>
+                <span class="text-[10px] text-indigo-700 bg-indigo-100/80 px-1 py-0.2 rounded font-semibold">
+                  {{ data.workshopMaintenance?.ormPercentage ?? 0 }}%
+                </span>
+              </button>
+            </div>
+
+            <!-- Segmented View Switcher -->
+            <div class="flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
+              <button
+                type="button"
+                (click)="setMaintenanceView('all')"
+                class="py-1 px-2.5 rounded transition-all cursor-pointer text-center"
+                [ngClass]="activeMaintenanceView() === 'all'
+                ? 'bg-white text-slate-900 shadow-xs font-bold'
+                : 'text-slate-600 hover:text-slate-900'">
+                {{ t('label.allCombined', 'All') }} ({{ data.workshopMaintenance?.grandTotal ?? 0 }})
+              </button>
+              <button
+                type="button"
+                (click)="setMaintenanceView('jobsheet')"
+                class="py-1 px-2.5 rounded transition-all cursor-pointer text-center"
+                [ngClass]="activeMaintenanceView() === 'jobsheet'
+                ? 'bg-white text-slate-900 shadow-xs font-bold'
+                : 'text-slate-600 hover:text-slate-900'">
+                {{ t('label.workshopBays', 'Workshop') }} ({{ data.workshopMaintenance?.jobSheetTotal ?? 0 }})
+              </button>
+              <button
+                type="button"
+                (click)="setMaintenanceView('orm')"
+                class="py-1 px-2.5 rounded transition-all cursor-pointer text-center"
+                [ngClass]="activeMaintenanceView() === 'orm'
+                ? 'bg-white text-slate-900 shadow-xs font-bold'
+                : 'text-slate-600 hover:text-slate-900'">
+                {{ t('label.roadsideOrm', 'ORM') }} ({{ data.workshopMaintenance?.ormTotal ?? 0 }})
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Half-Grid Content: Left Donut Chart | Right Category Breakdown Rows -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-1">
+            <!-- Left: Donut Chart -->
+            <div class="md:col-span-5 flex items-center justify-center">
+              <ng-container *ngIf="workshopLoading(); else liveDonut">
+                <p-skeleton shape="circle" size="180px"></p-skeleton>
+              </ng-container>
+              <ng-template #liveDonut>
+                <p-chart
+                  type="doughnut"
+                  [data]="currentMaintenanceChart()"
+                  [options]="doughnutOptions"
+                  height="200px">
+                </p-chart>
+              </ng-template>
+            </div>
+
+            <!-- Right: Category Breakdown Rows -->
+            <div class="md:col-span-7 flex flex-col gap-1.5">
+              <ng-container *ngIf="workshopLoading(); else liveCategories">
+                @for (i of [1, 2, 3, 4]; track i) {
+                  <p-skeleton height="38px" borderRadius="8px"></p-skeleton>
+                }
+              </ng-container>
+              <ng-template #liveCategories>
+                @for (cat of data.workshopMaintenance?.categories; track cat.category) {
+                  <div class="p-1.5 px-2.5 rounded-lg bg-slate-50 hover:bg-slate-100/80 transition-colors border border-slate-100 flex flex-col gap-1">
+                    <div class="flex items-center justify-between text-xs">
+                      <div class="flex items-center gap-1.5 font-medium text-slate-800">
+                        <span class="w-2.5 h-2.5 rounded-full inline-block" [style.backgroundColor]="cat.color"></span>
+                        <span>{{ cat.category }}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-[11px] text-slate-500 font-normal">
+                          {{ cat.jobSheetCount }} Bay • {{ cat.ormCount }} ORM
+                        </span>
+                        <span class="font-bold text-slate-900">
+                          {{ cat.total }}
+                        </span>
+                        <span class="text-[10px] text-slate-400 font-mono w-7 text-right">
+                          {{ cat.percentage }}%
+                        </span>
+                      </div>
+                    </div>
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-slate-200/80 rounded-full h-1 overflow-hidden">
+                      <div
+                        class="h-1 rounded-full transition-all duration-300"
+                        [style.width.%]="cat.percentage"
+                        [style.backgroundColor]="cat.color">
+                      </div>
+                    </div>
+                  </div>
+                }
+              </ng-template>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -201,46 +194,464 @@
               {{ t('label.procurementVelocity', 'Procurement & Material Flow Velocity') }}
             </div>
             <div class="chart-subtitle">
-              {{ t('info.procurementSub', 'PR Requisitions ➔ RFQ Bids ➔ PO Approved ➔ Vendor Dispatched ➔ GSRN Inward') }}
+              {{ t('label.procurementSub', 'PR Requisitions ➔ RFQ Bids ➔ PO Approved ➔ GSRN Inward') }}
             </div>
           </div>
-          <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-1 rounded">Avg TAT: 4.2 Days</span>
+          <div class="flex items-center gap-2">
+            <!-- Total Items Badge -->
+            <span
+              class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100 flex items-center gap-1.5"
+              [pTooltip]="t('label.totalProcurementTooltip', 'Total active items in procurement flow')">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
+              <ng-container *ngIf="procurementFlowLoading(); else liveProcTotal">
+                <p-skeleton width="48px" height="14px" borderRadius="3px"></p-skeleton>
+              </ng-container>
+              <ng-template #liveProcTotal>
+                {{ (data.procurementFlow?.total ?? 0).toLocaleString() }} Items
+              </ng-template>
+            </span>
+
+            <!-- Filter Button using p-button -->
+            <p-button
+              type="button"
+              icon="pi pi-filter"
+              [rounded]="true"
+              [outlined]="!hasProcurementDateFilter()"
+              [severity]="hasProcurementDateFilter() ? 'primary' : 'secondary'"
+              size="small"
+              (onClick)="procFilterOp.toggle($event)"
+              [pTooltip]="t('label.filterByDate', 'Filter by Date Range')"
+              tooltipPosition="left"
+              class="h-10 w-12"
+            >
+            </p-button>
+          </div>
         </div>
-        <div class="chart-body">
-          <p-chart type="bar" [data]="data.charts.procurementVelocity" [options]="barChartOptions" height="280px"></p-chart>
+        <div class="chart-body flex flex-col gap-3">
+          <!-- 4 Pipeline Stage Metrics -->
+          <div class="grid grid-cols-4 gap-2 pt-1">
+            <!-- PR -->
+            <div
+              class="bg-slate-50 border border-slate-200/80 rounded-lg p-2 flex flex-col items-center justify-center text-center"
+              [pTooltip]="t('label.stagePrTooltip', 'Purchase Requisitions raised')">
+              <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{{ t('label.prRequisitions', 'PR') }}</span>
+              <ng-container *ngIf="procurementFlowLoading(); else livePr">
+                <p-skeleton width="24px" height="18px" borderRadius="3px" class="my-0.5"></p-skeleton>
+              </ng-container>
+              <ng-template #livePr>
+                <span class="text-base font-bold text-[#0c3155] leading-tight">{{ data.procurementFlow?.prCount ?? 0 }}</span>
+              </ng-template>
+            </div>
+            <!-- RFQ -->
+            <div
+              class="bg-slate-50 border border-slate-200/80 rounded-lg p-2 flex flex-col items-center justify-center text-center"
+              [pTooltip]="t('label.stageRfqTooltip', 'Request for Quotations bids received')">
+              <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{{ t('label.rfqBids', 'RFQ') }}</span>
+              <ng-container *ngIf="procurementFlowLoading(); else liveRfq">
+                <p-skeleton width="24px" height="18px" borderRadius="3px" class="my-0.5"></p-skeleton>
+              </ng-container>
+              <ng-template #liveRfq>
+                <span class="text-base font-bold text-[#0f8f8e] leading-tight">{{ data.procurementFlow?.rfqCount ?? 0 }}</span>
+              </ng-template>
+            </div>
+            <!-- PO -->
+            <div
+              class="bg-slate-50 border border-slate-200/80 rounded-lg p-2 flex flex-col items-center justify-center text-center"
+              [pTooltip]="t('label.stagePoTooltip', 'Purchase Orders approved')">
+              <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{{ t('label.poApproved', 'PO') }}</span>
+              <ng-container *ngIf="procurementFlowLoading(); else livePo">
+                <p-skeleton width="24px" height="18px" borderRadius="3px" class="my-0.5"></p-skeleton>
+              </ng-container>
+              <ng-template #livePo>
+                <span class="text-base font-bold text-[#10b981] leading-tight">{{ data.procurementFlow?.poCount ?? 0 }}</span>
+              </ng-template>
+            </div>
+            <!-- GSRN -->
+            <div
+              class="bg-slate-50 border border-slate-200/80 rounded-lg p-2 flex flex-col items-center justify-center text-center"
+              [pTooltip]="t('label.stageGsrnTooltip', 'Goods Store Receipt Notes inward')">
+              <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{{ t('label.gsrnInward', 'GSRN') }}</span>
+              <ng-container *ngIf="procurementFlowLoading(); else liveGsrn">
+                <p-skeleton width="24px" height="18px" borderRadius="3px" class="my-0.5"></p-skeleton>
+              </ng-container>
+              <ng-template #liveGsrn>
+                <span class="text-base font-bold text-[#f59e0b] leading-tight">{{ data.procurementFlow?.gsrnCount ?? 0 }}</span>
+              </ng-template>
+            </div>
+          </div>
+
+          <!-- Flow Chart -->
+          <ng-container *ngIf="procurementFlowLoading(); else liveProcChart">
+            <p-skeleton height="200px" borderRadius="8px"></p-skeleton>
+          </ng-container>
+          <ng-template #liveProcChart>
+            <p-chart type="bar" [data]="data.charts.procurementVelocity" [options]="barChartOptions" height="200px"></p-chart>
+          </ng-template>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Popover for Procurement Date Range Filter -->
+  <p-popover #procFilterOp appendTo="body" [style]="{ width: '310px' }">
+    <div class="p-3 flex flex-col gap-3">
+      <!-- Header -->
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-800">
+          <i class="pi pi-calendar text-indigo-600"></i>
+          <span>{{ t('label.filterDateRange', 'Filter Date Range') }}</span>
+        </div>
+        <p-button
+          *ngIf="hasProcurementDateFilter()"
+          [label]="t('buttons.reset', 'Reset')"
+          icon="pi pi-refresh"
+          [text]="true"
+          severity="danger"
+          size="small"
+          (onClick)="clearProcurementDateFilter(procFilterOp)">
+        </p-button>
+      </div>
+
+      <!-- Date Inputs -->
+      <div class="flex flex-col gap-2.5">
+        <!-- From Date -->
+        <div class="flex flex-col gap-1">
+          <label for="procFromDate" class="text-[11px] font-medium text-slate-600">
+            {{ t('label.fromDate', 'From Date') }}
+          </label>
+          <p-datepicker
+            id="procFromDate"
+            [ngModel]="procurementFromDate()"
+            (ngModelChange)="procurementFromDate.set($event)"
+            [showIcon]="true"
+            dateFormat="yy-mm-dd"
+            placeholder="YYYY-MM-DD"
+            appendTo="body"
+            class="w-full"
+            [style]="{'width': '100%'}"
+            styleClass="w-full text-xs"
+            [maxDate]="procurementToDate() || todayDate">
+          </p-datepicker>
+        </div>
+
+        <!-- To Date -->
+        <div class="flex flex-col gap-1">
+          <label for="procToDate" class="text-[11px] font-medium text-slate-600">
+            {{ t('label.toDate', 'To Date') }}
+          </label>
+          <p-datepicker
+            id="procToDate"
+            [ngModel]="procurementToDate()"
+            (ngModelChange)="procurementToDate.set($event)"
+            [showIcon]="true"
+            dateFormat="yy-mm-dd"
+            placeholder="YYYY-MM-DD"
+            appendTo="body"
+            class="w-full"
+            [style]="{'width': '100%'}"
+            styleClass="w-full text-xs"
+            [minDate]="procurementFromDate()"
+            [maxDate]="todayDate">
+          </p-datepicker>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
+        <p-button
+          type="button"
+          [label]="t('buttons.cancel', 'Cancel')"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="procFilterOp.hide()">
+        </p-button>
+        <p-button
+          type="button"
+          [label]="t('buttons.apply', 'Apply')"
+          icon="pi pi-check"
+          severity="primary"
+          size="small"
+          [loading]="isProcurementLoading()"
+          (onClick)="loadProcurementFlowCount(procFilterOp)">
+        </p-button>
+      </div>
+    </div>
+  </p-popover>
+
   <!-- Row 4: Trip Advance Budget vs Actual Disbursed -->
   <div *ngIf="dashboardData() as data" class="grid grid-cols-12 gap-6">
     <div class="col-span-12">
       <div class="chart-card">
-        <div class="chart-header">
+        <div class="chart-header flex flex-wrap items-center justify-between gap-3">
           <div class="title-group">
             <div class="chart-main-title flex items-center gap-2">
-              <i class="pi pi-dollar text-emerald-600"></i>
-              {{ t('label.tripFinancialVariance', 'Trip Advance Budget vs. Disbursed Variance by Cost Head') }}
+              <i class="pi pi-wallet text-emerald-600"></i>
+              {{ t('label.tripAdvanceFinancialOverview', 'Trip Advance Financial Overview') }}
             </div>
             <div class="chart-subtitle">
-              {{ t('info.financialVarianceSub', 'Comparison of matrix budgeted advance vs actual funds disbursed across Cash, Happay Fuel, Toll and Maintenance') }}
+              {{ t('label.tripAdvanceSub', 'Requested, Approved & Disbursed funds by Advance Category') }}
             </div>
           </div>
-          <div class="flex items-center gap-3">
-            <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded">
-              Budget: ₹ 56.5 L
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Active Date Filter Badge -->
+            <span
+              *ngIf="hasAdvanceDateFilter()"
+              class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-2.5 py-1 rounded-full flex items-center gap-1.5"
+            >
+              <i class="pi pi-calendar text-[10px]"></i>
+              {{ advanceDateRangeLabel() }}
             </span>
-            <span class="text-xs font-bold text-teal-800 bg-teal-50 px-2 py-1 rounded">
-              Disbursed: ₹ 54.2 L (-4.0%)
+
+            <!-- Total Requests Badge -->
+            <span class="text-xs font-medium text-slate-600 bg-slate-100 border border-slate-200/60 px-2.5 py-1 rounded-full flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <ng-container *ngIf="tripAdvanceLoading(); else liveReqs">
+                <p-skeleton width="32px" height="12px"></p-skeleton>
+              </ng-container>
+              <ng-template #liveReqs>
+                {{ data.tripAdvanceFinance?.overall?.totalRequests || 0 }} {{ t('label.requestsCount', 'Requests') }}
+              </ng-template>
             </span>
+
+            <!-- Total Requested Amount -->
+            <span
+              class="text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200/60 px-2.5 py-1 rounded-full flex items-center gap-1.5"
+              [pTooltip]="t('label.totalRequested', 'Total Requested')">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#0c3155]"></span>
+              <ng-container *ngIf="tripAdvanceLoading(); else liveTotalReq">
+                <p-skeleton width="48px" height="12px"></p-skeleton>
+              </ng-container>
+              <ng-template #liveTotalReq>
+                Req: ₹ {{ (data.tripAdvanceFinance?.overall?.totalRequestedAmount || 0) | number:'1.0-0' }}
+              </ng-template>
+            </span>
+
+            <!-- Total Approved Amount -->
+            <span
+              class="text-xs font-semibold text-[#0f8f8e] bg-teal-50 border border-teal-200/60 px-2.5 py-1 rounded-full flex items-center gap-1.5"
+              [pTooltip]="t('label.totalApproved', 'Total Approved')">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#0f8f8e]"></span>
+              <ng-container *ngIf="tripAdvanceLoading(); else liveTotalApp">
+                <p-skeleton width="48px" height="12px"></p-skeleton>
+              </ng-container>
+              <ng-template #liveTotalApp>
+                App: ₹ {{ (data.tripAdvanceFinance?.overall?.totalApprovedAmount || 0) | number:'1.0-0' }}
+              </ng-template>
+            </span>
+
+            <!-- Total Disbursed Amount -->
+            <span
+              class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/60 px-2.5 py-1 rounded-full flex items-center gap-1.5"
+              [pTooltip]="t('label.totalDisbursed', 'Total Disbursed')">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
+              <ng-container *ngIf="tripAdvanceLoading(); else liveTotalDisb">
+                <p-skeleton width="48px" height="12px"></p-skeleton>
+              </ng-container>
+              <ng-template #liveTotalDisb>
+                Disb: ₹ {{ (data.tripAdvanceFinance?.overall?.totalDisbursedAmount || 0) | number:'1.0-0' }}
+              </ng-template>
+            </span>
+
+            <!-- Filter Button using p-button -->
+            <p-button
+              type="button"
+              icon="pi pi-filter"
+              [rounded]="true"
+              [outlined]="!hasAdvanceDateFilter()"
+              [severity]="hasAdvanceDateFilter() ? 'primary' : 'secondary'"
+              size="small"
+              (onClick)="advanceFilterOp.toggle($event)"
+              [pTooltip]="t('label.filterByDate', 'Filter by Date Range')"
+              tooltipPosition="left"
+              class="h-10 w-12"
+            >
+            </p-button>
           </div>
         </div>
-        <div class="chart-body">
-          <p-chart type="bar" [data]="data.charts.financialVariance" [options]="lineBarChartOptions" height="240px"></p-chart>
+
+        <div class="chart-body pt-2">
+          <div class="grid grid-cols-12 gap-6 items-stretch">
+            <!-- Left: Grouped Bar Chart -->
+            <div class="col-span-12 lg:col-span-8 flex flex-col justify-between">
+              <ng-container *ngIf="tripAdvanceLoading(); else liveAdvanceChart">
+                <p-skeleton height="280px" borderRadius="8px"></p-skeleton>
+              </ng-container>
+              <ng-template #liveAdvanceChart>
+                <p-chart type="bar" [data]="data.charts.financialVariance" [options]="lineBarChartOptions" height="280px"></p-chart>
+              </ng-template>
+            </div>
+
+            <!-- Right: Category Cost Heads Breakdown -->
+            <div class="col-span-12 lg:col-span-4 flex flex-col border-t lg:border-t-0 lg:border-l border-slate-100 lg:pl-6 pt-4 lg:pt-0">
+              <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  {{ t('label.advanceCostHeads', 'Advance Heads Breakdown') }}
+                </span>
+                <span class="text-[11px] text-slate-500 font-medium">
+                  {{ data.tripAdvanceFinance?.categories?.length || 0 }} {{ t('label.categories', 'Categories') }}
+                </span>
+              </div>
+
+              <!-- Loading Skeleton for Categories -->
+              <div *ngIf="tripAdvanceLoading()" class="flex flex-col gap-2.5">
+                <p-skeleton height="72px" borderRadius="8px"></p-skeleton>
+                <p-skeleton height="72px" borderRadius="8px"></p-skeleton>
+                <p-skeleton height="72px" borderRadius="8px"></p-skeleton>
+              </div>
+
+              <!-- Live Categories List -->
+              <div *ngIf="!tripAdvanceLoading()" class="flex flex-col gap-2.5 overflow-y-auto max-h-[280px] pr-1">
+                <div
+                  *ngFor="let cat of data.tripAdvanceFinance?.categories"
+                  class="p-2.5 bg-slate-50/70 hover:bg-slate-50 border border-slate-200/70 rounded-lg transition-colors">
+                  <!-- Category Header: Icon, Name, Litre badge & Req Count -->
+                  <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="w-6 h-6 rounded flex items-center justify-center text-xs"
+                        [style.background-color]="cat.color + '20'"
+                        [style.color]="cat.color">
+                        <i [class]="cat.icon"></i>
+                      </span>
+                      <span class="text-xs font-bold text-slate-800">{{ cat.typeName }}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span
+                        *ngIf="cat.requestedLitre > 0 || cat.disbursedLitre > 0"
+                        class="text-[10px] font-semibold text-amber-700 bg-amber-100/70 px-1.5 py-0.5 rounded"
+                        [pTooltip]="t('label.fuelLitres', 'Fuel Litres')">
+                        {{ cat.disbursedLitre }}/{{ cat.requestedLitre }} L
+                      </span>
+                      <span class="text-[10px] font-medium text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
+                        {{ cat.requests }} req
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Financial Metrics Grid: Req, App, Disb -->
+                  <div class="grid grid-cols-3 gap-1 text-[11px] mb-1.5">
+                    <div>
+                      <span class="text-[10px] text-slate-400 block">{{ t('label.requestedAmount', 'Req') }}</span>
+                      <span class="font-semibold text-slate-700">₹ {{ cat.requestedAmount | number:'1.0-0' }}</span>
+                    </div>
+                    <div>
+                      <span class="text-[10px] text-slate-400 block">{{ t('label.approvedAmount', 'App') }}</span>
+                      <span class="font-semibold text-[#0f8f8e]">₹ {{ cat.approvedAmount | number:'1.0-0' }}</span>
+                    </div>
+                    <div>
+                      <span class="text-[10px] text-slate-400 block">{{ t('label.disbursedAmount', 'Disb') }}</span>
+                      <span class="font-bold text-emerald-700">₹ {{ cat.disbursedAmount | number:'1.0-0' }}</span>
+                    </div>
+                  </div>
+
+                  <!-- Progress Bar: Disbursed % -->
+                  <div class="flex items-center gap-2">
+                    <div class="flex-1 bg-slate-200/70 rounded-full h-1.5 overflow-hidden">
+                      <div
+                        class="h-1.5 rounded-full transition-all duration-500"
+                        [style.background-color]="cat.color"
+                        [style.width.%]="cat.disbursedPercentage > 100 ? 100 : cat.disbursedPercentage">
+                      </div>
+                    </div>
+                    <span class="text-[10px] font-semibold text-slate-600 min-w-[28px] text-right">
+                      {{ cat.disbursedPercentage }}%
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </div>
+
+  <!-- Popover for Trip Advance Date Range Filter -->
+  <p-popover #advanceFilterOp appendTo="body" [style]="{ width: '310px' }">
+    <div class="p-3 flex flex-col gap-3">
+      <!-- Header -->
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-800">
+          <i class="pi pi-calendar text-emerald-600"></i>
+          <span>{{ t('label.filterDateRange', 'Filter Date Range') }}</span>
+        </div>
+        <p-button
+          *ngIf="hasAdvanceDateFilter()"
+          [label]="t('buttons.reset', 'Reset')"
+          icon="pi pi-refresh"
+          [text]="true"
+          severity="danger"
+          size="small"
+          (onClick)="clearAdvanceDateFilter(advanceFilterOp)">
+        </p-button>
+      </div>
+
+      <!-- Date Inputs -->
+      <div class="flex flex-col gap-2.5">
+        <!-- From Date -->
+        <div class="flex flex-col gap-1">
+          <label for="advFromDate" class="text-[11px] font-medium text-slate-600">
+            {{ t('label.fromDate', 'From Date') }}
+          </label>
+          <p-datepicker
+            id="advFromDate"
+            [ngModel]="advanceFromDate()"
+            (ngModelChange)="advanceFromDate.set($event)"
+            [showIcon]="true"
+            dateFormat="yy-mm-dd"
+            placeholder="YYYY-MM-DD"
+            appendTo="body"
+            class="w-full"
+            [style]="{'width': '100%'}"
+            styleClass="w-full text-xs"
+            [maxDate]="advanceToDate() || todayDate">
+          </p-datepicker>
+        </div>
+
+        <!-- To Date -->
+        <div class="flex flex-col gap-1">
+          <label for="advToDate" class="text-[11px] font-medium text-slate-600">
+            {{ t('label.toDate', 'To Date') }}
+          </label>
+          <p-datepicker
+            id="advToDate"
+            [ngModel]="advanceToDate()"
+            (ngModelChange)="advanceToDate.set($event)"
+            [showIcon]="true"
+            dateFormat="yy-mm-dd"
+            placeholder="YYYY-MM-DD"
+            appendTo="body"
+            class="w-full"
+            [style]="{'width': '100%'}"
+            styleClass="w-full text-xs"
+            [minDate]="advanceFromDate()"
+            [maxDate]="todayDate">
+          </p-datepicker>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
+        <p-button
+          type="button"
+          [label]="t('buttons.cancel', 'Cancel')"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="advanceFilterOp.hide()">
+        </p-button>
+        <p-button
+          type="button"
+          [label]="t('buttons.apply', 'Apply')"
+          icon="pi pi-check"
+          severity="primary"
+          size="small"
+          [loading]="isAdvanceLoading()"
+          (onClick)="loadTripAdvanceSummary(advanceFilterOp)">
+        </p-button>
+      </div>
+    </div>
+  </p-popover>
 
 </div>

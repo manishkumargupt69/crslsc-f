@@ -16,12 +16,12 @@
         </div>
         <div>
           <h2 class="cfg-header__title">
-            {{ isEditMode ? 'Edit Configuration Rule' : 'New Configuration Rule' }}
+            {{ isEditMode ? t('label.editConfigurationRule', 'Edit Configuration Rule') : t('label.newConfigurationRule', 'New Configuration Rule') }}
           </h2>
           <p class="cfg-header__sub">
             {{ activeConfigType === 'tab'
-                ? 'Control which stepper tabs appear in the booking form'
-                : 'Control which fields are shown or hidden in the booking form' }}
+                ? t('label.controlStepperTabsAppear', 'Control which stepper tabs appear in the booking form')
+                : t('label.controlFieldsShownHidden', 'Control which fields are shown or hidden in the booking form') }}
           </p>
         </div>
       </div>
@@ -29,26 +29,26 @@
       <div class="cfg-header__selectors">
         <!-- Form name -->
         <div class="cfg-field-group">
-          <label class="cfg-label">Form <span class="req">*</span></label>
+          <label class="cfg-label">{{ t('label.form', 'Form') }} <span class="req">*</span></label>
           <p-select appendTo="body"
             formControlName="formName"
             [options]="formNameOptions"
             optionLabel="label"
             optionValue="value"
-            placeholder="Select form"
+            [placeholder]="t('placeholder.selectForm', 'Select form')"
             styleClass="cfg-select">
           </p-select>
         </div>
 
         <!-- Config type — single dropdown, replaces the dual button switcher -->
         <div class="cfg-field-group">
-          <label class="cfg-label">Rule Type <span class="req">*</span></label>
+          <label class="cfg-label">{{ t('label.ruleType', 'Rule Type') }} <span class="req">*</span></label>
           <p-select appendTo="body"
             formControlName="configType"
             [options]="configTypeOptions"
             optionLabel="label"
             optionValue="value"
-            placeholder="Select rule type"
+            [placeholder]="t('placeholder.selectRuleType', 'Select rule type')"
             styleClass="cfg-select"
             (onChange)="onConfigTypeDropdownChange($event.value)">
           </p-select>
@@ -63,9 +63,9 @@
 
       <div class="cfg-rules-header">
         <span class="cfg-rules-header__label">
-          <i class="pi pi-th-large"></i> Field Visibility Rules
+          <i class="pi pi-th-large"></i> {{ t('tabs.fieldVisibilityRules', 'Field Visibility Rules') }}
         </span>
-        <button pButton type="button" icon="pi pi-plus" label="Add Field Rule"
+        <button pButton type="button" icon="pi pi-plus" [label]="t('buttons.addFieldRule', 'Add Field Rule')"
           class="p-button-sm p-button-outlined cfg-add-btn"
           (click)="addField()">
         </button>
@@ -73,7 +73,7 @@
 
       <div *ngIf="fields.length === 0" class="cfg-empty">
         <i class="pi pi-inbox cfg-empty__icon"></i>
-        <p>No field rules yet. Click <strong>Add Field Rule</strong> to get started.</p>
+        <p>{{ t('info.noFieldRulesYet', 'No field rules yet. Click Add Field Rule to get started.') }}</p>
       </div>
 
       <ng-container formArrayName="fields">
@@ -86,7 +86,7 @@
             <span class="cfg-rule-card__name">
               {{ fieldCtrl.get('key')?.value
                   ? getFieldLabel(fieldCtrl.get('key')?.value)
-                  : 'New Field Rule' }}
+                  : t('label.newFieldRule', 'New Field Rule') }}
             </span>
             <div class="cfg-rule-card__head-actions">
               <span class="cfg-visibility-badge"
@@ -94,11 +94,11 @@
                 <i class="pi"
                   [class.pi-eye]="fieldCtrl.get('visible')?.value"
                   [class.pi-eye-slash]="!fieldCtrl.get('visible')?.value"></i>
-                {{ fieldCtrl.get('visible')?.value ? 'Visible' : 'Hidden' }}
+                {{ fieldCtrl.get('visible')?.value ? t('label.visible', 'Visible') : t('label.hidden', 'Hidden') }}
               </span>
               <button pButton type="button" icon="pi pi-trash"
                 class="p-button-danger p-button-text p-button-sm"
-                pTooltip="Remove rule" tooltipPosition="left"
+                [pTooltip]="t('tooltips.removeRule', 'Remove rule')" tooltipPosition="left"
                 (click)="removeField(i)">
               </button>
             </div>
@@ -109,25 +109,25 @@
             <div class="cfg-rule-row cfg-rule-row--main">
 
               <div class="cfg-field-group">
-                <label class="cfg-label">Target Field <span class="req">*</span></label>
+                <label class="cfg-label">{{ t('label.targetField', 'Target Field') }} <span class="req">*</span></label>
                 <p-select appendTo="body"
                   formControlName="key"
                   [options]="targetFieldOptions"
                   optionLabel="label"
                   optionValue="value"
-                  placeholder="Select field"
+                  [placeholder]="t('placeholder.selectField', 'Select field')"
                   [filter]="true"
                   filterBy="label"
                   styleClass="cfg-select w-full">
                 </p-select>
                 <small class="cfg-error"
                   *ngIf="fieldCtrl.get('key')?.invalid && fieldCtrl.get('key')?.touched">
-                  Required.
+                  {{ t('common.required', 'Required.') }}
                 </small>
               </div>
 
               <div class="cfg-field-group cfg-field-group--sm">
-                <label class="cfg-label">Multi-Cond. Logic</label>
+                <label class="cfg-label">{{ t('label.multiCondLogic', 'Multi-Cond. Logic') }}</label>
                 <p-select appendTo="body"
                   formControlName="operator"
                   [options]="operatorOptions"
@@ -138,11 +138,11 @@
               </div>
 
               <div class="cfg-field-group cfg-field-group--xs">
-                <label class="cfg-label">Visible When Met</label>
+                <label class="cfg-label">{{ t('label.visibleWhenMet', 'Visible When Met') }}</label>
                 <div class="cfg-checkbox-wrap">
                   <p-checkbox formControlName="visible" [binary]="true"
                     inputId="fvis_{{ i }}"></p-checkbox>
-                  <label for="fvis_{{ i }}" class="cfg-checkbox-label">Show field</label>
+                  <label for="fvis_{{ i }}" class="cfg-checkbox-label">{{ t('label.showField', 'Show field') }}</label>
                 </div>
               </div>
 
@@ -151,19 +151,19 @@
             <div class="cfg-conditions" formArrayName="conditions">
               <div class="cfg-conditions__header">
                 <span>
-                  <i class="pi pi-filter"></i> Conditions
+                  <i class="pi pi-filter"></i> {{ t('label.conditions', 'Conditions') }}
                   <span class="cfg-cond-count" *ngIf="getConditions(fieldCtrl).length > 0">
                     ({{ getConditions(fieldCtrl).length }})
                   </span>
                 </span>
-                <button pButton type="button" icon="pi pi-plus" label="Add Condition"
+                <button pButton type="button" icon="pi pi-plus" [label]="t('buttons.addCondition', 'Add Condition')"
                   class="p-button-text p-button-sm cfg-add-cond-btn"
                   (click)="addCondition(i, false)">
                 </button>
               </div>
 
               <div *ngIf="getConditions(fieldCtrl).length === 0" class="cfg-no-conditions">
-                No conditions — field visibility is determined by the toggle above only.
+                {{ t('info.noConditionsFieldNotice', 'No conditions — field visibility is determined by the toggle above only.') }}
               </div>
 
               <div *ngFor="let condCtrl of getConditions(fieldCtrl).controls; let j = index"
@@ -174,13 +174,13 @@
 
                 <div class="cfg-cond-grid">
                   <div class="cfg-field-group">
-                    <label class="cfg-label">When field</label>
+                    <label class="cfg-label">{{ t('label.whenField', 'When field') }}</label>
                     <p-select appendTo="body"
                       formControlName="field"
                       [options]="fieldDropdownOptions"
                       optionLabel="label"
                       optionValue="value"
-                      placeholder="Select field"
+                      [placeholder]="t('placeholder.selectField', 'Select field')"
                       [filter]="true"
                       filterBy="label"
                       styleClass="cfg-select w-full">
@@ -188,7 +188,7 @@
                   </div>
 
                   <div class="cfg-field-group cfg-field-group--sm">
-                    <label class="cfg-label">Operator</label>
+                    <label class="cfg-label">{{ t('label.operator', 'Operator') }}</label>
                     <p-select appendTo="body"
                       formControlName="operator"
                       [options]="conditionOperatorOptions"
@@ -199,16 +199,16 @@
                   </div>
 
                   <div class="cfg-field-group">
-                    <label class="cfg-label">Value</label>
+                    <label class="cfg-label">{{ t('label.value', 'Value') }}</label>
                     <input pInputText formControlName="value"
-                      placeholder="Enter expected value"
+                      [placeholder]="t('placeholder.enterExpectedValue', 'Enter expected value')"
                       class="cfg-input" />
                   </div>
                 </div>
 
                 <button pButton type="button" icon="pi pi-times"
                   class="p-button-danger p-button-text p-button-sm cfg-cond-remove"
-                  pTooltip="Remove condition" tooltipPosition="left"
+                  [pTooltip]="t('tooltips.removeCondition', 'Remove condition')" tooltipPosition="left"
                   (click)="removeCondition(i, j, false)">
                 </button>
 
@@ -229,9 +229,9 @@
 
       <div class="cfg-rules-header">
         <span class="cfg-rules-header__label">
-          <i class="pi pi-window-maximize"></i> Tab Visibility Rules
+          <i class="pi pi-window-maximize"></i> {{ t('tabs.tabVisibilityRules', 'Tab Visibility Rules') }}
         </span>
-        <button pButton type="button" icon="pi pi-plus" label="Add Tab Rule"
+        <button pButton type="button" icon="pi pi-plus" [label]="t('buttons.addTabRule', 'Add Tab Rule')"
           class="p-button-sm p-button-outlined cfg-add-btn cfg-add-btn--tab"
           (click)="addTab()">
         </button>
@@ -239,15 +239,14 @@
 
       <!-- Available tabs reference strip -->
       <div class="cfg-available-tabs" *ngIf="targetTabOptions.length > 0">
-        <span class="cfg-available-tabs__label">Available tabs:</span>
+        <span class="cfg-available-tabs__label">{{ t('label.availableTabs', 'Available tabs:') }}</span>
         <span *ngFor="let opt of targetTabOptions" class="cfg-tab-chip">{{ opt.label }}</span>
       </div>
 
       <div *ngIf="tabs.length === 0" class="cfg-empty">
         <i class="pi pi-window-maximize cfg-empty__icon"></i>
         <p>
-          No tab rules yet. Click <strong>Add Tab Rule</strong> to control which
-          stepper tabs appear based on form values.
+          {{ t('info.noTabRulesYet', 'No tab rules yet. Click Add Tab Rule to control which stepper tabs appear based on form values.') }}
         </p>
       </div>
 
@@ -261,7 +260,7 @@
             <span class="cfg-rule-card__name">
               {{ tabCtrl.get('key')?.value
                   ? getTabLabel(tabCtrl.get('key')?.value)
-                  : 'New Tab Rule' }}
+                  : t('label.newTabRule', 'New Tab Rule') }}
             </span>
             <div class="cfg-rule-card__head-actions">
               <span class="cfg-visibility-badge"
@@ -269,11 +268,11 @@
                 <i class="pi"
                   [class.pi-eye]="tabCtrl.get('visible')?.value"
                   [class.pi-eye-slash]="!tabCtrl.get('visible')?.value"></i>
-                {{ tabCtrl.get('visible')?.value ? 'Shown' : 'Hidden' }}
+                {{ tabCtrl.get('visible')?.value ? t('label.shown', 'Shown') : t('label.hidden', 'Hidden') }}
               </span>
               <button pButton type="button" icon="pi pi-trash"
                 class="p-button-danger p-button-text p-button-sm"
-                pTooltip="Remove rule" tooltipPosition="left"
+                [pTooltip]="t('tooltips.removeRule', 'Remove rule')" tooltipPosition="left"
                 (click)="removeTab(i)">
               </button>
             </div>
@@ -284,25 +283,25 @@
             <div class="cfg-rule-row cfg-rule-row--main">
 
               <div class="cfg-field-group">
-                <label class="cfg-label">Target Tab <span class="req">*</span></label>
+                <label class="cfg-label">{{ t('label.targetTab', 'Target Tab') }} <span class="req">*</span></label>
                 <p-select appendTo="body"
                   formControlName="key"
                   [options]="targetTabOptions"
                   optionLabel="label"
                   optionValue="value"
-                  placeholder="Select stepper tab"
+                  [placeholder]="t('placeholder.selectStepperTab', 'Select stepper tab')"
                   [filter]="true"
                   filterBy="label"
                   styleClass="cfg-select w-full">
                 </p-select>
                 <small class="cfg-error"
                   *ngIf="tabCtrl.get('key')?.invalid && tabCtrl.get('key')?.touched">
-                  Required.
+                  {{ t('common.required', 'Required.') }}
                 </small>
               </div>
 
               <div class="cfg-field-group cfg-field-group--sm">
-                <label class="cfg-label">Multi-Cond. Logic</label>
+                <label class="cfg-label">{{ t('label.multiCondLogic', 'Multi-Cond. Logic') }}</label>
                 <p-select appendTo="body"
                   formControlName="operator"
                   [options]="operatorOptions"
@@ -313,11 +312,11 @@
               </div>
 
               <div class="cfg-field-group cfg-field-group--xs">
-                <label class="cfg-label">Show Tab When Met</label>
+                <label class="cfg-label">{{ t('label.showTabWhenMet', 'Show Tab When Met') }}</label>
                 <div class="cfg-checkbox-wrap">
                   <p-checkbox formControlName="visible" [binary]="true"
                     inputId="tabvis_{{ i }}"></p-checkbox>
-                  <label for="tabvis_{{ i }}" class="cfg-checkbox-label">Visible</label>
+                  <label for="tabvis_{{ i }}" class="cfg-checkbox-label">{{ t('label.visible', 'Visible') }}</label>
                 </div>
               </div>
 
@@ -326,19 +325,19 @@
             <div class="cfg-conditions" formArrayName="conditions">
               <div class="cfg-conditions__header">
                 <span>
-                  <i class="pi pi-filter"></i> Conditions
+                  <i class="pi pi-filter"></i> {{ t('label.conditions', 'Conditions') }}
                   <span class="cfg-cond-count" *ngIf="getConditions(tabCtrl).length > 0">
                     ({{ getConditions(tabCtrl).length }})
                   </span>
                 </span>
-                <button pButton type="button" icon="pi pi-plus" label="Add Condition"
+                <button pButton type="button" icon="pi pi-plus" [label]="t('buttons.addCondition', 'Add Condition')"
                   class="p-button-text p-button-sm cfg-add-cond-btn"
                   (click)="addCondition(i, true)">
                 </button>
               </div>
 
               <div *ngIf="getConditions(tabCtrl).length === 0" class="cfg-no-conditions">
-                No conditions — tab visibility is determined by the toggle above only.
+                {{ t('info.noConditionsTabNotice', 'No conditions — tab visibility is determined by the toggle above only.') }}
               </div>
 
               <div *ngFor="let condCtrl of getConditions(tabCtrl).controls; let j = index"
@@ -349,13 +348,13 @@
 
                 <div class="cfg-cond-grid">
                   <div class="cfg-field-group">
-                    <label class="cfg-label">When field</label>
+                    <label class="cfg-label">{{ t('label.whenField', 'When field') }}</label>
                     <p-select appendTo="body"
                       formControlName="field"
                       [options]="fieldDropdownOptions"
                       optionLabel="label"
                       optionValue="value"
-                      placeholder="Select field"
+                      [placeholder]="t('placeholder.selectField', 'Select field')"
                       [filter]="true"
                       filterBy="label"
                       styleClass="cfg-select w-full">
@@ -363,7 +362,7 @@
                   </div>
 
                   <div class="cfg-field-group cfg-field-group--sm">
-                    <label class="cfg-label">Operator</label>
+                    <label class="cfg-label">{{ t('label.operator', 'Operator') }}</label>
                     <p-select appendTo="body"
                       formControlName="operator"
                       [options]="conditionOperatorOptions"
@@ -374,16 +373,16 @@
                   </div>
 
                   <div class="cfg-field-group">
-                    <label class="cfg-label">Value</label>
+                    <label class="cfg-label">{{ t('label.value', 'Value') }}</label>
                     <input pInputText formControlName="value"
-                      placeholder="Enter expected value"
+                      [placeholder]="t('placeholder.enterExpectedValue', 'Enter expected value')"
                       class="cfg-input" />
                   </div>
                 </div>
 
                 <button pButton type="button" icon="pi pi-times"
                   class="p-button-danger p-button-text p-button-sm cfg-cond-remove"
-                  pTooltip="Remove condition" tooltipPosition="left"
+                  [pTooltip]="t('tooltips.removeCondition', 'Remove condition')" tooltipPosition="left"
                   (click)="removeCondition(i, j, true)">
                 </button>
 
@@ -402,17 +401,17 @@
     ───────────────────────────────────────────────────────────────── -->
     <div class="cfg-footer">
       <div class="cfg-footer__left">
-        <button pButton type="button" icon="pi pi-times" label="Cancel"
+        <button pButton type="button" icon="pi pi-times" [label]="t('buttons.cancel', 'Cancel')"
           class="p-button-outlined p-button-secondary"
           (click)="onCancel()">
         </button>
-        <button pButton type="button" icon="pi pi-refresh" label="Reset"
+        <button pButton type="button" icon="pi pi-refresh" [label]="t('buttons.reset', 'Reset')"
           class="p-button-outlined p-button-warning"
           (click)="onReset()">
         </button>
       </div>
       <button pButton type="submit" icon="pi pi-save"
-        [label]="isEditMode ? 'Update Configuration' : 'Save Configuration'"
+        [label]="isEditMode ? t('buttons.updateConfiguration', 'Update Configuration') : t('buttons.saveConfiguration', 'Save Configuration')"
         class="p-button-primary cfg-save-btn">
       </button>
     </div>

@@ -13,6 +13,7 @@ export const ORDER_MANAGEMENT_ROUTES: Routes = [
       {
         path: 'deps/deps-form',
         data: { breadcrumb: 'DEPS Form' },
+        canActivate: [FormAccessGuard],
         loadComponent: () => import('./deps/deps-form/deps-form.component').then(m => m.DepsFormComponent)
       }
     ]

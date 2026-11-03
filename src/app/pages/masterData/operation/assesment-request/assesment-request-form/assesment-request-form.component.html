@@ -133,7 +133,7 @@
         </label>
         <p-datepicker id="toBeCompletedBy" formControlName="toBeCompletedBy" dateFormat="dd-mm-yy" [showIcon]="true"
           [minDate]="minDate" [placeholder]="t('placeholder.selectDate', 'Select Date')" [disabled]="viewOnly"
-          class="w-full" styleClass="w-full">
+          class="w-full" styleClass="w-full" appendTo="body">
         </p-datepicker>
         <small *ngIf="form.get('toBeCompletedBy')?.touched && form.get('toBeCompletedBy')?.invalid"
           class="text-red-500 text-xs mt-0.5">

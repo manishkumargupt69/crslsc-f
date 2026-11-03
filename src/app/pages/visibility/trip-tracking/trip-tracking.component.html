@@ -1,0 +1,750 @@
+<div class="ot-page">
+
+  <!-- ══════════════════════════════════════════════════════════
+       1. SEARCH PANEL (Slim, Collapsible)
+  ══════════════════════════════════════════════════════════════ -->
+  <section class="search-panel" [class.is-collapsed]="searchPanelCollapsed">
+
+    <!-- Collapsed View (Slim Status Bar) -->
+    @if (searchPanelCollapsed) {
+      <div class="collapsed-bar" (click)="toggleSearchPanel()">
+        <i class="pi pi-search collapsed-ico"></i>
+        <span class="collapsed-cn">{{ searchedTrip }}</span>
+        @if (searchedVehicle) {
+          <span class="collapsed-chip veh">
+            <i class="pi pi-truck"></i> {{ searchedVehicle }}
+          </span>
+        }
+        @if (trackingData) {
+          <span class="collapsed-badge" [ngClass]="trackingData.overallStatusBadgeClass">
+            {{ trackingData.overallStatus }}
+          </span>
+          @if (trackingData.basicInfo.totalCns) {
+            <span class="collapsed-chip cn-chip">
+              <i class="pi pi-file"></i> {{ trackingData.basicInfo.totalCns }} {{ t('label.cns', 'CNs') }}
+            </span>
+          }
+          @if (trackingData.basicInfo.routeInfo) {
+            <span class="collapsed-chip route-chip">
+              <i class="pi pi-directions"></i> {{ trackingData.basicInfo.routeInfo }}
+            </span>
+          }
+        }
+        <span class="collapsed-spacer"></span>
+        <button pButton type="button" class="p-button-text p-button-sm bar-btn" icon="pi pi-times"
+          [pTooltip]="t('buttons.newSearch', 'New Search')"
+          (click)="$event.stopPropagation(); resetSearch()"></button>
+        <button pButton type="button" class="p-button-text p-button-sm bar-btn" icon="pi pi-chevron-down"
+          [pTooltip]="t('buttons.expandSearch', 'Modify Search')"></button>
+      </div>
+    }
+
+    <!-- Expanded View -->
+    @if (!searchPanelCollapsed) {
+      <div class="search-row">
+
+        <!-- Trip Dropdown (optional / search trips) -->
+        <div class="sf sf-trip-dd">
+          <span class="sf-label">
+            <i class="pi pi-list"></i>
+            {{ t('label.selectTrip', 'Select Trip') }}
+            <em>{{ t('common.optional', 'optional') }}</em>
+          </span>
+          <app-lazy-dropdown id="tt-trip-dd"
+            [endpoint]="tripEndpoint"
+            [payload]="tripDropdownPayload"
+            [responseTransform]="tripTransform"
+            optionLabel="label"
+            optionValue="tripNumber"
+            labelField="label"
+            [placeholder]="t('placeholder.selectTrip', 'Select Trip')"
+            [showClear]="true"
+            [(value)]="selectedTripId"
+            [selectedOptionData]="selectedTripData"
+            (optionSelect)="onTripDropdownSelect($event)"
+            (onChange)="onTripDropdownChange($event)">
+          </app-lazy-dropdown>
+        </div>
+
+        <div class="or-divider"><span class="or-text">{{ t('common.or', 'OR') }}</span></div>
+
+        <!-- Direct Trip Number Input -->
+        <div class="sf sf-direct-trip">
+          <div class="cn-label-row">
+            <span class="sf-label">
+              <i class="pi pi-hashtag"></i>
+              {{ t('label.tripNumber', 'Trip Number') }}
+            </span>
+          </div>
+          <div class="cn-wrap">
+            <i class="pi pi-search cn-ico"></i>
+            <input id="tt-trip-input" type="text" class="cn-input"
+              [(ngModel)]="tripNumber"
+              (input)="onTripInput()"
+              (keydown)="onTripKeydown($event)"
+              [placeholder]="t('placeholder.enterTripNumber', 'Enter Trip Number (e.g. TRIP20260164A)…')"
+              autocomplete="off" />
+            @if (tripNumber) {
+              <button type="button" class="cn-clear" (click)="clearTrip()"><i class="pi pi-times"></i></button>
+            }
+          </div>
+        </div>
+
+        <!-- Track & Reset Action Buttons -->
+        <div class="sf sf-action">
+          <span class="sf-label">&nbsp;</span>
+          <div class="action-btns-row">
+            <button pButton id="tt-search-btn" type="button" class="p-button-primary ot-track-btn"
+              [disabled]="!canSearch" (click)="onSearch()">
+              @if (loading) { <span class="ot-spinner"></span> }
+              @else { <i class="pi pi-search"></i> }
+              <span>{{ loading ? t('common.searching', 'Searching…') : t('buttons.track', 'Track') }}</span>
+            </button>
+            @if (searched || tripNumber || selectedTripId) {
+              <button pButton id="tt-reset-btn" type="button" class="p-button-outlined p-button-secondary ot-reset-btn"
+                [pTooltip]="t('buttons.resetSearch', 'Reset Search')"
+                (click)="resetSearch()">
+                <i class="pi pi-refresh"></i>
+                <span>{{ t('buttons.reset', 'Reset') }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (searched) {
+          <button pButton type="button" icon="pi pi-chevron-up"
+            class="p-button-text p-button-rounded p-button-sm collapse-btn"
+            [pTooltip]="t('buttons.collapseSearch', 'Collapse')"
+            (click)="toggleSearchPanel()"></button>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════
+       LOADING STATE
+  ══════════════════════════════════════════════════════════════ -->
+  @if (loading) {
+    <div class="ot-loading-card">
+      <div class="ot-spinner-lg"></div>
+      <div class="ot-loading-text">{{ t('common.fetchingTripTelemetry', 'Fetching live trip telemetry & milestones…') }}</div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════
+       NO DATA FOUND STATE
+  ══════════════════════════════════════════════════════════════ -->
+  @if (!loading && searched && noDataFound) {
+    <div class="ot-nodata-card">
+      <i class="pi pi-search-minus nodata-icon"></i>
+      <div class="nodata-title">
+        {{ t('label.noTrackingFound', 'No tracking record found for') }} <strong>"{{ searchedTrip }}"</strong>
+      </div>
+      <div class="nodata-desc">
+        {{ t('info.verifyTripNumber', 'Please verify the trip number or try selecting from the trip list.') }}
+      </div>
+      <button pButton type="button" class="p-button-outlined p-button-sm mt-3" icon="pi pi-refresh"
+        [label]="t('buttons.reset', 'Reset')"
+        (click)="resetSearch()">
+      </button>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════
+       MAIN TRACKING DASHBOARD (High Density, Sleek)
+  ══════════════════════════════════════════════════════════════ -->
+  @if (!loading && searched && trackingData) {
+    <div class="ot-dashboard">
+
+      <!-- ════════════════════════════════════════════════════════
+           2. QUICK SUMMARY STRIP
+      ════════════════════════════════════════════════════════════ -->
+      <div class="summary-strip">
+
+        <!-- Trip Number -->
+        <div class="ss-item trip-box">
+          <span class="ss-label">{{ t('label.tripNumber', 'TRIP NUMBER') }}</span>
+          <div class="trip-val-row">
+            <span class="trip-num">{{ trackingData.basicInfo.tripNumber }}</span>
+            <button type="button" class="copy-btn"
+              (click)="copyText(trackingData.basicInfo.tripNumber, 'trip', $event)"
+              [pTooltip]="isCopied('trip') ? t('tooltips.copied', 'Copied!') : t('tooltips.copy', 'Copy')">
+              <i class="pi" [ngClass]="isCopied('trip') ? 'pi-check text-green-500' : 'pi-copy'"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <!-- Status -->
+        <div class="ss-item">
+          <span class="ss-label">{{ t('label.status', 'STATUS') }}</span>
+          <span class="status-badge" [ngClass]="trackingData.overallStatusBadgeClass">
+            {{ trackingData.overallStatus }}
+          </span>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <!-- Vehicle -->
+        <div class="ss-item">
+          <span class="ss-label">{{ t('label.vehicleNumber', 'VEHICLE NUMBER') }}</span>
+          <div class="veh-val-row">
+            <i class="pi pi-truck mr-1 text-slate-500"></i>
+            <span class="ss-val font-semibold">{{ trackingData.basicInfo.vehicleNumber }}</span>
+            <button type="button" class="copy-btn"
+              (click)="copyText(trackingData.basicInfo.vehicleNumber, 'veh', $event)"
+              [pTooltip]="isCopied('veh') ? t('tooltips.copied', 'Copied!') : t('tooltips.copy', 'Copy')">
+              <i class="pi" [ngClass]="isCopied('veh') ? 'pi-check text-green-500' : 'pi-copy'"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <!-- Driver -->
+        <div class="ss-item">
+          <span class="ss-label">{{ t('label.driverName', 'DRIVER NAME') }}</span>
+          <div class="driver-val-row">
+            <i class="pi pi-user mr-1 text-slate-500"></i>
+            <span class="ss-val">{{ trackingData.basicInfo.driverName }}</span>
+          </div>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <!-- Route Corridor -->
+        <div class="ss-item route-path-item">
+          <span class="ss-label">{{ t('label.route', 'ROUTE CORRIDOR') }}</span>
+          <div class="route-path-val">
+            @if (trackingData.basicInfo.origin && trackingData.basicInfo.destination) {
+              <span class="rp-pt">{{ trackingData.basicInfo.origin }}</span>
+              <i class="pi pi-arrow-right rp-arr"></i>
+              <span class="rp-pt cur">{{ trackingData.basicInfo.destination }}</span>
+            } @else {
+              <span class="ss-val">{{ trackingData.basicInfo.routeInfo }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <!-- Packages & Weight -->
+        <div class="ss-item">
+          <span class="ss-label">{{ t('label.packages', 'PACKAGES & WEIGHT') }}</span>
+          <span class="ss-val">
+            {{ trackingData.basicInfo.packageCount }} {{ trackingData.basicInfo.packageCount === 1 ? 'Pkg' : 'Pkgs' }}
+            <span class="weight-chip">({{ trackingData.basicInfo.totalWeight }})</span>
+          </span>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <!-- Total CNs -->
+        <div class="ss-item">
+          <span class="ss-label">{{ t('label.totalCns', 'TOTAL CNS') }}</span>
+          <span class="ss-val font-semibold text-indigo-700">
+            {{ trackingData.basicInfo.totalCns }}
+          </span>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <!-- DEPS Count -->
+        <div class="ss-item">
+          <span class="ss-label">{{ t('label.depsCount', 'DEPS INCIDENTS') }}</span>
+          <span class="deps-val" [class.has-deps]="trackingData.basicInfo.depsCount > 0">
+            {{ trackingData.basicInfo.depsCount }}
+          </span>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <!-- Journey Progress -->
+        <div class="ss-item route-progress-item">
+          <span class="ss-label">{{ t('label.progress', 'JOURNEY PROGRESS') }}</span>
+          <div class="progress-summary-val">
+            <span class="progress-badge">
+              <i class="pi pi-check-circle"></i>
+              <span>{{ trackingData.progressPercent }}%</span>
+            </span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ════════════════════════════════════════════════════════
+           3. LIVE TRIP MILESTONES & JOURNEY (Live Progress Rail)
+      ════════════════════════════════════════════════════════════ -->
+      <div class="stepper-card">
+        <div class="sc-header">
+          <div class="sch-left">
+            <i class="pi pi-map marker-icon"></i>
+            <span class="sch-title">{{ t('label.liveTripMilestones', 'Live Trip Milestones') }}</span>
+            <span class="sch-badge">
+              <strong>{{ trackingData.milestoneEvents.length }}</strong> {{ trackingData.milestoneEvents.length === 1 ? 'Milestone Event' : 'Milestone Events' }}
+            </span>
+          </div>
+          <div class="sch-right">
+            <span class="live-pulse-badge">
+              <span class="pulse-dot"></span>
+              {{ trackingData.overallStatus }}
+            </span>
+          </div>
+        </div>
+
+        <!-- The Horizontal Rail with Truck Marker & Milestones (Scrollable) -->
+        <div class="rail-scroll-container">
+          <div class="stepper-rail-wrap" [style.minWidth.px]="railMinWidth">
+            <!-- Background track line -->
+            <div class="rail-track-bg"></div>
+
+            <!-- Progress fill line up to truck -->
+            <div class="rail-track-fill" [style.width.%]="truckProgressPercent"></div>
+
+            <!-- THE ANIMATED TRUCK MARKER -->
+            <div class="truck-marker"
+                 [style.left.%]="truckProgressPercent"
+                 [pTooltip]="'Vehicle: ' + trackingData.basicInfo.vehicleNumber + ' • Status: ' + trackingData.overallStatus">
+              <div class="truck-box">
+                <svg class="truck-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="1" y="3" width="15" height="13"></rect>
+                  <polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon>
+                  <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                  <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                </svg>
+                <span class="truck-radar-ring"></span>
+              </div>
+            </div>
+
+            <!-- Sequential Milestone Nodes along the track -->
+            <div class="stops-container">
+              @for (node of trackingData.milestoneEvents; track node.id; let i = $index) {
+                <div class="stop-node"
+                     [class.is-completed]="node.statusType === 'completed'"
+                     [class.is-current]="i === trackingData.currentStepIndex"
+                     [class.is-selected]="i === selectedMilestoneIndex"
+                     [style.left.%]="getMilestonePositionPercent(i)"
+                     (click)="selectMilestone(i)">
+
+                  <!-- Bullet Pin -->
+                  <div class="node-bullet" [pTooltip]="node.title + ' — ' + node.formattedTime">
+                    @if (node.statusType === 'completed') {
+                      <i class="pi pi-check bullet-check"></i>
+                    } @else if (i === trackingData.currentStepIndex) {
+                      <span class="bullet-pulse-ring"></span>
+                      <span class="bullet-inner-dot"></span>
+                    } @else {
+                      <span class="bullet-dot"></span>
+                    }
+                  </div>
+
+                  <!-- Stop Meta Text -->
+                  <div class="node-info">
+                    <span class="node-step-tag">EVENT {{ node.sequence }}</span>
+                    <div class="node-name" [title]="node.title">{{ node.title }}</div>
+                    @if (node.formattedTime) {
+                      <div class="node-time">{{ node.formattedTime }}</div>
+                    }
+                  </div>
+
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Milestone Detail Callout (Concise, High-Density Strip) -->
+        @if (selectedMilestone) {
+          <div class="concise-milestone-strip" [class.is-transhipment]="selectedMilestone.isTranshipment">
+
+            <!-- Top Row: Event #, Badge, and Timestamp -->
+            <div class="cms-header">
+              <div class="cms-left">
+                <span class="cms-seq">EVENT #{{ selectedMilestone.sequence }}</span>
+                <span class="status-badge" [ngClass]="selectedMilestone.badgeClass">
+                  {{ selectedMilestone.isTranshipment ? 'Transhipped' : selectedMilestone.title }}
+                </span>
+                @if (!selectedMilestone.isTranshipment) {
+                  <span class="cms-status-msg">{{ selectedMilestone.rawStatus }}</span>
+                }
+              </div>
+
+              @if (selectedMilestone.formattedTime) {
+                <div class="cms-time">
+                  <i class="pi pi-clock mr-1"></i>
+                  <span>{{ selectedMilestone.formattedTime }}</span>
+                </div>
+              }
+            </div>
+
+            <!-- Concise Transhipment Inline Bar -->
+            @if (selectedMilestone.isTranshipment && selectedMilestone.transhipmentDetails) {
+              <div class="cms-tranship-row">
+
+                <!-- Transfer Corridor: From -> To -->
+                @if (selectedMilestone.transhipmentDetails.fromTrip) {
+                  <div class="cms-item">
+                    <span class="cms-lbl">From Trip:</span>
+                    <span class="cms-val font-mono">{{ selectedMilestone.transhipmentDetails.fromTrip }}</span>
+                  </div>
+
+                  <i class="pi pi-arrow-right cms-arrow"></i>
+                }
+
+                @if (selectedMilestone.transhipmentDetails.toTrip) {
+                  <div class="cms-item">
+                    <span class="cms-lbl">To Trip:</span>
+                    <span class="cms-val font-mono text-blue-700">{{ selectedMilestone.transhipmentDetails.toTrip }}</span>
+                  </div>
+                }
+
+                <!-- Divider -->
+                <span class="cms-divider"></span>
+
+                <!-- Vehicle -->
+                @if (selectedMilestone.transhipmentDetails.vehicleNumber) {
+                  <div class="cms-item">
+                    <span class="cms-lbl">Vehicle:</span>
+                    <span class="cms-val font-semibold">
+                      <i class="pi pi-truck text-slate-500 mr-1"></i>{{ selectedMilestone.transhipmentDetails.vehicleNumber }}
+                    </span>
+                  </div>
+                  <span class="cms-divider"></span>
+                }
+
+                <!-- CN -->
+                @if (selectedMilestone.transhipmentDetails.cnNumber) {
+                  <div class="cms-item">
+                    <span class="cms-lbl">CN:</span>
+                    <span class="cms-val font-mono text-indigo-700">{{ selectedMilestone.transhipmentDetails.cnNumber }}</span>
+                    <button type="button" class="cms-mini-btn cn-btn"
+                      [pTooltip]="t('tooltips.trackCn', 'Track Consignment')"
+                      (click)="trackCn(selectedMilestone.transhipmentDetails.cnNumber)">
+                      <i class="pi pi-external-link"></i> Track
+                    </button>
+                  </div>
+                }
+
+                <!-- Remark -->
+                @if (selectedMilestone.transhipmentDetails.remarks) {
+                  <span class="cms-divider"></span>
+                  <div class="cms-item cms-remark">
+                    <i class="pi pi-comment text-amber-600"></i>
+                    <span class="cms-lbl">Remark:</span>
+                    <span class="cms-val italic">"{{ selectedMilestone.transhipmentDetails.remarks }}"</span>
+                  </div>
+                }
+
+              </div>
+            }
+
+          </div>
+        }
+      </div>
+
+      <!-- ════════════════════════════════════════════════════════
+           4. TABBED DETAILS & ACTION PANELS
+      ════════════════════════════════════════════════════════════ -->
+      <div class="details-section">
+
+        <!-- Tabs Navigation Bar -->
+        <div class="tabs-nav-bar">
+          <button type="button" class="tab-btn"
+            [class.active]="activeTab === 'cns'"
+            (click)="switchTab('cns')">
+            <i class="pi pi-file"></i>
+            <span>{{ t('label.cnNumbers', 'Consignment Notes') }}</span>
+            <span class="tab-badge">{{ trackingData.basicInfo.cnNumbers.length }}</span>
+          </button>
+
+          <button type="button" class="tab-btn"
+            [class.active]="activeTab === 'bookings'"
+            (click)="switchTab('bookings')">
+            <i class="pi pi-book"></i>
+            <span>{{ t('label.bookingNumbers', 'Bookings & FCAs') }}</span>
+            <span class="tab-badge">{{ trackingData.basicInfo.bookingNumbers.length }}</span>
+          </button>
+
+          <button type="button" class="tab-btn"
+            [class.active]="activeTab === 'vehicle'"
+            (click)="switchTab('vehicle')">
+            <i class="pi pi-truck"></i>
+            <span>{{ t('label.vehicleAndDriver', 'Vehicle & Route Info') }}</span>
+          </button>
+        </div>
+
+        <!-- Tab: Consignment Notes (CNs) -->
+        @if (activeTab === 'cns') {
+          <div class="tab-pane-card">
+            <div class="pane-header">
+              <div class="ph-left">
+                <h4 class="pane-title">
+                  <i class="pi pi-file mr-2 text-indigo-600"></i>
+                  {{ t('label.cnNumbers', 'Consignment Notes on this Trip') }}
+                </h4>
+                <span class="pane-subtitle">
+                  {{ trackingData.basicInfo.cnNumbers.length }} CN(s) allocated to vehicle {{ trackingData.basicInfo.vehicleNumber }}
+                </span>
+              </div>
+              @if (trackingData.basicInfo.cnNumbers.length > 3) {
+                <div class="ph-search">
+                  <i class="pi pi-search ph-search-ico"></i>
+                  <input type="text" class="sub-filter-input"
+                    [(ngModel)]="cnFilterText"
+                    placeholder="Filter CN number…" />
+                </div>
+              }
+            </div>
+
+            @if (filteredCns.length > 0) {
+              <div class="cns-grid">
+                @for (cn of filteredCns; track cn) {
+                  <div class="cn-card">
+                    <div class="cnc-header">
+                      <div class="cnc-tag-wrap">
+                        <i class="pi pi-file-o cnc-icon"></i>
+                        <span class="cnc-num">{{ cn }}</span>
+                      </div>
+                      <button type="button" class="copy-btn"
+                        (click)="copyText(cn, 'cn-' + cn, $event)"
+                        [pTooltip]="isCopied('cn-' + cn) ? t('tooltips.copied', 'Copied!') : t('tooltips.copy', 'Copy')">
+                        <i class="pi" [ngClass]="isCopied('cn-' + cn) ? 'pi-check text-green-500' : 'pi-copy'"></i>
+                      </button>
+                    </div>
+
+                    <div class="cnc-meta">
+                      <div class="meta-item">
+                        <span class="mi-label">Trip:</span>
+                        <span class="mi-val">{{ trackingData.basicInfo.tripNumber }}</span>
+                      </div>
+                      <div class="meta-item">
+                        <span class="mi-label">Route:</span>
+                        <span class="mi-val truncate" [title]="trackingData.basicInfo.routeInfo">
+                          {{ trackingData.basicInfo.routeInfo }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="cnc-actions">
+                      <button pButton type="button" class="p-button-sm p-button-outlined cnc-track-btn"
+                        icon="pi pi-external-link"
+                        [label]="t('tooltips.trackCn', 'Track Consignment')"
+                        (click)="trackCn(cn)">
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-tab-state">
+                <i class="pi pi-box empty-icon"></i>
+                <div class="empty-title">No Consignment Notes Found</div>
+                <div class="empty-desc">No CN numbers are currently linked to this trip record.</div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Tab 3: Bookings & FCAs -->
+        @if (activeTab === 'bookings') {
+          <div class="tab-pane-card">
+            <div class="pane-header">
+              <div class="ph-left">
+                <h4 class="pane-title">
+                  <i class="pi pi-book mr-2 text-indigo-600"></i>
+                  {{ t('label.bookingNumbers', 'Bookings & FCAs on this Trip') }}
+                </h4>
+                <span class="pane-subtitle">
+                  {{ trackingData.basicInfo.bookingNumbers.length }} Booking(s) associated with this trip
+                </span>
+              </div>
+              @if (trackingData.basicInfo.bookingNumbers.length > 3) {
+                <div class="ph-search">
+                  <i class="pi pi-search ph-search-ico"></i>
+                  <input type="text" class="sub-filter-input"
+                    [(ngModel)]="bookingFilterText"
+                    placeholder="Filter Booking number…" />
+                </div>
+              }
+            </div>
+
+            <!-- Bookings Grid -->
+            @if (filteredBookings.length > 0) {
+              <div class="cns-grid">
+                @for (bkg of filteredBookings; track bkg) {
+                  <div class="cn-card booking-card">
+                    <div class="cnc-header">
+                      <div class="cnc-tag-wrap">
+                        <i class="pi pi-bookmark cnc-icon booking-icon"></i>
+                        <span class="cnc-num font-mono">{{ bkg }}</span>
+                      </div>
+                      <button type="button" class="copy-btn"
+                        (click)="copyText(bkg, 'bkg-' + bkg, $event)"
+                        [pTooltip]="isCopied('bkg-' + bkg) ? t('tooltips.copied', 'Copied!') : t('tooltips.copy', 'Copy')">
+                        <i class="pi" [ngClass]="isCopied('bkg-' + bkg) ? 'pi-check text-green-500' : 'pi-copy'"></i>
+                      </button>
+                    </div>
+
+                    <div class="cnc-meta">
+                      <div class="meta-item">
+                        <span class="mi-label">Trip:</span>
+                        <span class="mi-val">{{ trackingData.basicInfo.tripNumber }}</span>
+                      </div>
+                      <div class="meta-item">
+                        <span class="mi-label">Vehicle:</span>
+                        <span class="mi-val">{{ trackingData.basicInfo.vehicleNumber }}</span>
+                      </div>
+                    </div>
+
+                    <div class="cnc-actions">
+                      <button pButton type="button" class="p-button-sm p-button-outlined cnc-track-btn"
+                        icon="pi pi-external-link"
+                        [label]="t('tooltips.trackBooking', 'Track Booking')"
+                        (click)="trackBooking(bkg)">
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-tab-state">
+                <i class="pi pi-folder-open empty-icon"></i>
+                <div class="empty-title">No Bookings Found</div>
+                <div class="empty-desc">No booking numbers are linked to this trip.</div>
+              </div>
+            }
+
+            <!-- FCA Numbers Section (if any) -->
+            @if (trackingData.basicInfo.fcaNumbers.length > 0) {
+              <div class="fca-section mt-4 pt-3 border-top">
+                <h5 class="fca-title">
+                  <i class="pi pi-tag mr-2 text-slate-500"></i>
+                  {{ t('label.fcaNumbers', 'FCA Numbers') }}
+                </h5>
+                <div class="fca-chips-row">
+                  @for (fca of trackingData.basicInfo.fcaNumbers; track fca) {
+                    <span class="fca-chip">
+                      {{ fca }}
+                      <button type="button" class="copy-btn ml-1"
+                        (click)="copyText(fca, 'fca-' + fca, $event)">
+                        <i class="pi" [ngClass]="isCopied('fca-' + fca) ? 'pi-check text-green-500' : 'pi-copy'"></i>
+                      </button>
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Tab 4: Vehicle, Driver & Route Details -->
+        @if (activeTab === 'vehicle') {
+          <div class="tab-pane-card">
+            <div class="pane-header">
+              <h4 class="pane-title">
+                <i class="pi pi-truck mr-2 text-indigo-600"></i>
+                {{ t('label.vehicleAndDriver', 'Vehicle, Driver & Corridor Overview') }}
+              </h4>
+            </div>
+
+            <div class="overview-grid">
+
+              <!-- Vehicle Card -->
+              <div class="overview-card">
+                <div class="oc-header">
+                  <i class="pi pi-truck oc-ico text-blue-600"></i>
+                  <span class="oc-title">Vehicle Information</span>
+                </div>
+                <div class="oc-body">
+                  <div class="oc-row">
+                    <span class="oc-lbl">Vehicle Number:</span>
+                    <span class="oc-val font-semibold">{{ trackingData.basicInfo.vehicleNumber }}</span>
+                  </div>
+                  <div class="oc-row">
+                    <span class="oc-lbl">Cargo Weight:</span>
+                    <span class="oc-val">{{ trackingData.basicInfo.totalWeight }}</span>
+                  </div>
+                  <div class="oc-row">
+                    <span class="oc-lbl">Packages Count:</span>
+                    <span class="oc-val">{{ trackingData.basicInfo.packageCount }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Driver Card -->
+              <div class="overview-card">
+                <div class="oc-header">
+                  <i class="pi pi-user oc-ico text-emerald-600"></i>
+                  <span class="oc-title">Driver Information</span>
+                </div>
+                <div class="oc-body">
+                  <div class="oc-row">
+                    <span class="oc-lbl">Driver Name:</span>
+                    <span class="oc-val font-semibold">{{ trackingData.basicInfo.driverName }}</span>
+                  </div>
+                  <div class="oc-row">
+                    <span class="oc-lbl">Current Status:</span>
+                    <span class="status-badge" [ngClass]="trackingData.overallStatusBadgeClass">
+                      {{ trackingData.overallStatus }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Route Corridor Card -->
+              <div class="overview-card">
+                <div class="oc-header">
+                  <i class="pi pi-compass oc-ico text-purple-600"></i>
+                  <span class="oc-title">Route Corridor</span>
+                </div>
+                <div class="oc-body">
+                  <div class="oc-row">
+                    <span class="oc-lbl">Route Info:</span>
+                    <span class="oc-val font-semibold">{{ trackingData.basicInfo.routeInfo }}</span>
+                  </div>
+                  @if (trackingData.basicInfo.origin) {
+                    <div class="oc-row">
+                      <span class="oc-lbl">Origin:</span>
+                      <span class="oc-val">{{ trackingData.basicInfo.origin }}</span>
+                    </div>
+                  }
+                  @if (trackingData.basicInfo.destination) {
+                    <div class="oc-row">
+                      <span class="oc-lbl">Destination:</span>
+                      <span class="oc-val">{{ trackingData.basicInfo.destination }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <!-- DEPS Incidents Card -->
+              <div class="overview-card">
+                <div class="oc-header">
+                  <i class="pi pi-shield oc-ico" [ngClass]="trackingData.basicInfo.depsCount > 0 ? 'text-amber-500' : 'text-slate-400'"></i>
+                  <span class="oc-title">DEPS Incident Status</span>
+                </div>
+                <div class="oc-body">
+                  <div class="oc-row">
+                    <span class="oc-lbl">Discrepancy / DEPS:</span>
+                    <span class="oc-val" [class.text-amber-600]="trackingData.basicInfo.depsCount > 0">
+                      {{ trackingData.basicInfo.depsCount === 0 ? 'Cargo Intact (0 Incidents)' : trackingData.basicInfo.depsCount + ' Reported' }}
+                    </span>
+                  </div>
+                  <div class="oc-row">
+                    <span class="oc-lbl">Total CNs on Trip:</span>
+                    <span class="oc-val font-semibold">{{ trackingData.basicInfo.totalCns }}</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        }
+
+      </div>
+
+    </div>
+  }
+
+</div>

@@ -32,8 +32,8 @@ export class TrackingFacade {
     return this.trackingService.getDropdownOptions();
   }
 
-  getPlaybackData(vehicleId: string, startDate: Date, endDate: Date): Observable<PlaybackSession> {
-    return this.trackingService.getPlaybackData(vehicleId, startDate, endDate);
+  getPlaybackData(vehicleId: string, startDate: Date, endDate: Date, vehicleNo?: string): Observable<PlaybackSession> {
+    return this.trackingService.getPlaybackData(vehicleId, startDate, endDate, vehicleNo);
   }
 
   getVehicleActivityDetails(vehicleId: string, startDate: Date, endDate: Date): Observable<VehicleActivityDetails> {

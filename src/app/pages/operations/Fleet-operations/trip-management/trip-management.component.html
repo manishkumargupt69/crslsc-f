@@ -1,8 +1,19 @@
+<p-confirmDialog></p-confirmDialog>
+
+<div class="flex items-center gap-2 mb-3 min-w-0 w-full" *ngIf="statusFilterOptions.length > 1">
+  <div class="flex-1 min-w-0">
+    <app-quick-filter [options]="statusFilterOptions" [activeValue]="activeStatusFilter"
+      (filterChange)="onStatusFilterChange($event)">
+    </app-quick-filter>
+  </div>
+</div>
+
 <app-master-list [tableKey]="'TRIP'" [rowData]="rowData" [columnDefs]="columnDefs" [printConfig]="printConfig"
   [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page"
   [limit]="lastPayload.limit" [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true"
   [showPagination]="true" [exportFn]="exportFn" (payloadChange)="onTablePayload($event)" [showAdd]="false"
   [showEdit]="false" [showDelete]="false"
+  [tableHeight]="'calc(100dvh - 11rem)'"
   [button3Show]="showTripExecutionStatus" 
   [button3Label]="t('buttons.status', 'View Status')"
   [button3Icon]="'pi pi-stopwatch'" 

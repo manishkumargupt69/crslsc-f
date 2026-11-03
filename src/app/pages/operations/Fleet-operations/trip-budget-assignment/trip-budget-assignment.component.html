@@ -21,9 +21,9 @@
   [componentName]="componentName"
 
   [button1Show]="true"
-  [button1Label]="'Refresh Budget'"
+  [button1Label]="t('buttons.refreshBudget', 'Refresh Budget')"
   [button1Icon]="'pi pi-refresh'"
-  [button1Tooltip]="'Refresh Budget'"
+  [button1Tooltip]="t('tooltips.refreshBudget', 'Refresh Budget')"
   (button1Function)="onRefreshBudget($event)"
   (hyperLinkClicked)="onHyperLinkClicked($event)"
 ></app-master-list>

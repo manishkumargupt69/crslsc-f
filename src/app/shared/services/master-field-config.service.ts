@@ -851,8 +851,6 @@ export class MasterFieldConfigService {
                   payload: {
                     sortBy: 'companyName',
                     sortOrder: 'asc',
-                    page: 1,
-                    limit: 500,
                     include: {
                       country: { select: { id: true, name: true, nameCode: true, code: true } },
                       state: { select: { id: true, name: true, nameCode: true } },

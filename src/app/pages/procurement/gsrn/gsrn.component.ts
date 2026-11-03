@@ -198,7 +198,7 @@ export class GsrnComponent {
       this.utilityService.showWarn(this.t('errorMessages.cannotEditApprovedGsrn', 'You cannot edit this GSRN because it is already approved.'));
       return;
     }
-    if (statusCode === 'Submitted' || selected?.submit === true) {
+    if (statusCode === 'Submitted') {
       this.utilityService.showWarn(this.t('errorMessages.cannotEditAlreadySubmitted', "You can't edit this form because it has already been submitted."));
       return;
     }

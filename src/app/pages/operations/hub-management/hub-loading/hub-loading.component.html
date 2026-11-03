@@ -1,383 +1,419 @@
-  <!-- Damage Dialog — triggered from Scanned table -->
-  <p-dialog header="Mark Damage" [(visible)]="showDamageDialog" [modal]="true" [closable]="true"
-    [draggable]="false" [resizable]="false" [style]="{ width: '420px' }" (onHide)="onCancelDamage()">
+  <!-- Confirmation Dialog for Scanner Disconnect etc. -->
+  <p-confirmDialog [style]="{ width: '450px' }" appendTo="body"></p-confirmDialog>
 
-    <div class="damage-dialog-body">
+  <!-- Mark Damage / Pilferage Dialog (DEPS) — matching trip execution -->
+  <p-dialog [visible]="showDepsDialog()" [modal]="true" [closable]="!isMarkingDamage" [draggable]="true" [resizable]="true" position="top"
+    [style]="{ width: '90vw', maxWidth: '1200px' }" [header]="'DEPS - Incident ' + selectedGhuForDamage()"
+    (visibleChange)="showDepsDialog.set($event)" (onHide)="closeDamageDialog()">
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 p-2">
       <div class="form-field">
-        <label>Doc Number</label>
-        <input pInputText [value]="selectedScannedConsignment?.docNumber || ''" [disabled]="true" />
+        <label class="form-label">{{ t('label.docNumber', 'Doc Number') }}</label>
+        <input pInputText [value]="selectedCnForDamage()" [disabled]="true" class="w-full" />
       </div>
 
-      <div class="form-field" *ngIf="selectedScannedConsignment?.packageNumber">
-        <label>Package Number</label>
-        <input pInputText [value]="selectedScannedConsignment?.packageNumber || ''" [disabled]="true" />
+      <div class="form-field">
+        <label class="form-label">{{ t('label.ghuNumber', 'GHU Number') }} <span class="text-red-500">*</span></label>
+        <input pInputText [ngModel]="selectedGhuForDamage()" (ngModelChange)="selectedGhuForDamage.set($event)"
+          [disabled]="isGhuFieldDisabled()"
+          [placeholder]="t('placeholder.enterGhuNumber', 'Enter GHU Number')"
+          [ngClass]="{ 'ng-invalid ng-dirty': isGhuNumberBlank(selectedGhuForDamage()) }"
+          class="w-full" />
+        <small class="text-red-500 block text-xs mt-0.5" *ngIf="isGhuNumberBlank(selectedGhuForDamage())">
+          {{ t('errorMessages.ghuNumberRequired', 'GHU Number is required to save DEPS case.') }}
+        </small>
       </div>
 
       <div class="form-field">
-        <label>Damage Type</label>
-        <p-dropdown [(ngModel)]="damageDialogData.damageType" [ngModelOptions]="{ standalone: true }"
-          [options]="damageTypeOptions" optionLabel="label" optionValue="value" placeholder="Select Damage Type"
-          appendTo="body">
+        <label class="form-label">{{ t('label.depsType', 'Type') }} <span class="text-red-500">*</span></label>
+        <p-dropdown [ngModel]="depsType()" (ngModelChange)="onDepsTypeChange($event)"
+          [options]="[{label: 'Damage', value: 'Damage'}, {label: 'Pilferage', value: 'Pilferage'}]"
+          optionLabel="label" optionValue="value" [placeholder]="t('placeholder.selectDepsType', 'Select Type')"
+          appendTo="body" styleClass="w-full">
         </p-dropdown>
       </div>
 
-      <div class="form-field">
-        <label>Damage Severity</label>
-        <p-dropdown [(ngModel)]="damageDialogData.damageSeverity" [ngModelOptions]="{ standalone: true }"
-          [options]="damageSeverityOptions" optionLabel="label" optionValue="value" placeholder="Select Severity"
-          appendTo="body">
-        </p-dropdown>
+      <div class="form-field" (click)="updateMaxDate()">
+        <label class="form-label">{{ t('label.incidentDate', 'Incident Date') }} <span class="text-red-500">*</span></label>
+        <p-datepicker [(ngModel)]="damageDialogData.incidentDateTime" [showTime]="true"
+          [showIcon]="true" dateFormat="dd-M-yy" [maxDate]="maxDate" [showOnFocus]="false" [hourFormat]="'12'"
+          [placeholder]="t('placeholder.selectDate', 'Select Date & Time')" appendTo="body" class="w-full" styleClass="w-full"
+          (onShow)="updateMaxDate()">
+        </p-datepicker>
       </div>
 
       <div class="form-field">
-        <label>Damage Remark</label>
-        <textarea pTextarea [(ngModel)]="damageDialogData.damageRemark" [ngModelOptions]="{ standalone: true }"
-          rows="3" placeholder="Enter damage remark...">
+        <label class="form-label">{{ t('label.incidentType', 'Incident Type') }} <span class="text-red-500">*</span></label>
+        <app-lazy-dropdown [(ngModel)]="damageDialogData.damageType"
+          [endpoint]="quickCodeUrl" [payload]="depsTypePayload()"
+          optionLabel="codeValue" optionValue="codeValue"
+          [placeholder]="t('placeholder.selectType', 'Select Type')">
+        </app-lazy-dropdown>
+      </div>
+
+      <div class="form-field">
+        <label class="form-label">{{ t('label.severity', 'Severity') }} <span class="text-red-500">*</span></label>
+        <app-lazy-dropdown [(ngModel)]="damageDialogData.damageSeverity"
+          [endpoint]="quickCodeUrl" [payload]="depsSeverityPayload"
+          optionLabel="codeValue" optionValue="codeValue"
+          [placeholder]="t('placeholder.selectSeverity', 'Select Severity')">
+        </app-lazy-dropdown>
+      </div>
+
+      <div class="form-field md:col-span-2 lg:col-span-2">
+        <label class="form-label">{{ t('label.remarks', 'Remarks') }} <span class="text-red-500">*</span></label>
+        <textarea pTextarea [(ngModel)]="damageDialogData.damageRemark" rows="3"
+          [placeholder]="t('placeholder.enterRemarks', 'Enter remarks...')" class="w-full">
         </textarea>
+      </div>
+
+      <div class="form-field md:col-span-2 lg:col-span-4">
+        <label class="form-label">{{ t('label.uploadImages', 'Upload Images') }} <span class="text-red-500">*</span></label>
+        <app-simple-document-upload [config]="imageUploadConfig" [existingFiles]="depsImages()" (filesChange)="onDepsImagesChange($event)">
+        </app-simple-document-upload>
+      </div>
+    </div>
+
+    <div class="mt-4 border-t pt-4 p-2">
+      <h3 class="text-lg font-bold text-gray-800 mb-2">{{ t('label.history', 'History') }}</h3>
+      <div *ngIf="loadingGhuHistory()" class="flex justify-center p-4">
+        <i class="pi pi-spin pi-spinner text-2xl"></i>
+      </div>
+      <div *ngIf="!loadingGhuHistory()">
+        <p-table [value]="ghuHistoryList()" styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped" [scrollable]="true" scrollHeight="300px">
+          <ng-template pTemplate="header">
+            <tr>
+              <th class="w-12 text-center">Seq</th>
+              <th>{{ t('label.caseNumber', 'Case Number') }}</th>
+              <th>{{ t('label.incidentNumber', 'Incident Number') }}</th>
+              <th>{{ t('label.locationEvent', 'Location / Event') }}</th>
+              <th>{{ t('label.incidentDate', 'Incident Date') }}</th>
+              <th>{{ t('label.reportedDate', 'Reported Date') }}</th>
+              <th>{{ t('label.type', 'Type') }}</th>
+              <th>{{ t('label.damageType', 'Damage Type') }}</th>
+              <th>{{ t('label.severity', 'Severity') }}</th>
+              <th>{{ t('label.remarks', 'Remarks') }}</th>
+              <th>{{ t('label.images', 'Images') }}</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row let-i="rowIndex">
+            <tr>
+              <td class="text-center">{{ i + 1 }}</td>
+              <td class="font-semibold text-gray-700">{{ row.depsCaseNumber }}</td>
+              <td class="text-gray-600">{{ row.depsIncidentNumber }}</td>
+              <td>
+                <span class="font-medium">{{ row.incidentEvent }}</span>
+                <span class="text-xs text-gray-500 block">&#64; {{ row.incidentLocation }}</span>
+              </td>
+              <td>{{ row.incidentDateTime | date:'dd-MMM-yyyy hh:mm a' }}</td>
+              <td>{{ row.incidentReportingDateTime | date:'dd-MMM-yyyy hh:mm a' }}</td>
+              <td>{{ row.depsType }}</td>
+              <td>{{ row.damageType }}</td>
+              <td>{{ row.damageSeverity }}</td>
+              <td>{{ row.damageRemark || '-' }}</td>
+              <td>
+                <div class="flex gap-1 flex-wrap">
+                  <ng-container *ngFor="let imgUrl of row.images">
+                    <div class="block border rounded p-1 hover:bg-gray-100 cursor-pointer" (click)="activeHistoryImage.set(imgUrl)">
+                      <img [src]="imgUrl" alt="DEPS Incident" class="w-8 h-8 object-cover" />
+                    </div>
+                  </ng-container>
+                  <span *ngIf="!row.images?.length">-</span>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="11" class="text-center p-4 text-gray-500">
+                {{ t('empty.history', 'No history records found.') }}
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
       </div>
     </div>
 
     <ng-template pTemplate="footer">
-      <button pButton type="button" label="Cancel" icon="pi pi-times" class="p-button-text" (click)="onCancelDamage()">
-      </button>
-      <button pButton type="button" label="Confirm" icon="pi pi-check" class="p-button-danger"
-        [disabled]="!damageDialogData.damageRemark || !damageDialogData.damageType || !damageDialogData.damageSeverity || isMarkingDamage"
-        (click)="onConfirmDamage()">
-      </button>
+      <div class="flex justify-end gap-2">
+        <p-button [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" styleClass="p-button-text"
+          [disabled]="isMarkingDamage" (onClick)="closeDamageDialog()">
+        </p-button>
+        <p-button [label]="t('buttons.confirm', 'Confirm')" icon="pi pi-check" styleClass="p-button-danger"
+          [loading]="isMarkingDamage"
+          [disabled]="isGhuNumberBlank(selectedGhuForDamage()) || !damageDialogData.incidentDateTime || !damageDialogData.damageRemark || !damageDialogData.damageType || !damageDialogData.damageSeverity || isMarkingDamage"
+          (onClick)="confirmDepsSubmit()">
+        </p-button>
+      </div>
     </ng-template>
   </p-dialog>
-  <div class="p-card">
-    <div *ngIf="false" class="hub-header">
-      <div class="hub-header-content">
-        <div class="hub-title-section">
-          <h2 class="hub-main-title">
-            <i class="pi pi-truck"></i>
-            <span>Hub Loading <span class="hub-title-divider">/</span> Scan Out</span>
-          </h2>
-          <div class="hub-subtitle">Scan and load consignments for dispatch</div>
-        </div>
-      </div>
+
+  <!-- DEPS History Image Preview Dialog -->
+  <p-dialog [visible]="!!activeHistoryImage()" (visibleChange)="activeHistoryImage.set(null)" [modal]="true"
+    [header]="t('dialogs.imagePreview', 'Image Preview')" [style]="{ width: '50vw', maxWidth: '600px' }">
+    <div class="flex justify-center p-2">
+      <img *ngIf="activeHistoryImage()" [src]="activeHistoryImage()!" class="max-w-full max-h-[60vh] object-contain rounded border" alt="DEPS Preview" />
     </div>
+    <ng-template pTemplate="footer">
+      <div class="flex justify-between items-center w-full">
+        <a *ngIf="activeHistoryImage()" [href]="activeHistoryImage()!" target="_blank" download class="p-button p-component p-button-primary no-underline flex items-center gap-2">
+          <i class="pi pi-download"></i> <span>Download</span>
+        </a>
+        <p-button [label]="t('buttons.close', 'Close')" icon="pi pi-times" styleClass="p-button-secondary" (onClick)="activeHistoryImage.set(null)"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <div class="p-card">
     <form [formGroup]="hubLoadingForm">
       <div class="form-grid">
         <div class="form-field">
-          <label for="branchId">Location (Branch)</label>
+          <label for="branchId">{{ t('label.locationBranch', 'Location (Branch)') }}</label>
           <p-dropdown id="branchId" formControlName="branchId" [options]="branchOptions" optionLabel="nameCode"
-            optionValue="id" placeholder="Select Location" [filter]="true" filterBy="nameCode" appendTo="body">
+            optionValue="id" [placeholder]="t('placeholder.selectLocation', 'Select Location')" [filter]="true" filterBy="nameCode" appendTo="body">
           </p-dropdown>
         </div>
         <div class="form-field">
-          <label for="destinationBranchId">Destination (Branch)</label>
+          <label for="destinationBranchId">{{ t('label.destinationBranch', 'Destination (Branch)') }}</label>
           <p-dropdown id="destinationBranchId" formControlName="destinationBranchId" [options]="branchOptions" optionLabel="nameCode"
-            optionValue="id" placeholder="Select Destination" [filter]="true" filterBy="nameCode" appendTo="body">
+            optionValue="id" [placeholder]="t('placeholder.selectDestination', 'Select Destination')" [filter]="true" filterBy="nameCode" appendTo="body">
           </p-dropdown>
         </div>
         <div class="form-field">
-          <label for="ownershipType">Ownership Type</label>
+          <label for="ownershipType">{{ t('label.ownershipType', 'Ownership Type') }}</label>
           <p-dropdown id="ownershipType" formControlName="ownershipType" [options]="ownershipOptions" optionLabel="codeValue"
-            optionValue="codeValue" placeholder="Select Ownership Type" [filter]="true" filterBy="codeValue" appendTo="body">
+            optionValue="codeValue" [placeholder]="t('placeholder.selectOwnershipType', 'Select Ownership Type')" [filter]="true" filterBy="codeValue" appendTo="body">
           </p-dropdown>
         </div>
         <div class="form-field">
-          <label for="vehicleId">Vehicle</label>
-          <app-lazy-dropdown id="vehicleId" formControlName="vehicleId" [endpoint]="VEHICLE_ENDPOINTS.GET_ALL" optionLabel="vehicleNumber" optionValue="id" placeholder="Select Vehicle" [payload]="vehiclePayload" (onSelect)="onVehicleSelected($event)"></app-lazy-dropdown>
+          <label for="vehicleId">{{ t('label.vehicle', 'Vehicle') }}</label>
+          <app-lazy-dropdown id="vehicleId" formControlName="vehicleId" [endpoint]="VEHICLE_ENDPOINTS.GET_ALL" optionLabel="vehicleNumber" optionValue="id" [placeholder]="t('placeholder.selectVehicle', 'Select Vehicle')" [payload]="vehiclePayload" (onSelect)="onVehicleSelected($event)"></app-lazy-dropdown>
         </div>
         <div class="form-field">
-          <label for="driverId">Driver</label>
-          <app-lazy-dropdown id="driverId" formControlName="driverId" [endpoint]="DRIVER_MASTER_ENDPOINTS.GET_ALL" optionLabel="nameCode" optionValue="id" placeholder="Select Driver" (onSelect)="onDriverSelected($event)"></app-lazy-dropdown>
+          <label for="driverId">{{ t('label.driver', 'Driver') }}</label>
+          <app-lazy-dropdown id="driverId" formControlName="driverId" [endpoint]="DRIVER_MASTER_ENDPOINTS.GET_ALL" optionLabel="nameCode" optionValue="id" [placeholder]="t('placeholder.selectDriver', 'Select Driver')" (onSelect)="onDriverSelected($event)"></app-lazy-dropdown>
         </div>
         <div class="form-field">
-          <label for="dateTime">Date &amp; Time</label>
+          <label for="dateTime">{{ t('label.dateTime', 'Date & Time') }}</label>
           <p-datepicker id="dateTime" appendTo="body" formControlName="dateTime" dateFormat="dd-M-yy"
-            [showTime]="true" [hourFormat]="'12'" [showIcon]="true" [showOnFocus]="false" placeholder="Select date &amp; time">
+            [showTime]="true" [hourFormat]="'12'" [showIcon]="true" [showOnFocus]="false" [placeholder]="t('placeholder.selectDateTime', 'Select date & time')">
           </p-datepicker>
         </div>
         <div class="form-field" *ngIf="selectedVehicleCapacity !== null">
-          <label>Vehicle Capacity</label>
+          <label>{{ t('label.vehicleCapacity', 'Vehicle Capacity') }}</label>
           <input pInputText [value]="selectedVehicleCapacity + ' kg'" [disabled]="true" />
         </div>
       </div>
-      <!-- Scan input and action buttons are now in the action bar above the table -->
-          <div class="eligible-action-bar" style="width: 100%; display: flex; flex-direction: row; gap: 1rem; align-items: center; background: #f4f6fa; border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; box-shadow: 0 1px 4px rgba(0,0,0,0.03); min-width: 0;">
-              <button pButton type="button" label="Search" icon="pi pi-search" class="p-button-primary" style="min-width: 120px;"
-                (click)="searchInventory()" [disabled]="isSearching || hubLoadingForm.get('branchId')?.invalid">
-              </button>
-              <button pButton type="button" label="Clear" icon="pi pi-filter-slash" class="p-button-secondary" style="min-width: 120px;"
-                (click)="clearInventory()">
-              </button>
-              <div class="modern-scan-input-group" style="display: flex; align-items: center; gap: 0.5rem; flex: 1 1 0; min-width: 0;">
-                <span class="scan-icon"><i class="pi pi-barcode"></i></span>
-                <input pInputText id="scanInput" formControlName="scanInput" placeholder="Filter by CN No / GHU No / FC Number"
-                  style="width: 320px; min-width: 0;" />
-              </div>
-              <button pButton type="button" label="Scan" icon="pi pi-check" class="p-button-success" style="min-width: 120px;"
-                (click)="onScanSelected()" [disabled]="isScanning || selectedConsignments.length === 0">
-              </button>
-              <button pButton type="button" label="Mark Damage" icon="pi pi-exclamation-triangle" class="p-button-danger"
-                style="min-width: 140px;" (click)="onMarkDamage()" [disabled]="!canMarkDamage">
-              </button>
-            </div>
 
+      <!-- Action bar with HID Scanner controls (Single row layout, no wrapping) -->
+      <div class="eligible-action-bar" style="width: 100%; display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0.4rem; align-items: center; background: #f4f6fa; border-radius: 6px; padding: 0.35rem 0.6rem; margin-bottom: 0.6rem; box-shadow: 0 1px 4px rgba(0,0,0,0.03); min-width: 0; overflow-x: auto;">
+        <p-button type="button" label="Search" icon="pi pi-search" size="small" styleClass="p-button-primary shrink-0"
+          (onClick)="searchInventory()" [disabled]="isSearching || hubLoadingForm.get('branchId')?.invalid">
+        </p-button>
+        <p-button type="button" label="Clear" icon="pi pi-filter-slash" size="small" styleClass="p-button-secondary shrink-0"
+          (onClick)="clearInventory()">
+        </p-button>
 
-        <div class="hub-tables-card" *ngIf="hasSearched">
+        <!-- Compact Search/Scan Input to prevent two-line wrapping -->
+        <div class="modern-scan-input-group shrink-0" style="display: flex; align-items: center; gap: 0.3rem; width: 150px; min-width: 125px; max-width: 160px;">
+          <span class="scan-icon"><i class="pi pi-barcode"></i></span>
+          <input pInputText id="scanInput" formControlName="scanInput" placeholder="Filter / Scan"
+            style="width: 100%; min-width: 0; font-size: 0.8rem; padding: 0.25rem 0.4rem;" (keydown.enter)="onManualScanInput($event)" />
+        </div>
 
-          <!-- Layout toggle bar -->
-          <div class="hub-layout-toggle-bar">
-            <span class="hub-layout-label">View</span>
-            <div class="flex gap-1">
-              <button pButton type="button" pTooltip="Side by Side" tooltipPosition="top"
-                icon="pi pi-th-large" class="p-button-sm"
-                [class.p-button-outlined]="layoutMode !== 'side'"
-                (click)="layoutMode = 'side'">
-              </button>
-              <button pButton type="button" pTooltip="List View" tooltipPosition="top"
-                icon="pi pi-list" class="p-button-sm"
-                [class.p-button-outlined]="layoutMode !== 'list'"
-                (click)="layoutMode = 'list'">
-              </button>
-            </div>
-          </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- HID Scanner Controls -->
+          <p-button
+            [icon]="isScanningActive() ? 'pi pi-stop-circle' : 'pi pi-barcode'"
+            [severity]="isScanningActive() ? 'danger' : 'success'"
+            [label]="isScanningActive() ? t('buttons.stopScanning', 'Stop Scanning') : t('buttons.startScanning', 'Start Scanning')"
+            size="small"
+            styleClass="shrink-0"
+            (onClick)="toggleScanner()">
+          </p-button>
 
-          <!-- SIDE VIEW -->
-          <div class="consignment-flex-row" *ngIf="layoutMode === 'side'">
+          <p-tag 
+            [icon]="isScanningActive() ? 'pi pi-barcode' : ''"
+            [severity]="scannerStatus() === 'Processing' ? 'warning' : (scannerStatus() === 'Ready' ? 'success' : 'info')"
+            [value]="scannerStatus()" 
+            [rounded]="true"
+            styleClass="shrink-0">
+          </p-tag>
 
-            <!-- Eligible Consignments -->
-            <div class="consignment-list eligible">
-              <div class="consignment-header">
-                <span class="consignment-title"><i class="pi pi-inbox text-blue-500 mr-1"></i>Eligible Consignments</span>
-                <span class="consignment-metrics">
-                  <span class="metric">Count: {{ eligibleCount }}</span>
-                  <span class="metric">Wt: {{ eligibleTotalWeight || 0 }}</span>
-                  <span class="metric">Vol: {{ eligibleTotalVolume || 0 }}</span>
-                </span>
-              </div>
-              <p-table
-                [value]="filteredEligibleConsignments"
-                dataKey="id"
-                styleClass="modern-table p-datatable-striped p-datatable-gridlines p-datatable-sm"
-                [selection]="selectedConsignments"
-                (onHeaderCheckboxToggle)="onSelectAllEligible($event)"
-                [scrollable]="true" scrollHeight="360px">
-                <ng-template pTemplate="header">
-                  <tr>
-                    <th class="w-10"><p-tableHeaderCheckbox></p-tableHeaderCheckbox></th>
-                    <th>CN No</th><th>GHU No</th><th>Customer</th><th>Consignor</th><th>Consignee</th>
-                    <th>Source Branch</th><th>Destination Branch</th>
-                    <th>Packages</th><th>Weight</th><th>Volume</th>
-                    <th>Branch</th><th>Next Location</th>
-                    <th>Damage</th><th>Damage Remarks</th>
-                  </tr>
-                </ng-template>
-                <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
-                  <tr [ngClass]="row.selected ? 'selected-row' : ''" (click)="onRowClick($event, row)" class="hover:bg-gray-50">
-                    <td class="text-center">
-                      <p-checkbox (onChange)="onRowSelect($event, row)" [binary]="true"
-                        [(ngModel)]="row.selected" [ngModelOptions]="{standalone: true}">
-                      </p-checkbox>
-                    </td>
-                    <td>{{ row.docNumber || '-' }}</td>
-                    <td>{{ row.ghuNumber || '-' }}</td>
-                    <td>{{ row.customerName || '-' }}</td>
-                    <td>{{ row.consignorName || '-' }}</td>
-                    <td>{{ row.consigneeName || '-' }}</td>
-                    <td>{{ row.sourceBranchName || '-' }}</td>
-                    <td>{{ row.destinationBranchName || '-' }}</td>
-                    <td>{{ row.totalPackages || 0 }}</td>
-                    <td>{{ row.totalWeight || 0 }}</td>
-                    <td>{{ row.totalVolume || 0 }}</td>
-                    <td>{{ row.branchNameCode || '-' }}</td>
-                    <td>{{ row.nextLocationNameCode || '-' }}</td>
-                    <td>{{ row.damage ? 'Yes' : 'No' }}</td>
-                    <td>{{ row.damageRemarks || '-' }}</td>
-                  </tr>
-                </ng-template>
-                <ng-template pTemplate="emptymessage">
-                  <tr><td colspan="15" class="text-center text-gray-500">No eligible consignments</td></tr>
-                </ng-template>
-              </p-table>
-            </div>
+          <span *ngIf="scannerBuffer() || lastScannedGhu()" class="text-xs font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded whitespace-nowrap shrink-0">
+            {{ scannerBuffer() ? t('label.typing', 'Typing:') : t('label.lastScanned', 'Last Scanned:') }} <span class="font-bold text-gray-800">{{ scannerBuffer() || lastScannedGhu() }}</span>
+          </span>
 
-            <!-- Scanned Consignments -->
-            <div class="consignment-list scanned">
-              <div class="consignment-header">
-                <span class="consignment-title"><i class="pi pi-check-circle text-emerald-500 mr-1"></i>Scanned Consignments</span>
-                <span class="consignment-metrics">
-                  <span class="metric">Count: {{ scannedCount }}</span>
-                  <span class="metric">Wt: {{ totalWeight || 0 }}</span>
-                  <span class="metric">Vol: {{ totalVolume || 0 }}</span>
-                </span>
-              </div>
-              <p-table
-                [value]="scannedConsignments"
-                selectionMode="single"
-                [(selection)]="selectedScannedConsignment"
-                dataKey="id"
-                styleClass="modern-table p-datatable-striped p-datatable-gridlines p-datatable-sm"
-                [scrollable]="true" scrollHeight="360px">
-                <ng-template pTemplate="header">
-                  <tr>
-                    <th>CN No</th><th>GHU No</th><th>Customer</th><th>Consignor</th><th>Consignee</th>
-                    <th>Source Branch</th><th>Destination Branch</th>
-                    <th>Packages</th><th>Weight</th><th>Volume</th>
-                    <th>Branch</th><th>Next Location</th>
-                    <th>Status</th><th>Damage</th><th>Damage Remarks</th>
-                  </tr>
-                </ng-template>
-                <ng-template pTemplate="body" let-row>
-                  <tr [pSelectableRow]="row"
-                    [ngClass]="{ 'selected-scanned-row': selectedScannedConsignment?.id === row.id, 'damaged-row': row.damaged || row.damage }">
-                    <td>{{ row.docNumber || '-' }}</td>
-                    <td>{{ row.ghuNumber || '-' }}</td>
-                    <td>{{ row.customerName || '-' }}</td>
-                    <td>{{ row.consignorName || '-' }}</td>
-                    <td>{{ row.consigneeName || '-' }}</td>
-                    <td>{{ row.sourceBranchName || '-' }}</td>
-                    <td>{{ row.destinationBranchName || '-' }}</td>
-                    <td>{{ row.totalPackages || 0 }}</td>
-                    <td>{{ row.totalWeight || 0 }}</td>
-                    <td>{{ row.totalVolume || 0 }}</td>
-                    <td>{{ row.branchNameCode || '-' }}</td>
-                    <td>{{ row.nextLocationNameCode || '-' }}</td>
-                    <td>{{ row.status }}</td>
-                    <td>{{ row.damage ? 'Yes' : 'No' }}</td>
-                    <td>{{ row.damageRemarks || '-' }}</td>
-                  </tr>
-                </ng-template>
-                <ng-template pTemplate="emptymessage">
-                  <tr><td colspan="15" class="text-center text-gray-500">No scanned consignments</td></tr>
-                </ng-template>
-              </p-table>
-            </div>
-          </div>
+          <!-- Batch scan selected rows -->
+          <p-button *ngIf="selectedConsignments.length > 0"
+            type="button"
+            [label]="t('buttons.scanSelected', 'Scan Selected') + ' (' + selectedConsignments.length + ')'"
+            icon="pi pi-check"
+            size="small"
+            styleClass="p-button-outlined p-button-success shrink-0"
+            (onClick)="onScanSelected()"
+            [disabled]="isScanning">
+          </p-button>
+        </div>
+      </div>
 
-          <!-- LIST VIEW -->
-          <div *ngIf="layoutMode === 'list'">
+      <div class="hub-tables-card" *ngIf="hasSearched">
 
-            <!-- Eligible Items Section -->
-            <div class="hub-list-section border-b border-gray-200">
-              <div class="hub-list-section-header">
-                <div class="flex items-center gap-2">
-                  <i class="pi pi-inbox text-blue-500"></i>
-                  <span class="font-semibold text-sm">Eligible Consignments</span>
-                </div>
-                <span class="consignment-metrics">
-                  <span class="metric">Count: {{ eligibleCount }}</span>
-                  <span class="metric">Wt: {{ eligibleTotalWeight || 0 }}</span>
-                  <span class="metric">Vol: {{ eligibleTotalVolume || 0 }}</span>
-                </span>
-              </div>
-              <div class="p-3">
-                <p-table
-                  [value]="filteredEligibleConsignments"
-                  dataKey="id"
-                  styleClass="modern-table p-datatable-striped p-datatable-gridlines p-datatable-sm"
-                  [selection]="selectedConsignments"
-                  (onHeaderCheckboxToggle)="onSelectAllEligible($event)"
-                  [scrollable]="true" scrollHeight="300px">
-                  <ng-template pTemplate="header">
-                    <tr>
-                      <th class="w-10"><p-tableHeaderCheckbox></p-tableHeaderCheckbox></th>
-                      <th>CN No</th><th>GHU No</th><th>Customer</th><th>Consignor</th><th>Consignee</th>
-                      <th>Source Branch</th><th>Destination Branch</th>
-                      <th>Packages</th><th>Weight</th><th>Volume</th>
-                      <th>Branch</th><th>Next Location</th>
-                      <th>Damage</th><th>Damage Remarks</th>
-                    </tr>
-                  </ng-template>
-                  <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
-                    <tr [ngClass]="row.selected ? 'selected-row' : ''" (click)="onRowClick($event, row)" class="hover:bg-gray-50">
-                      <td class="text-center">
-                        <p-checkbox (onChange)="onRowSelect($event, row)" [binary]="true"
-                          [(ngModel)]="row.selected" [ngModelOptions]="{standalone: true}">
-                        </p-checkbox>
-                      </td>
-                      <td>{{ row.docNumber || '-' }}</td>
-                      <td>{{ row.ghuNumber || '-' }}</td>
-                      <td>{{ row.customerName || '-' }}</td>
-                      <td>{{ row.consignorName || '-' }}</td>
-                      <td>{{ row.consigneeName || '-' }}</td>
-                      <td>{{ row.sourceBranchName || '-' }}</td>
-                      <td>{{ row.destinationBranchName || '-' }}</td>
-                      <td>{{ row.totalPackages || 0 }}</td>
-                      <td>{{ row.totalWeight || 0 }}</td>
-                      <td>{{ row.totalVolume || 0 }}</td>
-                      <td>{{ row.branchNameCode || '-' }}</td>
-                      <td>{{ row.nextLocationNameCode || '-' }}</td>
-                      <td>{{ row.damage ? 'Yes' : 'No' }}</td>
-                      <td>{{ row.damageRemarks || '-' }}</td>
-                    </tr>
-                  </ng-template>
-                  <ng-template pTemplate="emptymessage">
-                    <tr><td colspan="15" class="text-center text-gray-500">No eligible consignments</td></tr>
-                  </ng-template>
-                </p-table>
-              </div>
-            </div>
-
-            <!-- Scanned Items Section -->
-            <div class="hub-list-section">
-              <div class="hub-list-section-header">
-                <div class="flex items-center gap-2">
-                  <i class="pi pi-check-circle text-emerald-500"></i>
-                  <span class="font-semibold text-sm">Scanned Consignments</span>
-                </div>
-                <span class="consignment-metrics">
-                  <span class="metric">Count: {{ scannedCount }}</span>
-                  <span class="metric">Wt: {{ totalWeight || 0 }}</span>
-                  <span class="metric">Vol: {{ totalVolume || 0 }}</span>
-                </span>
-              </div>
-              <div class="p-3">
-                <p-table
-                  [value]="scannedConsignments"
-                  selectionMode="single"
-                  [(selection)]="selectedScannedConsignment"
-                  dataKey="id"
-                  styleClass="modern-table p-datatable-striped p-datatable-gridlines p-datatable-sm"
-                  [scrollable]="true" scrollHeight="300px">
-                  <ng-template pTemplate="header">
-                    <tr>
-                      <th>CN No</th><th>GHU No</th><th>Customer</th><th>Consignor</th><th>Consignee</th>
-                      <th>Source Branch</th><th>Destination Branch</th>
-                      <th>Packages</th><th>Weight</th><th>Volume</th>
-                      <th>Branch</th><th>Next Location</th>
-                      <th>Status</th><th>Damage</th><th>Damage Remarks</th>
-                    </tr>
-                  </ng-template>
-                  <ng-template pTemplate="body" let-row>
-                    <tr [pSelectableRow]="row"
-                      [ngClass]="{ 'selected-scanned-row': selectedScannedConsignment?.id === row.id, 'damaged-row': row.damaged || row.damage }">
-                      <td>{{ row.docNumber || '-' }}</td>
-                      <td>{{ row.ghuNumber || '-' }}</td>
-                      <td>{{ row.customerName || '-' }}</td>
-                      <td>{{ row.consignorName || '-' }}</td>
-                      <td>{{ row.consigneeName || '-' }}</td>
-                      <td>{{ row.sourceBranchName || '-' }}</td>
-                      <td>{{ row.destinationBranchName || '-' }}</td>
-                      <td>{{ row.totalPackages || 0 }}</td>
-                      <td>{{ row.totalWeight || 0 }}</td>
-                      <td>{{ row.totalVolume || 0 }}</td>
-                      <td>{{ row.branchNameCode || '-' }}</td>
-                      <td>{{ row.nextLocationNameCode || '-' }}</td>
-                      <td>{{ row.status }}</td>
-                      <td>{{ row.damage ? 'Yes' : 'No' }}</td>
-                      <td>{{ row.damageRemarks || '-' }}</td>
-                    </tr>
-                  </ng-template>
-                  <ng-template pTemplate="emptymessage">
-                    <tr><td colspan="15" class="text-center text-gray-500">No scanned consignments</td></tr>
-                  </ng-template>
-                </p-table>
-              </div>
-            </div>
-
+        <!-- Layout toggle bar -->
+        <div class="hub-layout-toggle-bar">
+          <span class="hub-layout-label">View</span>
+          <div class="flex gap-1">
+            <button pButton type="button" pTooltip="Side by Side" tooltipPosition="top"
+              icon="pi pi-th-large" class="p-button-sm"
+              [class.p-button-outlined]="layoutMode !== 'side'"
+              (click)="layoutMode = 'side'">
+            </button>
+            <button pButton type="button" pTooltip="List View" tooltipPosition="top"
+              icon="pi pi-list" class="p-button-sm"
+              [class.p-button-outlined]="layoutMode !== 'list'"
+              (click)="layoutMode = 'list'">
+            </button>
           </div>
         </div>
 
+        <!-- SIDE VIEW -->
+        <div class="consignment-flex-row" *ngIf="layoutMode === 'side'">
 
+          <!-- Eligible Consignments (Only checkbox in row, NO deps button) -->
+          <div class="consignment-list eligible" style="height: 270px; display: flex; flex-direction: column;">
+            <div class="consignment-header shrink-0">
+              <span class="consignment-title"><i class="pi pi-inbox text-blue-500 mr-1"></i>Eligible Consignments</span>
+              <span class="consignment-metrics">
+                <span class="metric">Count: {{ eligibleCount }}</span>
+                <span class="metric">Wt: {{ eligibleTotalWeight || 0 }}</span>
+                <span class="metric">Vol: {{ eligibleTotalVolume || 0 }}</span>
+              </span>
+            </div>
+            <div class="flex-1 min-h-0 relative">
+              <app-sortable-filter-table
+                [data]="filteredEligibleConsignments"
+                [columns]="eligibleColumns"
+                [cellTemplates]="{'select': eligibleSelectTpl, 'damage': damageTpl}"
+                [headerCheckboxState]="isAllEligibleSelected"
+                (headerCheckboxToggle)="onToggleAllEligible($event)"
+                [rowClickable]="true"
+                (rowClick)="onEligibleRowClick($event)"
+                [paginator]="false"
+                [emptyMessage]="'No eligible consignments'">
+              </app-sortable-filter-table>
+            </div>
+          </div>
+
+          <!-- Scanned Consignments (DEPS marking button in each row) -->
+          <div class="consignment-list scanned" style="height: 270px; display: flex; flex-direction: column;">
+            <div class="consignment-header shrink-0">
+              <span class="consignment-title"><i class="pi pi-check-circle text-emerald-500 mr-1"></i>Scanned Consignments</span>
+              <span class="consignment-metrics">
+                <span class="metric">Count: {{ scannedCount }}</span>
+                <span class="metric">Wt: {{ totalWeight || 0 }}</span>
+                <span class="metric">Vol: {{ totalVolume || 0 }}</span>
+              </span>
+            </div>
+            <div class="flex-1 min-h-0 relative">
+              <app-sortable-filter-table
+                [data]="scannedConsignments"
+                [columns]="scannedColumns"
+                [cellTemplates]="{'action': scannedActionTpl, 'damage': damageTpl}"
+                [rowClickable]="true"
+                (rowClick)="onScannedRowClick($event)"
+                [paginator]="false"
+                [emptyMessage]="'No scanned consignments'">
+              </app-sortable-filter-table>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIST VIEW -->
+        <div *ngIf="layoutMode === 'list'">
+
+          <!-- Eligible Items Section (Only checkbox in row, NO deps button) -->
+          <div class="hub-list-section border-b border-gray-200" style="display: flex; flex-direction: column;">
+            <div class="hub-list-section-header shrink-0">
+              <div class="flex items-center gap-2">
+                <i class="pi pi-inbox text-blue-500"></i>
+                <span class="font-semibold text-sm">Eligible Consignments</span>
+              </div>
+              <span class="consignment-metrics">
+                <span class="metric">Count: {{ eligibleCount }}</span>
+                <span class="metric">Wt: {{ eligibleTotalWeight || 0 }}</span>
+                <span class="metric">Vol: {{ eligibleTotalVolume || 0 }}</span>
+              </span>
+            </div>
+            <div class="p-2" style="height: 250px;">
+              <app-sortable-filter-table
+                [data]="filteredEligibleConsignments"
+                [columns]="eligibleColumns"
+                [cellTemplates]="{'select': eligibleSelectTpl, 'damage': damageTpl}"
+                [headerCheckboxState]="isAllEligibleSelected"
+                (headerCheckboxToggle)="onToggleAllEligible($event)"
+                [rowClickable]="true"
+                (rowClick)="onEligibleRowClick($event)"
+                [paginator]="false"
+                [emptyMessage]="'No eligible consignments'">
+              </app-sortable-filter-table>
+            </div>
+          </div>
+
+          <!-- Scanned Items Section (DEPS marking button in each row) -->
+          <div class="hub-list-section" style="display: flex; flex-direction: column;">
+            <div class="hub-list-section-header shrink-0">
+              <div class="flex items-center gap-2">
+                <i class="pi pi-check-circle text-emerald-500"></i>
+                <span class="font-semibold text-sm">Scanned Consignments</span>
+              </div>
+              <span class="consignment-metrics">
+                <span class="metric">Count: {{ scannedCount }}</span>
+                <span class="metric">Wt: {{ totalWeight || 0 }}</span>
+                <span class="metric">Vol: {{ totalVolume || 0 }}</span>
+              </span>
+            </div>
+            <div class="p-2" style="height: 250px;">
+              <app-sortable-filter-table
+                [data]="scannedConsignments"
+                [columns]="scannedColumns"
+                [cellTemplates]="{'action': scannedActionTpl, 'damage': damageTpl}"
+                [rowClickable]="true"
+                (rowClick)="onScannedRowClick($event)"
+                [paginator]="false"
+                [emptyMessage]="'No scanned consignments'">
+              </app-sortable-filter-table>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Shared Cell Templates for Sortable Filter Tables -->
+        <ng-template #eligibleSelectTpl let-row>
+          <div class="flex items-center justify-center w-full" (click)="$event.stopPropagation()">
+            <p-checkbox [binary]="true" [(ngModel)]="row.selected" [ngModelOptions]="{standalone: true}" (onChange)="onRowSelect($event, row)">
+            </p-checkbox>
+          </div>
+        </ng-template>
+
+        <ng-template #scannedActionTpl let-row>
+          <div class="flex items-center justify-center w-full" (click)="$event.stopPropagation()">
+            <button type="button" class="p-button p-component p-button-icon-only p-button-danger p-button-sm h-5 w-5 p-0"
+              [pTooltip]="t('buttons.damagePilferage', 'Damage / Pilferage')" tooltipPosition="top"
+              (click)="openDepsDialog(row, $event)">
+              <i class="p-button-icon pi pi-exclamation-triangle" style="font-size: 0.7rem;"></i>
+            </button>
+          </div>
+        </ng-template>
+
+        <ng-template #damageTpl let-row>
+          <span [class]="(row.damage || row.damaged) ? 'text-red-600 font-semibold text-xs' : 'text-gray-600 text-xs'">
+            {{ (row.damage || row.damaged) ? 'Yes' : 'No' }}
+          </span>
+        </ng-template>
+      </div>
 
       <div class="p-mt-3" style="display: flex; justify-content: flex-end; width: 100%;">
-        <button pButton type="button" label="Load Trip" icon="pi pi-save" class="p-button-primary"
+        <button pButton type="button" [label]="t('buttons.loadTrip', 'Load Trip')" icon="pi pi-save" class="p-button-primary"
           (click)="onLoadTrip()" [disabled]="isLoadingTrip || scannedConsignments.length === 0 || hubLoadingForm.get('branchId')?.invalid">
         </button>
       </div>

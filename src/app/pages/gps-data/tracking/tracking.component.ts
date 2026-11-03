@@ -2,7 +2,7 @@
 
 import {
   Component, OnInit, AfterViewInit, OnDestroy, ChangeDetectionStrategy,
-  signal, computed, inject, HostListener
+  signal, computed, inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -213,12 +213,15 @@ export class TrackingComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.mapInvalidateFrame !== null) {
       cancelAnimationFrame(this.mapInvalidateFrame);
     }
+    document.removeEventListener('mousemove', this.boundOnDocumentMouseMove);
+    document.removeEventListener('mouseup', this.boundOnDocumentMouseUp);
     this.destroy$.next();
     this.destroy$.complete();
     this.mapService.destroy();
   }
 
-  // ─── Drag resize ───────────────────────────────────────────────────────────
+  private boundOnDocumentMouseMove = (event: MouseEvent) => this.onDocumentMouseMove(event);
+  private boundOnDocumentMouseUp = () => this.onDocumentMouseUp();
 
   onResizeMouseDown(event: MouseEvent): void {
     event.preventDefault();
@@ -227,9 +230,10 @@ export class TrackingComponent implements OnInit, AfterViewInit, OnDestroy {
     this.dragStartWidth = this.leftPanelWidth();
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
+    document.addEventListener('mousemove', this.boundOnDocumentMouseMove);
+    document.addEventListener('mouseup', this.boundOnDocumentMouseUp);
   }
 
-  @HostListener('document:mousemove', ['$event'])
   onDocumentMouseMove(event: MouseEvent): void {
     if (!this.isDragging) return;
     // Throttle to one update per animation frame — prevents OnPush CD storm
@@ -245,7 +249,6 @@ export class TrackingComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  @HostListener('document:mouseup')
   onDocumentMouseUp(): void {
     if (this.isDragging) {
       this.isDragging = false;
@@ -255,6 +258,8 @@ export class TrackingComponent implements OnInit, AfterViewInit, OnDestroy {
       }
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
+      document.removeEventListener('mousemove', this.boundOnDocumentMouseMove);
+      document.removeEventListener('mouseup', this.boundOnDocumentMouseUp);
       this.scheduleMapInvalidate();
     }
   }
@@ -298,11 +303,23 @@ export class TrackingComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!vehicle || !start || !end) return;
     this.isPlaybackLoading.set(true);
     this.playbackSession.set(null);
-    this.trackingFacade.getPlaybackData(vehicle.id, start, end)
+    this.playbackProgressData.set(null);
+    this.mapService.clearPlayback();
+    this.trackingFacade.getPlaybackData(vehicle.id, start, end, vehicle.vehicleNo)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: s => { this.playbackSession.set(s); this.isPlaybackLoading.set(false); },
-        error: () => this.isPlaybackLoading.set(false)
+        next: s => {
+          this.playbackSession.set(s);
+          this.isPlaybackLoading.set(false);
+          if (s && s.points && s.points.length > 0) {
+            this.mapService.displayPlaybackRoute(s);
+          }
+        },
+        error: (err) => {
+          console.error('Failed to load playback data from API:', err);
+          this.playbackSession.set(null);
+          this.isPlaybackLoading.set(false);
+        }
       });
   }
 
@@ -438,11 +455,16 @@ export class TrackingComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedVehicle.set(vehicle);
     this.mapService.zoomToVehicle(vehicle);
   }
-  onToggleFilterPanel(): void { this.isFilterPanelOpen.update(v => !v); }
+  onToggleFilterPanel(): void {
+    this.isFilterPanelOpen.update(v => !v);
+    this.scheduleMapInvalidate();
+    setTimeout(() => this.mapService.invalidateSize(), 200);
+  }
 
   onToggleLeftPanel(): void {
     this.isLeftPanelCollapsed.update(v => !v);
-    setTimeout(() => this.mapService.invalidateSize(), 310);
+    this.scheduleMapInvalidate();
+    setTimeout(() => this.mapService.invalidateSize(), 280);
   }
 
   onMapTypeChange(type: 'map' | 'satellite'): void {
@@ -468,13 +490,14 @@ export class TrackingComponent implements OnInit, AfterViewInit, OnDestroy {
     this.isPlaying.set(false);
     this.playbackSession.set(null);
     this.playbackProgressData.set(null);
-    this.mapService.stopPlayback();
+    this.mapService.clearPlayback();
     this.mapService.setPlaybackMode(false);
     this.scheduleMapRefresh();
   }
 
   onPlaybackPlay(): void {
-    const s = this.playbackSession(); if (!s) return;
+    const s = this.playbackSession();
+    if (!s || s.points.length === 0) return;
     this.isPlaying.set(true);
     this.mapService.startPlayback(s, this.playbackSpeed());
   }
@@ -484,7 +507,6 @@ export class TrackingComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onPlaybackStop(): void {
     this.isPlaying.set(false);
-    this.playbackProgressData.set(null);
     this.mapService.stopPlayback();
   }
 
@@ -499,8 +521,6 @@ export class TrackingComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onPlaybackLoad(): void {
     this.isPlaying.set(false);
-    this.playbackProgressData.set(null);
-    this.mapService.stopPlayback();
     this.loadPlaybackData();
   }
 
