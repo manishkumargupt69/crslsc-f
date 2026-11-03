@@ -11,7 +11,7 @@ import { ChatWidgetComponent } from './chat-widget/chat-widget.component';
   imports: [CommonModule, ChatWidgetComponent],
   template: ` 
       <span class="app-footer__text font-md text-md text-secondary-color">
-        © {{ currentYear }} CSRLSC. All Rights Reserved.&nbsp;&nbsp;&nbsp;Contact: Mr. Manish Gupta&nbsp;
+        © {{ currentYear }} {{ projectName() }}. All Rights Reserved. &nbsp; &nbsp;&nbsp;  Contact: Mr. Manish Gupta&nbsp;
         <a href="mailto:manish.gupta@jivonex.com">
           &nbsp;✉️ manish.gupta&#64;jivonex.com
         </a>

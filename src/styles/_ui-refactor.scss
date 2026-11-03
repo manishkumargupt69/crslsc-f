@@ -1,48 +1,41 @@
 :root {
   --app-shell-background:
-    radial-gradient(1200px 600px at 90% -10%, rgba(255, 106, 0, 0.08) 0%, transparent 65%),
-    radial-gradient(800px 450px at 2% 25%, rgba(251, 146, 60, 0.05) 0%, transparent 55%),
-    radial-gradient(1000px 600px at 50% 100%, rgba(255, 181, 76, 0.04) 0%, transparent 60%),
-    linear-gradient(180deg, #faf7f2 0%, #f6f2ea 45%, #f2ede3 100%);
-  --app-surface-base: #ffffff;
+    linear-gradient(180deg, #f4f7fb 0%, #edf2f7 100%);
+  --app-surface-base: rgba(255, 255, 255, 0.96);
   --app-surface-elevated: #ffffff;
-  --app-surface-muted: #fbf9f6;
-  --app-surface-contrast: #f4f0e7;
-  --app-border-soft: rgba(226, 218, 208, 0.8);
-  --app-border-strong: rgba(214, 204, 192, 0.95);
-  --app-shadow-xs: 0 1px 3px rgba(180, 83, 9, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-  --app-shadow-sm: 0 4px 16px rgba(180, 83, 9, 0.06), 0 2px 4px rgba(0, 0, 0, 0.02);
-  --app-shadow-md: 0 10px 30px rgba(180, 83, 9, 0.08), 0 4px 8px rgba(0, 0, 0, 0.03);
+  --app-surface-muted: #f8fafc;
+  --app-surface-contrast: #f1f5f9;
+  --app-border-soft: #d8e1ec;
+  --app-border-strong: #cbd5e1;
+  --app-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --app-shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.07);
+  --app-shadow-md: 0 10px 28px rgba(15, 23, 42, 0.1);
   --app-radius-sm: 0.5rem;
   --app-radius-md: 0.75rem;
   --app-radius-lg: 0.9rem;
-  --app-control-height: 2.05rem;
-  --app-control-padding-x: 0.65rem;
-  --app-focus-ring: 0 0 0 0.16rem rgba(255, 106, 0, 0.22);
+  --app-control-height: 32px;
+  --app-control-padding-x: 0.5rem;
+  --app-focus-ring: 0 0 0 0.14rem rgba(99, 102, 241, 0.14);
   --app-content-gap: 0.65rem;
   --app-card-padding: 0.75rem;
   --app-table-cell-y: 0.45rem;
   --app-table-cell-x: 0.6rem;
-  --app-text-color: #1e293b;
-  --app-text-muted: #64748b;
+  --form-grid-row-gap: 0.6rem;
+  --form-grid-col-gap: 0.9rem;
+  --form-field-gap: 3.5px;
 }
 
 .app-dark {
-  --app-shell-background:
-    radial-gradient(1000px 500px at 90% -10%, rgba(255, 106, 0, 0.12) 0%, transparent 65%),
-    radial-gradient(800px 400px at 5% 30%, rgba(234, 88, 12, 0.08) 0%, transparent 55%),
-    linear-gradient(180deg, #090d16 0%, #0e1422 50%, #121a2b 100%);
-  --app-surface-base: #111827;
-  --app-surface-elevated: #162032;
-  --app-surface-muted: #0d131f;
-  --app-surface-contrast: #1a253a;
-  --app-border-soft: rgba(255, 106, 0, 0.18);
-  --app-border-strong: rgba(255, 106, 0, 0.32);
-  --app-text-color: #f1f5f9;
-  --app-text-muted: #94a3b8;
-  --app-shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.45);
-  --app-shadow-sm: 0 12px 32px rgba(0, 0, 0, 0.45);
-  --app-shadow-md: 0 24px 56px rgba(0, 0, 0, 0.6);
+  --app-shell-background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
+  --app-surface-base: rgba(15, 23, 42, 0.88);
+  --app-surface-elevated: #172033;
+  --app-surface-muted: #0f172a;
+  --app-surface-contrast: #1e293b;
+  --app-border-soft: rgba(148, 163, 184, 0.2);
+  --app-border-strong: rgba(148, 163, 184, 0.32);
+  --app-shadow-xs: 0 1px 2px rgba(2, 6, 23, 0.35);
+  --app-shadow-sm: 0 12px 32px rgba(2, 6, 23, 0.35);
+  --app-shadow-md: 0 24px 56px rgba(2, 6, 23, 0.5);
 }
 
 body {
@@ -91,91 +84,7 @@ body {
   border: 1px solid var(--app-border-soft);
   border-radius: var(--app-radius-lg);
   background: var(--app-surface-base);
-  box-shadow: 0 4px 18px -2px rgba(180, 83, 9, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
-}
-
-/* Subtle Graphical Route Aura on Header Cards (matching example) */
-.card:first-child,
-.master-header-card,
-.form-header-card {
-  background:
-    radial-gradient(450px 200px at 98% 30%, rgba(255, 106, 0, 0.07) 0%, rgba(255, 181, 76, 0.03) 60%, transparent 80%),
-    var(--app-surface-base);
-}
-
-/* Graphical Form Section Groups */
-.dynamic-form-v2 .bg-white,
-.card > ng-container .bg-white,
-.card .rounded-lg.border {
-  border: 1px solid var(--app-border-soft) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 2px 10px rgba(180, 83, 9, 0.03) !important;
-  background: var(--app-surface-elevated) !important;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
-
-  &:hover {
-    border-color: rgba(255, 106, 0, 0.35) !important;
-    box-shadow: 0 4px 16px rgba(255, 106, 0, 0.06) !important;
-  }
-}
-
-/* Input field focus styles matching sunset theme */
-.p-inputtext:focus,
-.p-inputtextarea:focus,
-.p-dropdown:not(.p-disabled).p-focus,
-.p-select:not(.p-disabled).p-focus,
-.p-multiselect:not(.p-disabled).p-focus {
-  border-color: #ff6a00 !important;
-  box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.16) !important;
-}
-
-/* Enhanced Graphical Sticky Actions Toolbar (matching example screenshot) */
-.dynamic-form-sticky-actions,
-.transport-route-form-sticky-actions,
-.sticky-form-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 50;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
-  border-top: 1px solid rgba(226, 218, 208, 0.85) !important;
-  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.04) !important;
-  border-radius: var(--app-radius-lg) !important;
-  padding: 0.45rem 1rem !important;
-
-  .p-button,
-  button[pbutton] {
-    border-radius: 8px !important;
-    font-weight: 600 !important;
-    transition: all 0.15s ease !important;
-  }
-
-  .p-button:not(.p-button-outlined) {
-    background: linear-gradient(135deg, #ff6a00 0%, #ea580c 100%) !important;
-    border: none !important;
-    color: #ffffff !important;
-    box-shadow: 0 3px 12px rgba(255, 106, 0, 0.35) !important;
-
-    &:hover {
-      background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;
-      box-shadow: 0 5px 16px rgba(255, 106, 0, 0.45) !important;
-      transform: translateY(-1px);
-    }
-  }
-
-  .p-button.p-button-outlined {
-    background: var(--app-surface-base) !important;
-    border: 1px solid rgba(203, 213, 225, 0.9) !important;
-    color: #475569 !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
-
-    &:hover {
-      background: #f8fafc !important;
-      border-color: #ff6a00 !important;
-      color: #ea580c !important;
-    }
-  }
+  box-shadow: var(--app-shadow-xs);
 }
 
 .p-card .p-card-body,
@@ -188,6 +97,22 @@ body {
   padding: var(--app-card-padding) !important;
 }
 
+.p-card.form-card,
+.form-card {
+  border-radius: var(--app-radius-md) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05) !important;
+  border: 1px solid var(--app-border-soft) !important;
+
+  .p-card-body {
+    padding: 6px 10px 8px 10px !important;
+    margin: 0 !important;
+  }
+
+  .p-card-content {
+    padding: 0 !important;
+  }
+}
+
 .card h1,
 .card h2,
 .card h3,
@@ -197,26 +122,382 @@ body {
   letter-spacing: -0.02em;
 }
 
-.form-grid,
-.grid.grid-cols-12 {
+/* ── Global Form Grid & Layout Spacing (matches Booking Request Create basic-info tab) ── */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 0.6rem !important;
+  column-gap: 0.9rem !important;
   align-items: start;
+
+  @media (min-width: 1440px) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    row-gap: 0.7rem !important;
+    column-gap: 1.05rem !important;
+  }
+
+  @media (max-width: 991px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 0.55rem !important;
+    column-gap: 0.8rem !important;
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 0.5rem !important;
+    column-gap: 0.7rem !important;
+  }
+
+  @media (max-width: 440px) {
+    grid-template-columns: 1fr;
+    gap: 0.45rem !important;
+  }
 }
 
+/* Ensure all form grids (12-column form grids, p-formgrid) share the exact row & col spacing */
+form .grid.grid-cols-12,
+.form-container .grid,
+.p-formgrid,
+.card form .grid,
+form.grid {
+  align-items: start;
+  row-gap: 0.6rem !important;
+  column-gap: 0.9rem !important;
+
+  @media (min-width: 1440px) {
+    row-gap: 0.7rem !important;
+    column-gap: 1.05rem !important;
+  }
+
+  @media (max-width: 991px) {
+    row-gap: 0.55rem !important;
+    column-gap: 0.8rem !important;
+  }
+
+  @media (max-width: 640px) {
+    row-gap: 0.5rem !important;
+    column-gap: 0.7rem !important;
+  }
+
+  @media (max-width: 440px) {
+    gap: 0.45rem !important;
+  }
+}
+
+/* Dynamic form grid: compact row-gap (reduced top and bottom space) while preserving columns */
+.dynamic-form-grid {
+  align-items: start;
+  row-gap: 0.45rem !important;
+  column-gap: 0.9rem !important;
+
+  @media (min-width: 1440px) {
+    row-gap: 0.5rem !important;
+    column-gap: 1.05rem !important;
+  }
+
+  @media (max-width: 991px) {
+    row-gap: 0.4rem !important;
+    column-gap: 0.8rem !important;
+  }
+
+  @media (max-width: 640px) {
+    row-gap: 0.35rem !important;
+    column-gap: 0.7rem !important;
+  }
+
+  @media (max-width: 440px) {
+    gap: 0.35rem !important;
+  }
+}
+
+/* ── Global Form Field Container Spacing ── */
+.form-field,
 .form-section,
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+.dynamic-form-field,
+.field,
+.form-group:not(.btn-group):not(.action-btn-group),
+.compact-form-field {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3.5px !important;
+  min-width: 0;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+
+  &.full-width {
+    grid-column: 1 / -1 !important;
+  }
 }
 
+/* ── Global Form Labels Spacing & Typography ── */
 label,
 .form-label,
+.form-field-label,
+.dynamic-form-label,
 .p-floatlabel label,
 .p-field label,
-.col-form-label {
-  margin-bottom: 0;
-  letter-spacing: 0.01em;
-  font-size: 0.79rem;
+.col-form-label,
+.form-field label,
+.field label,
+.form-section label,
+.form-group label {
+  display: block;
+  font-weight: 600 !important;
+  color: #374151 !important;
+  font-size: 11.5px !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  .required,
+  .required-mark,
+  .text-red-500:not(.error-message):not(div) {
+    color: #dc3545 !important;
+    font-weight: bold !important;
+    margin-left: 2px !important;
+  }
+}
+
+/* ── Global Validation & Error Message Spacing ── */
+.error-message,
+.p-error,
+small.p-error,
+.form-field .error,
+.form-section .error,
+.dynamic-form-field .text-red-500,
+form .text-red-500.text-sm {
+  color: #dc3545 !important;
+  font-size: 0.7rem !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+  margin-top: 1px !important;
+  padding: 1px 4px !important;
+  background: #fdf2f2 !important;
+  border: 1px solid #fecaca !important;
+  border-radius: 4px !important;
+  animation: fadeIn 0.3s ease-in;
+  display: block;
+
+  span:not(:last-child) {
+    display: block;
+    margin-bottom: 2px;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Global Form Field Input Sizing & Compact Styling ── */
+.form-field,
+.form-section,
+.dynamic-form-field,
+.field,
+.form-group {
+  input,
+  .p-inputtext,
+  .p-dropdown,
+  .p-select,
+  .p-datepicker,
+  .p-multiselect,
+  .p-inputtextarea,
+  .p-inputnumber,
+  .lazy-dropdown-wrapper {
+    width: 100% !important;
+  }
+
+  .p-inputtext {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0.25rem 0.5rem !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+  }
+
+  .p-dropdown,
+  .p-select {
+    height: 32px !important;
+    min-height: 32px !important;
+
+    .p-dropdown-label,
+    .p-select-label {
+      padding: 0.25rem 0.5rem !important;
+      font-size: 12px !important;
+      line-height: 1.5 !important;
+    }
+
+    .p-dropdown-trigger,
+    .p-select-trigger {
+      width: 24px !important;
+
+      .pi,
+      .p-icon {
+        font-size: 11px !important;
+      }
+    }
+
+    .p-dropdown-clear-icon,
+    .p-select-clear-icon {
+      right: 24px !important;
+      font-size: 10px !important;
+    }
+  }
+
+  p-datepicker,
+  .p-datepicker {
+    display: inline-flex !important;
+    align-items: stretch !important;
+    position: relative !important;
+    width: 100% !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    border: 1px solid var(--app-border-soft) !important;
+    border-radius: var(--app-radius-sm) !important;
+    background: var(--app-surface-elevated, #fff) !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    transition: border-color 0.15s ease !important;
+
+    input,
+    .p-inputtext,
+    .p-datepicker-input {
+      flex: 1 1 auto !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 100% !important;
+      max-height: 100% !important;
+      padding: 0.25rem 0.6rem !important;
+      font-size: 12px !important;
+      line-height: 1.25 !important;
+      box-sizing: border-box !important;
+      margin: 0 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      outline: none !important;
+    }
+
+    .p-datepicker-trigger {
+      flex: 0 0 28px !important;
+      width: 28px !important;
+      height: 100% !important;
+      min-height: 100% !important;
+      max-height: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      box-sizing: border-box !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      border: none !important;
+      border-left: 2px solid #64748b !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      cursor: pointer !important;
+
+      .pi,
+      .p-icon {
+        font-size: 11px !important;
+        width: 12px !important;
+        height: 12px !important;
+        color: #64748b !important;
+      }
+    }
+
+    &:hover {
+      border-color: var(--app-border-strong) !important;
+
+      .p-datepicker-trigger {
+        border-left-color: #475569 !important;
+      }
+    }
+
+    &:focus-within {
+      border-color: var(--app-border-strong) !important;
+
+      .p-datepicker-trigger {
+        border-left-color: #475569 !important;
+      }
+    }
+
+    &.p-disabled,
+    &:has(input:disabled) {
+      background-color: #f8fafc !important;
+      opacity: 0.9 !important;
+      cursor: not-allowed !important;
+
+      input,
+      .p-inputtext,
+      .p-datepicker-input {
+        background: transparent !important;
+        cursor: not-allowed !important;
+      }
+
+      .p-datepicker-trigger {
+        background: transparent !important;
+        border-left: 2px solid #64748b !important;
+        cursor: not-allowed !important;
+      }
+    }
+  }
+
+  .p-multiselect {
+    height: 32px !important;
+    min-height: 32px !important;
+
+    .p-multiselect-label {
+      padding: 0.25rem 0.5rem !important;
+      font-size: 12px !important;
+      line-height: 1.5 !important;
+    }
+
+    .p-multiselect-trigger {
+      width: 24px !important;
+
+      .pi,
+      .p-icon {
+        font-size: 11px !important;
+      }
+    }
+  }
+
+  .lazy-dropdown-wrapper {
+    .lazy-dropdown-trigger {
+      padding: 0.25rem 0.5rem !important;
+      min-height: 32px !important;
+      height: 32px !important;
+
+      .lazy-dropdown-value {
+        font-size: 12px !important;
+        line-height: 1.25 !important;
+      }
+
+      .lazy-dropdown-icons .pi {
+        font-size: 11px !important;
+      }
+    }
+  }
+
+  .p-checkbox {
+    margin-top: 1px !important;
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 .p-inputtext,
@@ -394,27 +675,9 @@ body .p-button.p-button-icon-only {
 }
 
 .p-button.p-button-outlined {
-  background: var(--app-surface-base) !important;
-  border: 1px solid var(--topbar-menu-button-bg) !important;
-  color: var(--topbar-menu-button-bg) !important;
-
-  .p-button-label,
-  .p-button-icon,
-  i {
-    color: var(--topbar-menu-button-bg) !important;
-  }
-
-  &:hover {
-    background: var(--topbar-menu-button-bg) !important;
-    border-color: var(--topbar-menu-button-bg) !important;
-    color: var(--topbar-menu-button-text-color) !important;
-
-    .p-button-label,
-    .p-button-icon,
-    i {
-      color: var(--topbar-menu-button-text-color) !important;
-    }
-  }
+  background: var(--topbar-menu-button-bg);
+  border-color: var(--topbar-menu-button-bg);
+  color: var(--topbar-menu-button-text-color);
 }
 
 .p-button.p-button-primary,
@@ -704,7 +967,7 @@ body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-inf
 .p-table tbody tr:hover,
 .ag-row-hover,
 .mat-mdc-row:hover {
-  background: rgba(255, 106, 0, 0.12) !important;
+  background: rgba(99, 102, 241, 0.05) !important;
 }
 
 .p-datatable .p-datatable-tbody>tr>td,
@@ -731,45 +994,56 @@ body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-inf
 }
 
 .ag-root-wrapper {
-  --ag-background-color: var(--app-surface-base);
-  --ag-odd-row-background-color: var(--app-surface-elevated);
+  --ag-background-color: var(--app-surface-elevated);
   --ag-foreground-color: var(--app-text-color);
-  --ag-row-hover-color: rgba(255, 106, 0, 0.12);
-  --ag-header-background-color: #ea580c;
-  --ag-header-foreground-color: #ffffff;
+  --ag-row-hover-color: rgba(99, 102, 241, 0.05);
+  --ag-header-background-color: var(--topbar-bg);
+  --ag-header-foreground-color: var(--topbar-item-text-color);
   --ag-border-color: var(--app-border-soft);
   --ag-wrapper-border-radius: 1rem;
   --ag-cell-horizontal-border: 1px solid var(--app-border-soft);
   --ag-row-border-color: var(--app-border-soft);
 }
 
-.ag-header,
-.ag-theme-quartz .ag-header,
-.ag-theme-alpine .ag-header {
-  background: var(--topbar-bg) !important;
-  background-color: #ea580c !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2) !important;
+.dynamic-form-sticky-actions,
+.transport-route-form-sticky-actions,
+.sticky-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 50;
+  padding: 0.3rem 0.65rem;
+  margin-top: 0.2rem;
+  margin-bottom: 0 !important;
+  background: color-mix(in srgb, var(--topbar-bg) 92%, #ffffff 8%);
+  border-top: 1px solid color-mix(in srgb, var(--topbar-bg) 78%, #ffffff 22%);
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: var(--app-radius-lg);
 }
 
-.ag-header-cell,
-.ag-header-group-cell {
-  background: transparent !important;
-  color: #ffffff !important;
+.dynamic-form-sticky-actions>div,
+.transport-route-form-sticky-actions>div,
+.sticky-form-actions>div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
 }
 
-.ag-header-cell-text,
-.ag-header-group-cell-text,
-.ag-header-cell-label {
-  color: #ffffff !important;
-  font-weight: 600 !important;
+.dynamic-form-sticky-actions .p-button,
+.transport-route-form-sticky-actions .p-button,
+.sticky-form-actions .p-button {
+  background: var(--topbar-menu-button-bg) !important;
+  border-color: var(--topbar-menu-button-bg) !important;
+  color: var(--topbar-menu-button-text-color) !important;
 }
 
-.ag-header-icon,
-.ag-sort-indicator-icon,
-.ag-header-cell-resize {
-  color: rgba(255, 255, 255, 0.9) !important;
+.dynamic-form-sticky-actions .p-button.p-button-outlined,
+.transport-route-form-sticky-actions .p-button.p-button-outlined,
+.sticky-form-actions .p-button.p-button-outlined {
+  background: color-mix(in srgb, var(--topbar-menu-button-bg) 8%, #ffffff 92%) !important;
+  border-color: var(--topbar-menu-button-bg) !important;
+  color: var(--topbar-menu-button-text-color) !important;
 }
-
 
 .tabular-input-form,
 .api-docs-viewer,
@@ -897,8 +1171,7 @@ body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-inf
     white-space: nowrap;
   }
 
-  .grid,
-  .form-grid {
+  .grid:not(.form-grid):not(.dynamic-form-grid) {
     gap: 0.55rem !important;
   }
 
@@ -922,456 +1195,50 @@ body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-inf
   }
 }
 
-/* ==========================================================================
-   SUNSET THEMED DARK MODE ENHANCEMENTS (.app-dark)
-   Eliminates black-and-white clashing and unifies the warm Sunset theme across
-   forms, AG Grid tables, master lists, inputs, dialogs, and sticky action bars.
-   ========================================================================== */
-.app-dark {
-  color-scheme: dark;
-  color: var(--app-text-color);
-
-  /* --- Form Cards & Containers --- */
-  .card,
-  .p-card,
-  .master-header-card,
-  .form-header-card,
-  .tabular-table-container,
-  .transport-route-form,
-  .api-docs-card,
-  .p-panel,
-  .p-accordion .p-accordion-tab {
-    background: #111827 !important;
-    border-color: rgba(255, 106, 0, 0.18) !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35) !important;
-  }
-
-  .card:first-child,
-  .master-header-card,
-  .form-header-card {
-    background:
-      radial-gradient(450px 200px at 98% 30%, rgba(255, 106, 0, 0.12) 0%, rgba(234, 88, 12, 0.05) 60%, transparent 80%),
-      #111827 !important;
-  }
-
-  /* Form Section Groups (Dynamic form & Reactive form containers) */
-  .dynamic-form-v2 .bg-white,
-  .card > ng-container .bg-white,
-  .card .rounded-lg.border,
-  .card .bg-white,
-  .form-section-card {
-    background: #162032 !important;
-    border: 1px solid rgba(255, 106, 0, 0.2) !important;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28) !important;
-
-    &:hover {
-      border-color: rgba(255, 106, 0, 0.4) !important;
-      box-shadow: 0 6px 22px rgba(255, 106, 0, 0.09) !important;
-    }
-  }
-
-  /* Section and Group Headers */
-  .dynamic-form-v2 h3,
-  .card h3,
-  .card .underline.text-grey-800,
-  .card h1,
-  .card h2,
-  .p-card h1,
-  .p-card h2,
-  .p-card h3 {
-    color: #fdba74 !important;
-    text-decoration-color: rgba(255, 106, 0, 0.45) !important;
-  }
-
-  /* Form Labels & Asterisks */
-  label,
-  .form-label,
-  .p-floatlabel label,
-  .p-field label,
-  .col-form-label,
-  .text-gray-700,
-  .text-gray-600,
-  .text-gray-800 {
-    color: #cbd5e1 !important;
-  }
-
-  span[style*="color: rgb(5, 4, 4)"],
-  span[style*="color: rgb(5,4,4)"],
-  span[style*="color: red"],
-  span[style*="color:red"],
-  span[style*="color: black"],
-  span[style*="color:black"] {
-    color: #ff6a00 !important;
-  }
-
-  /* Form Input Fields (Inset Slate Surface with Sunset Focus) */
-  .p-inputtext,
-  .p-inputtextarea,
-  .p-inputnumber-input,
-  .p-datepicker-input,
-  .p-dropdown,
-  .p-select,
-  .p-multiselect,
-  .p-autocomplete-input,
-  .p-password-input,
-  .p-inputchips,
-  .p-treeselect,
-  .p-cascadeselect {
-    background: #0f172a !important;
-    border: 1px solid rgba(255, 106, 0, 0.22) !important;
-    color: #f1f5f9 !important;
-
-    &::placeholder {
-      color: #64748b !important;
-    }
-
-    &:hover:not(:disabled) {
-      border-color: rgba(255, 106, 0, 0.45) !important;
-    }
-
-    &:focus,
-    &:focus-within {
-      border-color: #ff6a00 !important;
-      box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.22) !important;
-    }
-  }
-
-  .p-dropdown .p-dropdown-label,
-  .p-select .p-select-label,
-  .p-multiselect .p-multiselect-label {
-    color: #f1f5f9 !important;
-  }
-
-  .p-dropdown .p-dropdown-trigger,
-  .p-select .p-select-dropdown,
-  .p-multiselect .p-multiselect-dropdown,
-  .p-datepicker .p-datepicker-trigger {
-    color: #ff9142 !important;
-  }
-
-  /* Overlays, Dropdowns, Datepickers & Autocomplete Panels */
-  .p-dropdown-panel,
-  .p-select-overlay,
-  .p-multiselect-overlay,
-  .p-autocomplete-panel,
-  .p-datepicker-panel,
-  .p-overlaypanel,
-  .p-menu {
-    background: #162032 !important;
-    border: 1px solid rgba(255, 106, 0, 0.28) !important;
-    color: #f1f5f9 !important;
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6) !important;
-
-    .p-dropdown-item,
-    .p-select-option,
-    .p-multiselect-item,
-    .p-autocomplete-item {
-      color: #e2e8f0 !important;
-
-      &:not(.p-disabled):hover,
-      &.p-focus {
-        background: rgba(255, 106, 0, 0.16) !important;
-        color: #ff9142 !important;
-      }
-
-      &.p-highlight,
-      &.p-select-option-selected {
-        background: rgba(255, 106, 0, 0.28) !important;
-        color: #ffffff !important;
-      }
-    }
-
-    .p-dropdown-header,
-    .p-select-header,
-    .p-multiselect-header {
-      background: #111827 !important;
-      border-bottom: 1px solid rgba(255, 106, 0, 0.18) !important;
-      color: #e2e8f0 !important;
-    }
-  }
-
-  /* Sticky Actions Toolbar (Bottom of Forms) */
-  .dynamic-form-sticky-actions,
-  .transport-route-form-sticky-actions,
-  .sticky-form-actions {
-    background: rgba(17, 24, 39, 0.94) !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
-    border-top: 1px solid rgba(255, 106, 0, 0.25) !important;
-    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.5) !important;
-
-    .p-button.p-button-outlined {
-      background: rgba(255, 255, 255, 0.05) !important;
-      border: 1px solid rgba(255, 106, 0, 0.45) !important;
-      color: #fdba74 !important;
-
-      &:hover {
-        background: rgba(255, 106, 0, 0.2) !important;
-        border-color: #ff6a00 !important;
-        color: #ffffff !important;
-      }
-    }
-  }
-
-  /* Outlined & Text Buttons Across Dark Mode */
-  .p-button.p-button-outlined {
-    background: rgba(255, 255, 255, 0.05) !important;
-    border: 1px solid rgba(255, 106, 0, 0.45) !important;
-    color: #fdba74 !important;
-
-    .p-button-label,
-    .p-button-icon,
-    i {
-      color: #fdba74 !important;
-    }
-
-    &:not(:disabled):hover {
-      background: rgba(255, 106, 0, 0.2) !important;
-      border-color: #ff6a00 !important;
-      color: #ffffff !important;
-
-      .p-button-label,
-      .p-button-icon,
-      i {
-        color: #ffffff !important;
-      }
-    }
-  }
-
-  .p-button.p-button-text {
-    color: #fdba74 !important;
-
-    &:not(:disabled):hover {
-      background: rgba(255, 106, 0, 0.15) !important;
-      color: #ffffff !important;
-    }
-  }
-
-  /* Dialogs and Confirmation Modals */
-  .p-dialog,
-  .p-confirm-dialog {
-    background: #131b2c !important;
-    border: 1px solid rgba(255, 106, 0, 0.25) !important;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7) !important;
-
-    .p-dialog-header,
-    .p-confirm-dialog-header {
-      background: #162032 !important;
-      border-bottom: 1px solid rgba(255, 106, 0, 0.2) !important;
-      color: #f8fafc !important;
-
-      .p-dialog-title {
-        color: #fdba74 !important;
-      }
-
-      .p-dialog-header-icon {
-        color: #94a3b8 !important;
-
-        &:hover {
-          color: #ff6a00 !important;
-          background: rgba(255, 106, 0, 0.15) !important;
-        }
-      }
-    }
-
-    .p-dialog-content {
-      background: #131b2c !important;
-      color: #e2e8f0 !important;
-    }
-
-    .p-dialog-footer {
-      background: #162032 !important;
-      border-top: 1px solid rgba(255, 106, 0, 0.2) !important;
-    }
-  }
-
-  /* ==========================================================
-     AG GRID & TABLES (NO MORE BLACK AND WHITE ZEBRA ROWS!)
-     Both odd and even rows use cohesive deep slate & navy tones
-     ========================================================== */
-  .ag-theme-quartz,
-  .ag-root-wrapper {
-    --ag-background-color: #111827 !important;
-    --ag-odd-row-background-color: #162032 !important;
-    --ag-foreground-color: #f1f5f9 !important;
-    --ag-header-background-color: #ea580c !important;
-    --ag-header-foreground-color: #ffffff !important;
-    --ag-border-color: rgba(255, 106, 0, 0.16) !important;
-    --ag-row-border-color: rgba(255, 106, 0, 0.1) !important;
-    --ag-cell-horizontal-border: 1px solid rgba(255, 106, 0, 0.1) !important;
-    --ag-row-hover-color: rgba(255, 106, 0, 0.15) !important;
-    --ag-selected-row-background-color: rgba(255, 106, 0, 0.24) !important;
-
-    background-color: #111827 !important;
-    color: #f1f5f9 !important;
-    border: 1px solid rgba(255, 106, 0, 0.18) !important;
-
-    .ag-root,
-    .ag-body-viewport,
-    .ag-center-cols-viewport,
-    .ag-center-cols-container {
-      background-color: #111827 !important;
-      color: #f1f5f9 !important;
-    }
-
-    /* Even rows: rich base dark slate */
-    .ag-row,
-    .ag-row-even {
-      background-color: #111827 !important;
-      color: #f1f5f9 !important;
-      border-bottom: 1px solid rgba(255, 106, 0, 0.1) !important;
-    }
-
-    /* Odd rows: elevated sunset dark slate (NEVER stark white!) */
-    .ag-row-odd {
-      background-color: #162032 !important;
-      color: #f1f5f9 !important;
-      border-bottom: 1px solid rgba(255, 106, 0, 0.1) !important;
-    }
-
-    /* Hover effect matching Sunset theme */
-    .ag-row:hover,
-    .ag-row.ag-row-hover {
-      background-color: rgba(255, 106, 0, 0.16) !important;
-    }
-
-    /* Selected row */
-    .ag-row-selected,
-    .ag-row.ag-row-selected {
-      background-color: rgba(255, 106, 0, 0.24) !important;
-    }
-
-    .ag-cell {
-      color: #f1f5f9 !important;
-      border-right: 1px solid rgba(255, 106, 0, 0.08) !important;
-    }
-
-    .ag-cell-value,
-    .ag-group-value {
-      color: #f1f5f9 !important;
-    }
-
-    /* Checkbox inside AG Grid rows and header */
-    .ag-checkbox-input-wrapper {
-      background-color: #162032 !important;
-      border: 1px solid rgba(255, 106, 0, 0.45) !important;
-      border-radius: 4px !important;
-
-      &.ag-checked {
-        background-color: #ea580c !important;
-        border-color: #ea580c !important;
-
-        &::after {
-          color: #ffffff !important;
-        }
-      }
-    }
-  }
-
-  /* PrimeNG Checkboxes */
-  .p-checkbox .p-checkbox-box {
-    background: #162032 !important;
-    border: 1px solid rgba(255, 106, 0, 0.45) !important;
-
-    &.p-highlight {
-      background: #ea580c !important;
-      border-color: #ea580c !important;
-      color: #ffffff !important;
-    }
-  }
-
-  /* Master List Toolbar & Search Controls */
-  .master-list-search .global-search-input {
-    background: #111827 !important;
-    border: 1px solid rgba(255, 106, 0, 0.25) !important;
-    color: #f1f5f9 !important;
-
-    &::placeholder {
-      color: #64748b !important;
-    }
-
-    &:focus {
-      border-color: #ff6a00 !important;
-      box-shadow: 0 0 0 2px rgba(255, 106, 0, 0.25) !important;
-    }
-  }
-
-  .master-list-sort-hint {
-    background: #162032 !important;
-    border: 1px solid rgba(255, 106, 0, 0.25) !important;
-    color: #fdba74 !important;
-
-    i {
-      color: #ff6a00 !important;
-    }
-  }
-
-  .master-list-sort-toggle {
-    color: #cbd5e1 !important;
-  }
-
-  .master-list-sort-toggle__track {
-    background: #334155 !important;
-  }
-
-  .master-list-sort-toggle--on .master-list-sort-toggle__track {
-    background: #ea580c !important;
-  }
-
-  .master-list-sort-clear.p-button {
-    color: #94a3b8 !important;
-
-    &:enabled:hover {
-      background: rgba(255, 106, 0, 0.2) !important;
-      color: #ff9142 !important;
-    }
-  }
-
-  /* Master List Footer & Export Dropdowns */
-  .master-list-footer {
-    background: transparent !important;
-  }
-
-  .export-wrapper .dropdown-menu {
-    background: #162032 !important;
-    border: 1px solid rgba(255, 106, 0, 0.28) !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
-    color: #f1f5f9 !important;
-
-    li {
-      color: #e2e8f0 !important;
-
-      &:hover {
-        background: rgba(255, 106, 0, 0.18) !important;
-        color: #ff9142 !important;
-      }
-    }
-  }
-
-  /* Breadcrumb in Dark Mode */
-  .layout-topbar-sunset .layout-breadcrumb-container {
-    border-bottom: 1px solid rgba(255, 106, 0, 0.15) !important;
-
-    .layout-breadcrumb ol {
-      color: #94a3b8 !important;
-
-      a {
-        color: #94a3b8 !important;
-
-        &:hover {
-          color: #ff9142 !important;
-        }
-      }
-
-      .pi-angle-right {
-        color: rgba(255, 106, 0, 0.4) !important;
-      }
-
-      li:last-child {
-        a, span {
-          color: #fdba74 !important;
-        }
-      }
-    }
-  }
+// Global Dropdown & Overlay positioning safety:
+// Ensures all dropdown panels (PrimeNG p-select, p-dropdown, p-multiselect, p-autoComplete,
+// and custom lazy dropdowns) always stack above sticky action bars (z-index: 50) and footers.
+.p-overlay,
+.p-select-overlay,
+.p-dropdown-panel,
+.p-multiselect-overlay,
+.p-autocomplete-panel,
+.lazy-dropdown-panel,
+.lazy-multiselect-panel {
+  z-index: 10000 !important;
 }
+
+.p-select-overlay,
+.p-dropdown-panel,
+.p-multiselect-overlay,
+.p-autocomplete-panel {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.p-select-header,
+.p-dropdown-header,
+.p-multiselect-header {
+  flex-shrink: 0 !important;
+}
+
+// Visible options height: ensure option list has room for at least 5-6 items before scrolling
+.p-select-overlay .p-select-list-container,
+.p-dropdown-panel .p-dropdown-items-wrapper,
+.p-multiselect-overlay .p-multiselect-items-wrapper,
+.p-autocomplete-panel .p-autocomplete-items-wrapper,
+.lazy-dropdown-panel .lazy-dropdown-list,
+.lazy-multiselect-panel .lms-list {
+  flex: 1 1 auto;
+  max-height: 220px !important;
+}
+
+// When dropdown overlays open above the input, ensure shadow looks natural
+.p-overlay.p-overlay-flipped,
+.p-select-overlay[data-p-flipped="true"],
+.p-dropdown-panel.p-dropdown-panel-flipped,
+.lazy-dropdown-panel.open-above,
+.lazy-multiselect-panel.open-above {
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12) !important;
+}
+

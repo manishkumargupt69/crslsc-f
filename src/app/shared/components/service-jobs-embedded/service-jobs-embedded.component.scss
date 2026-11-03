@@ -261,12 +261,12 @@
 
 // Single height token — every control matches this
 $ajf-ctrl-h: 2.1rem;
-$ajf-gap:    0.875rem;   // column gap
-$ajf-row-mb: 0.9rem;     // row bottom margin
+$ajf-gap:    1rem;         // column gap
+$ajf-row-mb: 1.1rem;         // row bottom margin
 
 // -- Dialog content padding override --
 :host ::ng-deep .p-dialog .p-dialog-content {
-  padding: 1.25rem 1.5rem 0.75rem 1.5rem;
+  padding: 1.5rem 1.75rem 1rem 1.75rem;
 }
 
 :host ::ng-deep .p-dialog .p-dialog-footer {

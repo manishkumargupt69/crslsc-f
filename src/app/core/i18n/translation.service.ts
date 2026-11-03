@@ -61,7 +61,7 @@ export class TranslationService {
   private readonly langSyncChannel: BroadcastChannel | null =
     typeof globalThis !== 'undefined' && 'BroadcastChannel' in globalThis
       ? (() => {
-        try { return new BroadcastChannel('csrlsc.language.sync.v1'); } catch { return null; }
+        try { return new BroadcastChannel('tms.language.sync.v1'); } catch { return null; }
       })()
       : null;
 
@@ -124,33 +124,23 @@ export class TranslationService {
   }
 
   async initializeLanguage(): Promise<void> {
-    try {
-      const initPromise = (async () => {
-        const activeLangRaw =
-          (await this.indexedDbStoreService.getActiveLanguage()) ??
-          DEFAULT_LANGUAGE_CODE;
-        const activeLang = this.normalizeLanguageCode(activeLangRaw);
+    const activeLangRaw =
+      (await this.indexedDbStoreService.getActiveLanguage()) ??
+      DEFAULT_LANGUAGE_CODE;
+    const activeLang = this.normalizeLanguageCode(activeLangRaw);
 
-        const fromDb =
-          (await this.indexedDbStoreService.getLanguage(activeLang)) ??
-          (activeLang !== activeLangRaw ? await this.indexedDbStoreService.getLanguage(activeLangRaw) : null);
-        const merged = deepMergeLanguage(DEFAULT_LANGUAGE, fromDb ?? {});
+    const fromDb =
+      (await this.indexedDbStoreService.getLanguage(activeLang)) ??
+      (activeLang !== activeLangRaw ? await this.indexedDbStoreService.getLanguage(activeLangRaw) : null);
+    const merged = deepMergeLanguage(DEFAULT_LANGUAGE, fromDb ?? {});
 
-        this.appStateStore.setLanguage(activeLang, merged);
+    this.appStateStore.setLanguage(activeLang, merged);
 
-        // Keep English dictionary cached for guaranteed offline fallback.
-        if (activeLang === DEFAULT_LANGUAGE_CODE && !fromDb) {
-          await this.indexedDbStoreService.saveLanguage(DEFAULT_LANGUAGE_CODE, DEFAULT_LANGUAGE);
-        }
-        await this.indexedDbStoreService.setActiveLanguage(activeLang);
-      })();
-
-      const timeoutPromise = new Promise<void>((resolve) => setTimeout(resolve, 1500));
-      await Promise.race([initPromise, timeoutPromise]);
-    } catch (err) {
-      console.warn('initializeLanguage fallback to default language:', err);
-      this.appStateStore.setLanguage(DEFAULT_LANGUAGE_CODE, DEFAULT_LANGUAGE);
+    // Keep English dictionary cached for guaranteed offline fallback.
+    if (activeLang === DEFAULT_LANGUAGE_CODE && !fromDb) {
+      await this.indexedDbStoreService.saveLanguage(DEFAULT_LANGUAGE_CODE, DEFAULT_LANGUAGE);
     }
+    await this.indexedDbStoreService.setActiveLanguage(activeLang);
   }
 
   async applyBackendLanguage(languageCode: string, payload: unknown): Promise<LanguageDictionary> {

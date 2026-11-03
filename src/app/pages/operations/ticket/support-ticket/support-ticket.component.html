@@ -8,12 +8,14 @@
     aria-label="View mode">
     <button id="btn-list-view" type="button"
       [class]="'flex items-center justify-center w-9 h-[24px] cursor-pointer border-none border-r border-primary transition-all duration-200 active:scale-95 ' + (viewMode() === 'list' ? 'bg-primary text-white hover:opacity-90' : 'bg-transparent text-primary hover:bg-primary/10')"
-      (click)="updateView('list')" aria-label="List view" pTooltip="List View" tooltipPosition="bottom">
+      (click)="updateView('list')" aria-label="List view" [pTooltip]="t('tooltips.listView', 'List View')"
+      tooltipPosition="bottom">
       <i class="pi pi-list text-[15px] pointer-events-none"></i>
     </button>
     <button id="btn-grid-view" type="button"
       [class]="'flex items-center justify-center w-9 h-[24px] cursor-pointer border-none transition-all duration-200 active:scale-95 ' + (viewMode() === 'grid' ? 'bg-primary text-white hover:opacity-90' : 'bg-transparent text-primary hover:bg-primary/10')"
-      (click)="updateView('grid')" aria-label="Grid view" pTooltip="Grid View" tooltipPosition="bottom">
+      (click)="updateView('grid')" aria-label="Grid view" [pTooltip]="t('tooltips.gridView', 'Grid View')"
+      tooltipPosition="bottom">
       <i class="pi pi-th-large text-[15px] pointer-events-none"></i>
     </button>
   </div>
@@ -25,40 +27,32 @@
   (view)="viewData($event)" [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true"
   [showPagination]="true" [exportFn]="exportFn" (payloadChange)="onTablePayload($event)" [showAdd]="showAdd"
   [showEdit]="showEdit" [showDelete]="showDelete" [showView]="showView" [moduleName]="moduleName"
-  [componentName]="componentName" [button1Show]="updateStatus" [button1Label]="'Assign To'" [button1Icon]="'pi pi-user'"
-  [button1Tooltip]="'Assign Task'" (button1Function)="openAssignDialog($event)" [button2Show]="updateStatus"
-  [button2Label]="'Update Status'" [button2Icon]="'pi pi-refresh'" [button2Tooltip]="'Update Task Status'"
-  (button2Function)="openUpdateStatusDialog($event)" [button3Show]="showHistoryButton" [button3Label]="'History'"
-  [button3Icon]="'pi pi-history'" [button3Tooltip]="'View History'" (button3Function)="openHistoryDialog($event)"
-  [button4Show]="showChatButton" [button4Label]="'Chat'" [button4Icon]="'pi pi-comments'"
-  [button4Tooltip]="'View Ticket Chat'" (button4Function)="openChatDialog($event)">
+  [componentName]="componentName" [button1Show]="updateStatus" [button1Label]="t('buttons.assignTo', 'Assign To')"
+  [button1Icon]="'pi pi-user'" [button1Tooltip]="t('tooltips.assignTask', 'Assign Task')"
+  (button1Function)="openAssignDialog($event)" [button2Show]="updateStatus"
+  [button2Label]="t('buttons.updateStatus', 'Update Status')" [button2Icon]="'pi pi-refresh'"
+  [button2Tooltip]="t('tooltips.updateTaskStatus', 'Update Task Status')"
+  (button2Function)="openUpdateStatusDialog($event)" [button3Show]="showHistoryButton"
+  [button3Label]="t('buttons.history', 'History')" [button3Icon]="'pi pi-history'"
+  [button3Tooltip]="t('tooltips.viewHistory', 'View History')" (button3Function)="openHistoryDialog($event)"
+  [button4Show]="showChatButton" [button4Label]="t('buttons.chat', 'Chat')" [button4Icon]="'pi pi-comments'"
+  [button4Tooltip]="t('tooltips.viewTicketChat', 'View Ticket Chat')" (button4Function)="openChatDialog($event)">
 </app-master-list>
 } @else {
 <div class="support-ticket-grid-shell">
-  <app-ticket-grid [tickets]="rowData" (payloadChange)="onTablePayload($event)"
-    (refresh)="getData(lastPayload)"
-    [showAdd]="showAdd"
-    [showEdit]="showEdit"
-    [showAssign]="updateStatus"
-    [showUpdateStatus]="updateStatus"
-    [showHistory]="showHistoryButton"
-    [showView]="showView"
-    [statusFilterOptions]="statusFilterOptions"
-    [activeStatusFilter]="activeStatusFilter"
-    (statusFilterChange)="onStatusFilterChange($event)"
-    pageType="support"
-    (statusUpdateClick)="openUpdateStatusDialog($event)"
-    (assignClick)="openAssignDialog($event)"
-    (editClick)="editData($event)"
-    (historyClick)="openHistoryDialog($event)"
-    (viewClick)="viewData($event)" />
+  <app-ticket-grid [tickets]="rowData" (payloadChange)="onTablePayload($event)" (refresh)="getData(lastPayload)"
+    [showAdd]="showAdd" [showEdit]="showEdit" [showAssign]="updateStatus" [showUpdateStatus]="updateStatus"
+    [showHistory]="showHistoryButton" [showView]="showView" [statusFilterOptions]="statusFilterOptions"
+    [activeStatusFilter]="activeStatusFilter" (statusFilterChange)="onStatusFilterChange($event)" pageType="support"
+    (statusUpdateClick)="openUpdateStatusDialog($event)" (assignClick)="openAssignDialog($event)"
+    (editClick)="editData($event)" (historyClick)="openHistoryDialog($event)" (viewClick)="viewData($event)" />
 </div>
 }
 <p-confirmDialog></p-confirmDialog>
 
 <!-- Show History Dialog -->
 <p-dialog [(visible)]="showHistory" [modal]="true" [closable]="true" [draggable]="true" [resizable]="false"
-  [style]="{width: '1200px'}" header="Ticket History" (onHide)="closeHistoryDialog()">
+  [style]="{width: '1200px'}" [header]="t('dialogs.ticketHistory', 'Ticket History')" (onHide)="closeHistoryDialog()">
 
   <div *ngIf="historyLoading" class="text-center p-4">
     <i class="pi pi-spin pi-spinner" style="font-size: 1.5rem"></i>
@@ -69,12 +63,12 @@
 
     <ng-template pTemplate="header">
       <tr>
-        <th style="width: 160px">Changed At</th>
-        <th style="width: 220px">Changed By</th>
-        <th style="width: 120px">Status</th>
-        <th style="width: 180px">Assigned To</th>
-        <th>Changes</th>
-        <th style="width: 130px">Remarks</th>
+        <th style="width: 160px">{{ t('label.changedAt', 'Changed At') }}</th>
+        <th style="width: 220px">{{ t('label.changedBy', 'Changed By') }}</th>
+        <th style="width: 120px">{{ t('label.status', 'Status') }}</th>
+        <th style="width: 180px">{{ t('label.assignedTo', 'Assigned To') }}</th>
+        <th>{{ t('label.changes', 'Changes') }}</th>
+        <th style="width: 130px">{{ t('label.remarks', 'Remarks') }}</th>
       </tr>
     </ng-template>
 
@@ -91,7 +85,7 @@
         <td>{{ record.assignedTo || '—' }}</td>
         <!-- Changes column -->
         <td>
-          <button pButton type="button" label="View Changes" icon="pi pi-eye" class="p-button-sm"
+          <button pButton type="button" [label]="t('buttons.view', 'View')" icon="pi pi-eye" class="p-button-sm"
             (click)="openHistoryChangesDialog(record.changes)">
           </button>
         </td>
@@ -101,7 +95,8 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="6" class="text-center p-4">No history records found.</td>
+        <td colspan="6" class="text-center p-4">{{ t('common.noHistoryRecordsFound', 'No history records found.') }}
+        </td>
       </tr>
     </ng-template>
 
@@ -109,16 +104,17 @@
 </p-dialog>
 
 <!-- History Changes Dialog -->
-<p-dialog [(visible)]="showHistoryChangesDialog" [modal]="true" [closable]="true" [draggable]="true"
-  [resizable]="false" [style]="{width: '700px'}" header="Change Details" (onHide)="closeHistoryChangesDialog()">
+<p-dialog [(visible)]="showHistoryChangesDialog" [modal]="true" [closable]="true" [draggable]="true" [resizable]="false"
+  [style]="{width: '700px'}" [header]="t('dialogs.changeDetails', 'Change Details')"
+  (onHide)="closeHistoryChangesDialog()">
 
   <div *ngIf="selectedHistoryChanges.length > 0" class="overflow-x-auto">
     <table class="min-w-full bg-white border border-gray-200">
       <thead class="bg-gray-100">
         <tr>
-          <th class="px-4 py-3 text-left text-sm font-semibold border-b">Field</th>
-          <th class="px-4 py-3 text-left text-sm font-semibold border-b">From</th>
-          <th class="px-4 py-3 text-left text-sm font-semibold border-b">To</th>
+          <th class="px-4 py-3 text-left text-sm font-semibold border-b">{{ t('label.field', 'Field') }}</th>
+          <th class="px-4 py-3 text-left text-sm font-semibold border-b">{{ t('label.from', 'From') }}</th>
+          <th class="px-4 py-3 text-left text-sm font-semibold border-b">{{ t('label.to', 'To') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -150,39 +146,40 @@
     </table>
   </div>
   <div *ngIf="selectedHistoryChanges.length === 0" class="text-center py-8 text-gray-500">
-    No changes to display
+    {{ t('common.noChangesToDisplay', 'No changes to display') }}
   </div>
 
 </p-dialog>
 
 <!-- Assign To Dialog -->
 <p-dialog [(visible)]="showStatusDialog" [modal]="true" [closable]="true" [draggable]="true" [resizable]="false"
-  [style]="{width: '500px'}" header="Assign To">
+  [style]="{width: '500px'}" [header]="t('dialogs.assignTo', 'Assign To')">
 
   <form [formGroup]="statusForm">
     <div class="flex flex-col gap-4 p-4">
       <div class="form-field">
         <label for="assignedToId" class="form-label">
-          Assigned To <span class="text-red-500">*</span>
+          {{ t('label.assignedTo', 'Assigned To') }} <span class="text-red-500">*</span>
         </label>
         <p-dropdown id="assignedToId" formControlName="assignedToId" [appendTo]="'body'" [options]="userOptions"
-          optionLabel="label" optionValue="value" placeholder="Select Assigned To" class="w-full" [filter]="true"
+          optionLabel="label" optionValue="value"
+          [placeholder]="t('placeholder.selectAssignedTo', 'Select Assigned To')" class="w-full" [filter]="true"
           (onFilter)="onUserDropdownTypeahead($event)">
         </p-dropdown>
         <small class="text-red-500"
           *ngIf="statusForm.get('assignedToId')?.invalid && statusForm.get('assignedToId')?.touched">
-          Assigned To is required
+          {{ t('errorMessages.assignedToRequired', 'Assigned To is required') }}
         </small>
       </div>
       <div class="form-field">
         <label for="remarks" class="form-label">
-          Remarks <span class="text-red-500">*</span>
+          {{ t('label.remarks', 'Remarks') }} <span class="text-red-500">*</span>
         </label>
-        <textarea id="remarks" pInputTextarea formControlName="remarks" rows="4" placeholder="Enter remarks"
-          class="w-full">
+        <textarea id="remarks" pInputTextarea formControlName="remarks" rows="4"
+          [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')" class="w-full">
         </textarea>
         <small class="text-red-500" *ngIf="statusForm.get('remarks')?.invalid && statusForm.get('remarks')?.touched">
-          Remarks are required
+          {{ t('errorMessages.remarksRequired', 'Remarks are required') }}
         </small>
       </div>
     </div>
@@ -190,9 +187,11 @@
 
   <ng-template pTemplate="footer">
     <div class="flex justify-end gap-2">
-      <p-button label="Cancel" icon="pi pi-times" (onClick)="closeStatusDialog()" styleClass="p-button-text">
+      <p-button [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" (onClick)="closeStatusDialog()"
+        styleClass="p-button-text">
       </p-button>
-      <p-button label="Assign" icon="pi pi-check" (onClick)="submitAssignTo()" [disabled]="statusForm.invalid">
+      <p-button [label]="t('buttons.assign', 'Assign')" icon="pi pi-check" (onClick)="submitAssignTo()"
+        [disabled]="statusForm.invalid">
       </p-button>
     </div>
   </ng-template>
@@ -200,7 +199,7 @@
 
 <!-- Update Status Dialog -->
 <p-dialog [(visible)]="showUpdateStatusDialog" [modal]="true" [closable]="true" [draggable]="true" [resizable]="false"
-  [style]="{width: '500px'}" header="Update Status">
+  [style]="{width: '500px'}" [header]="t('dialogs.updateStatus', 'Update Status')">
 
   <form [formGroup]="updateStatusForm">
     <div class="flex flex-col gap-4 p-4">
@@ -208,29 +207,31 @@
       <!-- Status Dropdown -->
       <div class="form-field col-span-3">
         <label for="statusId" class="form-label">
-          Status <span class="text-red-500">*</span>
+          {{ t('label.status', 'Status') }} <span class="text-red-500">*</span>
         </label>
-        <p-dropdown id="statusId" formControlName="statusId" [appendTo]="'body'" [options]="statusOptions"
-          optionLabel="label" optionValue="value" placeholder="Select Status" class="w-full" [showClear]="true"
-          [filter]="true" (onFilter)="onStatusDropdownTypeahead($event)">
-        </p-dropdown>
+        <app-lazy-dropdown id="statusId" formControlName="statusId" [endpoint]="statusEndpoint"
+          [payload]="statusPayload" [optionLabel]="'label'" [optionValue]="'value'"
+          [placeholder]="t('placeholder.selectStatus', 'Select Status')"
+          [selectedOptionData]="selectedStatusOption" [responseTransform]="transformStatusResponse"
+          [appendToBody]="true" class="w-full">
+        </app-lazy-dropdown>
         <small class="text-red-500"
           *ngIf="updateStatusForm.get('statusId')?.invalid && updateStatusForm.get('statusId')?.touched">
-          Status is required
+          {{ t('errorMessages.statusRequired', 'Status is required') }}
         </small>
       </div>
 
       <!-- Remarks Field -->
       <div class="form-field col-span-3">
         <label for="remarksUpdate" class="form-label">
-          Remarks <span class="text-red-500">*</span>
+          {{ t('label.remarks', 'Remarks') }} <span class="text-red-500">*</span>
         </label>
-        <textarea id="remarksUpdate" pInputTextarea formControlName="remarks" rows="4" placeholder="Enter remarks"
-          class="w-full">
+        <textarea id="remarksUpdate" pInputTextarea formControlName="remarks" rows="4"
+          [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')" class="w-full">
         </textarea>
         <small class="text-red-500"
           *ngIf="updateStatusForm.get('remarks')?.invalid && updateStatusForm.get('remarks')?.touched">
-          Remarks are required
+          {{ t('errorMessages.remarksRequired', 'Remarks are required') }}
         </small>
       </div>
 
@@ -239,9 +240,10 @@
 
   <ng-template pTemplate="footer">
     <div class="flex justify-end gap-2">
-      <p-button label="Cancel" icon="pi pi-times" (onClick)="closeUpdateStatusDialog()" styleClass="p-button-text">
+      <p-button [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" (onClick)="closeUpdateStatusDialog()"
+        styleClass="p-button-text">
       </p-button>
-      <p-button label="Update" icon="pi pi-check" (onClick)="submitUpdateStatus()"
+      <p-button [label]="t('buttons.update', 'Update')" icon="pi pi-check" (onClick)="submitUpdateStatus()"
         [disabled]="updateStatusForm.invalid">
       </p-button>
     </div>
@@ -251,14 +253,14 @@
 
 <!-- Chat Dialog -->
 <p-dialog [(visible)]="showChatDialog" [modal]="true" [closable]="true" [draggable]="false" [resizable]="false"
-  [style]="{ width: '650px' }" styleClass="ticket-chat-dialog" header="Ticket Chat">
+  [style]="{ width: '650px' }" styleClass="ticket-chat-dialog" [header]="t('dialogs.ticketChat', 'Ticket Chat')">
 
   <!-- Loading -->
   <div *ngIf="!chatLoading" class="chat-container">
 
     <div *ngIf="chatMessages.length === 0" class="empty-chat">
       <i class="pi pi-comments"></i>
-      <p>No chat messages found.</p>
+      <p>{{ t('common.noChatMessagesFound', 'No chat messages found.') }}</p>
     </div>
 
     <div *ngFor="let msg of chatMessages" class="chat-message-wrapper" [class.my-message]="isMyMessage(msg)"

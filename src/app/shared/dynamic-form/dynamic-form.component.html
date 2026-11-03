@@ -1,13 +1,13 @@
 <form *ngIf="form" [formGroup]="form" (ngSubmit)="onSubmit()">
-  <div class="card w-full mt-1.5 p-8">
+  <div class="card w-full mt-0.5 p-2 sm:p-3">
 
     <ng-container *ngFor="let group of fields; let last = last">
       <ng-container *ngIf="isGroupVisible(group)">
-        <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-1 mb-0.1rem">
+        <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-2 mb-1.5">
           <div class="flex items-center mb-0.5">
             <h3 class="underline font-semibold text-grey-800">{{ translateGroupLabel(group) }}</h3>
           </div>
-          <div class="grid grid-cols-12 gap-4 mb-0 pb-0">
+          <div class="grid grid-cols-12 dynamic-form-grid mb-0 pb-0">
             <ng-container *ngFor="let field of getVisibleFields(group?.fields)">
               <ng-container *ngIf="!(!isAddMode && field.config?.type === 'password' && field.config?.hideInEditMode)">
                 <ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: field }"></ng-container>
@@ -15,12 +15,12 @@
             </ng-container>
           </div>
         </div>
-        <div *ngIf="!last" class="my-4 border-gray-300"></div>
+        <div *ngIf="!last" class="my-2 border-gray-300"></div>
       </ng-container>
     </ng-container>
 
     <ng-template #flatFields>
-      <div class="grid grid-cols-12 gap-2">
+      <div class="grid grid-cols-12 dynamic-form-grid">
         <ng-container *ngFor="let field of getVisibleFields(fields)">
           <ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: field }"></ng-container>
         </ng-container>
@@ -29,9 +29,9 @@
 
     <ng-template #fieldTemplate let-field>
       <div *ngIf="!field.hidden || !(!isAddMode && field.config?.type === 'password' && field.config?.hideInEditMode)"
-        [ngClass]="getResponsiveColClass(field)">
+        [ngClass]="getResponsiveColClass(field) + ' form-field dynamic-form-field'">
         <label *ngIf="field.label && !isTabularField(field) && field.config?.type !== 'mobile'" [for]="field.name"
-          class="block text-gray-700 font-medium mb-2">
+          class="dynamic-form-label form-label block font-semibold text-gray-700">
           {{ translateFieldLabel(field) }} <span *ngIf="isRequired(field)">*</span>
         </label>
 
@@ -86,7 +86,7 @@
         </ng-container>
 
         <div *ngIf="field.config?.type !== 'mobile' && form.get(field.name)?.invalid && form.get(field.name)?.touched"
-          class="text-red-500 text-sm mt-1">
+          class="text-red-500 text-sm mt-1 error-message">
           <span *ngIf="field.name === 'routeKm'">{{ getFieldErrorMessage(field, '') }}</span>
           <span *ngIf="field.name !== 'routeKm'">{{ getFormControl(field.name) | formError: field }}</span>
         </div>
@@ -622,7 +622,7 @@
 
 </form>
 <div *ngIf="!viewOnly"
-  class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-2 flex justify-between items-center gap-4">
   <div class="sticky-actions-left flex gap-2 flex-grow justify-start">
     <button pButton *ngIf="showCancel" type="button" (click)="onCancel()"
       [label]="translateKey('buttons.cancel', 'Cancel')" icon="pi pi-times" class="p-button"></button>

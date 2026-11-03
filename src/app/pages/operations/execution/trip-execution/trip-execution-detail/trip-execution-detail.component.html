@@ -2,18 +2,15 @@
 
 <div class="p-2 h-[calc(100vh-120px)] flex flex-col">
   <!-- Header / Top Bar -->
-  <div class="flex flex-wrap items-center justify-between gap-3 mb-2 pb-2 border-b border-gray-200">
-    <div class="flex items-center gap-3">
-      <!-- Toggle Left Pane Button -->
-      <p-button icon="pi pi-bars" styleClass="p-button-text p-button-sm text-gray-600 p-0 m-0 w-8 h-8" (onClick)="toggleLeftPane()" [pTooltip]="t('buttons.toggleSidebar', 'Toggle Sidebar')"></p-button>
-
-      <div class="p-2 bg-green-100 rounded-lg text-green-700 flex items-center justify-center cursor-pointer"
+  <div class="flex items-center justify-between gap-3 mb-2 pb-2 border-b border-gray-200">
+    <div class="flex items-center gap-3 flex-nowrap shrink-0">
+      <div class="p-1.5 bg-green-100 rounded-lg text-green-700 flex items-center justify-center cursor-pointer"
            (click)="openVehicleBalance()"
            [pTooltip]="t('buttons.vehicleBalance', 'Vehicle Balance')">
-        <i class="pi pi-truck text-xl"></i>
+        <i class="pi pi-truck text-lg"></i>
       </div>
       <div>
-        <h2 class="text-lg font-bold text-gray-800 m-0">
+        <h2 class="text-base font-bold text-gray-800 m-0 whitespace-nowrap">
           {{ selectedTrip?.tripNumber || '-' }}
         </h2>
       </div>
@@ -29,14 +26,31 @@
       <!-- Point Summary (CN & GHU count) -->
       <div class="flex flex-col ml-3 border-l pl-3 border-gray-300" *ngIf="selectedSegment()">
         <span class="text-[10px] font-semibold text-gray-500 uppercase">{{ t('label.pointSummary', 'Point Summary') }}</span>
-        <span class="text-xs font-bold text-gray-700">
-           {{totalCnAtPoint}} {{ t('label.cns', 'CNs') }} | {{totalGhuAtPoint}} {{ t('label.ghus', 'GHUs') }}
+        <span class="text-xs font-bold text-gray-700 whitespace-nowrap" [pTooltip]="pointGhuSummary.summaryText">
+           {{ totalCnAtPoint }} {{ t('label.cns', 'CNs') }} | 
+           <ng-container *ngIf="pointGhuSummary.totalSerials > 0; else noSerialsPoint">
+             {{ pointGhuSummary.totalSerials }} {{ t('label.serials', 'Serials') }}
+             <span class="text-gray-500 font-normal">({{ pointGhuSummary.totalGhuTypes }} {{ t('label.ghus', 'GHUs') }})</span>
+           </ng-container>
+           <ng-template #noSerialsPoint>
+             {{ pointGhuSummary.totalGhuTypes }} {{ t('label.ghus', 'GHUs') }}
+           </ng-template>
         </span>
       </div>
     </div>
 
     <!-- Top Action Controls -->
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex items-center gap-2 flex-nowrap shrink-0">
+      <!-- Trip Event Button -->
+      <p-button
+        icon="pi pi-calendar"
+        [label]="t('buttons.tripEvent', 'Trip Event')"
+        styleClass="p-button-outlined p-button-primary p-button-sm text-xs"
+        [pTooltip]="t('tooltips.tripEvent', 'Trip Event')"
+        [disabled]="loadingTrip() || loading()"
+        (onClick)="openTripEventDialog()">
+      </p-button>
+
       <!-- Map View Button -->
       <p-button
         icon="pi pi-map"
@@ -46,18 +60,18 @@
         (onClick)="openMapView()">
       </p-button>
 
-      <!-- Dispatched History Button -->
+      <!-- Event History Button -->
       <p-button
         icon="pi pi-history"
         [label]="t('buttons.history', 'History')"
         styleClass="p-button-outlined p-button-secondary p-button-sm text-xs"
-        pTooltip="View Dispatched / Departed History"
+        [pTooltip]="t('tooltips.eventHistory', 'View Event History')"
         (onClick)="openHistoryDialog()">
       </p-button>
 
       <!-- Transhipment Button -->
       <p-button
-        *ngIf="!isTripReachedLastDestination"
+        *ngIf="!isTripReachedLastDestination && !isTripTranshipped"
         icon="pi pi-sort-alt"
         [label]="t('buttons.transhipment', 'Transhipment')"
         styleClass="p-button-outlined p-button-secondary p-button-sm text-xs"
@@ -66,34 +80,18 @@
         (onClick)="openTranshipmentDialog()">
       </p-button>
 
-      <!-- View Mode Toggle (CN Wise vs GHU Wise) -->
-      <div class="flex items-center gap-1 border-l pl-2">
-        <p-button
-          [label]="selectedViewMode() === 'CN' ? t('buttons.ghuWise', 'GHU Wise') : t('buttons.cnWise', 'CN Wise')"
-          [icon]="selectedViewMode() === 'CN' ? 'pi pi-box' : 'pi pi-list'"
-          size="small"
-          styleClass="p-button-sm p-button-outlined text-xs"
-          (onClick)="onViewModeChange(selectedViewMode() === 'CN' ? 'GHU' : 'CN')">
-        </p-button>
-      </div>
     </div>
-  </div>
-
-  <!-- Loading State -->
-  <div *ngIf="loadingTrip()" class="flex justify-center p-8 text-gray-500 flex-1">
-    <i class="pi pi-spin pi-spinner text-2xl mr-2"></i> {{ t('label.loading', 'Loading Trip Execution details...') }}
   </div>
 
   <!-- Main Layout -->
   <div *ngIf="!loadingTrip()" class="flex-1 min-h-0 flex gap-2 pb-2 overflow-hidden w-full">
     
     <!-- LEFT SIDE: Fixed List of Locations -->
-    <div class="h-full bg-white border border-gray-200 rounded-lg shadow-sm flex flex-col overflow-hidden resize-x relative transition-all duration-300" 
-         [ngClass]="showLeftPane() ? 'w-[250px] min-w-[200px] max-w-[50%]' : 'w-0 min-w-0 border-none opacity-0'">
-      <div *ngIf="showLeftPane()" class="flex flex-col w-full h-full min-w-[200px]">
-        <div class="p-2 bg-gray-50 border-b border-gray-200 sticky top-0 z-10 flex justify-between items-center">
+    <div class="h-full bg-white border border-gray-200 rounded-lg shadow-sm flex flex-col overflow-hidden relative shrink-0"
+         [style.width.px]="leftPaneWidth()">
+      <div class="flex flex-col w-full h-full min-w-0">
+        <div class="p-2 bg-gray-50 border-b border-gray-200 sticky top-0 z-10 flex items-center">
           <span class="font-bold text-xs text-gray-700 uppercase">{{ t('label.locations', 'Locations') }}</span>
-          <p-button icon="pi pi-times" styleClass="p-button-text p-button-rounded p-button-sm p-0 w-6 h-6 text-gray-400" (onClick)="toggleLeftPane()"></p-button>
         </div>
         <div class="flex flex-col overflow-y-auto overflow-x-hidden flex-1 hide-scrollbar p-2 gap-2 bg-gray-50/50">
           <div *ngFor="let opt of locationOptions; let idx = index" 
@@ -110,16 +108,18 @@
                </div>
                <div class="flex flex-col flex-1 min-w-0 hide-scrollbar overflow-x-auto">
                  <span class="font-semibold text-xs text-gray-800 whitespace-nowrap" [title]="opt.segment.location || getRouteSegmentName(opt.segment)" [ngClass]="{'text-blue-800': selectedLocation === opt.value}">{{opt.segment.location || getRouteSegmentName(opt.segment)}}</span>
-                 <span *ngIf="isCurrentLocation(idx)" class="text-[10px] font-medium text-blue-600 mt-0.5">{{ t('label.currentLocation', 'Current Location') }}</span>
-                 <span *ngIf="isCompletedLocation(idx)" class="text-[10px] font-medium text-green-600 mt-0.5">{{ t('label.completed', 'Completed') }}</span>
-                 <span *ngIf="isPendingLocation(idx)" class="text-[10px] font-medium text-gray-500 mt-0.5">
+                 <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                   <span *ngIf="isCurrentLocation(idx)" class="text-[10px] font-medium text-blue-600">{{ t('label.currentLocation', 'Current Location') }}</span>
+                   <span *ngIf="isCompletedLocation(idx)" class="text-[10px] font-medium text-green-600">{{ t('label.completed', 'Completed') }}</span>
+                 </div>
+                 <span *ngIf="isPendingLocation(idx) && !isSegmentTranshipped(opt.segment, idx)" class="text-[10px] font-medium text-gray-500 mt-0.5">
                    {{ t('label.pending', 'Pending') }}: <span class="font-bold text-gray-700">{{ getPendingEventForSegment(opt.segment, idx) }}</span>
                  </span>
 
                  <!-- Last Event Info -->
-                 <div *ngIf="opt.segment.lastEventType" class="text-[10px] text-gray-500 mt-0.5">
-                   <span>{{ t('label.lastEvent', 'Last Event') }}: <span class="font-semibold">{{ opt.segment.lastEventType }}</span></span>
-                   <span *ngIf="opt.segment.lastEventAt"> | {{ opt.segment.lastEventAt | date:'dd-MMM-yyyy hh:mm a' }}</span>
+                 <div *ngIf="getSegmentLastEventType(opt.segment, idx)" class="text-[10px] text-gray-500 mt-0.5">
+                   <span>{{ t('label.lastEvent', 'Last Event') }}: <span class="font-semibold">{{ getSegmentLastEventType(opt.segment, idx) }}</span></span>
+                   <span *ngIf="getSegmentLastEventAt(opt.segment, idx)"> | {{ getSegmentLastEventAt(opt.segment, idx) | date:'dd-MMM-yyyy hh:mm a' }}</span>
                  </div>
 
                  <!-- CNs scrollable info -->
@@ -138,6 +138,9 @@
       </div>
     </div>
 
+    <!-- Draggable Separation Line between Locations and Main Content -->
+    <div class="pane-splitter shrink-0" (mousedown)="startResizeLeft($event)" [pTooltip]="'Drag to resize locations pane'" tooltipPosition="right"></div>
+
     <!-- RIGHT SIDE: Main Table Content & Actions -->
     <div class="flex-1 min-w-0 h-full bg-white border border-gray-200 rounded-lg shadow-sm flex flex-col overflow-hidden">
             
@@ -146,7 +149,10 @@
                <span class="font-bold text-gray-800 text-sm">{{ selectedLocationLabel }}</span>
          
          <div class="flex items-center gap-2" *ngIf="selectedSegment() as currentSeg">
-           <ng-container *ngIf="isCurrentLocationSelected()">
+           <span *ngIf="isSegmentTranshipped(currentSeg, currentSegmentRowIndex)" class="text-xs text-purple-700 bg-purple-100 px-2 py-1 rounded font-semibold border border-purple-200">
+             {{ t('info.transhippedTripClosed', 'Trip transhipped - marked as complete') }}
+           </span>
+           <ng-container *ngIf="isCurrentLocationSelected() && !isSegmentTranshipped(currentSeg, currentSegmentRowIndex)">
              <p-button
                *ngIf="isSegmentActionVisible(currentSeg, 'ARRIVE', currentSegmentRowIndex)"
                size="small"
@@ -167,6 +173,26 @@
                (onClick)="openTripExecutionActionDialog(currentSeg, 'DEPARTURE')">
              </p-button>
              <p-button
+               *ngIf="isSegmentActionVisible(currentSeg, 'SKIP', currentSegmentRowIndex)"
+               size="small"
+               icon="pi pi-forward"
+               severity="warn"
+               [label]="t('buttons.skip', 'Skip')"
+               [pTooltip]="t('tooltips.skip', 'Skip')"
+               [disabled]="loadingTrip() || loading()"
+               (onClick)="openTripExecutionActionDialog(currentSeg, 'SKIP')">
+             </p-button>
+
+             <!-- View Mode Toggle (Scan vs CN List) placed after Departure -->
+             <p-button
+               [label]="selectedViewMode() === 'CN' ? t('buttons.scan', 'Scan') : t('buttons.cnList', 'CN List')"
+               [icon]="selectedViewMode() === 'CN' ? 'pi pi-barcode' : 'pi pi-list'"
+               size="small"
+               styleClass="p-button-sm p-button-outlined text-xs"
+               [pTooltip]="selectedViewMode() === 'CN' ? t('tooltips.scanView', 'Switch to Scan (GHU) View') : t('tooltips.cnListView', 'Switch to CN List View')"
+               (onClick)="onViewModeChange(selectedViewMode() === 'CN' ? 'GHU' : 'CN')">
+             </p-button>
+             <p-button
                *ngIf="isSkipVisible(currentSeg, currentSegmentRowIndex)"
                size="small"
                icon="pi pi-forward"
@@ -177,7 +203,7 @@
              </p-button>
            </ng-container>
            
-           <span *ngIf="!isCurrentLocationSelected()" class="text-xs text-orange-600 bg-orange-100 px-2 py-1 rounded font-semibold border border-orange-200">
+           <span *ngIf="!isCurrentLocationSelected() && !isSegmentTranshipped(currentSeg, currentSegmentRowIndex)" class="text-xs text-orange-600 bg-orange-100 px-2 py-1 rounded font-semibold border border-orange-200">
              {{ t('info.actionsOnlyCurrentLocation', 'Actions only available for current location') }}
            </span>
          </div>
@@ -188,61 +214,71 @@
         <div *ngIf="selectedSegment() as currentSeg" class="flex flex-col flex-1 min-h-0">
           <!-- CN Wise View Table -->
           <div *ngIf="selectedViewMode() === 'CN'" class="flex gap-2 flex-1 min-h-0">
-            <!-- CN List Side -->
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col flex-1 min-h-0 transition-all duration-300">
+            <!-- CN List Side (Middle Section: Expanded & Flexible) -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col flex-1 min-h-0 min-w-[320px] transition-all duration-300">
 
       <app-sortable-filter-table
-        class="compact-sft-table flex-1 min-h-0 flex flex-col [&>div.sft-container]:flex-1 [&>div.sft-container]:flex [&>div.sft-container]:flex-col [&_.sft-scroll]:flex-1 [&_.sft-scroll]:overflow-auto"
+        class="compact-sft-table flex-1 min-h-0 flex flex-col [&>div.sft-container]:flex-1 [&>div.sft-container]:flex [&>div.sft-container]:flex-col [&_.sft-scroll]:flex-1 [&_.sft-scroll]:overflow-auto [&_.sft-scroll]:!max-h-none [&_.sft-scroll]:!h-full"
         styleClass="p-datatable-sm text-xs"
         [data]="filteredSegmentCnList"
         [columns]="cnColumns"
+        [rowsVisible]="0"
         [actionTemplate]="cnActionTpl"
         [actionHeader]="t('label.actions', 'Actions')"
-        [cellTemplates]="{'sequence': cnSequenceTpl, 'cnNumber': cnNumberTpl}"
+        [cellTemplates]="{'cnNumber': cnNumberTpl, 'ghuSummary': cnGhuSummaryTpl}"
         [rowClickable]="true"
         (rowClick)="onCnRowClick($event)"
         [paginator]="false"
-        [download]="false"
+        [download]="showTableExport"
         [exportFileName]="'cn-details-export'"
         [emptyMessage]="t('empty.cns', 'No CNs found for this location.')">
       </app-sortable-filter-table>
             </div>
             
-            <!-- Right Pane for GHU Details & POD Info -->
-            <div *ngIf="selectedCnForRightPane() as selectedCn" class="w-[350px] bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col min-h-0 transition-all duration-300">
+            <!-- Draggable Separation Line between CN Table and Right Details Pane -->
+            <div *ngIf="selectedCnForRightPane()" class="pane-splitter shrink-0" (mousedown)="startResizeRight($event)" [pTooltip]="'Drag to resize details pane'" tooltipPosition="left"></div>
+
+            <!-- Right Pane for GHU Details & POD Info (Reduced & Resizable) -->
+            <div *ngIf="selectedCnForRightPane() as selectedCn" 
+                 class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col min-h-0 shrink-0 transition-all duration-300"
+                 [style.width.px]="rightPaneWidth()">
               <div class="p-3 border-b border-gray-200 bg-gray-50 flex flex-col gap-2">
                 <div class="flex items-center gap-1">
                   <h3 class="font-bold text-gray-800 text-sm m-0">{{ t('label.ghuDetails', 'GHU Details') }}</h3>
                   <span class="text-sm font-medium text-gray-600">({{ t('label.cn', 'CN') }}: <span class="text-blue-700">{{ getConsignmentNumber(selectedCn) }}</span>)</span>
                 </div>
-                <div class="flex gap-4 text-xs text-gray-500">
+                <div class="flex items-center gap-3 text-xs text-gray-500 flex-wrap">
                   <span class="flex items-center gap-1" [pTooltip]="t('label.weight', 'Weight')" tooltipPosition="top">
                     <i class="pi pi-box text-gray-400"></i> {{ getCnProperty(selectedCn, 'totalWeight') | number:'1.0-2' }} Ton
                   </span>
                   <span class="flex items-center gap-1" [pTooltip]="t('label.volume', 'Volume')" tooltipPosition="top">
                     <i class="pi pi-clone text-gray-400"></i> {{ getCnProperty(selectedCn, 'totalVolume') | number:'1.0-2' }} CFT
                   </span>
+                  <span *ngIf="getCnGhuSummary(selectedCn, currentSeg) as cnSum" class="font-bold text-blue-700 whitespace-nowrap" [pTooltip]="cnSum.summaryText">
+                    <ng-container *ngIf="cnSum.totalSerials > 0; else noSerialsHeader">
+                      {{ cnSum.totalSerials }} {{ t('label.serials', 'Serials') }} ({{ cnSum.totalGhuTypes }} {{ t('label.ghus', 'GHUs') }})
+                    </ng-container>
+                    <ng-template #noSerialsHeader>
+                      {{ cnSum.totalGhuTypes }} {{ t('label.ghus', 'GHUs') }}
+                    </ng-template>
+                  </span>
                 </div>
               </div>
-              <div class="flex-1 overflow-auto p-2">
-                <div class="rounded-lg border border-gray-200 overflow-hidden">
-                  <table class="w-full text-xs text-left border-collapse">
-                    <thead>
-                      <tr class="bg-gray-100 border-b border-gray-200">
-                        <th class="p-2 font-semibold text-gray-700">{{ t('label.ghuName', 'GHU Name') }}</th>
-                        <th class="p-2 font-semibold text-gray-700">{{ t('label.ghuNumber', 'GHU #') }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr *ngFor="let ghu of getGhuObjectsForConsignment(selectedCn, currentSeg)" class="border-b border-gray-100 hover:bg-gray-50">
-                        <td class="p-2 text-gray-800">{{ ghu.nameCode || ghu.name || '-' }}</td>
-                        <td class="p-2 text-gray-600">{{ ghu.number || '-' }}</td>
-                      </tr>
-                      <tr *ngIf="getGhuObjectsForConsignment(selectedCn, currentSeg).length === 0">
-                        <td colspan="2" class="p-4 text-center text-gray-500">{{ t('empty.ghus', 'No GHUs found for this CN.') }}</td>
-                      </tr>
-                    </tbody>
-                  </table>
+              <div class="flex-1 overflow-hidden p-1.5 flex flex-col min-h-0 h-full">
+                <div class="rounded-lg border border-gray-200 overflow-hidden flex-1 flex flex-col min-h-0 h-full">
+                  <app-sortable-filter-table
+                    class="compact-sft-table flex-1 min-h-0 flex flex-col h-full [&>div.sft-container]:flex-1 [&>div.sft-container]:flex [&>div.sft-container]:flex-col [&>div.sft-container]:h-full [&_.sft-scroll]:flex-1 [&_.sft-scroll]:overflow-auto [&_.sft-scroll]:!max-h-none [&_.sft-scroll]:!h-full"
+                    styleClass="p-datatable-sm text-xs"
+                    [data]="getGhuObjectsForConsignment(selectedCn, currentSeg)"
+                    [columns]="ghuDetailsColumns"
+                    [actionTemplate]="ghuDetailsActionTpl"
+                    [actionHeader]="t('label.actions', 'Actions')"
+                    [rowsVisible]="0"
+                    [paginator]="false"
+                    [download]="showTableExport"
+                    [exportFileName]="'ghu-label-details-export'"
+                    [emptyMessage]="t('empty.ghus', 'No GHUs found for this CN.')">
+                  </app-sortable-filter-table>
                 </div>
               </div>
               <div class="p-3 border-t border-gray-200 bg-gray-50 flex flex-col gap-2 mt-auto" *ngIf="isPodButtonVisible(selectedCn, currentSeg)">
@@ -300,21 +336,36 @@
             </div>
 
       <!-- Cell Templates for CN View -->
-      <ng-template #cnSequenceTpl let-row let-i="rowIndex">
-        <div class="text-center">{{ i + 1 }}</div>
-      </ng-template>
       <ng-template #cnNumberTpl let-row>
         <span class="font-medium text-blue-700">{{ getConsignmentNumber(row) }}</span>
+      </ng-template>
+      <ng-template #cnGhuSummaryTpl let-row>
+        <div class="flex items-center gap-1.5 flex-wrap py-0.5">
+          <ng-container *ngIf="getCnGhuSummary(row, selectedSegment()) as summary">
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold"
+                  [ngClass]="(summary.totalSerials > 0 || summary.totalGhuTypes > 0) ? 'bg-blue-50 text-blue-700 border border-blue-200 cursor-pointer' : 'bg-gray-100 text-gray-500 border border-gray-200'"
+                  [pTooltip]="(summary.totalSerials > 0 || summary.totalGhuTypes > 0) ? summary.summaryText : ''"
+                  tooltipPosition="top">
+              <ng-container *ngIf="summary.totalSerials > 0; else noSerialsRow">
+                {{ summary.totalSerials }} {{ t('label.serials', 'Serials') }} ({{ summary.totalGhuTypes }} {{ t('label.ghus', 'GHUs') }})
+              </ng-container>
+              <ng-template #noSerialsRow>
+                {{ summary.totalGhuTypes }} {{ t('label.ghus', 'GHUs') }}
+              </ng-template>
+            </span>
+          </ng-container>
+        </div>
       </ng-template>
       
       <!-- Action Template for CN View -->
       <ng-template #cnActionTpl let-cnItem>
-        <div class="flex justify-center gap-2">
+        <div class="flex items-center justify-center gap-1.5 flex-nowrap shrink-0">
           <p-button
             *ngIf="isCnRowActionVisible(cnItem, 'LOAD')"
             size="small"
             icon="pi pi-upload"
             [label]="t('buttons.load', 'Load')"
+            styleClass="p-button-sm text-xs py-1 px-2"
             [disabled]="loadingTrip() || loading()"
             (onClick)="openTripExecutionActionDialog(currentSeg, 'LOAD', getConsignmentNumber(cnItem))">
           </p-button>
@@ -323,20 +374,36 @@
             size="small"
             icon="pi pi-download"
             [label]="t('buttons.unload', 'Unload')"
+            styleClass="p-button-sm text-xs py-1 px-2"
             [disabled]="loadingTrip() || loading()"
             (onClick)="openTripExecutionActionDialog(currentSeg, 'UNLOAD', getConsignmentNumber(cnItem))">
           </p-button>
-          <button type="button" class="p-button p-component p-button-icon-only p-button-danger p-button-sm"
-            [pTooltip]="t('buttons.history', 'History')" (click)="openGhuHistory(null, getConsignmentNumber(cnItem))">
-            <i class="p-button-icon pi pi-exclamation-triangle"></i>
+          <button type="button"
+            [class]="getCnDepsCount(cnItem) > 0 ? 'p-button p-component p-button-danger p-button-sm h-7 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0' : 'p-button p-component p-button-success p-button-sm h-7 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0'"
+            [pTooltip]="t('buttons.depsHistory', 'DEPS History')" (click)="openGhuHistory(null, getConsignmentNumber(cnItem))">
+            <i class="p-button-icon pi pi-exclamation-triangle text-xs"></i>
+            <span class="text-[11px] font-semibold">({{ getCnDepsCount(cnItem) }})</span>
           </button>
           <button
             *ngIf="isPodButtonVisible(cnItem, currentSeg)"
             type="button"
-            [class]="isPodSubmittedForCn(cnItem, currentSeg) ? 'p-button p-component p-button-icon-only p-button-success p-button-sm' : 'p-button p-component p-button-icon-only p-button-help p-button-sm'"
+            [class]="isPodSubmittedForCn(cnItem, currentSeg) ? 'p-button p-component p-button-icon-only p-button-success p-button-sm w-7 h-7 p-0 shrink-0' : 'p-button p-component p-button-icon-only p-button-help p-button-sm w-7 h-7 p-0 shrink-0'"
             [pTooltip]="isPodSubmittedForCn(cnItem, currentSeg) ? t('buttons.podSubmitted', 'POD Submitted') : t('buttons.uploadPod', 'Upload POD')"
             (click)="openDedicatedPodDialogForCn(cnItem)">
-            <i class="p-button-icon pi pi-file-arrow-up"></i>
+            <i class="p-button-icon pi pi-file-arrow-up text-xs"></i>
+          </button>
+        </div>
+      </ng-template>
+
+      <!-- Action Template for GHU Details in Right Pane -->
+      <ng-template #ghuDetailsActionTpl let-ghuRow>
+        <div class="flex items-center justify-center">
+          <button type="button"
+            [class]="getGhuSerialDepsCount(ghuRow.ghuNumber, getSelectedRightPaneCnNumber(), ghuRow.depsCount) > 0 ? 'p-button p-component p-button-danger p-button-sm h-6 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0' : 'p-button p-component p-button-success p-button-sm h-6 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0'"
+            [pTooltip]="t('buttons.damagePilferage', 'Damage / Pilferage')"
+            (click)="openDepsDialog(ghuRow.ghuNumber, getSelectedRightPaneCnNumber(), 'Damage')">
+            <i class="p-button-icon pi pi-exclamation-triangle" style="font-size: 0.75rem;"></i>
+            <span class="text-[10px] font-semibold">({{ getGhuSerialDepsCount(ghuRow.ghuNumber, getSelectedRightPaneCnNumber(), ghuRow.depsCount) }})</span>
           </button>
         </div>
       </ng-template>
@@ -364,8 +431,8 @@
             [rounded]="true">
           </p-tag>
 
-          <span *ngIf="lastScannedGhu()" class="text-sm font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded">
-            {{ t('label.lastScanned', 'Last Scanned:') }} <span class="font-bold text-gray-800">{{ lastScannedGhu() }}</span>
+          <span *ngIf="scannerBuffer() || lastScannedGhu()" class="text-sm font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded">
+            {{ scannerBuffer() ? t('label.typing', 'Typing:') : t('label.lastScanned', 'Last Scanned:') }} <span class="font-bold text-gray-800">{{ scannerBuffer() || lastScannedGhu() }}</span>
           </span>
         </div>
 
@@ -411,14 +478,14 @@
             [headerCheckboxDisabled]="!hasArrivedAtSegment() || pendingGhuList().length === 0"
             (headerCheckboxToggle)="onToggleAllPendingChange()"
             [paginator]="false"
-            [download]="true"
+            [download]="showTableExport"
             [exportFileName]="'pending-ghu-export'"
             [emptyMessage]="t('empty.pendingGhus', 'No pending GHUs found.')">
           </app-sortable-filter-table>
 
           <!-- Cell Templates for Pending GHU -->
           <ng-template #pendingCheckboxTpl let-row>
-            <div class="text-center">
+            <div class="flex items-center justify-center w-auto py-0.5">
               <p-checkbox [binary]="true" [ngModel]="selectedPendingGhus().has(row.ghuNumber)" (onChange)="togglePendingGhu(row.ghuNumber, $event.checked)" [disabled]="!hasArrivedAtSegment()"></p-checkbox>
             </div>
           </ng-template>
@@ -443,23 +510,25 @@
             [headerCheckboxDisabled]="!hasArrivedAtSegment() || getUnsavedScannedCount() === 0"
             (headerCheckboxToggle)="onToggleAllScannedChange()"
             [paginator]="false"
-            [download]="true"
+            [download]="showTableExport"
             [exportFileName]="'scanned-ghu-export'"
             [emptyMessage]="t('empty.scannedGhus', 'No GHUs scanned yet.')">
           </app-sortable-filter-table>
 
           <!-- Cell Templates for Scanned GHU -->
           <ng-template #scannedHeaderCheckboxTpl let-column>
-            <div class="flex items-center pl-2 w-full" (click)="$event.stopPropagation()">
+            <div class="flex items-center justify-start w-auto" (click)="$event.stopPropagation()">
               <p-checkbox [binary]="true" [ngModel]="getUnsavedScannedCount() > 0 && selectedScannedGhus().size === getUnsavedScannedCount()" (ngModelChange)="onToggleAllScannedChange()" [disabled]="!hasArrivedAtSegment() || getUnsavedScannedCount() === 0"></p-checkbox>
             </div>
           </ng-template>
           <ng-template #scannedCheckboxTpl let-row>
-            <div class="flex items-center gap-2 pl-2">
+            <div class="flex items-center gap-1.5 w-auto py-0.5">
               <p-checkbox [binary]="true" [ngModel]="selectedScannedGhus().has(row.ghuNumber)" (onChange)="toggleScannedGhu(row.ghuNumber, $event.checked)" [disabled]="!hasArrivedAtSegment() || isCnSaved(row.cnNumber, ghuViewMode())"></p-checkbox>
-              <button type="button" class="p-button p-component p-button-icon-only p-button-danger p-button-sm h-6 w-6"
+              <button type="button"
+                [class]="getGhuSerialDepsCount(row.ghuNumber, row.cnNumber) > 0 ? 'p-button p-component p-button-danger p-button-sm h-6 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0' : 'p-button p-component p-button-success p-button-sm h-6 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0'"
                 [pTooltip]="t('buttons.damagePilferage', 'Damage / Pilferage')" [disabled]="!hasArrivedAtSegment()" (click)="openDepsDialog(row.ghuNumber, row.cnNumber, 'Damage')">
                 <i class="p-button-icon pi pi-exclamation-triangle" style="font-size: 0.75rem;"></i>
+                <span class="text-[10px] font-semibold">({{ getGhuSerialDepsCount(row.ghuNumber, row.cnNumber) }})</span>
               </button>
             </div>
           </ng-template>
@@ -500,49 +569,64 @@
   [visible]="showMapViewDialog()"
   (visibleChange)="showMapViewDialog.set($event)"
   [points]="routeMapPoints()"
+  [vehicleMarker]="vehicleMapMarker()"
   [mode]="'route'"
   [showRouteList]="false"
   [showRouteSummary]="false"
   [title]="t('dialogs.mapView', 'Map View - Points Progress')">
 </app-dynamic-map-viewer>
 
-<!-- History Modal (Departed Locations) -->
+<!-- Event History Modal -->
 <p-dialog
   [(visible)]="showHistoryDialog"
   [modal]="true"
-  [header]="t('dialogs.history', 'Dispatched / Departed History')"
-  [style]="{ width: '80vw', maxWidth: '1000px' }"
+  [header]="t('dialogs.eventHistory', 'Event History')"
+  [style]="{ width: '85vw', maxWidth: '1100px' }"
   (onHide)="closeHistoryDialog()">
-  <p-table [value]="departedHistorySegments" styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped">
-    <ng-template pTemplate="header">
-      <tr>
-        <th class="w-12 text-center">Seq</th>
-        <th>{{ t('label.location', 'Location') }}</th>
-        <th>{{ t('label.lastEvent', 'Last Event') }}</th>
-        <th>{{ t('label.lastEventAt', 'Last Event Date') }}</th>
-        <th>{{ t('label.departedAt', 'Departed Date') }}</th>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="body" let-seg>
-      <tr>
-        <td class="text-center">{{ seg.sequence || '-' }}</td>
-        <td class="font-semibold">{{ seg.location || getRouteSegmentName(seg) }}</td>
-        <td>
-          <p-tag *ngIf="seg.lastEventType" [value]="seg.lastEventType" severity="info"></p-tag>
-          <span *ngIf="!seg.lastEventType">-</span>
-        </td>
-        <td>{{ seg.lastEventAt ? (seg.lastEventAt | date:'dd-MMM-yyyy hh:mm a') : '-' }}</td>
-        <td>{{ seg.vehicleDepartedAt ? (seg.vehicleDepartedAt | date:'dd-MMM-yyyy hh:mm a') : '-' }}</td>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="emptymessage">
-      <tr>
-        <td colspan="5" class="text-center p-4 text-gray-500">
-          {{ t('empty.history', 'No departed history found.') }}
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
+  <div class="h-[60vh] flex flex-col min-h-0 overflow-hidden">
+    <app-sortable-filter-table
+      class="compact-sft-table flex-1 min-h-0 flex flex-col h-full [&>div.sft-container]:flex-1 [&>div.sft-container]:flex [&>div.sft-container]:flex-col [&>div.sft-container]:h-full [&_.sft-scroll]:flex-1 [&_.sft-scroll]:overflow-auto [&_.sft-scroll]:!max-h-none [&_.sft-scroll]:!h-full"
+      styleClass="p-datatable-sm text-xs"
+      [data]="historyItems"
+      [columns]="eventHistoryColumns"
+      [cellTemplates]="{
+        'eventType': historyEventTypeTpl,
+        'cnNumber': historyCnNumberTpl,
+        'eventDateTime': historyEventDateTimeTpl
+      }"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[10, 20, 50]"
+      [download]="true"
+      [exportFileName]="'trip-event-history-export'"
+      [emptyMessage]="t('empty.eventHistory', 'No events found.')">
+    </app-sortable-filter-table>
+  </div>
+
+  <ng-template #historyEventTypeTpl let-item>
+    <div class="flex justify-center w-full">
+      <p-tag *ngIf="item.eventType && item.eventType !== '-'" [value]="item.eventType" [severity]="getEventSeverity(item.eventType)"></p-tag>
+      <span *ngIf="!item.eventType || item.eventType === '-'">-</span>
+    </div>
+  </ng-template>
+
+  <ng-template #historyCnNumberTpl let-item>
+    <div *ngIf="item.cnNumber && item.cnNumber !== '-'">
+      <span class="font-medium text-blue-700">{{ item.cnNumber }}</span>
+      <span *ngIf="item.qty != null && item.qty !== '-'" class="text-xs text-gray-500 block">
+        Qty: {{ item.qty }}
+      </span>
+      <span *ngIf="item.ghuSummary" class="text-xs text-gray-500 block" [title]="item.ghuSummary">
+        GHU: {{ item.ghuSummary }}
+      </span>
+    </div>
+    <span *ngIf="!item.cnNumber || item.cnNumber === '-'" class="text-gray-400">-</span>
+  </ng-template>
+
+  <ng-template #historyEventDateTimeTpl let-item>
+    <span>{{ item.eventDateTime ? (item.eventDateTime | date:'dd-MMM-yyyy hh:mm a') : '-' }}</span>
+  </ng-template>
+
   <ng-template pTemplate="footer">
     <p-button [label]="t('buttons.close', 'Close')" icon="pi pi-times" styleClass="p-button-secondary" (onClick)="closeHistoryDialog()"></p-button>
   </ng-template>
@@ -659,9 +743,11 @@
                 </td>
                 <td class="p-2 text-center">
                   <div class="flex justify-center gap-1">
-                    <button type="button" class="p-button p-component p-button-icon-only p-button-danger p-button-sm"
+                    <button type="button"
+                      [class]="getGhuSerialDepsCount(g.ghuNumber, g.cnNumber) > 0 ? 'p-button p-component p-button-danger p-button-sm h-6 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0' : 'p-button p-component p-button-success p-button-sm h-6 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0'"
                       [pTooltip]="t('buttons.damagePilferage', 'Damage / Pilferage')" (click)="openDepsDialog(g.ghuNumber, g.cnNumber, 'Damage')">
-                      <i class="p-button-icon pi pi-exclamation-triangle"></i>
+                      <i class="p-button-icon pi pi-exclamation-triangle text-xs"></i>
+                      <span class="text-[10px] font-semibold">({{ getGhuSerialDepsCount(g.ghuNumber, g.cnNumber) }})</span>
                     </button>
                   </div>
                 </td>
@@ -818,9 +904,11 @@
               </td>
               <td class="p-2 text-center">
                 <div class="flex justify-center gap-1">
-                  <button type="button" class="p-button p-component p-button-icon-only p-button-danger p-button-sm"
+                  <button type="button"
+                    [class]="getGhuSerialDepsCount(ghu, currentGhuCnNumber()) > 0 ? 'p-button p-component p-button-danger p-button-sm h-6 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0' : 'p-button p-component p-button-success p-button-sm h-6 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0'"
                     [pTooltip]="t('buttons.damagePilferage', 'Damage / Pilferage')" (click)="openDepsDialog(ghu, currentGhuCnNumber(), 'Damage')">
-                    <i class="p-button-icon pi pi-exclamation-triangle"></i>
+                    <i class="p-button-icon pi pi-exclamation-triangle text-xs"></i>
+                    <span class="text-[10px] font-semibold">({{ getGhuSerialDepsCount(ghu, currentGhuCnNumber()) }})</span>
                   </button>
                 </div>
               </td>
@@ -875,7 +963,7 @@
       <p-button type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" styleClass="p-button-text"
         [disabled]="loading()" (onClick)="closeTripExecutionActionDialog()">
       </p-button>
-      <p-button type="submit" [label]="currentAction() === 'LOAD' ? t('buttons.load', 'Load') : (currentAction() === 'UNLOAD' ? t('buttons.unload', 'Unload') : t('buttons.save', 'Save'))" icon="pi pi-check" [loading]="loading()"
+      <p-button type="submit" [label]="currentAction() === 'LOAD' ? t('buttons.load', 'Load') : (currentAction() === 'UNLOAD' ? t('buttons.unload', 'Unload') : (currentAction() === 'SKIP' ? t('buttons.skip', 'Skip') : t('buttons.save', 'Save')))" icon="pi pi-check" [loading]="loading()"
         (onClick)="submitTripExecutionAction()">
       </p-button>
     </div>
@@ -902,9 +990,11 @@
           <span class="text-sm font-medium">{{ ghu }}</span>
         </div>
         <div class="flex gap-1">
-          <button type="button" class="p-button p-component p-button-icon-only p-button-danger p-button-sm"
+          <button type="button"
+            [class]="getGhuSerialDepsCount(ghu, currentGhuCnNumber()) > 0 ? 'p-button p-component p-button-danger p-button-sm h-6 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0' : 'p-button p-component p-button-success p-button-sm h-6 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0'"
             [pTooltip]="t('buttons.damagePilferage', 'Damage / Pilferage')" (click)="openDepsDialog(ghu, currentGhuCnNumber(), 'Damage')">
-            <i class="p-button-icon pi pi-exclamation-triangle"></i>
+            <i class="p-button-icon pi pi-exclamation-triangle text-xs"></i>
+            <span class="text-[10px] font-semibold">({{ getGhuSerialDepsCount(ghu, currentGhuCnNumber()) }})</span>
           </button>
         </div>
       </div>
@@ -940,8 +1030,15 @@
     </div>
 
     <div class="form-field">
-      <label class="form-label">{{ t('label.ghuNumber', 'GHU Number') }}</label>
-      <input pInputText [value]="selectedGhuForDamage()" [disabled]="true" class="w-full" />
+      <label class="form-label">{{ t('label.ghuNumber', 'GHU Number') }} <span class="text-red-500">*</span></label>
+      <input pInputText [ngModel]="selectedGhuForDamage()" (ngModelChange)="selectedGhuForDamage.set($event)"
+        [disabled]="isGhuFieldDisabled()"
+        [placeholder]="t('placeholder.enterGhuNumber', 'Enter GHU Number')"
+        [ngClass]="{ 'ng-invalid ng-dirty': isGhuNumberBlank(selectedGhuForDamage()) }"
+        class="w-full" />
+      <small class="text-red-500 block text-xs mt-0.5" *ngIf="isGhuNumberBlank(selectedGhuForDamage())">
+        {{ t('errorMessages.ghuNumberRequired', 'GHU Number is required to save DEPS case.') }}
+      </small>
     </div>
 
     <div class="form-field">
@@ -1061,7 +1158,7 @@
       </p-button>
       <p-button [label]="t('buttons.confirm', 'Confirm')" icon="pi pi-check" styleClass="p-button-danger"
         [loading]="isMarkingDamage()"
-        [disabled]="!damageDialogData.incidentDateTime || !damageDialogData.damageRemark || !damageDialogData.damageType || !damageDialogData.damageSeverity || isMarkingDamage()"
+        [disabled]="isGhuNumberBlank(selectedGhuForDamage()) || !damageDialogData.incidentDateTime || !damageDialogData.damageRemark || !damageDialogData.damageType || !damageDialogData.damageSeverity || isMarkingDamage()"
         (onClick)="confirmDamage()">
       </p-button>
     </div>
@@ -1169,7 +1266,7 @@
 </p-dialog>
 
 <!-- Trip Transhipment Dialog -->
-<app-trip-transhipment #tripTranshipment></app-trip-transhipment>
+<app-trip-transhipment #tripTranshipment (onTranshipmentComplete)="onTranshipmentComplete($event)"></app-trip-transhipment>
 
 <!-- Vehicle Balance Dialog -->
 <p-dialog [visible]="showVehicleBalanceDialog()" (visibleChange)="showVehicleBalanceDialog.set($event)"
@@ -1297,3 +1394,148 @@
     </div>
   </ng-template>
 </p-dialog>
+
+<!-- Trip Event Dialog -->
+<p-dialog [(visible)]="showTripEventDialog" (onHide)="closeTripEventDialog()" [modal]="true" [closable]="true" [draggable]="true" [resizable]="false"
+  [style]="{width: '620px'}">
+
+  <ng-template pTemplate="header">
+    <div class="flex items-center justify-between w-full mr-4">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-semibold text-blue-700 uppercase tracking-wider">{{ t('label.lastEvent', 'Last Event') }}:</span>
+        <span class="font-bold text-blue-900" *ngIf="lastSubEventName">{{ lastSubEventName }}</span>
+        <span class="text-gray-500 italic text-sm" *ngIf="!lastSubEventName">{{ t('label.none', 'None') }}</span>
+      </div>
+      <p-button type="button" icon="pi pi-history"
+        [label]="t('buttons.viewHistory', 'View History')"
+        styleClass="p-button-outlined p-button-sm p-button-primary text-xs"
+        (onClick)="openTripEventHistoryDialog()">
+      </p-button>
+    </div>
+  </ng-template>
+
+  <form *ngIf="showTripEventDialog" [formGroup]="tripEventForm">
+    <div class="grid grid-cols-2 gap-4 pt-3 pb-2">
+
+      <!-- Event Name Dropdown -->
+      <div class="form-field">
+        <label for="eventName" class="form-label">
+          {{ t('label.eventName', 'Event Name') }} <span style="color: rgb(5, 4, 4)">*</span>
+        </label>
+        <app-lazy-dropdown [endpoint]="eventEndpoint" [payload]="eventPayload" [optionLabel]="'nameCode'"
+          [optionValue]="'id'" [labelField]="'nameCode'" [value]="tripEventForm.get('eventName')?.value"
+          [placeholder]="t('placeholder.selectEventName', 'Select event name')"
+          (valueChange)="tripEventForm.get('eventName')?.setValue($event); onEventChange($event)">
+        </app-lazy-dropdown>
+        <small class="text-red-500"
+          *ngIf="tripEventForm.get('eventName')?.invalid && tripEventForm.get('eventName')?.touched">
+          {{ t('errorMessages.eventNameRequired', 'Event name is required') }}
+        </small>
+      </div>
+
+      <!-- Sub Event Dropdown -->
+      <div class="form-field">
+        <label for="subEventId" class="form-label">
+          {{ t('label.subEvent', 'Sub Event') }}
+        </label>
+        <app-lazy-dropdown [endpoint]="subEventEndpoint" [payload]="subEventPayload"
+          [disabled]="!tripEventForm.get('eventName')?.value" [optionLabel]="'nameCode'"
+          [optionValue]="'id'" [labelField]="'nameCode'" [value]="tripEventForm.get('subEventId')?.value"
+          [placeholder]="t('placeholder.selectSubEvent', 'Select Sub Event')"
+          (valueChange)="tripEventForm.get('subEventId')?.setValue($event)">
+        </app-lazy-dropdown>
+      </div>
+
+      <!-- Event Date Field -->
+      <div class="form-field">
+        <label for="eventDate" class="form-label"> {{ t('label.eventDate', 'Event Date') }} <span
+            style="color: black">*</span></label>
+        <p-datepicker id="eventDate" appendTo="body" formControlName="eventDate" [showIcon]="true" dateFormat="dd-M-yy" [showTime]="true" [showOnFocus]="false" [hourFormat]="'12'" [maxDate]="maxDate"
+          [placeholder]="t('placeholder.selectEventDate', 'Select Event Date')" class="w-full" [style]="{'width': '100%'}">
+        </p-datepicker>
+      </div>
+
+      <!-- Event Description Field -->
+      <div class="form-field">
+        <label for="remark" class="form-label">
+          {{ t('label.remarks', 'Remark') }}
+        </label>
+        <input pInputText type="text" formControlName="remark"
+          [placeholder]="t('placeholder.enterRemarks', 'Enter Remarks')" class="w-full border rounded-md" />
+      </div>
+
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <p-button [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" (onClick)="closeTripEventDialog()"
+        styleClass="p-button-text">
+      </p-button>
+      <p-button [label]="t('buttons.submit', 'Submit')" icon="pi pi-check" (onClick)="submitTripEvent()"
+        [disabled]="tripEventForm.invalid || loading()">
+      </p-button>
+    </div>
+  </ng-template>
+
+</p-dialog>
+
+<!-- Trip Event History Dialog -->
+<p-dialog [(visible)]="showTripEventHistoryDialog" (onHide)="closeTripEventHistoryDialog()" [modal]="true" [closable]="true" [draggable]="true" [resizable]="false"
+  [style]="{width: '800px'}">
+  <ng-template pTemplate="header">
+    <div class="flex items-center gap-2 text-lg font-bold text-gray-800">
+      <span>{{ t('dialogs.tripEventHistory', 'Trip Event History') }}</span>
+      <span *ngIf="selectedTrip?.tripNumber || selectedTrip?.id" class="text-blue-700 font-bold">
+        - {{ selectedTrip?.tripNumber || selectedTrip?.id }}
+      </span>
+    </div>
+  </ng-template>
+  <div class="p-4">
+
+    <p-table [value]="tripEventHistoryList" [responsiveLayout]="'scroll'" styleClass="p-datatable-sm p-datatable-gridlines">
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width: 50px;">#</th>
+          <th>{{ t('label.eventName', 'Event Name') }}</th>
+          <th>{{ t('label.subEvent', 'Sub Event') }}</th>
+          <th>{{ t('label.eventCode', 'Event Code') }}</th>
+          <th>{{ t('label.eventDate', 'Event Date') }}</th>
+          <th>{{ t('label.remark', 'Remark') }}</th>
+          <th>{{ t('label.createdBy', 'Created By') }}</th>
+          <th>{{ t('label.createdAt', 'Created At') }}</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-item let-i="rowIndex">
+        <tr>
+          <td>{{ i + 1 }}</td>
+          <td>
+            <span class="font-semibold text-blue-800">{{ item.eventName || item.event?.nameCode || item.eventCode }}</span>
+          </td>
+          <td>{{ getSubEventNames(item) }}</td>
+          <td>{{ item.eventCode || '-' }}</td>
+          <td>{{ item.eventDate ? (item.eventDate | date:'dd-MMM-yyyy HH:mm') : '-' }}</td>
+          <td>{{ item.remark || '-' }}</td>
+          <td>{{ item.createdBy || '-' }}</td>
+          <td>{{ item.createdAt ? (item.createdAt | date:'dd-MMM-yyyy HH:mm') : '-' }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="8" class="text-center p-4 text-gray-500">
+            {{ t('info.noEventHistoryFound', 'No event history found.') }}
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end">
+      <p-button [label]="t('buttons.close', 'Close')" icon="pi pi-times" (onClick)="closeTripEventHistoryDialog()"
+        styleClass="p-button-secondary">
+      </p-button>
+    </div>
+  </ng-template>
+</p-dialog>
+

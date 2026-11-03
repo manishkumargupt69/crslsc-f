@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
@@ -6,6 +6,7 @@ import { CalendarModule } from 'primeng/calendar';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { primeNgModules } from '@/importPrimeNg';
+import { TranslationService } from '@/core/i18n/translation.service';
 
 interface ConversionItem {
   cnNumber: string;
@@ -30,6 +31,8 @@ interface ConversionItem {
   styleUrls: ['./freight-conversion.component.scss']
 })
 export class FreightConversionComponent implements OnInit {
+  private translationService = inject(TranslationService);
+  readonly t = this.translationService.translate.bind(this.translationService);
   conversionList: ConversionItem[] = [];
   tripNumber: string = '';
   fromLocation: string = '';
@@ -48,6 +51,6 @@ export class FreightConversionComponent implements OnInit {
 
   onConvert() {
     // Demo: just alert
-    alert('Freight conversion done!');
+    alert(this.t('freightConversion.alertDone', 'Freight conversion done!'));
   }
 }

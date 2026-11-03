@@ -8,8 +8,8 @@
           <i class="pi pi-truck text-white text-xl"></i>
         </div>
         <div class="flex flex-col">
-          <span class="uppercase font-bold text-slate-800 text-base">Fleet Operation Dashboard</span>
-          <span class="text-xs text-slate-400 font-normal">Real-time fleet monitoring &amp; status tracking</span>
+          <span class="uppercase font-bold text-slate-800 text-base">{{ t('label.fleetOperationDashboard', 'Fleet Operation Dashboard') }}</span>
+          <span class="text-xs text-slate-400 font-normal">{{ t('info.fleetMonitoringSubtitle', 'Real-time fleet monitoring & status tracking') }}</span>
         </div>
       </h1>
     </div>
@@ -22,12 +22,12 @@
         type="button"
         icon="pi pi-refresh"
         class="p-button-rounded p-button-text p-button-secondary p-button-sm"
-        pTooltip="Refresh Dashboard"
+        [pTooltip]="t('tooltips.refreshDashboard', 'Refresh Dashboard')"
         tooltipPosition="bottom"
         (click)="loadCardSummary()"
       ></button>
       <div class="hidden md:flex flex-col text-right border-l pl-3">
-        <p class="text-xs text-slate-400 m-0">Today</p>
+        <p class="text-xs text-slate-400 m-0">{{ t('label.today', 'Today') }}</p>
         <p class="text-sm font-medium text-slate-700 m-0">{{ todayDate }}</p>
       </div>
     </div>
@@ -37,7 +37,7 @@
   <div *ngIf="isCardLoading" class="flex items-center justify-center py-10">
     <div class="text-center">
       <div class="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-orange-500 mb-3"></div>
-      <p class="text-slate-600 font-medium text-sm">Loading fleet metrics...</p>
+      <p class="text-slate-600 font-medium text-sm">{{ t('info.loadingFleetMetrics', 'Loading fleet metrics...') }}</p>
     </div>
   </div>
 
@@ -45,11 +45,11 @@
   <div *ngIf="cardError && !isCardLoading" class="bg-red-50 border-l-4 border-red-500 p-3 mb-4 rounded-lg shadow-sm">
     <div class="flex items-center justify-between">
       <div>
-        <p class="text-red-700 font-semibold m-0">Error Loading Data</p>
+        <p class="text-red-700 font-semibold m-0">{{ t('error.errorLoadingData', 'Error Loading Data') }}</p>
         <p class="text-red-600 text-sm m-0">{{ cardError }}</p>
       </div>
       <button (click)="loadCardSummary()" class="text-red-600 hover:text-red-800 font-medium text-sm underline cursor-pointer bg-transparent border-0">
-        Try Again
+        {{ t('buttons.tryAgain', 'Try Again') }}
       </button>
     </div>
   </div>
@@ -61,16 +61,16 @@
       <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-200 p-4 border-l-4 border-orange-500 border border-slate-100 flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between mb-2">
-            <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Fleet Status</span>
+            <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">{{ t('label.fleetStatus', 'Fleet Status') }}</span>
             <div class="w-11 h-11 rounded-full bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center shadow-sm">
               <i class="pi pi-exclamation-triangle text-white text-lg"></i>
             </div>
           </div>
           <div>
-            <p class="text-slate-700 text-sm font-semibold m-0">Vehicle Without Challan</p>
+            <p class="text-slate-700 text-sm font-semibold m-0">{{ t('label.vehicleWithoutChallan', 'Vehicle Without Challan') }}</p>
             <div class="flex items-baseline gap-2 mt-1">
               <p class="text-3xl font-extrabold text-orange-600 m-0">{{ totalWithoutChallan }}</p>
-              <span class="text-xs text-slate-400 font-medium">Vehicles</span>
+              <span class="text-xs text-slate-400 font-medium">{{ t('label.vehicles', 'Vehicles') }}</span>
             </div>
           </div>
         </div>
@@ -80,7 +80,7 @@
             pButton
             pRipple
             type="button"
-            label="View All Challan Vehicle"
+            [label]="t('buttons.viewAllChallanVehicle', 'View All Challan Vehicle')"
             icon="pi pi-list"
             class="p-button-sm p-button-outlined p-button-warning w-full font-medium"
             (click)="openModal()"
@@ -110,12 +110,12 @@
         </div>
         <div>
           <h2 class="text-base font-bold text-slate-800 m-0 flex items-center gap-2">
-            Vehicles Without Challan
+            {{ t('label.vehiclesWithoutChallan', 'Vehicles Without Challan') }}
             <span *ngIf="totalItems > 0" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800">
               {{ totalItems }}
             </span>
           </h2>
-          <p class="text-xs text-slate-500 m-0">Detailed status of active vehicles without assigned challan</p>
+          <p class="text-xs text-slate-500 m-0">{{ t('info.vehiclesWithoutChallanDesc', 'Detailed status of active vehicles without assigned challan') }}</p>
         </div>
       </div>
     </ng-template>
@@ -124,7 +124,7 @@
     <div class="dialog-content-wrapper flex flex-col h-full">
       <!-- Filter Chips Toolbar -->
       <div class="flex items-center gap-2 flex-wrap bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 mb-2 flex-shrink-0">
-        <span class="text-xs font-semibold text-slate-500 mr-1 uppercase">Period:</span>
+        <span class="text-xs font-semibold text-slate-500 mr-1 uppercase">{{ t('label.period', 'Period') }}:</span>
         <button
           *ngFor="let chip of filterChips"
           pButton

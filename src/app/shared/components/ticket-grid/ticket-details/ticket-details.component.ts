@@ -130,7 +130,7 @@ export class TicketDetailsComponent {
     }
     if (this.showEdit) {
       items.push({
-        label: this.t('supportTicket.editTicket', 'Edit Ticket'),
+        label: this.t('buttons.editTicket', 'Edit Ticket'),
         icon: 'pi pi-pencil',
         command: () => this.onEdit()
       });

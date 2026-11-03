@@ -123,11 +123,15 @@
         </div>
 
         <div class="form-field">
-          <label for="tripPlanStartDate">{{ t('label.tripPlannedStartDate', 'Trip Planned Start Date') }}</label>
+          <label for="tripPlanStartDate">{{ t('label.tripPlannedStartDate', 'Trip Planned Start Date') }}<span class="required">*</span></label>
           <p-datepicker id="tripPlanStartDate" formControlName="tripPlanStartDate" [showTime]="true" [hourFormat]="'12'"
             [showIcon]="true" [showOnFocus]="false" dateFormat="dd-M-yy" appendTo="body" class="w-full"
             [placeholder]="t('placeholder.selectTripPlannedStartDate', 'Select Trip Planned Start Date')">
           </p-datepicker>
+          <div class="error-message"
+            *ngIf="hubLoadingForm.get('tripPlanStartDate')?.invalid && (hubLoadingForm.get('tripPlanStartDate')?.touched || hubLoadingForm.get('tripPlanStartDate')?.dirty)">
+            {{ t('errorMessages.tripPlannedStartDateRequired', 'Trip Planned Start Date is required') }}
+          </div>
         </div>
 
         <!-- Inline Toggle Button aligned to the far right on the last row -->
@@ -142,25 +146,15 @@
     <!-- Workspace Tables & Route Planning - Tab / List View -->
     <div class="card mt-2 p-0 overflow-hidden border border-gray-200 rounded-lg bg-white shadow-sm mb-2">
 
-      <!-- Layout toggle bar with single dynamic button -->
-      <div class="view-toggle-bar flex justify-end items-center px-2 py-1 border-b border-gray-100 bg-gray-50/30 gap-1">
-        <button pButton type="button"
-          [pTooltip]="layoutMode === 'tabs' ? t('tooltips.listView', 'List View') : t('tooltips.tabView', 'Tab View')"
-          [icon]="layoutMode === 'tabs' ? 'pi pi-list' : 'pi pi-clone'"
-          [label]="layoutMode === 'tabs' ? t('buttons.list', 'List') : t('buttons.tab', 'Tab')"
-          class="p-button-sm p-button-outlined p-button-secondary min-w-[65px] justify-center"
-          (click)="toggleLayoutMode()"></button>
-      </div>
-
       <!-- ── TAB VIEW ─────────────────────────────────────────────────────────── -->
       <p-tabs *ngIf="layoutMode === 'tabs'" [(value)]="activeTab">
-        <p-tablist class="border-b border-gray-200 bg-gray-50/50 flex flex-wrap items-center justify-between w-full p-1 gap-2">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <p-tab value="0" class="flex items-center gap-1.5 px-3 py-2 font-semibold text-xs transition-all">
+        <p-tablist class="border-b border-gray-200 bg-gray-50/50 flex flex-nowrap items-center justify-between w-full p-1 gap-1.5 overflow-x-auto overflow-y-hidden">
+          <div class="flex flex-nowrap items-center gap-1 min-w-0 flex-shrink-0">
+            <p-tab value="0" class="flex items-center gap-1 px-2.5 py-1.5 font-semibold text-xs transition-all whitespace-nowrap">
               <i class="pi pi-briefcase text-blue-600"></i>
               <span>{{ t('label.jobs', 'Jobs') }}</span>
             </p-tab>
-            <p-tab value="1" class="flex items-center gap-1.5 px-3 py-2 font-semibold text-xs transition-all">
+            <p-tab value="1" class="flex items-center gap-1 px-2.5 py-1.5 font-semibold text-xs transition-all whitespace-nowrap">
               <i class="pi pi-map text-emerald-600"></i>
               <span>{{ t('label.routePlanning', 'Route Planning') }}</span>
             </p-tab>
@@ -172,13 +166,33 @@
           </div>
 
           <!-- Right-aligned action buttons positioned inline via flexbox -->
-          <div class="tab-header-right-actions flex flex-wrap items-center gap-2 ml-auto py-0.5 px-1">
+          <div class="tab-header-right-actions flex flex-nowrap items-center gap-1.5 ml-auto py-0.5 px-1 flex-shrink-0">
+            <div *ngIf="isEditMode && tripNumber" class="flex items-center gap-1 min-w-0 flex-shrink-0">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-xs font-medium whitespace-nowrap">
+                <i class="pi pi-truck text-blue-600 text-xs"></i>
+                <span class="text-gray-600 font-medium">{{ t('label.tripNo', 'Trip No.') }}:</span>
+                <span class="font-bold text-blue-900 tracking-wide font-mono">{{ tripNumber }}</span>
+              </span>
+            </div>
+            <div *ngIf="isEditMode && tripNumber" class="hidden sm:block h-5 w-px bg-gray-300 mx-0.5"></div>
+
             <ng-container *ngIf="activeTab === '0'">
               <ng-container [ngTemplateOutlet]="tplJobActions"></ng-container>
             </ng-container>
             <ng-container *ngIf="activeTab === '1'">
               <ng-container [ngTemplateOutlet]="tplRouteActions"></ng-container>
             </ng-container>
+
+            <!-- Vertical Separator line -->
+            <div class="hidden sm:block h-5 w-px bg-gray-300 mx-0.5"></div>
+
+            <!-- Fixed List Toggle Button at the end -->
+            <button pButton type="button"
+              [pTooltip]="t('tooltips.listView', 'List View')"
+              icon="pi pi-list"
+              [label]="t('buttons.list', 'List')"
+              class="p-button-sm p-button-outlined p-button-secondary min-w-[60px] justify-center whitespace-nowrap flex-shrink-0"
+              (click)="toggleLayoutMode()"></button>
           </div>
         </p-tablist>
 
@@ -198,14 +212,29 @@
 
         <!-- Jobs Section -->
         <div class="border-b border-gray-200">
-          <div class="bg-gray-50/50 border-b border-gray-200 flex flex-wrap items-center w-full">
-            <div class="flex items-center gap-1.5 px-3 py-2 font-semibold text-xs">
+          <div class="bg-gray-50/50 border-b border-gray-200 flex flex-nowrap items-center w-full overflow-x-auto overflow-y-hidden p-1 gap-1.5">
+            <div class="flex items-center gap-1 px-2.5 py-1.5 font-semibold text-xs whitespace-nowrap flex-shrink-0">
               <i class="pi pi-briefcase text-blue-600"></i>
               <span>{{ t('label.jobs', 'Jobs') }}</span>
             </div>
             <ng-container [ngTemplateOutlet]="tplSearchControls"></ng-container>
-            <div class="flex items-center gap-2 ml-auto px-2 py-1">
+            <div class="flex flex-nowrap items-center gap-1.5 ml-auto px-1 py-0.5 flex-shrink-0">
+              <div *ngIf="isEditMode && tripNumber" class="flex items-center gap-1 min-w-0 flex-shrink-0">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-xs font-medium whitespace-nowrap">
+                  <i class="pi pi-truck text-blue-600 text-xs"></i>
+                  <span class="text-gray-600 font-medium">{{ t('label.tripNo', 'Trip No.') }}:</span>
+                  <span class="font-bold text-blue-900 tracking-wide font-mono">{{ tripNumber }}</span>
+                </span>
+              </div>
+              <div *ngIf="isEditMode && tripNumber" class="hidden sm:block h-5 w-px bg-gray-300 mx-0.5"></div>
               <ng-container [ngTemplateOutlet]="tplJobActions"></ng-container>
+              <div class="hidden sm:block h-5 w-px bg-gray-300 mx-0.5"></div>
+              <button pButton type="button"
+                [pTooltip]="t('tooltips.tabView', 'Tab View')"
+                icon="pi pi-clone"
+                [label]="t('buttons.tab', 'Tab')"
+                class="p-button-sm p-button-outlined p-button-secondary min-w-[60px] justify-center whitespace-nowrap flex-shrink-0"
+                (click)="toggleLayoutMode()"></button>
             </div>
           </div>
           <div class="p-1">
@@ -237,13 +266,13 @@
 
 <!-- Search Controls Template -->
 <ng-template #tplSearchControls>
-  <div class="flex flex-wrap items-center gap-1.5 pl-2 sm:pl-4 py-1">
-    <span class="trip-search-input relative w-full sm:w-[170px]">
+  <div class="flex flex-nowrap items-center gap-1 pl-1 py-0.5 flex-shrink-0">
+    <span class="trip-search-input relative w-[130px] sm:w-[140px] flex-shrink-0">
       <input pInputText type="text" class="w-full p-inputtext-sm" [(ngModel)]="searchText"
         [ngModelOptions]="{standalone: true}" (keydown.enter)="triggerTransportationSearch()"
         [placeholder]="t('placeholder.searchGcBrCnJob', 'Search')" />
     </span>
-    <div class="flex items-center gap-1">
+    <div class="flex items-center gap-1 flex-shrink-0">
       <button pButton type="button" label="" [pTooltip]="t('buttons.search', 'Search')" icon="pi pi-search"
         class="p-button-primary p-button-sm" [disabled]="!canSearchTransportationJobs"
         (click)="triggerTransportationSearch()"></button>
@@ -262,9 +291,9 @@
 
 <!-- Job Actions Template (Plan, Un Plan, View Switches) -->
 <ng-template #tplJobActions>
-  <div class="flex flex-wrap items-center gap-1.5">
+  <div class="flex flex-nowrap items-center gap-1 flex-shrink-0">
     <!-- Table Action buttons -->
-    <div class="trip-action-group flex items-center gap-1.5">
+    <div class="trip-action-group flex items-center gap-1 flex-shrink-0">
       <button *ngIf="tableViewMode === 'side' || (tableViewMode === 'focus' && focusedTable === 'eligible')"
         pButton type="button" [label]="t('buttons.plan', 'Plan')" icon="pi pi-arrow-right"
         class="p-button-success p-button-sm" (click)="onScanSelected(selectedJobs)"
@@ -275,9 +304,9 @@
         (click)="onUndoScanSelected(selectedPlannedJobs)" [disabled]="!selectedPlannedJobs.length"></button>
     </div>
     <!-- Vertical Separator line -->
-    <div class="hidden sm:block h-6 w-px bg-gray-300"></div>
+    <div class="hidden sm:block h-5 w-px bg-gray-300 mx-0.5"></div>
     <!-- View switch and Collapse toggles -->
-    <div class="view-switch flex items-center gap-1">
+    <div class="view-switch flex items-center gap-1 flex-shrink-0">
       <button pButton type="button"
         [pTooltip]="tablesCollapsed ? (t('tooltips.showTables', 'Show Tables')) : (t('tooltips.hideTables', 'Hide Tables'))"
         class="p-button-sm p-button-outlined p-button-secondary"
@@ -287,7 +316,7 @@
         [pTooltip]="tableViewMode === 'side' ? t('tooltips.focusView', 'Focus View') : t('tooltips.sideView', 'Side View')"
         [icon]="tableViewMode === 'side' ? 'pi pi-table' : 'pi pi-th-large'"
         [label]="tableViewMode === 'side' ? t('buttons.focus', 'Focus') : t('buttons.side', 'Side')"
-        class="p-button-sm p-button-outlined p-button-secondary min-w-[70px] justify-center"
+        class="p-button-sm p-button-outlined p-button-secondary min-w-[65px] justify-center whitespace-nowrap"
         (click)="toggleTableViewMode()" [disabled]="tablesCollapsed"></button>
     </div>
   </div>
@@ -296,10 +325,10 @@
 <!-- Route Planning Actions Template (Map, Reshuffle) -->
 <ng-template #tplRouteActions>
   <button pButton type="button" [pTooltip]="t('buttons.viewMap', 'View Map')" icon="pi pi-map"
-    class="p-button-sm p-button-outlined p-button-secondary" [disabled]="!routeSegments.length"
+    class="p-button-sm p-button-outlined p-button-secondary flex-shrink-0" [disabled]="!routeSegments.length && !routeVehicleMarker"
     (click)="onOpenRouteMap()"></button>
   <button pButton type="button" [pTooltip]="t('buttons.reshuffle', 'Reshuffle')" icon="pi pi-refresh"
-    class="p-button-sm p-button-outlined p-button-secondary"
+    class="p-button-sm p-button-outlined p-button-secondary flex-shrink-0"
     [disabled]="isRouteLoading || !plannedJobs.length" (click)="onReshuffleRoute()"></button>
 </ng-template>
 
@@ -666,7 +695,7 @@
       <!-- Right side: Save button -->
       <div class="flex items-center justify-end w-full md:w-auto gap-2">
         <button pButton type="button"
-          [disabled]="hubLoadingForm.invalid || !plannedJobs.length || isRouteLoading || !routeSegments.length"
+          [disabled]="!plannedJobs.length || isRouteLoading || !routeSegments.length"
           (click)="onFormSubmit()"
           [label]="isEditMode ? (t('buttons.updatePlanning', 'Update planning')) : (t('buttons.savePlanning', 'Save planning'))"
           icon="pi pi-save" class="p-button-primary p-button-sm w-full md:w-auto justify-center"></button>
@@ -677,16 +706,16 @@
 </div>
 
 <!-- Dialogs remain unmodified for business logic -->
-<app-dynamic-map-viewer [(visible)]="routeMapVisible" [title]="t('dialogs.routeMap', 'Route Map')"
+<app-dynamic-map-viewer [(visible)]="routeMapVisible" [title]="routeMapDialogTitle"
   [routeName]="routeSummaryText" [routeKm]="routeKm" [routeEta]="routeEtaLabel" [mode]="'route'"
-  [points]="routeMapPoints" (pointsReordered)="onRouteMapPointsReordered($event)"
+  [points]="routeMapPoints" [vehicleMarker]="routeVehicleMarker" (pointsReordered)="onRouteMapPointsReordered($event)"
   (reorderError)="onRouteReorderError($event)">
 </app-dynamic-map-viewer>
 
 <p-confirmDialog [style]="{width: '450px'}" appendTo="body"></p-confirmDialog>
 
 <p-dialog [header]="t('dialogs.advancedFilters', 'Advanced Filters')" [(visible)]="isAdvancedFilterVisible"
-  [modal]="true" [style]="{width: '72vw'}" [draggable]="false" [resizable]="false" styleClass="trip-filter-dialog">
+  [modal]="true" appendTo="body" [style]="{width: '72vw'}" [draggable]="false" [resizable]="false" styleClass="trip-filter-dialog">
   <form [formGroup]="filterForm">
     <div class="form-grid">
       <div class="form-field">
@@ -737,8 +766,8 @@
 
 <p-dialog *ngIf="openBookingDialog"
   [header]="fromPage + (t('label.details', ' Details')) + ' - ' + (fromPage==='CN' ? (selectedBookingRequest?.cnNumber || selectedBookingRequest?.gcNumber) : selectedBookingRequest?.bookingNo)"
-  [(visible)]="openBookingDialog" [modal]="true" [style]="{width: '100vw', height: '100vh'}" [draggable]="true"
-  [resizable]="true" [maximizable]="true" styleClass="booking-dialog">
+  [(visible)]="openBookingDialog" [modal]="true" appendTo="body" [style]="{width: '100vw', height: '100vh'}" [draggable]="true"
+  [keepInViewport]="false" [resizable]="true" [maximizable]="true" styleClass="booking-dialog">
   <div class="dialog-body" *ngIf="selectedBookingRequest">
     <app-booking-request-create [selectedData]="selectedBookingRequest" [fromPage]="fromPage" [isViewMode]="true">
     </app-booking-request-create>

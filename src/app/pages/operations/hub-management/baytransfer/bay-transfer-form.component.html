@@ -5,54 +5,54 @@
       <div class="bay-title-section">
         <div class="bay-main-title">
           <i class="pi pi-share-alt"></i>
-          <span>Bay Transfer</span>
+          <span>{{ t('bayTransfer.title', 'Bay Transfer') }}</span>
         </div>
-        <div class="bay-subtitle">Select bay locations and assign consignments</div>
+        <div class="bay-subtitle">{{ t('bayTransfer.subtitle', 'Select bay locations and assign consignments') }}</div>
       </div>
     </div>
   </div>
   <div class="form-grid bay-form-grid-responsive">
     <div class="form-field bay-form-field-responsive">
-      <label style="margin-bottom: 0.18rem; display: block;">Branch Name</label>
+      <label style="margin-bottom: 0.18rem; display: block;">{{ t('bayTransfer.branchName', 'Branch Name') }}</label>
       <p-dropdown
         [options]="branchOptions"
         formControlName="branchId"
         [style]="{width: '100%'}"
         [showClear]="false"
-        [placeholder]="'Select Branch'"
+        [placeholder]="t('bayTransfer.selectBranch', 'Select Branch')"
         optionLabel="label"
         [ngStyle]="{'font-size':'1.01rem'}"
       ></p-dropdown>
     </div>
     <div class="form-field bay-form-field-responsive">
-      <label>Row From</label>
-      <p-dropdown [options]="allRows" formControlName="rowFrom" [placeholder]="'From'" [style]="{width: '100%'}"></p-dropdown>
+      <label>{{ t('bayTransfer.rowFrom', 'Row From') }}</label>
+      <p-dropdown [options]="allRows" formControlName="rowFrom" [placeholder]="t('common.from', 'From')" [style]="{width: '100%'}"></p-dropdown>
     </div>
     <div class="form-field bay-form-field-responsive">
-      <label>Row To</label>
-      <p-dropdown [options]="allRows" formControlName="rowTo" [placeholder]="'To'" [style]="{width: '100%'}"></p-dropdown>
+      <label>{{ t('bayTransfer.rowTo', 'Row To') }}</label>
+      <p-dropdown [options]="allRows" formControlName="rowTo" [placeholder]="t('common.to', 'To')" [style]="{width: '100%'}"></p-dropdown>
     </div>
     <div class="form-field bay-form-field-responsive">
-      <label>Column From</label>
+      <label>{{ t('bayTransfer.columnFrom', 'Column From') }}</label>
       <input type="number" min="1" max="10" formControlName="columnFrom" class="p-inputtext p-component" style="width: 100%;" />
     </div>
     <div class="form-field bay-form-field-responsive">
-      <label>Column To</label>
+      <label>{{ t('bayTransfer.columnTo', 'Column To') }}</label>
       <input type="number" min="1" max="10" formControlName="columnTo" class="p-inputtext p-component" style="width: 100%;" />
     </div>
     <div class="form-field bay-form-field-responsive">
-      <label>Height From</label>
+      <label>{{ t('bayTransfer.heightFrom', 'Height From') }}</label>
       <input type="number" min="1" max="3" formControlName="heightFrom" class="p-inputtext p-component" style="width: 100%;" />
     </div>
     <div class="form-field bay-form-field-responsive">
-      <label>Height To</label>
+      <label>{{ t('bayTransfer.heightTo', 'Height To') }}</label>
       <input type="number" min="1" max="3" formControlName="heightTo" class="p-inputtext p-component" style="width: 100%;" />
     </div>
   </div>
   <div class="form-group bay-form-group-responsive">
     <div  style="display: flex;width: 100%; gap: 1rem;">
- <label>Bay Location Selection</label>
-    <p class="bay-location-instruction" style="justify-content: end;" *ngIf="isEditMode">*(Double click on a cell to edit its location type and volume.)</p>
+ <label>{{ t('bayTransfer.bayLocationSelection', 'Bay Location Selection') }}</label>
+    <p class="bay-location-instruction" style="justify-content: end;" *ngIf="isEditMode">{{ t('bayTransfer.doubleClickInstruction', '*(Double click on a cell to edit its location type and volume.)') }}</p>
     </div>
    
     <ng-container *ngIf="bayTransferForm.get('rowFrom')?.value && bayTransferForm.get('rowTo')?.value && bayTransferForm.get('columnFrom')?.value && bayTransferForm.get('columnTo')?.value && bayTransferForm.get('heightFrom')?.value && bayTransferForm.get('heightTo')?.value">
@@ -106,23 +106,23 @@
     </ng-container>
   </div>
   <div class="p-mt-3" style="display: flex; justify-content: flex-end; width: 100%; gap: 1rem;">
-    <button pButton type="button" label="Reset" icon="pi pi-refresh" class="p-button-secondary" (click)="resetSelectedLocations()" [disabled]="selectedLocations.length === 0"></button>
-  <button *ngIf="!isEditMode" pButton type="button" label="Save" icon="pi pi-save" class="p-button-primary" (click)="saveBayTransfer()" [disabled]="selectedLocations.length === 0 || bayTransferForm.invalid || (isEditMode && !hasNewLocations)"></button>
+    <button pButton type="button" [label]="t('button.reset', 'Reset')" icon="pi pi-refresh" class="p-button-secondary" (click)="resetSelectedLocations()" [disabled]="selectedLocations.length === 0"></button>
+  <button *ngIf="!isEditMode" pButton type="button" [label]="t('button.save', 'Save')" icon="pi pi-save" class="p-button-primary" (click)="saveBayTransfer()" [disabled]="selectedLocations.length === 0 || bayTransferForm.invalid || (isEditMode && !hasNewLocations)"></button>
   </div>
   </form>
 
-  <p-dialog header="Edit Location Details" [(visible)]="showLocationPopup" [modal]="true" [closable]="false" [style]="{width: '350px'}">
+  <p-dialog [header]="t('bayTransfer.editLocationDetails', 'Edit Location Details')" [(visible)]="showLocationPopup" [modal]="true" [closable]="false" [style]="{width: '350px'}">
     <div *ngIf="editLocationData">
       <div class="form-field bay-form-field-responsive" style="margin-bottom: 0.5rem;">
-        <label style="display: block; font-weight: 600;">Selected Location</label>
+        <label style="display: block; font-weight: 600;">{{ t('bayTransfer.selectedLocation', 'Selected Location') }}</label>
         <div style="display: flex; gap: 1rem;">
-          <span><b>Row:</b> {{editLocationData.row}}</span>
-          <span><b>Column:</b> {{editLocationData.column}}</span>
-          <span><b>Height:</b> {{editLocationData.height}}</span>
+          <span><b>{{ t('bayTransfer.row', 'Row') }}:</b> {{editLocationData.row}}</span>
+          <span><b>{{ t('bayTransfer.column', 'Column') }}:</b> {{editLocationData.column}}</span>
+          <span><b>{{ t('bayTransfer.height', 'Height') }}:</b> {{editLocationData.height}}</span>
         </div>
       </div>
       <div class="form-field bay-form-field-responsive">
-        <label style="margin-bottom: 0.18rem; display: block;" for="locationType">Location Type</label>
+        <label style="margin-bottom: 0.18rem; display: block;" for="locationType">{{ t('bayTransfer.locationType', 'Location Type') }}</label>
         <p-dropdown
           id="locationType"
           [options]="locationTypes"
@@ -132,16 +132,16 @@
           optionValue="value"
           [style]="{width: '100%'}"
           [ngStyle]="{'font-size':'1.01rem'}"
-          placeholder="Select Type">
+          [placeholder]="t('bayTransfer.selectType', 'Select Type')">
         </p-dropdown>
       </div>
       <div class="form-field bay-form-field-responsive">
-        <label style="margin-bottom: 0.18rem; display: block;" for="volume">Volume</label>
+        <label style="margin-bottom: 0.18rem; display: block;" for="volume">{{ t('bayTransfer.volume', 'Volume') }}</label>
         <input id="volume" type="number" pInputText [(ngModel)]="capacityVolume" [ngModelOptions]="{standalone: true}" min="0" style="width: 100%; font-size: 1.01rem;" />
       </div>
       <div class="p-dialog-footer" style="display: flex; justify-content: flex-end; gap: 1rem;">
-        <button pButton type="button" label="Cancel" class="p-button-secondary" (click)="onPopupCancel()"></button>
-        <button pButton type="button" label="Save Changes" class="p-button-primary" (click)="onPopupSave()"></button>
+        <button pButton type="button" [label]="t('button.cancel', 'Cancel')" class="p-button-secondary" (click)="onPopupCancel()"></button>
+        <button pButton type="button" [label]="t('button.saveChanges', 'Save Changes')" class="p-button-primary" (click)="onPopupSave()"></button>
       </div>
     </div>
   </p-dialog>

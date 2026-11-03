@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnChanges, OnDestroy, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormArray, FormBuilder, FormGroup } from '@angular/forms';
 import { TranslationService } from '@/core/i18n/translation.service';
@@ -29,10 +29,10 @@ import { PrintPreviewModalComponent } from '@/shared/print-preview-modal/print-p
                         Enter serial numbers as singles or ranges. Total must match <span>{{ serialQty }}</span>.
                     </div>
                     <div class="serial-actions" *ngIf="!readonly">
-                        <button type="button" (click)="addSingleEntry()">+ {{ t('buttons.single', 'Single') }}</button>
-                        <button type="button" (click)="addRangeEntry()">+ {{ t('buttons.range', 'Range') }}</button>
-                        <button type="button" (click)="activateRandomMode()">+ {{ t('buttons.random', 'Random') }}</button>
-                        <button type="button" (click)="activateScannerMode()">+ {{ t('buttons.scanner', 'Scanner') }}</button>
+                        <button type="button" [class.active]="currentMode === 'SINGLE'" (click)="addSingleEntry()">+ {{ t('buttons.single', 'Single') }}</button>
+                        <button type="button" [class.active]="currentMode === 'RANGE'" (click)="addRangeEntry()">+ {{ t('buttons.range', 'Range') }}</button>
+                        <button type="button" [class.active]="currentMode === 'RANDOM'" (click)="activateRandomMode()">+ {{ t('buttons.random', 'Random') }}</button>
+                        <button type="button" [class.active]="currentMode === 'SCANNER'" (click)="activateScannerMode()">+ {{ t('buttons.scanner', 'Scanner') }}</button>
                     </div>
 
                     <div *ngIf="scannerMode && !readonly" style="display: flex; align-items: center; justify-content: flex-start; gap: 15px; margin-bottom: 15px; padding: 8px 12px; background-color: #f0f9ff; border-radius: 6px; border: 1px solid #bae6fd; width: 100%; overflow: hidden;">
@@ -43,8 +43,8 @@ import { PrintPreviewModalComponent } from '@/shared/print-preview-modal/print-p
                              {{ isScannerStarted ? t('buttons.stopScanning', 'Stop Scanning') : (isScannerAttached ? t('buttons.startScanning', 'Start Scanning') : t('buttons.connectScanner', 'Connect Scanner')) }}
                         </button>
 
-                        <span *ngIf="lastScannedSerial" style="font-size: 13px; font-weight: 500; color: #4b5563; background-color: #e0f2fe; padding: 6px 12px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">
-                            {{ t('label.lastScanned', 'Last:') }} <span style="font-weight: bold; color: #0369a1;">{{ lastScannedSerial }}</span>
+                        <span *ngIf="scannerBuffer || lastScannedSerial" style="font-size: 13px; font-weight: 500; color: #4b5563; background-color: #e0f2fe; padding: 6px 12px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">
+                            {{ scannerBuffer ? t('label.typing', 'Typing:') : t('label.lastScanned', 'Last:') }} <span style="font-weight: bold; color: #0369a1;">{{ scannerBuffer || lastScannedSerial }}</span>
                         </span>
                     </div>
 
@@ -54,19 +54,19 @@ import { PrintPreviewModalComponent } from '@/shared/print-preview-modal/print-p
                             <ng-container *ngIf="randomMode">
                                 <input class="serial-input serial-input-random" formControlName="value" placeholder="Serial No"
                                     [attr.tabindex]="idx+1"
-                                    (keydown.enter)="focusNextRandom(idx)" [readonly]="readonly" />
+                                    (keydown.enter)="focusNextRandom(idx)" [readonly]="readonly || isScannerStarted" [attr.disabled]="isScannerStarted ? '' : null" />
                             </ng-container>
                             <ng-container *ngIf="!randomMode">
                                 <ng-container *ngIf="entry.value.type === 'SINGLE'">
                                     <span class="serial-label">Single<span *ngIf="entry.value.value && entry.value.value !== ''" class="range-count"> (1)</span></span>
-                                    <input class="serial-input" formControlName="value" placeholder="Serial No" [readonly]="readonly" />
-                                    <button *ngIf="!readonly" type="button" class="icon-btn" (click)="removeSerialEntry(idx)"><i class="pi pi-trash mr-1"></i></button>
+                                    <input class="serial-input" formControlName="value" placeholder="Serial No" [readonly]="readonly || isScannerStarted" [attr.disabled]="isScannerStarted ? '' : null" />
+                                    <button *ngIf="!readonly" type="button" class="icon-btn" [disabled]="isScannerStarted" (click)="!isScannerStarted && removeSerialEntry(idx)"><i class="pi pi-trash mr-1"></i></button>
                                 </ng-container>
                                 <ng-container *ngIf="entry.value.type === 'RANGE'">
                                     <span class="serial-label">Range<span *ngIf="isValidRange(entry.value.from, entry.value.to)" class="range-count"> ({{ getRangeCount(entry.value.from, entry.value.to) }})</span></span>
-                                    <input class="serial-input" formControlName="from" placeholder="From" [readonly]="readonly" (input)="onFromInput(idx)" />
-                                    <input class="serial-input" formControlName="to" placeholder="To" [readonly]="readonly" />
-                                    <button *ngIf="!readonly" type="button" class="icon-btn" (click)="removeSerialEntry(idx)"><i class="pi pi-trash mr-1"></i></button>
+                                    <input class="serial-input" formControlName="from" placeholder="From" [readonly]="readonly || isScannerStarted" [attr.disabled]="isScannerStarted ? '' : null" (input)="onFromInput(idx)" />
+                                    <input class="serial-input" formControlName="to" placeholder="To" [readonly]="readonly || isScannerStarted" [attr.disabled]="isScannerStarted ? '' : null" />
+                                    <button *ngIf="!readonly" type="button" class="icon-btn" [disabled]="isScannerStarted" (click)="!isScannerStarted && removeSerialEntry(idx)"><i class="pi pi-trash mr-1"></i></button>
                                 </ng-container>
                             </ng-container>
                         </div>
@@ -78,12 +78,12 @@ import { PrintPreviewModalComponent } from '@/shared/print-preview-modal/print-p
                     </div>
                 </form>
                 <div class="serial-popup-footer">
-                    <button *ngIf="!readonly" type="button" class="btn-delete" (click)="onDeleteAll()">{{ t('buttons.delete', 'Delete') }}</button>
+                    <button *ngIf="!readonly" type="button" class="btn-delete" [disabled]="isScannerStarted" (click)="onDeleteAll()">{{ t('buttons.delete', 'Delete') }}</button>
                     <!-- Empty div for alignment if delete is hidden -->
                     <div *ngIf="readonly"></div> 
                     <div style="display: flex; gap: 10px;">
                         <button type="button" class="btn-cancel" (click)="close()">{{ readonly ? t('buttons.close', 'Close') : t('buttons.cancel', 'Cancel') }}</button>
-                        <button *ngIf="!readonly" type="button" class="btn-save" [disabled]="getSerialCount() !== serialQty" (click)="save()">{{ t('buttons.save', 'Save') }}</button>
+                        <button *ngIf="!readonly" type="button" class="btn-save" [disabled]="getSerialCount() !== serialQty || isScannerStarted" (click)="save()">{{ t('buttons.save', 'Save') }}</button>
                     </div>
                 </div>
             </div>
@@ -94,7 +94,8 @@ import { PrintPreviewModalComponent } from '@/shared/print-preview-modal/print-p
             *ngIf="showPrintPreview"
             [(visible)]="showPrintPreview"
             [rawHtml]="rawPrintHtml"
-            [config]="{ print: true, dialogHeader: t('buttons.print', 'Print') + ' GHU Labels', endPoint: '' }">
+            [autoPrint]="true"
+            [config]="{ print: true, autoPrint: true, dialogHeader: t('buttons.print', 'Print') + ' GHU Labels', endPoint: '' }">
         </app-print-preview-modal>
 `,
     styleUrls: ['./serialNo-dialog.component.scss']
@@ -113,6 +114,7 @@ export class SerialNoDialogComponent implements OnInit, OnChanges, OnDestroy {
     serialForm: FormGroup;
     randomMode: boolean = false;
     scannerMode: boolean = false;
+    currentMode: 'SINGLE' | 'RANGE' | 'RANDOM' | 'SCANNER' = 'RANGE';
     serialError: string = '';
 
     private scannerService = inject(ScannerService);
@@ -120,8 +122,11 @@ export class SerialNoDialogComponent implements OnInit, OnChanges, OnDestroy {
     isScannerAttached = false;
     isScannerStarted = false;
     lastScannedSerial: string = '';
+    scannerBuffer: string = '';
     private scannerSubscription: Subscription | null = null;
+    private bufferSubscription: Subscription | null = null;
     private deviceAttachedSubscription: Subscription | null = null;
+    private cdr = inject(ChangeDetectorRef);
     private ghuLabelPrintService = inject(GhuLabelPrintService);
     
     showPrintPreview = false;
@@ -139,6 +144,11 @@ export class SerialNoDialogComponent implements OnInit, OnChanges, OnDestroy {
         this.resetForm();
         this.deviceAttachedSubscription = this.scannerService.getDeviceAttachedObservable().subscribe(attached => {
             this.isScannerAttached = attached;
+            this.cdr.markForCheck();
+        });
+        this.bufferSubscription = this.scannerService.getBufferObservable().subscribe(buf => {
+            this.scannerBuffer = buf;
+            this.cdr.markForCheck();
         });
     }
 
@@ -148,6 +158,9 @@ export class SerialNoDialogComponent implements OnInit, OnChanges, OnDestroy {
 
     ngOnDestroy() {
         this.stopScanner();
+        if (this.bufferSubscription) {
+            this.bufferSubscription.unsubscribe();
+        }
         if (this.deviceAttachedSubscription) {
             this.deviceAttachedSubscription.unsubscribe();
         }
@@ -164,6 +177,7 @@ export class SerialNoDialogComponent implements OnInit, OnChanges, OnDestroy {
         this.serialForm = this.fb.group({ entries: this.fb.array([]) });
         this.randomMode = false;
         this.scannerMode = false;
+        this.currentMode = 'RANGE';
         const arr = this.serialForm.get('entries') as FormArray;
         if (this.initialSerials && this.initialSerials.length) {
             this.initialSerials.forEach(s => arr.push(this.createSerialEntry('SINGLE')));
@@ -249,6 +263,7 @@ export class SerialNoDialogComponent implements OnInit, OnChanges, OnDestroy {
 
     addSingleEntry() {
         this.stopScanner();
+        this.currentMode = 'SINGLE';
         if (this.randomMode) {
             this.randomMode = false;
             const arr = this.serialForm.get('entries') as FormArray;
@@ -261,6 +276,7 @@ export class SerialNoDialogComponent implements OnInit, OnChanges, OnDestroy {
 
     addRangeEntry() {
         this.stopScanner();
+        this.currentMode = 'RANGE';
         if (this.randomMode) {
             this.randomMode = false;
             const arr = this.serialForm.get('entries') as FormArray;
@@ -279,6 +295,7 @@ export class SerialNoDialogComponent implements OnInit, OnChanges, OnDestroy {
 
     activateRandomMode() {
         this.stopScanner();
+        this.currentMode = 'RANDOM';
         this.randomMode = true;
         this.scannerMode = false;
         const arr = this.serialForm.get('entries') as FormArray;
@@ -301,6 +318,7 @@ export class SerialNoDialogComponent implements OnInit, OnChanges, OnDestroy {
 
     activateScannerMode() {
         this.stopScanner();
+        this.currentMode = 'SCANNER';
         this.scannerMode = true;
         this.randomMode = false;
         this.lastScannedSerial = '';
@@ -353,10 +371,12 @@ export class SerialNoDialogComponent implements OnInit, OnChanges, OnDestroy {
             this.scannerService.stop();
             this.isScannerStarted = false;
         }
+        this.scannerBuffer = '';
         if (this.scannerSubscription) {
             this.scannerSubscription.unsubscribe();
             this.scannerSubscription = null;
         }
+        this.cdr.markForCheck();
     }
 
     handleScannedSerial(serial: string) {

@@ -34,6 +34,7 @@ interface DriverField {
   optionLabel?: string;
   optionValue?: string;
   labelField?: string;
+  object?: boolean;
   payload?: Record<string, unknown>;
   dependsOn?: string;
   selectedKey?: string;
@@ -185,7 +186,7 @@ export class DriverFormComponent {
         { control: 'permCountryId', labelKey: 'label.countryCode', labelFallback: 'Country', placeholderKey: 'placeholder.country', placeholderFallback: 'Select Country', type: 'lazy', endpoint: this.countryEndpoint, payload: this.nameCodePayload(), optionLabel: 'nameCode', optionValue: 'id', labelField: 'nameCode', selectedKey: 'permCountry', visibleWhen: () => false },
         { control: 'permStateId', labelKey: 'label.stateName', labelFallback: 'State', placeholderKey: 'placeholder.state', placeholderFallback: 'Select State', type: 'lazy', endpoint: this.stateEndpoint, payload: {}, optionLabel: 'nameCode', optionValue: 'id', labelField: 'nameCode', selectedKey: 'permState', dependsOn: 'permCountryId' },
         { control: 'permCityId', labelKey: 'label.cityName', labelFallback: 'City', placeholderKey: 'placeholder.city', placeholderFallback: 'Select City', type: 'lazy', endpoint: this.cityEndpoint, payload: {}, optionLabel: 'name', optionValue: 'id', labelField: 'name', selectedKey: 'permCity', dependsOn: 'permStateId' },
-        { control: 'permPincodeId', labelKey: 'label.postalCode', labelFallback: 'Postal Code', placeholderKey: 'placeholder.postalCode', placeholderFallback: 'Select Postal Code', type: 'lazy', endpoint: this.postalCodeEndpoint, payload: {}, optionLabel: 'code', optionValue: 'id', labelField: 'area.code', selectedKey: 'permPincode', dependsOn: 'permCityId', responseTransform: this.postalResponseTransform }
+        { control: 'permPincodeId', labelKey: 'label.postalCode', labelFallback: 'Postal Code', placeholderKey: 'placeholder.postalCode', placeholderFallback: 'Select Postal Code', type: 'lazy', endpoint: this.postalCodeEndpoint, payload: {}, optionLabel: 'code', optionValue: 'id', labelField: 'area.some.code', object: true, selectedKey: 'permPincode', dependsOn: 'permCityId', responseTransform: this.postalResponseTransform }
       ]
     },
     {
@@ -197,7 +198,7 @@ export class DriverFormComponent {
         { control: 'tempCountryId', labelKey: 'label.countryCode', labelFallback: 'Country', placeholderKey: 'placeholder.country', placeholderFallback: 'Select Country', type: 'lazy', endpoint: this.countryEndpoint, payload: this.nameCodePayload(), optionLabel: 'nameCode', optionValue: 'id', labelField: 'nameCode', selectedKey: 'tempCountry' },
         { control: 'tempStateId', labelKey: 'label.stateName', labelFallback: 'State', placeholderKey: 'placeholder.state', placeholderFallback: 'Select State', type: 'lazy', endpoint: this.stateEndpoint, payload: {}, optionLabel: 'nameCode', optionValue: 'id', labelField: 'nameCode', selectedKey: 'tempState', dependsOn: 'tempCountryId' },
         { control: 'tempCityId', labelKey: 'label.cityName', labelFallback: 'City', placeholderKey: 'placeholder.city', placeholderFallback: 'Select City', type: 'lazy', endpoint: this.cityEndpoint, payload: {}, optionLabel: 'name', optionValue: 'id', labelField: 'name', selectedKey: 'tempCity', dependsOn: 'tempStateId' },
-        { control: 'tempPincodeId', labelKey: 'label.postalCode', labelFallback: 'Postal Code', placeholderKey: 'placeholder.postalCode', placeholderFallback: 'Select Postal Code', type: 'lazy', endpoint: this.postalCodeEndpoint, payload: {}, optionLabel: 'code', optionValue: 'id', labelField: 'area.code', selectedKey: 'tempPincode', dependsOn: 'tempCityId', responseTransform: this.postalResponseTransform }
+        { control: 'tempPincodeId', labelKey: 'label.postalCode', labelFallback: 'Postal Code', placeholderKey: 'placeholder.postalCode', placeholderFallback: 'Select Postal Code', type: 'lazy', endpoint: this.postalCodeEndpoint, payload: {}, optionLabel: 'code', optionValue: 'id', labelField: 'area.some.code', object: true, selectedKey: 'tempPincode', dependsOn: 'tempCityId', responseTransform: this.postalResponseTransform }
       ]
     },
     {
@@ -681,7 +682,6 @@ export class DriverFormComponent {
   }
 
 }
-
 
 
 

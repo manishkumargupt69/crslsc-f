@@ -91,7 +91,7 @@ export class StateListComponent implements OnDestroy {
       page: this.lastPayload.page,
       limit: this.lastPayload.limit,
       include: {
-        country: { select: { nameCode: true } }
+        country: { select: { nameCode: true, id: true } }
       },
       ...(this.lastPayload.search ? { search: { name: this.lastPayload.search } } : {}),
       sortBy: this.lastPayload.sortBy || 'createdAt',

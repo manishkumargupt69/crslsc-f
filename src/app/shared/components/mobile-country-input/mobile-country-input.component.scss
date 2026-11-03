@@ -153,3 +153,17 @@
     padding-left: 3.25rem !important;
   }
 }
+
+.error-message {
+  color: #dc2626;
+  font-size: 0.7rem;
+  font-weight: 500;
+  margin-top: 2px;
+  padding: 1px 4px;
+  background: #fdf2f2;
+  border: 1px solid #fecaca;
+  border-radius: 4px;
+  line-height: 1.2;
+  display: inline-block;
+  width: fit-content;
+}

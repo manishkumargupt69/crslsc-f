@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -13,6 +13,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { primeNgModules } from '@/importPrimeNg';
 import { HubManagementService } from '../hub.service';
 import { UtilityService } from '@/layout/service/utility.service';
+import { TranslationService } from '@/core/i18n/translation.service';
 import { of, Subject } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, finalize, map, switchMap, takeUntil } from 'rxjs/operators';
 import { FleetService } from '@/pages/masterData/fleet/fleet.service';
@@ -69,6 +70,8 @@ interface DamageDialogData {
   styleUrls: ['./hub-receipt.component.scss']
 })
 export class HubReceiptComponent implements OnInit, OnDestroy {
+  private translationService = inject(TranslationService);
+  readonly t = this.translationService.translate.bind(this.translationService);
 
   hubReceiptForm!: FormGroup;
 
@@ -101,15 +104,19 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
     damageSeverity: ''
   };
 
-  damageTypeOptions = [
-    { label: 'Package', value: 'Package' },
-    { label: 'CN', value: 'CN' }
-  ];
+  get damageTypeOptions() {
+    return [
+      { label: this.t('label.package', 'Package'), value: 'Package' },
+      { label: this.t('label.cn', 'CN'), value: 'CN' }
+    ];
+  }
 
-  damageSeverityOptions = [
-    { label: 'Minor', value: 'Minor' },
-    { label: 'Major', value: 'Major' }
-  ];
+  get damageSeverityOptions() {
+    return [
+      { label: this.t('label.minor', 'Minor'), value: 'Minor' },
+      { label: this.t('label.major', 'Major'), value: 'Major' }
+    ];
+  }
 
   get totalWeight(): number {
     return this.scannedConsignments.reduce((sum, c) => sum + (c.totalWeight || 0), 0);
@@ -318,7 +325,7 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
       },
       error: (err: any) => {
         console.error('Trip load error:', err);
-        this.utilityService.showError(err?.error?.message || 'Failed to load trips.');
+        this.utilityService.showError(err?.error?.message || this.t('errorMessages.failedToLoadTrips', 'Failed to load trips.'));
       }
     });
   }
@@ -356,7 +363,7 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
       },
       error: (err: any) => {
         console.error('Branch load error:', err);
-        this.utilityService.showError(err?.error?.message || 'Failed to load branch.');
+        this.utilityService.showError(err?.error?.message || this.t('errorMessages.failedToLoadBranch', 'Failed to load branch.'));
       }
     });
   }
@@ -368,7 +375,7 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
       },
       error: (err: any) => {
         console.error('Next location load error:', err);
-        this.utilityService.showError(err?.error?.message || 'Failed to load locations.');
+        this.utilityService.showError(err?.error?.message || this.t('errorMessages.failedToLoadLocations', 'Failed to load locations.'));
       }
     });
   }
@@ -458,7 +465,7 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
     if (!branchId || !tripId) {
       this.hubReceiptForm.get('branchId')?.markAsTouched();
       this.hubReceiptForm.get('tripId')?.markAsTouched();
-      this.utilityService.showWarn('Location (Branch) and Trip are mandatory to search.');
+      this.utilityService.showWarn(this.t('errorMessages.branchAndTripMandatory', 'Location (Branch) and Trip are mandatory to search.'));
       return;
     }
 
@@ -521,7 +528,7 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
     const tripId = (this.hubReceiptForm.get('tripId')?.value as string) || '';
     const branchId = (this.hubReceiptForm.get('branchId')?.value as string) || '';
     if (!this.hasSearched || !tripId || !branchId) {
-      this.utilityService.showWarn('Please search with Location (Branch) and Trip before scanning.');
+      this.utilityService.showWarn(this.t('errorMessages.searchBranchAndTripBeforeScanning', 'Please search with Location (Branch) and Trip before scanning.'));
       return;
     }
 
@@ -563,7 +570,7 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
 
     this.hubManagementService.scanHubReceipt(payload).subscribe({
       next: (res: any) => {
-        this.utilityService.showSuccess(res?.message || 'Consignment(s) scanned successfully.');
+        this.utilityService.showSuccess(res?.message || this.t('successMessages.consignmentsScannedSuccessfully', 'Consignment(s) scanned successfully.'));
 
         this.selectedExpectedConsignments = [];
         this.selectedScannedConsignment = null;
@@ -576,7 +583,7 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
       error: (err: any) => {
         this.isScanning = false;
         console.error('Scan error:', err);
-        this.utilityService.showError(err?.error?.message || 'Failed to scan consignment(s).');
+        this.utilityService.showError(err?.error?.message || this.t('errorMessages.failedToScanConsignments', 'Failed to scan consignment(s).'));
       }
     });
   }
@@ -611,7 +618,7 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
 
     this.hubManagementService.hubReceiptDamage(payload).subscribe({
       next: (res: any) => {
-        this.utilityService.showSuccess(res?.message || 'Damage marked successfully.');
+        this.utilityService.showSuccess(res?.message || this.t('successMessages.damageMarkedSuccessfully', 'Damage marked successfully.'));
         this.isMarkingDamage = false;
         this.showDamageDialog = false;
 
@@ -620,7 +627,7 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
       error: (err: any) => {
         this.isMarkingDamage = false;
         console.error('Mark damage error:', err);
-        this.utilityService.showError(err?.error?.message || 'Failed to mark damage.');
+        this.utilityService.showError(err?.error?.message || this.t('errorMessages.failedToMarkDamage', 'Failed to mark damage.'));
       }
     });
   }
@@ -637,7 +644,7 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
     }
 
     if (this.scannedConsignments.length === 0) {
-      this.utilityService.showWarn('Please scan at least one item before receiving.');
+      this.utilityService.showWarn(this.t('errorMessages.scanAtLeastOneBeforeReceiving', 'Please scan at least one item before receiving.'));
       return;
     }
 
@@ -668,11 +675,11 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
 
     this.hubManagementService.addHubReceipt(payload).subscribe({
       next: (res: any) => {
-        this.utilityService.showSuccess(res?.message || 'Hub receipt received successfully.');
+        this.utilityService.showSuccess(res?.message || this.t('successMessages.hubReceiptReceivedSuccessfully', 'Hub receipt received successfully.'));
         this.resetForm();
       },
       error: (err: any) => {
-        this.utilityService.showError(err?.error?.message || 'Failed to save hub receipt.');
+        this.utilityService.showError(err?.error?.message || this.t('errorMessages.failedToSaveHubReceipt', 'Failed to save hub receipt.'));
       }
     });
   }
@@ -918,7 +925,7 @@ export class HubReceiptComponent implements OnInit, OnDestroy {
         },
         error: (err: any) => {
           console.error('Hub receipt search error:', err);
-          this.utilityService.showError(err?.error?.message || 'Failed to search hub receipt items.');
+          this.utilityService.showError(err?.error?.message || this.t('errorMessages.failedToSearchHubReceiptItems', 'Failed to search hub receipt items.'));
           this.expectedConsignments = [];
           this.filteredExpectedConsignments = [];
           this.scannedConsignments = [];

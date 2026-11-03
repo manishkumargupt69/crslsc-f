@@ -1,21 +1,13 @@
 <div class="booking-request-list-container">
   <p-confirmDialog></p-confirmDialog>
 
-  <!-- Custom Toolbar with Service Jobs Button -->
-  <!-- <div class="custom-toolbar">
-    <div class="toolbar-left">
-      <button 
-        pButton 
-        type="button" 
-        label="Service Jobs" 
-        icon="pi pi-briefcase" 
-        class="p-button-outlined p-button-success service-jobs-btn"
-        (click)="navigateToServiceJobs()"
-        pTooltip="View and manage service jobs"
-        tooltipPosition="bottom"
-      ></button>
+  <div class="flex items-center gap-2 mb-3 min-w-0 w-full" *ngIf="statusFilterOptions.length > 1">
+    <div class="flex-1 min-w-0">
+      <app-quick-filter [options]="statusFilterOptions" [activeValue]="activeStatusFilter"
+        (filterChange)="onStatusFilterChange($event)">
+      </app-quick-filter>
     </div>
-  </div> -->
+  </div>
 
   <app-master-list [tableKey]="'BOOKING-REQUEST'" [printConfig]="printConfig" [rowData]="rowData"
     [columnDefs]="columnDefs" [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems"
@@ -24,10 +16,255 @@
     [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true" [showPagination]="true"
     [exportFn]="exportFn" (payloadChange)="onTablePayload($event)" [showAdd]="showAdd" [showEdit]="showEdit"
     [showDelete]="false" [showView]="showView" [showConfirmBr]="true" [enableConfirmBr]="enableConfirmBr"
-    (confirmBr)="confirmBr($event)" [moduleName]="moduleName" [componentName]="componentName">
+    (confirmBr)="confirmBr($event)"
+    [tableHeight]="'calc(100dvh - 11rem)'"
+    [button1Show]="showTrackButton" [button1Enable]="enableTrack"
+    [button1Label]="t('buttons.visibility', 'Visibility')" [button1Icon]="'pi pi-map-marker'"
+    [button1Tooltip]="t('tooltips.trackBooking', 'Track Booking')" (button1Function)="trackBooking()"
+    [button2Show]="showCnListButton" [button2Enable]="enableCnList && !loadingCnList"
+    [button2Label]="t('buttons.cnList', 'CN List')" [button2Icon]="loadingCnList ? 'pi pi-spin pi-spinner' : 'pi pi-list'"
+    [button2Tooltip]="t('tooltips.cnList', 'CN List')" (button2Function)="openCnList()"
+    [button3Show]="showTripListButton" [button3Enable]="enableTripList && !loadingTripList"
+    [button3Label]="t('buttons.tripList', 'Trip List')" [button3Icon]="loadingTripList ? 'pi pi-spin pi-spinner' : 'pi pi-truck'"
+    [button3Tooltip]="t('tooltips.tripList', 'Trip List')" (button3Function)="openTripList()"
+    [button4Show]="showExecutionPlanButton" [button4Enable]="enableExecutionPlan && !loadingExecutionPlan"
+    [button4Label]="t('buttons.executionPlan', 'Execution Plan')" [button4Icon]="loadingExecutionPlan ? 'pi pi-spin pi-spinner' : 'pi pi-sitemap'"
+    [button4Tooltip]="t('tooltips.executionPlan', 'Execution Plan')" (button4Function)="openExecutionPlan()"
+    [moduleName]="moduleName" [componentName]="componentName">
   </app-master-list>
 
   <!-- Service Jobs Dialog -->
   <app-service-jobs-dialog [visible]="serviceJobsDialogVisible" (visibleChange)="closeServiceJobsDialog()">
   </app-service-jobs-dialog>
+
+  <!-- CN List Dialog -->
+  <p-dialog
+    [(visible)]="cnDialogVisible"
+    [modal]="true"
+    [header]="t('label.cnList', 'CN List') + (selectedBookingNumber ? ' - ' + selectedBookingNumber : '')"
+    [style]="{ width: '70vw', maxWidth: '1000px' }"
+    [breakpoints]="{ '960px': '90vw', '640px': '98vw' }"
+    [closable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [dismissableMask]="true">
+
+    <div class="py-2">
+      <app-sortable-filter-table
+        [data]="cnList"
+        [columns]="cnColumns"
+        [actionTemplate]="cnDepsActionTpl"
+        [actionHeader]="t('label.action', 'Action')"
+        actionColumnWidth="95px"
+        [emptyMessage]="t('info.noRecordsFound', 'No records found')"
+        [rowsVisible]="10"
+        [paginator]="cnList.length > 10"
+        [download]="false">
+      </app-sortable-filter-table>
+
+      <ng-template #cnDepsActionTpl let-row>
+        <div class="flex items-center justify-center">
+          <button type="button"
+            [class]="(row.depsCount || 0) > 0 ? 'p-button p-component p-button-danger p-button-sm h-7 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0' : 'p-button p-component p-button-success p-button-sm h-7 px-1.5 py-0 inline-flex items-center justify-center gap-0.5 shrink-0'"
+            [pTooltip]="t('buttons.depsHistory', 'DEPS History')"
+            (click)="openGhuHistory(null, row.gcNumber, row.id)">
+            <i class="p-button-icon pi pi-exclamation-triangle text-xs"></i>
+            <span class="text-[11px] font-semibold">({{ row.depsCount || 0 }})</span>
+          </button>
+        </div>
+      </ng-template>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.close', 'Close')"
+        icon="pi pi-times"
+        class="p-button-outlined p-button-secondary"
+        (click)="cnDialogVisible = false">
+      </button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Trip List Dialog -->
+  <p-dialog
+    [(visible)]="tripDialogVisible"
+    [modal]="true"
+    [header]="t('label.tripList', 'Trip List') + (selectedBookingNumber ? ' - ' + selectedBookingNumber : '')"
+    [style]="{ width: '75vw', maxWidth: '1100px' }"
+    [breakpoints]="{ '960px': '90vw', '640px': '98vw' }"
+    [closable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [dismissableMask]="true">
+
+    <div class="py-2">
+      <app-sortable-filter-table
+        [data]="tripList"
+        [columns]="tripColumns"
+        [emptyMessage]="t('info.noRecordsFound', 'No records found')"
+        [rowsVisible]="10"
+        [paginator]="tripList.length > 10"
+        [download]="false">
+      </app-sortable-filter-table>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.close', 'Close')"
+        icon="pi pi-times"
+        class="p-button-outlined p-button-secondary"
+        (click)="tripDialogVisible = false">
+      </button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Execution Plan Dialog -->
+  <p-dialog
+    [(visible)]="executionPlanDialogVisible"
+    [modal]="true"
+    [header]="t('tabs.bookingExecutionPlan', 'Booking Execution Plan') + (selectedBookingNumber ? ' - ' + selectedBookingNumber : '')"
+    [style]="{ width: '85vw', maxWidth: '1300px' }"
+    [breakpoints]="{ '960px': '95vw', '640px': '98vw' }"
+    [closable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [dismissableMask]="true">
+
+    <div class="py-2">
+      <app-service-jobs-embedded
+        [bookingJobs]="executionPlanJobs"
+        [isConfirmed]="true"
+        [targetBookingId]="selectedBookingId"
+        [isReadOnly]="true">
+      </app-service-jobs-embedded>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.close', 'Close')"
+        icon="pi pi-times"
+        class="p-button-outlined p-button-secondary"
+        (click)="executionPlanDialogVisible = false">
+      </button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- DEPS History Dialog -->
+  <p-dialog
+    [(visible)]="showGhuHistoryDialog"
+    [modal]="true"
+    [header]="t('dialogs.depsHistory', 'DEPS History') + (selectedGhuForDamage ? ' - ' + selectedGhuForDamage : '')"
+    [style]="{ width: '85vw', maxWidth: '1100px' }"
+    [breakpoints]="{ '960px': '95vw', '640px': '98vw' }"
+    [closable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [dismissableMask]="true">
+
+    <div class="p-2">
+      <div *ngIf="loadingGhuHistory" class="flex justify-center p-6">
+        <i class="pi pi-spin pi-spinner text-2xl"></i>
+      </div>
+      <div *ngIf="!loadingGhuHistory">
+        <p-table [value]="ghuHistoryList" styleClass="p-datatable-sm p-datatable-gridlines p-datatable-striped">
+          <ng-template pTemplate="header">
+            <tr>
+              <th class="w-12 text-center">Seq</th>
+              <th>{{ t('label.caseNumber', 'Case Number') }}</th>
+              <th>{{ t('label.incidentNumber', 'Incident Number') }}</th>
+              <th>{{ t('label.locationEvent', 'Location / Event') }}</th>
+              <th>{{ t('label.incidentDate', 'Incident Date') }}</th>
+              <th>{{ t('label.reportedDate', 'Reported Date') }}</th>
+              <th>{{ t('label.type', 'Type') }}</th>
+              <th>{{ t('label.damageType', 'Damage Type') }}</th>
+              <th>{{ t('label.severity', 'Severity') }}</th>
+              <th>{{ t('label.remarks', 'Remarks') }}</th>
+              <th>{{ t('label.images', 'Images') }}</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row let-i="rowIndex">
+            <tr>
+              <td class="text-center">{{ i + 1 }}</td>
+              <td class="font-semibold text-gray-700">{{ row.depsCaseNumber }}</td>
+              <td class="text-gray-600">{{ row.depsIncidentNumber }}</td>
+              <td>
+                <span class="font-medium">{{ row.incidentEvent }}</span>
+                <span class="text-xs text-gray-500 block">&#64; {{ row.incidentLocation }}</span>
+              </td>
+              <td>{{ row.incidentDateTime | date:'dd-MMM-yyyy hh:mm a' }}</td>
+              <td>{{ row.incidentReportingDateTime | date:'dd-MMM-yyyy hh:mm a' }}</td>
+              <td>{{ row.depsType }}</td>
+              <td>{{ row.damageType }}</td>
+              <td>{{ row.damageSeverity }}</td>
+              <td>{{ row.damageRemark || '-' }}</td>
+              <td>
+                <div class="flex gap-1 flex-wrap">
+                  <ng-container *ngFor="let imgUrl of row.images">
+                    <div class="block border rounded p-1 hover:bg-gray-100 cursor-pointer" (click)="activeHistoryImage = imgUrl">
+                      <img [src]="imgUrl" alt="DEPS Incident" class="w-8 h-8 object-cover" />
+                    </div>
+                  </ng-container>
+                  <span *ngIf="!row.images?.length">-</span>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="11" class="text-center p-4 text-gray-500">
+                {{ t('info.noDepsHistory', 'No DEPS incidents recorded for this consignment. Cargo is intact.') }}
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.close', 'Close')"
+        icon="pi pi-times"
+        class="p-button-outlined p-button-secondary"
+        (click)="showGhuHistoryDialog = false">
+      </button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- DEPS History Image Preview Dialog -->
+  <p-dialog
+    [(visible)]="activeHistoryImageVisible"
+    (visibleChange)="!$event && (activeHistoryImage = null)"
+    [modal]="true"
+    [header]="t('dialogs.imagePreview', 'Image Preview')"
+    [style]="{ width: '50vw', maxWidth: '600px' }"
+    [breakpoints]="{ '960px': '80vw', '640px': '98vw' }"
+    [closable]="true"
+    [dismissableMask]="true">
+
+    <div class="flex flex-col items-center justify-center gap-4 p-2">
+      <img *ngIf="activeHistoryImage" [src]="activeHistoryImage" class="max-w-full max-h-[60vh] object-contain rounded border" alt="DEPS Preview" />
+      <div class="flex gap-2 justify-end w-full">
+        <a *ngIf="activeHistoryImage" [href]="activeHistoryImage" target="_blank" download class="p-button p-component p-button-primary no-underline flex items-center gap-2">
+          <i class="pi pi-download"></i>
+          <span>{{ t('buttons.download', 'Download') }}</span>
+        </a>
+        <button
+          pButton
+          type="button"
+          [label]="t('buttons.close', 'Close')"
+          icon="pi pi-times"
+          class="p-button-outlined p-button-secondary"
+          (click)="activeHistoryImage = null">
+        </button>
+      </div>
+    </div>
+  </p-dialog>
 </div>

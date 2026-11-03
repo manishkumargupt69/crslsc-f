@@ -4,3 +4,17 @@
   border-radius: 8px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
+
+:host ::ng-deep {
+  .trip-planning-modal-dialog {
+    .p-dialog-content {
+      padding: 0.25rem !important;
+    }
+
+    .trip-planning-page {
+      box-shadow: none !important;
+      border: none !important;
+      background: transparent !important;
+    }
+  }
+}

@@ -75,7 +75,7 @@ export class ServiceEditComponent implements OnInit {
             const data = state.row;
             this.selectedServiceOption = data.serviceName ? {
                 ...data.serviceName,
-                codeValue: data.serviceName.codeValue || data.serviceName.nameCode || data.serviceName.itemName
+                codeValue: data.serviceName.codeValue
             } : null;
             this.selectedCnTypeOption = data.cnType || null;
             this.editForm.patchValue({

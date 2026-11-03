@@ -444,9 +444,9 @@ export class ShipperFormComponent {
     request
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: (res: any) => {
           this.isSubmitting = false;
-          this.utilityService.showSuccess(this.t(
+          this.utilityService.showSuccess(res?.message || this.t(
             this.isEditMode ? 'errorMessages.shipperUpdatedSuccess' : 'errorMessages.shipperSavedSuccess',
             this.isEditMode ? 'Shipper updated successfully.' : 'Shipper saved successfully.'
           ));
@@ -456,9 +456,9 @@ export class ShipperFormComponent {
           }
           this.onReset();
         },
-        error: () => {
+        error: (err: any) => {
           this.isSubmitting = false;
-          this.utilityService.showError(this.t(
+          this.utilityService.showError(err?.error?.message || this.t(
             this.isEditMode ? 'errorMessages.failedToUpdate' : 'errorMessages.failedToSave',
             this.isEditMode ? 'Failed to update record.' : 'Failed to save record.'
           ));

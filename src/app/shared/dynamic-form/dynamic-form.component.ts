@@ -205,9 +205,9 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         else if (last) fullName = last;
         fullNameCtrl.setValue(fullName, { emitEvent: false });
       };
-      firstNameCtrl.valueChanges.subscribe(updateFullName);
-      if (middleNameCtrl) middleNameCtrl.valueChanges.subscribe(updateFullName);
-      lastNameCtrl.valueChanges.subscribe(updateFullName);
+      this.subscriptions.push(firstNameCtrl.valueChanges.subscribe(updateFullName));
+      if (middleNameCtrl) this.subscriptions.push(middleNameCtrl.valueChanges.subscribe(updateFullName));
+      this.subscriptions.push(lastNameCtrl.valueChanges.subscribe(updateFullName));
       updateFullName();
     }
   }
@@ -274,10 +274,16 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         }
       };
       // Listen to both PAN in tabular and main form
-      if (mainPanControl) mainPanControl.valueChanges.subscribe(() => updateTabularGST());
-      if (tabularForm.get('panNo')) tabularForm.get('panNo')?.valueChanges.subscribe(() => updateTabularGST());
+      if (mainPanControl) this.subscriptions.push(mainPanControl.valueChanges.subscribe(() => updateTabularGST()));
+      if (tabularForm.get('panNo')) {
+        const panSub = tabularForm.get('panNo')?.valueChanges.subscribe(() => updateTabularGST());
+        if (panSub) this.subscriptions.push(panSub);
+      }
       // Listen to stateId changes only
-      if (tabularForm.get('stateId')) tabularForm.get('stateId')?.valueChanges.subscribe(() => updateTabularGST());
+      if (tabularForm.get('stateId')) {
+        const stateSub = tabularForm.get('stateId')?.valueChanges.subscribe(() => updateTabularGST());
+        if (stateSub) this.subscriptions.push(stateSub);
+      }
     };
 
     // Apply to both gstDetail and vendorBranches if present
@@ -325,9 +331,11 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     this._gstDetailAutoFillUpdateFn = updateAllRowsGST;
 
     // Listen for PAN changes in main form
-    if (mainPanControl) mainPanControl.valueChanges.subscribe(() => {
-      updateAllRowsGST();
-    });
+    if (mainPanControl) {
+      this.subscriptions.push(mainPanControl.valueChanges.subscribe(() => {
+        updateAllRowsGST();
+      }));
+    }
 
     // Attach listeners for current/new rows.
     const attachRowListeners = () => {
@@ -991,13 +999,16 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     this.isInitialPageLoad = false;
     this.initializeTabularFields();
     this.buildForm();
-    this.form.get('ownershipType')?.valueChanges.subscribe(() => this.applySelectedCompanyForOwnOwnership());
+    const ownershipSub = this.form.get('ownershipType')?.valueChanges.subscribe(() => this.applySelectedCompanyForOwnOwnership());
+    if (ownershipSub) this.subscriptions.push(ownershipSub);
     if (this.master === 'api') {
       this.setupApiFullUrlAutoFill();
     }
     if (this.master === 'product-model') {
-      this.form.get('noOfTyresWithoutStephne')?.valueChanges.subscribe(() => this.computeTotalTyres());
-      this.form.get('noOfStephne')?.valueChanges.subscribe(() => this.computeTotalTyres());
+      const tyresSub = this.form.get('noOfTyresWithoutStephne')?.valueChanges.subscribe(() => this.computeTotalTyres());
+      if (tyresSub) this.subscriptions.push(tyresSub);
+      const stephneSub = this.form.get('noOfStephne')?.valueChanges.subscribe(() => this.computeTotalTyres());
+      if (stephneSub) this.subscriptions.push(stephneSub);
       this.computeTotalTyres();
     }
     setTimeout(() => this.setupShipPointNameAutoFill(), 0);
@@ -1017,9 +1028,9 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     this.setupGeoAutoFill();
     this.setupTemplateAutoFill();
     this.setupLinkedFieldHandlers();
-    this.form.valueChanges.subscribe(() => {
+    this.subscriptions.push(this.form.valueChanges.subscribe(() => {
       this.updateDynamicValidators();
-    });
+    }));
     if (
       (this.form.get('fromDate') && this.form.get('toDate')) ||
       (this.form.get('startDate') && this.form.get('endDate'))
@@ -1049,14 +1060,11 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         gstControl.setValue(newGst, { emitEvent: false });
       }
     };
-    this.form.get('stateId')?.valueChanges.subscribe(updateGstFromStateAndPan);
-    this.form.get('panNo')?.valueChanges.subscribe(updateGstFromStateAndPan);
-    this.setupSyncFields();
-    this.setupLinkedFieldHandlers();
-    this.setupSyncFields();
+    const stateSub = this.form.get('stateId')?.valueChanges.subscribe(updateGstFromStateAndPan);
+    if (stateSub) this.subscriptions.push(stateSub);
+    const panSub = this.form.get('panNo')?.valueChanges.subscribe(updateGstFromStateAndPan);
+    if (panSub) this.subscriptions.push(panSub);
     this.setupFieldSync();
-    this.setupTemplateAutoFill();
-    this.updateDynamicValidators();
     if (this.fields) {
       const fileUploadField = this.fields.find(f => f.config?.type === 'file-upload');
       if (fileUploadField && fileUploadField.config.fetchEndpoint && this.initialValue?.id) {
@@ -1496,13 +1504,14 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
 
       // Subscribe to source fields changes
       sourceFields.forEach((f: string) => {
-        this.form.get(f)?.valueChanges.subscribe(() =>
+        const sub = this.form.get(f)?.valueChanges.subscribe(() =>
           enforcePrefix(targetControl.value)
         );
+        if (sub) this.subscriptions.push(sub);
       });
 
       // Also enforce on the field itself
-      targetControl.valueChanges.subscribe(val => enforcePrefix(val));
+      this.subscriptions.push(targetControl.valueChanges.subscribe(val => enforcePrefix(val)));
     });
   }
   private cleanupSubscriptions() {
@@ -1914,7 +1923,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     if (volumeCalculatedControl) volumeCalculatedControl.disable();
 
     if (lengthControl && widthControl && heightControl && volumeCalculatedControl) {
-      this.form?.valueChanges?.subscribe(() => {
+      const volSub = this.form?.valueChanges?.subscribe(() => {
         const length = parseFloat(lengthControl?.value) || 0;
         const width = parseFloat(widthControl?.value) || 0;
         const height = parseFloat(heightControl?.value) || 0;
@@ -1924,6 +1933,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
           volumeCalculatedControl?.setValue(volume, { emitEvent: false });
         }
       });
+      if (volSub) this.subscriptions.push(volSub);
 
       const length = parseFloat(lengthControl?.value) || 0;
       const width = parseFloat(widthControl?.value) || 0;
@@ -1986,13 +1996,13 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       this.form.markAllAsTouched();
       return;
     }
-    if (this.master === 'client' && !this.clientRolePayload && ((this.commonFunctionService.getCurrentUserClientId() === 1000) || this.commonFunctionService.getCurrentUserClientId() === 1001)) {
+    if (this.master === 'client' && !this.clientRolePayload && ((this.commonFunctionService.getCurrentUserClientId() === 1000) || (this.commonFunctionService.getCurrentUserClientId() === 1001))) {
       this.isSubmitting = false;
       this.showRoleDialog = true;
       return;
     }
 
-    if (this.master === 'client' && this.clientRolePayload && ((this.commonFunctionService.getCurrentUserClientId() === 1000) || this.commonFunctionService.getCurrentUserClientId() === 1001)) {
+    if (this.master === 'client' && this.clientRolePayload && ((this.commonFunctionService.getCurrentUserClientId() === 1000) || (this.commonFunctionService.getCurrentUserClientId() === 1001))) {
       this.isSubmitting = false;
       this.showRoleDialog = true;
     }
@@ -2210,7 +2220,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       });
     }
 
-    if (this.master === 'client' && this.clientRolePayload && ((this.commonFunctionService.getCurrentUserClientId() === 1000) || this.commonFunctionService.getCurrentUserClientId() === 1001)) {
+    if (this.master === 'client' && this.clientRolePayload && ((this.commonFunctionService.getCurrentUserClientId() === 1000)) || (this.commonFunctionService.getCurrentUserClientId() === 1001)) {
       finalPayload.components = this.clientRolePayload.components;
     }
 
@@ -3229,22 +3239,21 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     const parentControl = this.form.get(parentFieldName);
 
     if (parentControl) {
-      parentControl.valueChanges.subscribe(parentValue => {
+      const depSub = parentControl.valueChanges.subscribe(parentValue => {
         if (parentValue) {
           let value = parentValue;
           if (field?.options?.parentField?.otherField) {
             let selectedOption = this.fieldOptions[field.options.parentField.field]?.find((option: any) => option.id === value);
             value = selectedOption[field?.options?.parentField?.otherField] || parentValue;
           }
-          const currentChildVal = this.form.get(field.name)?.value || null;
-          this.fieldOptionsLoading[field.name] = false;
-          this.loadDependentOptions(field, value, currentChildVal, '', false, currentChildVal);
+          this.loadDependentOptions(field, value, null, '', false);
         } else {
           this.fieldOptions[field.name] = [];
           this.fieldOptionsLoaded[field.name] = false;
           this.form.get(field.name)?.setValue('', { emitEvent: false });
         }
       });
+      this.subscriptions.push(depSub);
 
       const initialParentValue = parentControl.value;
       if (initialParentValue) {
@@ -3280,12 +3289,13 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     if (parentControl) {
-      parentControl.valueChanges.subscribe(parentValue => {
+      const tabDepSub = parentControl.valueChanges.subscribe(parentValue => {
         if (parentValue) {
           const fieldName = `tabular_${tabularFieldName}_${column.name}`;
           this.loadDependentOptions(column, parentValue, null, fieldName);
         }
       });
+      this.subscriptions.push(tabDepSub);
       // Handle initial value
       const initialParentValue = parentControl.value;
       if (initialParentValue) {
@@ -3298,12 +3308,13 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       // Fallback to main form using resolved string field name
       parentControl = this.form.get(parentFieldName);
       if (parentControl) {
-        parentControl.valueChanges.subscribe(parentValue => {
+        const mainDepSub = parentControl.valueChanges.subscribe(parentValue => {
           if (parentValue) {
             const fieldName = `tabular_${tabularFieldName}_${column.name}`;
             this.loadDependentOptions(column, parentValue, null, fieldName);
           }
         });
+        this.subscriptions.push(mainDepSub);
         // Handle initial value
         const initialParentValue = parentControl.value;
         if (initialParentValue) {
@@ -3365,7 +3376,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     // Subscribe to value changes of the parent field in the tabular form
-    parentControl.valueChanges.subscribe(parentValue => {
+    const tabSub = parentControl.valueChanges.subscribe(parentValue => {
       if (parentValue) {
         const fieldName = `tabular_${tabularFieldName}_${dependentColumn.name}`;
         // Always reload dependent options when parent value changes
@@ -3377,6 +3388,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         this.fieldOptionsLoaded[fieldName] = false;
       }
     });
+    this.subscriptions.push(tabSub);
 
     // Handle initial value if it exists
     const initialParentValue = parentControl.value;
@@ -3426,7 +3438,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     // Setup sync for each control
     controls.forEach((control, index) => {
       if (control) {
-        control.valueChanges.subscribe(value => {
+        const syncSub = control.valueChanges.subscribe(value => {
           if (value) {
             // Sync this value to all other controls in the group
             controls.forEach((otherControl, otherIndex) => {
@@ -3436,6 +3448,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
             });
           }
         });
+        this.subscriptions.push(syncSub);
       }
     });
   }
@@ -3731,17 +3744,15 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
  * }
  */
   getResponsiveColClass(field: any): string {
-    const base = field?.colClass || 'col-span-12';
-
-    // If field already has custom responsive classes, return as-is
-    if (/sm:|md:|lg:|xl:/.test(base)) {
-      return base;
+    // Keep field's own colClass defined in MasterFieldConfigService
+    if (field?.colClass) {
+      return field.colClass;
     }
 
     // Check for custom responsive configuration on field
     if (field?.responsiveConfig) {
       const config = field.responsiveConfig;
-      const classes = ['col-span-12']; // Default mobile to full width
+      const classes = ['col-span-12'];
 
       if (config.sm) classes.push(`sm:col-span-${config.sm}`);
       if (config.md) classes.push(`md:col-span-${config.md}`);
@@ -3751,51 +3762,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       return classes.join(' ');
     }
 
-    // Extract base column number
-    const colMatch = base.match(/col-span-(\d+)/);
-    if (!colMatch) {
-      return 'col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3';
-    }
-
-    const colNum = parseInt(colMatch[1], 10);
-
-    // Define responsive breakpoints based on column count
-    const getResponsiveBreakpoints = (cols: number): string => {
-      // Full width (12)
-      if (cols === 12) {
-        return 'col-span-12';
-      }
-
-      // Very large fields (9-11)
-      if (cols >= 9) {
-        return `col-span-12 sm:col-span-12 md:col-span-${cols} lg:col-span-${cols} xl:col-span-${cols}`;
-      }
-
-      // Large fields (7-8)
-      if (cols >= 7) {
-        return 'col-span-12 sm:col-span-12 md:col-span-8 lg:col-span-8 xl:col-span-8';
-      }
-
-      // Half width (6)
-      if (cols === 6) {
-        return 'col-span-12 sm:col-span-6 md:col-span-6 lg:col-span-6 xl:col-span-6';
-      }
-
-      // Medium fields (5)
-      if (cols === 5) {
-        return 'col-span-12 sm:col-span-6 md:col-span-6 lg:col-span-4 xl:col-span-4';
-      }
-
-      // Standard fields (3-4)
-      if (cols >= 3) {
-        return `col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-${cols} xl:col-span-${Math.min(cols, 3)}`;
-      }
-
-      // Small fields (1-2)
-      return 'col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 xl:col-span-2';
-    };
-
-    return getResponsiveBreakpoints(colNum);
+    return 'col-span-12';
   }
 
 
@@ -4445,7 +4412,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     // Setup sync for each control (using your existing bidirectional pattern)
     controls.forEach((control, index) => {
       if (control) {
-        control.valueChanges.subscribe(value => {
+        const syncSub = control.valueChanges.subscribe(value => {
 
           if (value) {
             // Sync this value to all other controls in the group
@@ -4475,6 +4442,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
             }
           }
         });
+        this.subscriptions.push(syncSub);
       }
     });
   }
@@ -4633,8 +4601,9 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         const amt = qty * rate;
         amountControl.setValue(amt, { emitEvent: false });
       };
-      qtyControl.valueChanges.subscribe(updateAmount);
-      unitRateControl.valueChanges.subscribe(updateAmount);
+      const qSub = qtyControl.valueChanges.subscribe(updateAmount);
+      const uSub = unitRateControl.valueChanges.subscribe(updateAmount);
+      this.subscriptions.push(qSub, uSub);
 
       updateAmount();
     }
@@ -4707,25 +4676,25 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
           control.enable({ emitEvent: false });
         }
       }
-
+      
       // --- Handle tabularLabelKey: Push history label into options so dropdown can show it ---
       if (col.options?.tabularLabelKey) {
         // Use a simple nested path resolver if it contains dots
         const getNested = (obj: any, path: string) => path.split('.').reduce((acc, key) => acc && acc[key], obj);
         const tabularLabel = getNested(patchedItem, col.options.tabularLabelKey);
-
+        
         if (patchedItem[col.name] && tabularLabel) {
           const fieldKey = `tabular_${fieldName}_${col.name}`;
           const optionValueKey = col.options?.optionValue || 'value';
           const optionLabelKey = col.options?.optionLabel || 'label';
-
+          
           let existingOptions = this.fieldOptions[fieldKey] || [];
           const valToMatch = patchedItem[col.name];
           const exists = existingOptions.some((opt: any) => {
             const optVal = opt[optionValueKey];
             return optVal === valToMatch || String(optVal) === String(valToMatch);
           });
-
+          
           if (!exists) {
             const newOption = {
               [optionValueKey]: valToMatch,
@@ -5947,29 +5916,13 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   ): void {
     const { fieldName, linkKey, selectedObject } = params;
 
-    // Helper to resolve nested properties using dot-paths like 'accountHead.headName' or 'contacts.0.phone'
+    // Helper to resolve nested properties using dot-paths like 'accountHead.headName'
     const getValueByPath = (obj: any, path: string) => {
       if (!obj || !path) return undefined;
-      const parts = path.split('.');
-      let current = obj;
-      for (let i = 0; i < parts.length; i++) {
-        if (current === undefined || current === null) return undefined;
-        const part = parts[i];
-        if (Array.isArray(current) && !isNaN(Number(part))) {
-          // If accessing contacts.0.phone or email, prefer admin contact if present
-          if (parts[i - 1] === 'contacts' && current.length > 0) {
-            const adminContact = current.find((c: any) =>
-              (c.role?.nameCode || c.roleName || c.role?.name || '').toLowerCase().includes('admin')
-            );
-            current = adminContact || current[Number(part)];
-            continue;
-          }
-          current = current[Number(part)];
-        } else {
-          current = current[part];
-        }
-      }
-      return current;
+      return path.split('.').reduce((acc: any, part: string) => {
+        if (acc === undefined || acc === null) return undefined;
+        return acc[part];
+      }, obj);
     };
 
     if (type === 'tabular') {
@@ -5996,23 +5949,6 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         return acc.concat(group);
       }, []);
 
-      // 1. Explicitly resolve and set countryId from selectedObject first
-      const countryVal =
-        selectedObject.countryId ||
-        selectedObject.country?.id ||
-        selectedObject.contacts?.[0]?.countryId ||
-        (selectedObject.contacts?.[0]?.countryCallingCode === '+91' || selectedObject.country?.code === 'IN' ? 'IN' : null);
-
-      let countryControl = this.form.get('countryId');
-      if (!countryControl && countryVal) {
-        countryControl = new FormControl({ value: countryVal, disabled: false });
-        this.form.addControl('countryId', countryControl);
-      } else if (countryControl && countryVal && countryControl.value !== countryVal) {
-        countryControl.setValue(countryVal, { emitEvent: true });
-        countryControl.markAsDirty();
-      }
-
-      // 2. Set all linked fields
       flatFields.forEach((field: any) => {
         if (field.linkedTo === linkKey && field.linkedField) {
           const control = this.form.get(field.name);
@@ -6020,34 +5956,11 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
           if ((field.config.type === 'dateTime' || field.config.type === 'date') && value) {
             value = new Date(value);
           }
-          if (control && value !== undefined && value !== null) {
-            control.setValue(value, { emitEvent: true });
-            control.markAsDirty();
-            control.markAsTouched();
+          if (control && value !== undefined) {
+            control.setValue(value, { emitEvent: false });
           }
         }
       });
-
-      // 3. Trigger dependent options loading for dependent fields (countryId -> stateId -> cityId)
-      flatFields.forEach((field: any) => {
-        if (field.options?.type === 'dependent' && field.options?.parentField) {
-          const parentFieldName = typeof field.options.parentField === 'object'
-            ? field.options.parentField.field
-            : field.options.parentField;
-
-          const parentControl = this.form.get(parentFieldName);
-          const childControl = this.form.get(field.name);
-          const parentVal = parentControl?.value || (parentFieldName === 'countryId' ? countryVal : null);
-          const childVal = childControl?.value;
-
-          if (parentVal) {
-            this.fieldOptionsLoading[field.name] = false;
-            this.loadDependentOptions(field, parentVal, childVal, '', true, childVal);
-          }
-        }
-      });
-
-      this.requestViewUpdate();
     }
 
 
@@ -6097,7 +6010,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
 
     if (!templateFields.length) return;
 
-    this.form.valueChanges.subscribe(formValue => {
+    this.subscriptions.push(this.form.valueChanges.subscribe(formValue => {
       for (const field of templateFields) {
         const template = field.config.template;
         const generatedValue = this.fillTemplate(template, formValue);
@@ -6107,7 +6020,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
           control.setValue(generatedValue, { emitEvent: false });
         }
       }
-    });
+    }));
   }
 
 
@@ -6165,15 +6078,17 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     };
 
     if (baseUrlControl) {
-      baseUrlControl.valueChanges.subscribe(() => {
+      const bSub = baseUrlControl.valueChanges.subscribe(() => {
         updateFullUrl();
       });
+      this.subscriptions.push(bSub);
     }
 
     if (tabularForm) {
-      tabularForm.valueChanges.subscribe(() => {
+      const tSub = tabularForm.valueChanges.subscribe(() => {
         updateFullUrl();
       });
+      this.subscriptions.push(tSub);
     }
 
     // Initial update
