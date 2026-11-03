@@ -243,7 +243,7 @@ export class ClientComponent implements OnDestroy {
 
     this.isUpdatingMenuAccess = true;
 
-    this.globalService.saveRoleComponentMap(payload).subscribe({
+    this.globalService.updateClient(this.selectedClientForMenuAccess?.id, payload).subscribe({
       next: () => {
         this.isUpdatingMenuAccess = false;
         this.showMenuAccessDialog = false;

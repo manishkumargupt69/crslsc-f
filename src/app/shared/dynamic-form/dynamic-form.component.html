@@ -599,7 +599,7 @@
     [showHeader]="false" [style]="{ width: '70vw', height: '100vh' }" [contentStyle]="{ height: '100%', padding: '0' }"
     (onHide)="onRoleDialogHide()">
     <app-role-menu-mapping *ngIf="showRoleDialog" [embedMode]="true" [selectedClient]="initialValue"
-      [isClientAddPage]="isAddMode" [selectedRoleId]="initialValue?.clientAdminRoleId||getSelectedClientAdminRoleId()"
+      [isClientAddPage]="isAddMode" [selectedRoleId]="getSelectedClientAdminRoleId()"
       (payloadSelected)="onRoleDialogConfirm($event)" (cancel)="onRoleDialogCancel()">
     </app-role-menu-mapping>
   </p-dialog>

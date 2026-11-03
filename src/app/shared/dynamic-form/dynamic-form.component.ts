@@ -2003,8 +2003,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     if (this.master === 'client' && this.clientRolePayload && ((this.commonFunctionService.getCurrentUserClientId() === 1000) || (this.commonFunctionService.getCurrentUserClientId() === 1001))) {
-      this.isSubmitting = false;
-      this.showRoleDialog = true;
+      this.showRoleDialog = false;
     }
 
     this.isSubmitting = true;
@@ -2220,8 +2219,15 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       });
     }
 
-    if (this.master === 'client' && this.clientRolePayload && ((this.commonFunctionService.getCurrentUserClientId() === 1000)) || (this.commonFunctionService.getCurrentUserClientId() === 1001)) {
-      finalPayload.components = this.clientRolePayload.components;
+    if (this.master === 'client') {
+      if (this.clientRolePayload && (this.commonFunctionService.getCurrentUserClientId() === 1000 || this.commonFunctionService.getCurrentUserClientId() === 1001)) {
+        finalPayload.components = this.clientRolePayload.components;
+      }
+      if (this.clientRolePayload?.roleId != null) {
+        finalPayload.clientAdminRoleId = this.clientRolePayload.roleId;
+      } else if (this.initialValue?.clientAdminRoleId != null) {
+        finalPayload.clientAdminRoleId = this.initialValue.clientAdminRoleId;
+      }
     }
 
     // Process multiselect fields in the final payload
@@ -2698,6 +2704,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
 
   onCancel() { this.formCancel.emit('true'); }
   onReset() {
+    this.clientRolePayload = null;
     this.form.reset();
     if (this.tabularFields && this.tabularFields.length > 0) {
       this.tabularFields.forEach(tabularField => {
@@ -4676,25 +4683,25 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
           control.enable({ emitEvent: false });
         }
       }
-      
+
       // --- Handle tabularLabelKey: Push history label into options so dropdown can show it ---
       if (col.options?.tabularLabelKey) {
         // Use a simple nested path resolver if it contains dots
         const getNested = (obj: any, path: string) => path.split('.').reduce((acc, key) => acc && acc[key], obj);
         const tabularLabel = getNested(patchedItem, col.options.tabularLabelKey);
-        
+
         if (patchedItem[col.name] && tabularLabel) {
           const fieldKey = `tabular_${fieldName}_${col.name}`;
           const optionValueKey = col.options?.optionValue || 'value';
           const optionLabelKey = col.options?.optionLabel || 'label';
-          
+
           let existingOptions = this.fieldOptions[fieldKey] || [];
           const valToMatch = patchedItem[col.name];
           const exists = existingOptions.some((opt: any) => {
             const optVal = opt[optionValueKey];
             return optVal === valToMatch || String(optVal) === String(valToMatch);
           });
-          
+
           if (!exists) {
             const newOption = {
               [optionValueKey]: valToMatch,
@@ -6053,7 +6060,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       return null;
     }
 
-    return this.initialValue?.clientAdminRoleId ?? null;
+    return this.clientRolePayload?.roleId ?? this.initialValue?.clientAdminRoleId ?? null;
   }
 
   // private setPrDetailsData(rows: any[]) {
