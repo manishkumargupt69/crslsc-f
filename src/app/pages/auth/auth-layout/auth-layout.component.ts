@@ -10,9 +10,9 @@ import { CommonModule } from '@angular/common';
 })
 export class AuthLayoutComponent implements OnInit, OnDestroy {
   images = [
-    { src: 'layout/images/slider/1.png', title: 'Global Ocean Freight', desc: 'Connecting continents with reliable shipping.' },
-    { src: 'layout/images/slider/2.png', title: 'Expedited Road Transport', desc: 'Fast, secure deliveries across the nation.' },
-    { src: 'layout/images/slider/3.png', title: 'Premium Air Cargo', desc: 'When speed and priority matter most.' }
+    { src: '/images/csrlsc-image/login-page1.jpg', title: 'Logistics & Supply Chain', desc: 'Smart, reliable, and efficient logistics solutions.' },
+    { src: '/images/csrlsc-image/login-page2.png', title: 'Smart Supply Chain Management', desc: 'Optimizing every step from pickup to final delivery.' },
+    // { src: 'layout/images/slider/3.png', title: 'Premium Air Cargo', desc: 'When speed and priority matter most.' }
   ];
   activeIndex = 0;
   private intervalId: any;

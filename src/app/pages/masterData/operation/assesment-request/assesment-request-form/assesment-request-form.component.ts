@@ -22,6 +22,7 @@ import {
   LOCATION_ENDPOINTS,
   PRODUCT_ENDPOINTS
 } from '@/apiEndPoint';
+import { AdminService } from '@/pages/masterData/admin/admin.service';
 
 @Component({
   selector: 'app-assesment-request-form',
@@ -46,6 +47,7 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly operationService = inject(OperationService);
+  private adminService = inject(AdminService);
   private readonly utilityService = inject(UtilityService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
@@ -301,7 +303,7 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
         productCategory: { select: { codeValue: true } }
       }
     };
-    this.operationService.getMainParameter(payload).pipe(takeUntil(this.destroy$)).subscribe({
+    this.adminService.getMainParameter(payload).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res: any) => {
         this.isLoadingParameters = false;
         this.mainParameterList = res?.data?.data || [];

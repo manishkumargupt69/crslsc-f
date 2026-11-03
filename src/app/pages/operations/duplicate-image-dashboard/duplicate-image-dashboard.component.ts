@@ -47,11 +47,13 @@ readonly t = this.translationService.translate.bind(this.translationService);
   private readonly dataService: DuplicateImageDashboardDataService = inject(DuplicateImageDashboardDataService);
   private readonly commonFunctionService: CommonFunctionService = inject(CommonFunctionService);
 
-  readonly sourceOptions: SelectOption[] = [
-    { label: 'All Sources', value: 'ALL' },
-    { label: 'GCS', value: 'GCS' },
-    { label: 'AWS', value: 'AWS' }
-  ];
+  get sourceOptions(): SelectOption[] {
+    return [
+      { label: this.t('label.allSources', 'All Sources'), value: 'ALL' },
+      { label: 'GCS', value: 'GCS' },
+      { label: 'AWS', value: 'AWS' }
+    ];
+  }
 
   readonly detailTableKey = 'DUPLICATE-IMAGE-DASHBOARD';
   readonly detailColumnDefs: ColDef[] = [];

@@ -390,17 +390,22 @@ small.p-error,
 }
 
 .dynamic-form-host .card,
+app-dynamic-form .card,
+app-dynamic-form-v2 .card,
 .booking-request-create-container .form-card .p-card {
-  padding: clamp(0.6rem, 1vw, 0.9rem);
+  padding: clamp(0.5rem, 0.8vw, 0.75rem);
 }
 
 .dynamic-form-host .grid.grid-cols-12,
+app-dynamic-form .dynamic-form-grid,
+app-dynamic-form-v2 .dynamic-form-grid,
 .booking-request-create-container .form-grid {
-  row-gap: var(--app-form-grid-gap);
+  row-gap: 0.45rem;
 }
 
-.dynamic-form-host .tabular-input-form .grid.grid-cols-12 {
-  row-gap: 0.75rem;
+.dynamic-form-host .tabular-input-form .grid.grid-cols-12,
+app-dynamic-form .tabular-input-form .grid.grid-cols-12 {
+  row-gap: 0.45rem;
 }
 
 .dynamic-form-host .p-datepicker,
@@ -431,14 +436,13 @@ small.p-error,
   align-items: center;
   justify-content: space-between;
   gap: 0.45rem;
-  padding: 0.2rem 0.75rem;
-  color: #334155 !important;
-  font-weight: 500;
-  border-top: 1px solid rgba(214, 204, 192, 0.9);
-  font-size: 0.76rem;
-  min-height: 1.65rem;
-  line-height: 1.2;
-  background-color: #f7f3ec;
+  padding: 0.15rem 0.55rem;
+  color: var(--topbar-item-text-color);
+  border: 1px solid color-mix(in srgb, var(--topbar-menu-button-bg) 18%, transparent);
+  font-size: 0.74rem;
+  min-height: 1.55rem;
+  line-height: 1;
+  background-color: color-mix(in srgb, var(--topbar-bg) 80%, white 40%);
   overflow: hidden;
   flex-wrap: nowrap;
 }
@@ -454,19 +458,6 @@ small.p-error,
   text-overflow: ellipsis;
   min-width: 0;
   flex: 1 1 18rem;
-  color: #334155 !important;
-  font-weight: 500;
-
-  a {
-    color: var(--topbar-menu-button-bg) !important;
-    font-weight: 600;
-    text-decoration: none;
-
-    &:hover {
-      color: var(--topbar-menu-button-hover-bg, var(--topbar-menu-button-bg)) !important;
-      text-decoration: underline;
-    }
-  }
 }
 
 .app-footer__actions {
@@ -642,7 +633,7 @@ button,
 
 .ag-header-cell-text {
   font-weight: var(--app-table-header-font-weight);
-  color: var(--topbar-menu-button-text-color) !important;
+  color: var(--topbar-item-text-color) !important;
 }
 
 label,
@@ -816,17 +807,78 @@ table td {
 }
 
 .ag-header {
-  background: var(--topbar-menu-button-bg) !important;
-  background-color: var(--topbar-menu-button-bg) !important;
-  border-color: var(--topbar-menu-button-bg) !important;
-  color: var(--topbar-menu-button-text-color, #ffffff) !important;
+  background-color: var(--topbar-bg) !important;
+  color: var(--topbar-item-text-color) !important;
 }
 
+// Global master table (AG Grid) column resize bar & hover area
 .ag-header-cell-resize {
-  background-color: var(--topbar-menu-button-text-color, #ffffff) !important;
-  color: var(--topbar-menu-button-text-color, #ffffff) !important;
-  width: 0.21rem !important;
-  margin: 0.1rem !important;
+  position: absolute !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  height: 100% !important;
+  width: 16px !important;
+  right: -8px !important;
+  left: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  cursor: col-resize !important;
+  z-index: 5 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+
+  // Single clean vertical line between columns
+  &::after {
+    content: '' !important;
+    position: absolute !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100% !important;
+    width: 1.5px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    background-color: var(--topbar-menu-button-text-color, #ffffff) !important;
+    opacity: 0.65 !important;
+    border: none !important;
+    pointer-events: none !important;
+    transition: opacity 0.15s ease, width 0.15s ease, background-color 0.15s ease !important;
+  }
+
+  &:hover::after,
+  &.ag-column-resizing::after {
+    opacity: 1 !important;
+    width: 2px !important;
+    background-color: var(--topbar-menu-button-text-color, #ffffff) !important;
+  }
+}
+
+:where(.ag-rtl) .ag-header-cell-resize {
+  right: auto !important;
+  left: -8px !important;
+}
+
+.ag-pinned-left-header .ag-header-cell-resize {
+  right: -8px !important;
+  left: auto !important;
+}
+
+.ag-pinned-right-header .ag-header-cell-resize {
+  left: -8px !important;
+  right: auto !important;
+}
+
+// Prevent double border lines on header cells
+.ag-header-cell::after,
+.ag-header-group-cell::after {
+  border-right: none !important;
+  border-left: none !important;
 }
 
 // Avoid overriding PrimeNG semantic button variants globally (secondary/success/etc).
@@ -881,50 +933,34 @@ body .p-button {
   padding: 0.3rem 0.5rem 0.3rem 0.5rem !important;
 }
 
-body .p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-info):not(.p-button-warning):not(.p-button-help),
-body button[pbutton]:not(.p-button-outlined):not(.p-button-text):not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-info):not(.p-button-warning):not(.p-button-help) {
-  color: var(--topbar-menu-button-text-color);
-  background: var(--topbar-menu-button-bg);
-  border: 1px solid var(--topbar-menu-button-bg);
-}
-
 body .p-button.p-button-icon-only {
   width: 35px;
   min-width: 1rem;
   padding: 0.3rem 0.5rem 0.3rem 0.5rem !important;
-  color: var(--topbar-menu-button-text-color);
-  background: var(--topbar-menu-button-bg);
-  border: 1px solid var(--topbar-menu-button-bg);
+  color: var(--topbar-menu-button-bg);
 }
 
 ::ng-deep {
 
   .p-datatable {
     .p-datatable-thead>tr>th {
-      background: var(--topbar-menu-button-bg) !important;
-      background-color: var(--topbar-menu-button-bg) !important;
-      border-color: var(--topbar-menu-button-bg) !important;
-      color: var(--topbar-menu-button-text-color) !important;
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
       white-space: nowrap !important;
     }
 
     .p-datatable-thead>tr>th.p-frozen-column {
-      background: var(--topbar-menu-button-bg) !important;
-      background-color: var(--topbar-menu-button-bg) !important;
-      border-color: var(--topbar-menu-button-bg) !important;
-      color: var(--topbar-menu-button-text-color) !important;
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
     }
 
     .p-datatable-thead>tr>th.p-sortable-column {
-      background: var(--topbar-menu-button-bg) !important;
-      background-color: var(--topbar-menu-button-bg) !important;
-      border-color: var(--topbar-menu-button-bg) !important;
-      color: var(--topbar-menu-button-text-color) !important;
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
 
       &:hover {
-        background: var(--topbar-menu-button-hover-bg, var(--topbar-menu-button-bg)) !important;
-        background-color: var(--topbar-menu-button-hover-bg, var(--topbar-menu-button-bg)) !important;
-        color: var(--topbar-menu-button-text-color) !important;
+        background-color: var(--topbar-bg) !important;
+        color: var(--topbar-item-text-color) !important;
       }
     }
 
@@ -935,50 +971,39 @@ body .p-button.p-button-icon-only {
 
   .p-treetable {
     .p-treetable-thead>tr>th {
-      background: var(--topbar-menu-button-bg) !important;
-      background-color: var(--topbar-menu-button-bg) !important;
-      border-color: var(--topbar-menu-button-bg) !important;
-      color: var(--topbar-menu-button-text-color) !important;
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
     }
 
     .p-treetable-thead>tr>th.p-sortable-column {
-      background: var(--topbar-menu-button-bg) !important;
-      background-color: var(--topbar-menu-button-bg) !important;
-      border-color: var(--topbar-menu-button-bg) !important;
-      color: var(--topbar-menu-button-text-color) !important;
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
 
       &:hover {
-        background: var(--topbar-menu-button-hover-bg, var(--topbar-menu-button-bg)) !important;
-        background-color: var(--topbar-menu-button-hover-bg, var(--topbar-menu-button-bg)) !important;
-        color: var(--topbar-menu-button-text-color) !important;
+        background-color: var(--topbar-bg) !important;
+        color: var(--topbar-item-text-color) !important;
       }
     }
   }
 
   .p-table {
     thead tr th {
-      background: var(--topbar-menu-button-bg) !important;
-      background-color: var(--topbar-menu-button-bg) !important;
-      border-color: var(--topbar-menu-button-bg) !important;
-      color: var(--topbar-menu-button-text-color) !important;
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
     }
   }
 
   .p-orderlist {
     .p-orderlist-header {
-      background: var(--topbar-menu-button-bg) !important;
-      background-color: var(--topbar-menu-button-bg) !important;
-      border-color: var(--topbar-menu-button-bg) !important;
-      color: var(--topbar-menu-button-text-color) !important;
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
     }
   }
 
   .p-picklist {
     .p-picklist-header {
-      background: var(--topbar-menu-button-bg) !important;
-      background-color: var(--topbar-menu-button-bg) !important;
-      border-color: var(--topbar-menu-button-bg) !important;
-      color: var(--topbar-menu-button-text-color) !important;
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
     }
   }
 }
@@ -987,64 +1012,50 @@ table {
   thead {
     tr {
       th {
-        background: var(--topbar-menu-button-bg) !important;
-        background-color: var(--topbar-menu-button-bg) !important;
-        border-color: var(--topbar-menu-button-bg) !important;
-        color: var(--topbar-menu-button-text-color) !important;
+        background-color: var(--topbar-bg) !important;
+        color: var(--topbar-item-text-color) !important;
       }
     }
   }
 
   th {
-    background: var(--topbar-menu-button-bg) !important;
-    background-color: var(--topbar-menu-button-bg) !important;
-    border-color: var(--topbar-menu-button-bg) !important;
-    color: var(--topbar-menu-button-text-color) !important;
+    background-color: var(--topbar-bg) !important;
+    color: var(--topbar-item-text-color) !important;
   }
 }
 
 .table {
   thead {
     th {
-      background: var(--topbar-menu-button-bg) !important;
-      background-color: var(--topbar-menu-button-bg) !important;
-      border-color: var(--topbar-menu-button-bg) !important;
-      color: var(--topbar-menu-button-text-color) !important;
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
     }
   }
 
   th {
-    background: var(--topbar-menu-button-bg) !important;
-    background-color: var(--topbar-menu-button-bg) !important;
-    border-color: var(--topbar-menu-button-bg) !important;
-    color: var(--topbar-menu-button-text-color) !important;
+    background-color: var(--topbar-bg) !important;
+    color: var(--topbar-item-text-color) !important;
   }
 }
 
 .mat-table {
   .mat-header-cell {
-    background: var(--topbar-menu-button-bg) !important;
-    background-color: var(--topbar-menu-button-bg) !important;
-    border-color: var(--topbar-menu-button-bg) !important;
-    color: var(--topbar-menu-button-text-color) !important;
+    background-color: var(--topbar-bg) !important;
+    color: var(--topbar-item-text-color) !important;
   }
 }
 
 ::ng-deep {
   .p-datatable-scrollable .p-datatable-thead {
     tr>th {
-      background: var(--topbar-menu-button-bg) !important;
-      background-color: var(--topbar-menu-button-bg) !important;
-      border-color: var(--topbar-menu-button-bg) !important;
-      color: var(--topbar-menu-button-text-color) !important;
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
     }
   }
 
   .p-datatable .p-datatable-thead>tr>th.p-sticky-column {
-    background: var(--topbar-menu-button-bg) !important;
-    background-color: var(--topbar-menu-button-bg) !important;
-    border-color: var(--topbar-menu-button-bg) !important;
-    color: var(--topbar-menu-button-text-color) !important;
+    background-color: var(--topbar-bg) !important;
+    color: var(--topbar-item-text-color) !important;
   }
 }
 
@@ -1052,10 +1063,8 @@ table {
 
   thead.sticky th,
   th.sticky {
-    background: var(--topbar-menu-button-bg) !important;
-    background-color: var(--topbar-menu-button-bg) !important;
-    border-color: var(--topbar-menu-button-bg) !important;
-    color: var(--topbar-menu-button-text-color) !important;
+    background-color: var(--topbar-bg) !important;
+    color: var(--topbar-item-text-color) !important;
   }
 }
 
@@ -1103,20 +1112,16 @@ table {
 
   ::ng-deep {
     .p-datatable-responsive .p-datatable-thead>tr>th {
-      background: var(--topbar-menu-button-bg) !important;
-      background-color: var(--topbar-menu-button-bg) !important;
-      border-color: var(--topbar-menu-button-bg) !important;
-      color: var(--topbar-menu-button-text-color, #ffffff) !important;
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
       white-space: nowrap !important;
     }
   }
 
   table.table-responsive {
     thead th {
-      background: var(--topbar-menu-button-bg) !important;
-      background-color: var(--topbar-menu-button-bg) !important;
-      border-color: var(--topbar-menu-button-bg) !important;
-      color: var(--topbar-menu-button-text-color, #ffffff) !important;
+      background-color: var(--topbar-bg) !important;
+      color: var(--topbar-item-text-color) !important;
     }
   }
 

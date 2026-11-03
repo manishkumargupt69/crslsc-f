@@ -141,6 +141,12 @@ export const appRoutes: Routes = [
                 path:'order-management',
                 data: { breadcrumb: 'Order Management' },
                 loadChildren: () => import('@/pages/order-management/order-management.routes').then(m => m.ORDER_MANAGEMENT_ROUTES)
+            },
+            {
+                path: 'standard',
+                data: { breadcrumb: 'Standard' },
+                loadChildren: () => import('@/pages/standard-api/standard-api.routes').then(m => m.STANDARD_API_ROUTES),
+                canMatch: [authCanMatch]
             }
         ]
     },

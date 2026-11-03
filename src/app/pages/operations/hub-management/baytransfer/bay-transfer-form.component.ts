@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { HubManagementService } from '../hub.service';
 import { HttpClient } from '@angular/common/http';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormArray, FormControl } from '@angular/forms';
@@ -10,6 +10,7 @@ import { DropdownModule } from 'primeng/dropdown';
 import { DialogModule } from 'primeng/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UtilityService } from '@/layout/service/utility.service';
+import { TranslationService } from '@/core/i18n/translation.service';
 import { AdminService } from '@/pages/masterData/admin/admin.service';
 
 
@@ -29,6 +30,8 @@ export interface SelectedLocation {
   styleUrls: ['./bay-transfer-form.component.scss']
 })
 export class BayTransferFormComponent implements OnInit {
+  private translationService = inject(TranslationService);
+  readonly t = this.translationService.translate.bind(this.translationService);
   showTypeDialog = false;
   bayTransferForm: FormGroup;
   branchOptions: Array<{ label: string; value: string }> = [];
@@ -103,11 +106,13 @@ export class BayTransferFormComponent implements OnInit {
       this.locationTypesArray.push(control);
     });
   }
-  locationTypes = [
-    { label: 'Regular', value: 'Regular' },
-    { label: 'Short', value: 'Short' },
-    { label: 'Excess', value: 'Excess' }
-  ];
+  get locationTypes() {
+    return [
+      { label: this.t('bayTransfer.regular', 'Regular'), value: 'Regular' },
+      { label: this.t('bayTransfer.short', 'Short'), value: 'Short' },
+      { label: this.t('bayTransfer.excess', 'Excess'), value: 'Excess' }
+    ];
+  }
   branchCodeOptions: Array<{ label: string; value: string }> = [];
   selectedLocations: SelectedLocation[] = [];
   locationTypesArray: FormArray<FormControl<string | null>> = new FormArray<FormControl<string | null>>([]);

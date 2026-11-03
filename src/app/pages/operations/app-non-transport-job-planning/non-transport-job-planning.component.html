@@ -14,12 +14,12 @@
     <div class="form-grid">
 
        <div class="form-field">
-        <label for="from">Location<span class="required">*</span></label>
+        <label for="from">{{ t('label.location', 'Location') }}<span class="required">*</span></label>
         <p-select 
           id="from" 
           [options]="locationOptions" 
           formControlName="from"
-          placeholder="Select Location"
+          [placeholder]="t('placeholder.selectLocation', 'Select Location')"
           class="w-full"
           optionLabel="label"
           optionValue="value"
@@ -29,17 +29,17 @@
           >
         </p-select>
         <div class="error-message" *ngIf="nonTransportationExecutionForm.get('from')?.value===null && nonTransportationExecutionForm.get('from')?.touched">
-          Location is required
+          {{ t('errorMessages.locationRequired', 'Location is required') }}
         </div>
       </div>  
       
       <div class="form-field">
-        <label for="jobName">Job Name<span *ngIf="false" class="required">*</span></label>
+        <label for="jobName">{{ t('label.jobName', 'Job Name') }}<span *ngIf="false" class="required">*</span></label>
         <p-select 
           id="jobName" 
           [options]="jobNameOptions" 
           formControlName="jobName"
-          placeholder="Select Job Name"
+          [placeholder]="t('placeholder.selectJobName', 'Select Job Name')"
           class="w-full"
           optionLabel="labelGcNumber"
           optionValue="label"
@@ -49,19 +49,19 @@
           >
         </p-select>
         <div class="error-message" *ngIf="nonTransportationExecutionForm.get('jobName')?.invalid && nonTransportationExecutionForm.get('jobName')?.touched">
-          Job Name is required
+          {{ t('errorMessages.jobNameRequired', 'Job Name is required') }}
         </div>
       </div>
 
 
       <div class="form-field">
           <label for="br">
-            BR# <span *ngIf="false" class="required">*</span>
+            {{ t('label.brNo', 'BR#') }} <span *ngIf="false" class="required">*</span>
           </label>
           <p-multiselect 
             [options]="brOptions" 
             formControlName="br"
-            placeholder="Select BR"
+            [placeholder]="t('placeholder.selectBr', 'Select BR')"
             [showClear]="true"
             class="w-full"
             optionLabel="label"
@@ -73,13 +73,13 @@
 
        <div class="form-field">
         <label for="customer">
-          Customer Name <span class="required" *ngIf="false">*</span>
+          {{ t('label.customerName', 'Customer Name') }} <span class="required" *ngIf="false">*</span>
         </label>
         <p-select 
           id="customer" 
           [options]="customerOptions" 
           formControlName="customer"
-          placeholder="Select Customer Name"
+          [placeholder]="t('placeholder.selectCustomerName', 'Select Customer Name')"
           [showClear]="true"
           class="w-full"
           optionLabel="label"
@@ -98,12 +98,12 @@
 
       <!-- Left side -->
       <div>
-        <button pButton type="button" label="Search" icon="pi pi-search"
+        <button pButton type="button" [label]="t('buttons.search', 'Search')" icon="pi pi-search"
           class="p-button-success"
           (click)="getTransportationJobs(nonTransportationExecutionForm.value)"
           [disabled]="false && nonTransportationExecutionForm.invalid">
         </button>
-        <button pButton type="button" label="Clear" icon="pi pi-times"
+        <button pButton type="button" [label]="t('buttons.clear', 'Clear')" icon="pi pi-times"
           class="p-button-danger ml-1"
           (click)="clearFilters()"
           [disabled]="false && nonTransportationExecutionForm.invalid">
@@ -119,26 +119,26 @@
     <div class="consignment-flex-row flex gap-2 w-full items-start">
       <!-- Eligible Jobs Section -->
       <div class="consignment-list eligible flex-1 min-w-0">
-        <h3 class="text-lg font-semibold mb-2">Eligible Jobs</h3>
+        <h3 class="text-lg font-semibold mb-2">{{ t('label.eligibleJobs', 'Eligible Jobs') }}</h3>
         <p-table [value]="filteredEligibleJobs" dataKey="id"
           styleClass="modern-table p-datatable-striped p-datatable-gridlines p-datatable-sm">
 
           <!-- Header with Tailwind CSS for blue background and white font -->
           <ng-template pTemplate="header">
             <tr class="bg-blue-600!important text-white!important">
-              <th>Sl No.</th>
-              <th>Service</th>
-              <th>Sub Service</th>
-              <th>Job Name</th>
-              <th>BR #</th>
-              <th>CN #</th>
-              <th>Customer</th>
-              <th>Consignee</th>
-              <th>From</th>
-              <th>To</th>
-              <th>Weight</th>
-              <th>Volume</th>
-              <th>Tasks</th>
+              <th>{{ t('label.slNo', 'Sl No.') }}</th>
+              <th>{{ t('label.service', 'Service') }}</th>
+              <th>{{ t('label.subService', 'Sub Service') }}</th>
+              <th>{{ t('label.jobName', 'Job Name') }}</th>
+              <th>{{ t('label.brNo', 'BR #') }}</th>
+              <th>{{ t('label.cnNo', 'CN #') }}</th>
+              <th>{{ t('label.customer', 'Customer') }}</th>
+              <th>{{ t('label.consignee', 'Consignee') }}</th>
+              <th>{{ t('label.from', 'From') }}</th>
+              <th>{{ t('label.to', 'To') }}</th>
+              <th>{{ t('label.weight', 'Weight') }}</th>
+              <th>{{ t('label.volume', 'Volume') }}</th>
+              <th>{{ t('label.tasks', 'Tasks') }}</th>
               
             </tr>
           </ng-template>
@@ -189,7 +189,7 @@
           <!-- No Data Message -->
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="14" class="text-center text-gray-500">No Jobs</td>
+              <td colspan="14" class="text-center text-gray-500">{{ t('label.noJobs', 'No Jobs') }}</td>
             </tr>
           </ng-template>
         </p-table>
@@ -202,7 +202,7 @@
 <!-- PrimeNG Dialog -->
   <p-dialog 
    *ngIf="openBookingDialog"
-    header="{{fromPage}} Details - {{fromPage==='CN' ? selectedBookingRequest?.gcNumber :selectedBookingRequest?.bookingNo }}" 
+    header="{{fromPage}} {{ t('label.details', 'Details') }} - {{fromPage==='CN' ? selectedBookingRequest?.gcNumber :selectedBookingRequest?.bookingNo }}" 
     [(visible)]="openBookingDialog" 
     [modal]="true"
     [style]="{width: '100vw', height: '100vh'}"
@@ -221,7 +221,7 @@
     
     <ng-template pTemplate="footer">
       <p-button 
-        label="Close" 
+        [label]="t('buttons.close', 'Close')" 
         icon="pi pi-times" 
         (onClick)="closeDialog()"
         styleClass="p-button-primary">
@@ -231,7 +231,7 @@
 
   <p-dialog 
    *ngIf="showTaskDialog"
-    header="Tasks Details - {{selectedTasks.length}} Tasks" 
+    [header]="t('dialogs.tasksDetailsCount', 'Tasks Details - {count} Tasks', { count: selectedTasks.length })" 
     [(visible)]="showTaskDialog" 
     [modal]="true"
     [style]="{width: '50vw', height: '50vh'}"
@@ -249,7 +249,7 @@
     
     <ng-template pTemplate="footer">
       <p-button 
-        label="Close" 
+        [label]="t('buttons.close', 'Close')" 
         icon="pi pi-times" 
         (onClick)="closeTaskDialog()"
         styleClass="p-button-primary">

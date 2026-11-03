@@ -402,14 +402,20 @@ readonly t = this.translationService.translate.bind(this.translationService);
    * This is the ONLY method used for file/document deletion in this component.
    * Call this from your parent component to track deleted IDs if needed.
    */
-  removeFile(fileId: string, event?: Event) {
+  removeFile(fileOrId: any, event?: Event) {
     if (event) {
       event.preventDefault();
       event.stopPropagation();
     }
-    const fileIndex = this.selectedFiles.findIndex(f => f.id === fileId);
+    const fileId = typeof fileOrId === 'string' ? fileOrId : (fileOrId?.id || '');
+    const fileIndex = this.selectedFiles.findIndex(f =>
+      (fileId && f.id === fileId) ||
+      (typeof fileOrId === 'object' && f === fileOrId) ||
+      (fileOrId?.name && f.name === fileOrId.name && f.size === fileOrId.size)
+    );
     if (fileIndex > -1) {
       const file = this.selectedFiles[fileIndex];
+      const actualId = file.id || fileId || this.generateId();
       if (file.objectURL && file.objectURL.startsWith('blob:')) {
         URL.revokeObjectURL(file.objectURL);
       }
@@ -419,21 +425,23 @@ readonly t = this.translationService.translate.bind(this.translationService);
 
       if (isSavedInBackend) {
         const apiEndpoint = environment.baseUrls.api + this.endpoints.DELETE_IMAGE;
-        this.commonFunctionService.putApi(apiEndpoint, { id: fileId }).subscribe((res: any) => {
+        this.commonFunctionService.putApi(apiEndpoint, { id: actualId }).subscribe((res: any) => {
           if (res && res.status && res.status.toLowerCase() === 'error') {
             this.utilityService.showError(res.message || "Error deleting file", res.status || 'Close');
             return;
           } else {
-            this.selectedFiles.splice(fileIndex, 1);
+            this.selectedFiles = this.selectedFiles.filter((_, idx) => idx !== fileIndex);
+            this.safeUrlCache.clear();
             this.utilityService.showSuccess(res.message || "File deleted successfully", res.status || 'Close');
-            this.fileDelete.emit(fileId);
+            this.fileDelete.emit(actualId);
             this.emitFilesChange();
           }
         });
       } else {
         // Recently added / local on-screen file: just remove locally without API call
-        this.selectedFiles.splice(fileIndex, 1);
-        this.fileDelete.emit(fileId);
+        this.selectedFiles = this.selectedFiles.filter((_, idx) => idx !== fileIndex);
+        this.safeUrlCache.clear();
+        this.fileDelete.emit(actualId);
         this.emitFilesChange();
       }
     }

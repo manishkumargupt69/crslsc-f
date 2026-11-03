@@ -1,11 +1,14 @@
 import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
-import { delay, map, catchError, shareReplay, tap } from 'rxjs/operators';
+import { delay, map, catchError, shareReplay, tap, switchMap } from 'rxjs/operators';
 import {
   VehicleActivityDetails,
   VehicleActivityItem,
+  VehicleActivitySummary,
   Vehicle, PlaybackSession, VehicleEvent, TrackPoint,
-  VehicleSummary, TrackingFilter, VehicleStatus, GpsStatus
+  VehicleSummary, TrackingFilter, VehicleStatus, GpsStatus,
+  ApiPlaybackRequest, ApiPlaybackResponse,
+  ApiJourneyDetailsRequest, ApiJourneyDetailsResponse
 } from './tracking.model';
 import { ApiClientService } from '@/core/api/api-client.service';
 import { TRACKING_ENDPOINTS } from '@/apiEndPoint';
@@ -74,12 +77,9 @@ const VALID_GPS_STATUSES      = new Set<GpsStatus>(['Running', 'Stopped', 'No GP
 @Injectable({ providedIn: 'root' })
 export class TrackingService {
 
-  private apiResponse$: Observable<ApiResponse> = {} as Observable<ApiResponse>;
+  private apiResponse$: Observable<ApiResponse> | null = null;
 
-
-  constructor(private apiClient: ApiClientService) {
-    this.getTrackingData(true);
-  }
+  constructor(private apiClient: ApiClientService) {}
 
 
  getTrackingData(forceRefresh = false): Observable<ApiResponse> {
@@ -173,7 +173,7 @@ export class TrackingService {
 
   /** Returns the vehicle list derived from the shared cached API call. */
   getVehicles(): Observable<Vehicle[]> {
-    return this.apiResponse$.pipe(
+    return this.getTrackingData().pipe(
       map(res => {
         if (Array.isArray(res?.data?.vehicles)) {
           return res.data.vehicles.map(v => this.mapApiVehicle(v));
@@ -194,7 +194,7 @@ export class TrackingService {
    * in the cached response.
    */
   getVehicleSummary(): Observable<VehicleSummary> {
-    return this.apiResponse$.pipe(
+    return this.getTrackingData().pipe(
       map(res => {
         if (res?.data?.summary) {
           return this.mapApiSummary(res.data.summary);
@@ -248,44 +248,328 @@ export class TrackingService {
     );
   }
 
-  getPlaybackData(vehicleId: string, startDate: Date, endDate: Date): Observable<PlaybackSession> {
+  getPlaybackData(
+    vehicleId: string,
+    startDate: Date,
+    endDate: Date,
+    vehicleNo?: string
+  ): Observable<PlaybackSession> {
     return this.getVehicleById(vehicleId).pipe(
-      map(vehicle => ({
-        vehicleId,
-        vehicleNo:     vehicle?.vehicleNo ?? '',
-        startDate,
-        endDate,
-        points:        this.generateMockRoutePoints(vehicle?.lat ?? 19.0260, vehicle?.lng ?? 72.8957),
-        runningTime:   '3h 18m',
-        totalDistance: 113.9,
-        stoppedTime:   '20h 41m',
-        events:        this.getMockEvents()
-      }))
+      switchMap(vehicle => {
+        const resolvedVehicleNo = vehicleNo || vehicle?.vehicleNo || vehicleId;
+        const resolvedVehicleId = vehicle?.id ? String(vehicle.id) : String(vehicleId);
+        const payload: ApiPlaybackRequest = {
+          vehicleId: resolvedVehicleId,
+          vehicleNo: resolvedVehicleNo,
+          fromDate: this.formatApiDateTime(startDate),
+          toDate: this.formatApiDateTime(endDate)
+        };
+
+        return this.apiClient.post<ApiPlaybackResponse>(TRACKING_ENDPOINTS.PLAYBACK, payload).pipe(
+          map(res => this.mapApiPlaybackToSession(res, resolvedVehicleId, resolvedVehicleNo, startDate, endDate, vehicle))
+        );
+      })
     );
+  }
+
+  private mapApiPlaybackToSession(
+    res: ApiPlaybackResponse,
+    vehicleId: string,
+    vehicleNo: string,
+    startDate: Date,
+    endDate: Date,
+    vehicle?: Vehicle
+  ): PlaybackSession {
+    const rawData: any = (res as any)?.data ?? res;
+    const rawPoints: any[] = Array.isArray(rawData)
+      ? rawData
+      : Array.isArray(rawData?.points)
+        ? rawData.points
+        : Array.isArray(rawData?.trackPoints)
+          ? rawData.trackPoints
+          : Array.isArray(rawData?.history)
+            ? rawData.history
+            : Array.isArray(rawData?.route)
+              ? rawData.route
+              : Array.isArray(rawData?.records)
+                ? rawData.records
+                : [];
+
+    const points: TrackPoint[] = [];
+    for (const p of rawPoints) {
+      const lat = Number(p.lat ?? p.latitude);
+      const lng = Number(p.lng ?? p.longitude ?? p.lon);
+      if (Number.isNaN(lat) || Number.isNaN(lng)) continue;
+
+      const rawSpeed = p.speed ?? p.spd ?? 0;
+      const speed = typeof rawSpeed === 'number' ? rawSpeed : parseFloat(String(rawSpeed)) || 0;
+      const rawIgnition = p.ignition ?? p.acc ?? p.engineStatus;
+      const ignition = rawIgnition !== undefined
+        ? Boolean(rawIgnition && rawIgnition !== '0' && rawIgnition !== 'false')
+        : speed > 0;
+
+      let eventType: 'running' | 'stopped' | 'idle' = p.eventType ?? p.status;
+      if (!['running', 'stopped', 'idle'].includes(eventType)) {
+        eventType = speed > 0 ? 'running' : (ignition ? 'idle' : 'stopped');
+      }
+
+      const rawTime = p.timestamp ?? p.gpsTime ?? p.deviceTime ?? p.dateTime ?? p.time ?? p.date;
+      const timestamp = rawTime ? new Date(rawTime) : new Date();
+
+      points.push({
+        lat,
+        lng,
+        timestamp,
+        speed,
+        ignition,
+        eventType,
+        location: p.location || p.address || ''
+      });
+    }
+
+    const summary = rawData?.summary ?? rawData;
+    let totalDistance = Number(
+      summary?.totalDistance ??
+      summary?.distance ??
+      rawData?.totalDistance ??
+      rawData?.distance ??
+      0
+    );
+
+    if (!totalDistance && points.length > 1) {
+      totalDistance = this.calculatePointsDistance(points);
+    }
+
+    const runningTime = String(
+      summary?.runningTime ??
+      rawData?.runningTime ??
+      summary?.running_time ??
+      ''
+    ).trim();
+
+    const stoppedTime = String(
+      summary?.stoppedTime ??
+      rawData?.stoppedTime ??
+      summary?.stopped_time ??
+      ''
+    ).trim();
+
+    const rawEvents = Array.isArray(rawData?.events) ? rawData.events : [];
+    const events: VehicleEvent[] = rawEvents.map((e: any, index: number) => ({
+      id: Number(e.id ?? index + 1),
+      type: (e.type || 'movement') as any,
+      timestamp: e.timestamp ?? e.gpsTime ?? '',
+      duration: e.duration,
+      distance: e.distance,
+      location: e.location || e.address || '',
+      description: e.description || '',
+      stopNumber: e.stopNumber
+    }));
+
+    return {
+      vehicleId: rawData?.vehicleId ? String(rawData.vehicleId) : vehicleId,
+      vehicleNo: rawData?.vehicleNo || vehicleNo,
+      startDate: rawData?.fromDate ? new Date(rawData.fromDate) : startDate,
+      endDate: rawData?.toDate ? new Date(rawData.toDate) : endDate,
+      points,
+      runningTime: runningTime || (points.length ? this.calculatePointsRunningTime(points) : '0h 0m'),
+      totalDistance: Math.round(totalDistance * 10) / 10,
+      stoppedTime: stoppedTime || (points.length ? this.calculatePointsStoppedTime(points) : '0h 0m'),
+      events
+    };
+  }
+
+  private calculatePointsDistance(points: TrackPoint[]): number {
+    const toRad = (d: number) => (d * Math.PI) / 180;
+    let dist = 0;
+    for (let i = 0; i < points.length - 1; i++) {
+      const p1 = points[i];
+      const p2 = points[i + 1];
+      const dLat = toRad(p2.lat - p1.lat);
+      const dLng = toRad(p2.lng - p1.lng);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(p1.lat)) * Math.cos(toRad(p2.lat)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      dist += 6371 * c;
+    }
+    return Math.round(dist * 10) / 10;
+  }
+
+  private calculatePointsRunningTime(points: TrackPoint[]): string {
+    let runningMs = 0;
+    for (let i = 0; i < points.length - 1; i++) {
+      if (points[i].eventType === 'running' || points[i].speed > 0) {
+        const diff = Math.max(0, points[i + 1].timestamp.getTime() - points[i].timestamp.getTime());
+        if (diff < 3600000) runningMs += diff;
+      }
+    }
+    const mins = Math.floor(runningMs / 60000);
+    const hrs = Math.floor(mins / 60);
+    return `${hrs}h ${mins % 60}m`;
+  }
+
+  private calculatePointsStoppedTime(points: TrackPoint[]): string {
+    let stoppedMs = 0;
+    for (let i = 0; i < points.length - 1; i++) {
+      if (points[i].eventType === 'stopped' || points[i].speed === 0) {
+        const diff = Math.max(0, points[i + 1].timestamp.getTime() - points[i].timestamp.getTime());
+        if (diff < 3600000) stoppedMs += diff;
+      }
+    }
+    const mins = Math.floor(stoppedMs / 60000);
+    const hrs = Math.floor(mins / 60);
+    return `${hrs}h ${mins % 60}m`;
+  }
+
+  private formatApiDateTime(date: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const y = date.getFullYear();
+    const m = pad(date.getMonth() + 1);
+    const d = pad(date.getDate());
+    const hh = pad(date.getHours());
+    const mm = pad(date.getMinutes());
+    const ss = pad(date.getSeconds());
+    return `${y}-${m}-${d} ${hh}:${mm}:${ss}`;
   }
 
   getVehicleActivityDetails(vehicleId: string, startDate: Date, endDate: Date): Observable<VehicleActivityDetails> {
     return this.getVehicleById(vehicleId).pipe(
-      map(vehicle => {
-        const items = this.buildMockActivityItems(startDate, endDate);
-        return {
-          vehicleId,
-          vehicleNo: vehicle?.vehicleNo ?? '',
-          fromDate: startDate,
-          toDate: endDate,
-          summary: {
-            runningTime: '3h 18m',
-            totalDistance: '113.9 KM',
-            stoppedTime: '20h 41m',
-            alertCount: items.filter(item => item.type === 'alert').length,
-            movementCount: items.filter(item => item.type === 'movement').length,
-            stoppageCount: items.filter(item => item.type === 'stoppage').length
-          },
-          items
+      switchMap(vehicle => {
+        const resolvedVehicleNo = vehicle?.vehicleNo || vehicleId;
+        const resolvedVehicleId = vehicle?.id ? String(vehicle.id) : String(vehicleId);
+        const payload: ApiJourneyDetailsRequest = {
+          vehicleId: resolvedVehicleId,
+          vehicleNo: resolvedVehicleNo,
+          fromDate: this.formatApiDateTime(startDate),
+          toDate: this.formatApiDateTime(endDate)
         };
-      }),
-      delay(180)
+
+        return this.apiClient.post<ApiJourneyDetailsResponse>(TRACKING_ENDPOINTS.JOURNEY_DETAILS, payload).pipe(
+          map(res => this.mapApiJourneyToDetails(res, resolvedVehicleId, resolvedVehicleNo, startDate, endDate, vehicle)),
+          catchError(err => {
+            console.error('Failed to load journey details from API:', err);
+            return of({
+              vehicleId: resolvedVehicleId,
+              vehicleNo: resolvedVehicleNo,
+              fromDate: startDate,
+              toDate: endDate,
+              summary: {
+                runningTime: vehicle?.runningTime?.trim() || '0h 0m',
+                totalDistance: vehicle?.totalDistance ? `${vehicle.totalDistance} KM` : '0 KM',
+                stoppedTime: vehicle?.stoppedTime?.trim() || '0h 0m',
+                alertCount: 0,
+                movementCount: 0,
+                stoppageCount: 0
+              },
+              items: []
+            });
+          })
+        );
+      })
     );
+  }
+
+  private mapApiJourneyToDetails(
+    res: ApiJourneyDetailsResponse,
+    vehicleId: string,
+    vehicleNo: string,
+    startDate: Date,
+    endDate: Date,
+    vehicle?: Vehicle
+  ): VehicleActivityDetails {
+    const rawData: any = (res as any)?.data ?? res;
+    const rawItems: any[] = Array.isArray(rawData)
+      ? rawData
+      : Array.isArray(rawData?.items)
+        ? rawData.items
+        : Array.isArray(rawData?.details)
+          ? rawData.details
+          : Array.isArray(rawData?.activities)
+            ? rawData.activities
+            : Array.isArray(rawData?.records)
+              ? rawData.records
+              : Array.isArray(rawData?.history)
+                ? rawData.history
+                : Array.isArray(rawData?.events)
+                  ? rawData.events
+                  : [];
+
+    const items: VehicleActivityItem[] = rawItems.map((item, idx) => {
+      let rawType = String(item.type || '').toLowerCase();
+      let type: 'movement' | 'stoppage' | 'alert' = 'movement';
+      if (['stopped', 'stop', 'stoppage', 'parked', 'idle'].some(t => rawType.includes(t))) {
+        type = 'stoppage';
+      } else if (['alert', 'warning', 'alarm', 'overspeed', 'fence', 'sos'].some(t => rawType.includes(t)) || item.isAlert) {
+        type = 'alert';
+      } else if (['running', 'run', 'move', 'movement', 'transit'].some(t => rawType.includes(t))) {
+        type = 'movement';
+      } else if (item.speed !== undefined) {
+        type = Number(item.speed) > 0 ? 'movement' : 'stoppage';
+      }
+
+      const duration = item.duration || item.durationText || item.timeSpent ||
+        (item.durationMinutes ? `${item.durationMinutes}m` : undefined);
+
+      const rawDist = item.distance ?? item.dist;
+      const distance = rawDist !== undefined && rawDist !== null && rawDist !== ''
+        ? (typeof rawDist === 'number' ? `${rawDist} KM` : String(rawDist).endsWith('KM') ? String(rawDist) : `${rawDist} KM`)
+        : undefined;
+
+      const location = item.location || item.address || item.poi || '';
+
+      const title = item.title || (
+        type === 'movement'
+          ? (duration ? `Ran for ${duration}` : 'Vehicle Movement')
+          : type === 'stoppage'
+            ? (duration ? `Stopped for ${duration}` : 'Vehicle Stoppage')
+            : (item.alertName || item.message || 'Alert detected')
+      );
+
+      const subtitle = item.subtitle || location || '';
+      const rawTimestamp = item.timestamp || item.dateTime || item.date || item.gpsTime || item.time;
+      const timestamp = rawTimestamp ? String(rawTimestamp) : '';
+
+      return {
+        id: Number(item.id ?? idx + 1),
+        type,
+        title,
+        subtitle,
+        timestamp,
+        duration,
+        distance,
+        location
+      };
+    });
+
+    const movementCount = items.filter(i => i.type === 'movement').length;
+    const stoppageCount = items.filter(i => i.type === 'stoppage').length;
+    const alertCount = items.filter(i => i.type === 'alert').length;
+
+    const summaryObj = rawData?.summary ?? rawData;
+    const totalDistRaw = summaryObj?.totalDistance ?? summaryObj?.distance ?? vehicle?.totalDistance;
+    const totalDistance = totalDistRaw !== undefined && totalDistRaw !== null && totalDistRaw !== ''
+      ? (typeof totalDistRaw === 'number' ? `${totalDistRaw} KM` : String(totalDistRaw).endsWith('KM') ? String(totalDistRaw) : `${totalDistRaw} KM`)
+      : '0 KM';
+
+    const summary: VehicleActivitySummary = {
+      runningTime: summaryObj?.runningTime?.trim() || vehicle?.runningTime?.trim() || '0h 0m',
+      totalDistance,
+      stoppedTime: summaryObj?.stoppedTime?.trim() || vehicle?.stoppedTime?.trim() || '0h 0m',
+      alertCount: Number(summaryObj?.alertCount ?? alertCount),
+      movementCount: Number(summaryObj?.movementCount ?? movementCount),
+      stoppageCount: Number(summaryObj?.stoppageCount ?? stoppageCount)
+    };
+
+    return {
+      vehicleId: rawData?.vehicleId || vehicleId,
+      vehicleNo: rawData?.vehicleNo || vehicleNo,
+      fromDate: rawData?.fromDate ? new Date(rawData.fromDate) : startDate,
+      toDate: rawData?.toDate ? new Date(rawData.toDate) : endDate,
+      summary,
+      items
+    };
   }
 
   // ─── Mock data ────────────────────────────────────────────────────────────
@@ -336,114 +620,5 @@ export class TrackingService {
       stoppedSince: '00 hrs:25 min', alertCount: 2
     }
   ];
-
-  private generateMockRoutePoints(startLat: number, startLng: number): TrackPoint[] {
-    const points: TrackPoint[] = [];
-    const baseTime = new Date(); baseTime.setHours(0, 0, 0, 0);
-    const wp = [
-      { lat: startLat, lng: startLng },
-      { lat: startLat - 0.008, lng: startLng + 0.018 },
-      { lat: startLat - 0.018, lng: startLng + 0.038 },
-      { lat: startLat - 0.028, lng: startLng + 0.062 },
-      { lat: startLat - 0.035, lng: startLng + 0.090 },
-      { lat: startLat - 0.038, lng: startLng + 0.120 },
-      { lat: startLat - 0.032, lng: startLng + 0.148 },
-      { lat: startLat - 0.022, lng: startLng + 0.172 },
-      { lat: startLat - 0.008, lng: startLng + 0.195 },
-      { lat: startLat + 0.005, lng: startLng + 0.210 }
-    ];
-    let min = 0;
-    for (let i = 0; i < wp.length - 1; i++) {
-      const from = wp[i], to = wp[i + 1], stop = i === 2 || i === 5;
-      const steps = stop ? 30 : 20, spd = stop ? 0 : Math.floor(30 + Math.random() * 45);
-      const evType = stop ? 'stopped' : (i % 4 === 3 ? 'idle' : 'running');
-      for (let j = 0; j < steps; j++) {
-        const r = j / steps, jt = 0.0002;
-        points.push({
-          lat: from.lat + (to.lat - from.lat) * r + (Math.random() - 0.5) * jt,
-          lng: from.lng + (to.lng - from.lng) * r + (Math.random() - 0.5) * jt,
-          timestamp: new Date(baseTime.getTime() + min * 60000),
-          speed: stop ? 0 : spd + Math.floor((Math.random() - 0.5) * 10),
-          ignition: !stop, eventType: evType as 'running' | 'stopped' | 'idle',
-          location: `Waypoint ${i + 1}`
-        });
-        min += stop ? 4 : 1.5;
-      }
-    }
-    return points;
-  }
-
-  private buildMockActivityItems(startDate: Date, endDate: Date): VehicleActivityItem[] {
-    const end = endDate.getTime();
-    const span = Math.max(end - startDate.getTime(), 60 * 60 * 1000);
-    const makeTime = (ratio: number) => new Date(end - span * ratio);
-
-    return [
-      {
-        id: 1,
-        type: 'movement',
-        title: 'Ran for 1 Hour 23 Mins',
-        subtitle: 'APM Chowk to Navi Mumbai route',
-        timestamp: this.formatActivityTimestamp(makeTime(0.15)),
-        duration: '1h 23m',
-        distance: '55 KM',
-        location: 'APM Chowk, Mumbai'
-      },
-      {
-        id: 2,
-        type: 'stoppage',
-        title: 'Stopped for 2 Hours 58 Mins',
-        subtitle: 'Vehicle remained inside POI',
-        timestamp: this.formatActivityTimestamp(makeTime(0.38)),
-        duration: '2h 58m',
-        location: 'Lower Parel Bridge, Mumbai'
-      },
-      {
-        id: 3,
-        type: 'alert',
-        title: 'Overspeed alert detected',
-        subtitle: 'Speed crossed 82 km/h',
-        timestamp: this.formatActivityTimestamp(makeTime(0.52)),
-        location: 'Eastern Express Highway, Mumbai'
-      },
-      {
-        id: 4,
-        type: 'movement',
-        title: 'Ran for 42 Mins',
-        subtitle: 'Short city movement',
-        timestamp: this.formatActivityTimestamp(makeTime(0.7)),
-        duration: '42m',
-        distance: '18 KM',
-        location: 'Chembur, Mumbai'
-      },
-      {
-        id: 5,
-        type: 'alert',
-        title: 'GPS offline alert',
-        subtitle: 'Device lost connectivity for 14 mins',
-        timestamp: this.formatActivityTimestamp(makeTime(0.86)),
-        location: 'Kurla West, Mumbai'
-      }
-    ];
-  }
-
-  private formatActivityTimestamp(value: Date): string {
-    return value.toLocaleString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
-    });
-  }
-
-  private getMockEvents(): VehicleEvent[] {
-    return [
-      { id: 1, type: 'movement', timestamp: '19th Mar, 2026 15:00 PM', duration: '1 Hour, 23 Mins', distance: 55, location: 'APM Chowk#Inside POI', description: 'Ran for 1 Hour, 23 Mins' },
-      { id: 2, type: 'stoppage', timestamp: '19th Mar, 2026 12:02 PM', duration: '2 Hours, 58 Mins', location: 'Lower Parel Bridge, Parel, Mumbai', description: 'Stopped for 2 Hours 58 Mins', stopNumber: 2 },
-      { id: 3, type: 'movement', timestamp: '19th Mar, 2026 09:00 AM', duration: '3 Hours, 02 Mins', distance: 38, location: 'Dadar, Mumbai', description: 'Ran for 3 Hours, 02 Mins' },
-      { id: 4, type: 'alert', timestamp: '19th Mar, 2026 05:30 AM', location: 'Sion, Mumbai', description: 'Overspeed Alert: 95 km/h' }
-    ];
-  }
 }
+

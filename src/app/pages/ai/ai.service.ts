@@ -39,10 +39,8 @@ export class AiService {
     return this.http.put(`${environment.baseUrls.api}${AI_DOCUMENT_TYPE['UPDATE']}/${id}`, data);
   }
 
-  deleteAiDocumentType(ids: string[]): Observable<any> {
-    return this.http.request('delete', `${environment.baseUrls.api}${AI_DOCUMENT_TYPE['DELETE']}`, {
-      body: { ids }
-    });
+  deleteAiDocumentType(id: string[]): Observable<any> {
+    return this.http.request('delete', `${environment.baseUrls.api}${AI_DOCUMENT_TYPE['DELETE']}/${id}`);
   }
 
   // AI Sub Document Type methods

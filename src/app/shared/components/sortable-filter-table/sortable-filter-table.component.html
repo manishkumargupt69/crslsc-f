@@ -2,7 +2,7 @@
 
   <!-- Action Buttons Template -->
   <ng-template #actionButtons>
-    <button *ngIf="download"
+    <button *ngIf="canExport"
       type="button" pButton
       icon="pi pi-file-excel"
       class="p-button-sm sft-download-btn"
@@ -30,7 +30,7 @@
   </ng-template>
 
   <!-- ── Toolbar: excel export & clear all filters / sorts (top-right) ──────────── -->
-  <div class="sft-toolbar" *ngIf="!isPaginator && (download || hasActiveFilters || hasActiveSort)">
+  <div class="sft-toolbar" *ngIf="!isPaginator && (canExport || hasActiveFilters || hasActiveSort)">
     <ng-container *ngTemplateOutlet="actionButtons"></ng-container>
   </div>
 
@@ -42,6 +42,9 @@
         <tr>
           <th *ngFor="let column of columns"
             [style.min-width]="column.minWidth"
+            [style.width]="column.width"
+            [style.max-width]="column.maxWidth"
+            [class.sft-th--checkbox]="column.type === 'checkbox'"
             [class.sft-th--center]="column.align === 'center'"
             [class.sft-th--right]="column.align === 'right'"
             [class.sft-th--sortable]="column.sortable !== false"
@@ -55,7 +58,7 @@
                 <ng-container *ngTemplateOutlet="headerTemplates[column.key]; context: { $implicit: column }"></ng-container>
               </ng-container>
               <ng-template #defaultHeader>
-                <div *ngIf="column.type === 'checkbox' && column.showHeaderCheckbox" class="text-center w-full" (click)="$event.stopPropagation()">
+                <div *ngIf="column.type === 'checkbox' && column.showHeaderCheckbox" class="text-center flex justify-center items-center w-auto" (click)="$event.stopPropagation()">
                   <p-checkbox [binary]="true" [ngModel]="headerCheckboxState" (ngModelChange)="headerCheckboxToggle.emit($event)" [disabled]="headerCheckboxDisabled"></p-checkbox>
                 </div>
                 <span *ngIf="column.type !== 'checkbox' || !column.showHeaderCheckbox" class="sft-th-label"
@@ -90,10 +93,23 @@
               </button>
 
             </div>
+
+            <!-- Draggable Column Resizer (Excel-like separator) -->
+            <div *ngIf="resizableColumns"
+                 class="sft-col-resizer"
+                 (mousedown)="onColResizeStart(column, $event)"
+                 (dblclick)="onColAutoFit(column, $event)"
+                 (click)="$event.stopPropagation()"
+                 [pTooltip]="'Drag to resize column (double-click to auto-fit)'"
+                 tooltipPosition="top">
+            </div>
           </th>
 
           <!-- Actions column header -->
-          <th *ngIf="actionTemplate"
+          <th *ngIf="isActionColumnVisible"
+            [style.width]="actionColumnWidth !== 'auto' ? actionColumnWidth : null"
+            [style.min-width]="actionColumnWidth !== 'auto' ? actionColumnWidth : null"
+            [style.max-width]="actionColumnWidth !== 'auto' ? actionColumnWidth : null"
             [class.sft-th--action]="true"
             [class.sft-th--frozen-right]="frozenActionColumn">
             {{ actionHeader || t('label.actions', 'Actions') }}
@@ -102,41 +118,66 @@
       </thead>
 
       <tbody>
+        <!-- Add row template at TOP when editingRowIndex === -1 -->
+        <ng-container *ngIf="(addRowTemplate || footerTemplate) && addRowPosition === 'top' && editingRowIndex === -1">
+          <ng-container *ngTemplateOutlet="addRowTemplate || footerTemplate"></ng-container>
+        </ng-container>
+
         <!-- Data rows (paginated/filtered/sorted) -->
-        <tr *ngFor="let processedRow of displayedRows; let rowIndex = index; let isLast = last; let isFirst = first; trackBy: trackByOriginalIndex"
-            (click)="rowClick.emit(processedRow.row)"
-            [ngClass]="{'cursor-pointer hover:bg-gray-50 transition-colors': rowClickable}">
-          <td *ngFor="let column of columns; let columnIndex = index"
-            [class.sft-td--center]="column.align === 'center'"
-            [class.sft-td--right]="column.align === 'right'"
-            [class.sft-td--nowrap]="column.wrap === false">
-            <div class="sft-cell-content">
-              <ng-container *ngIf="cellTemplates && cellTemplates[column.key]; else defaultCell">
+        <ng-container *ngFor="let processedRow of displayedRows; let rowIndex = index; let isLast = last; let isFirst = first; trackBy: trackByOriginalIndex">
+          <ng-container *ngIf="rowEditTemplate && editingRowIndex === processedRow.originalIndex; else defaultRowTpl">
+            <ng-container *ngTemplateOutlet="rowEditTemplate; context: { $implicit: processedRow.row, origIdx: processedRow.originalIndex, rowIndex: rowIndex, isLast: isLast, isFirst: isFirst }"></ng-container>
+          </ng-container>
+          <ng-template #defaultRowTpl>
+            <tr (click)="rowClick.emit(processedRow.row)"
+                [ngClass]="getRowClass(processedRow.row, processedRow.originalIndex)">
+              <td *ngFor="let column of columns; let columnIndex = index"
+                [style.min-width]="column.minWidth"
+                [style.width]="column.width"
+                [style.max-width]="column.maxWidth"
+                [class.sft-td--checkbox]="column.type === 'checkbox'"
+                [class.sft-td--center]="column.align === 'center'"
+                [class.sft-td--right]="column.align === 'right'"
+                [class.sft-td--nowrap]="column.wrap === false">
+                <div class="sft-cell-content"
+                  [class.sft-cell-content--checkbox]="column.type === 'checkbox'"
+                  [style.max-width]="getCellContentMaxWidth(column)">
+                  <ng-container *ngIf="cellTemplates && cellTemplates[column.key]; else defaultCell">
+                    <ng-container
+                      *ngTemplateOutlet="cellTemplates[column.key]; context: { $implicit: processedRow.row, origIdx: processedRow.originalIndex, displayValue: processedRow.displayValues[columnIndex], col: column, key: column.key, isLast: isLast, isFirst: isFirst, rowIndex: rowIndex }">
+                    </ng-container>
+                  </ng-container>
+                  <ng-template #defaultCell>
+                    {{ processedRow.displayValues[columnIndex] }}
+                  </ng-template>
+                </div>
+              </td>
+              <td *ngIf="isActionColumnVisible"
+                [style.width]="actionColumnWidth !== 'auto' ? actionColumnWidth : null"
+                [style.min-width]="actionColumnWidth !== 'auto' ? actionColumnWidth : null"
+                [style.max-width]="actionColumnWidth !== 'auto' ? actionColumnWidth : null"
+                [class.sft-td--action]="true"
+                [class.sft-td--frozen-right]="frozenActionColumn">
                 <ng-container
-                  *ngTemplateOutlet="cellTemplates[column.key]; context: { $implicit: processedRow.row, origIdx: processedRow.originalIndex, displayValue: processedRow.displayValues[columnIndex], col: column, key: column.key, isLast: isLast, isFirst: isFirst, rowIndex: rowIndex }">
+                  *ngTemplateOutlet="actionTemplate; context: { $implicit: processedRow.row, origIdx: processedRow.originalIndex, isLast: isLast, isFirst: isFirst, rowIndex: rowIndex }">
                 </ng-container>
-              </ng-container>
-              <ng-template #defaultCell>
-                {{ processedRow.displayValues[columnIndex] }}
-              </ng-template>
-            </div>
-          </td>
-          <td *ngIf="actionTemplate"
-            [class.sft-td--action]="true"
-            [class.sft-td--frozen-right]="frozenActionColumn">
-            <ng-container
-              *ngTemplateOutlet="actionTemplate; context: { $implicit: processedRow.row, origIdx: processedRow.originalIndex, isLast: isLast, isFirst: isFirst, rowIndex: rowIndex }">
-            </ng-container>
-          </td>
-        </tr>
+              </td>
+            </tr>
+          </ng-template>
+        </ng-container>
 
         <!-- Empty state -->
-        <tr *ngIf="!processedData.length">
+        <tr *ngIf="!processedData.length && editingRowIndex !== -1">
           <td [attr.colspan]="getEmptyColspan()" class="sft-empty">
             {{ emptyMessage || t('label.noDataFound', 'No data found') }}
           </td>
         </tr>
       </tbody>
+
+      <!-- Footer template (at bottom if addRowPosition === 'bottom' or when not adding a new row) -->
+      <tfoot *ngIf="footerTemplate && (addRowPosition === 'bottom' || editingRowIndex !== -1)">
+        <ng-container *ngTemplateOutlet="footerTemplate"></ng-container>
+      </tfoot>
 
     </table>
   </div>

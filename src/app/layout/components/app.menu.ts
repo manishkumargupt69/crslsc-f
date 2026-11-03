@@ -551,42 +551,40 @@ export class AppMenu implements OnInit {
             return menuItem;
         } else if (hasRoute) {
             // Component has no children but has a route - make it clickable
-            const resolvedModule = component?.moduleName || parentModuleName;
             return {
                 label: component.componentName,
                 icon: (component?.icon && component.icon !== null) ? component.icon : 'pi pi-fw pi-user',
                 routerLink: [component?.routeLink],
-                visible: component?.hasAccess || this.roleManagementService.hasComponentAccess(resolvedModule, component.componentName),
+                visible: component?.hasAccess || this.roleManagementService.hasComponentAccess(component.moduleName || parentModuleName, component.componentName),
                 menuClick: true,
-                moduleName: resolvedModule,
+                moduleName: component?.moduleName,
                 componentName: component?.componentName,
                 queryParams: {
-                    moduleName: resolvedModule,
+                    moduleName: component?.moduleName,
                     componentName: component?.componentName
                 },
                 command: () => {
                     // Set context when component is accessed
-                    this.contextService.setContext(resolvedModule || '', component?.componentName || '');
+                    this.contextService.setContext(component?.moduleName || '', component?.componentName || '');
                 }
             };
         } else {
             // Component has no children and no route - show it as a non-clickable container
             // This provides organizational structure even when empty
-            const resolvedModule = component?.moduleName || parentModuleName;
             return {
                 label: component.componentName,
                 icon: (component?.icon && component.icon !== null) ? component.icon : 'pi pi-fw pi-user',
-                visible: component?.hasAccess || this.roleManagementService.hasComponentAccess(resolvedModule, component.componentName),
+                visible: component?.hasAccess || this.roleManagementService.hasComponentAccess(component.moduleName || parentModuleName, component.componentName),
                 items: [], // Empty items array
-                moduleName: resolvedModule,
+                moduleName: component?.moduleName,
                 componentName: component?.componentName,
                 queryParams: {
-                    moduleName: resolvedModule,
+                    moduleName: component?.moduleName,
                     componentName: component?.componentName
                 },
                 command: () => {
                     // Set context when component is accessed
-                    this.contextService.setContext(resolvedModule || '', component?.componentName || '');
+                    this.contextService.setContext(component?.moduleName || '', component?.componentName || '');
                 }
             };
         }
@@ -602,23 +600,21 @@ export class AppMenu implements OnInit {
             ? subComponent.routeLink
             : '/dashboards/analytics';
 
-        const resolvedModule = subComponent?.moduleName || parentModuleName;
-
         return {
             label: subComponent.componentName,
             icon: (subComponent?.icon && subComponent.icon !== null) ? subComponent.icon : 'pi pi-fw pi-user',
             routerLink: [routePath],
-            visible: subComponent?.hasAccess || this.roleManagementService.hasComponentAccess(resolvedModule, subComponent.componentName),
+            visible: subComponent?.hasAccess || this.roleManagementService.hasComponentAccess(subComponent.moduleName || parentModuleName, subComponent.componentName),
             menuClick: true,
-            moduleName: resolvedModule,
+            moduleName: subComponent?.moduleName,
             componentName: subComponent?.componentName,
             queryParams: {
-                moduleName: resolvedModule,
+                moduleName: subComponent?.moduleName,
                 componentName: subComponent?.componentName
             },
             command: () => {
                 // Set context when sub-component is accessed
-                this.contextService.setContext(resolvedModule || '', subComponent?.componentName || '');
+                this.contextService.setContext(subComponent?.moduleName || '', subComponent?.componentName || '');
             }
         };
     }

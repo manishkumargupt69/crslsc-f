@@ -1,0 +1,919 @@
+<div class="ot-page">
+
+  <!-- ══════════════════════════════════════════════════════════
+       1. SEARCH PANEL (Slim, Collapsible)
+  ══════════════════════════════════════════════════════════════ -->
+  <section class="search-panel" [class.is-collapsed]="searchPanelCollapsed">
+
+    @if (searchPanelCollapsed) {
+      <div class="collapsed-bar" (click)="toggleSearchPanel()">
+        <i class="pi pi-search collapsed-ico"></i>
+        <span class="collapsed-cn">{{ searchedCn }}</span>
+        @if (searchedCustomerLabel) { <span class="collapsed-chip cust">{{ searchedCustomerLabel }}</span> }
+        @if (searchedBookingLabel)  { <span class="collapsed-chip bkg">{{ searchedBookingLabel }}</span>  }
+        <span class="collapsed-badge" [ngClass]="getStatusBadgeClass(overallStatus)">
+          {{ overallStatus }}
+        </span>
+        <span class="collapsed-spacer"></span>
+        <button pButton type="button" class="p-button-text p-button-sm bar-btn" icon="pi pi-times"
+          [pTooltip]="t('buttons.newSearch','New Search')"
+          (click)="$event.stopPropagation(); resetSearch()"></button>
+        <button pButton type="button" class="p-button-text p-button-sm bar-btn" icon="pi pi-chevron-down"
+          [pTooltip]="t('buttons.expandSearch','Modify Search')"></button>
+      </div>
+    }
+
+    @if (!searchPanelCollapsed) {
+      <div class="search-row">
+
+        <!-- Customer (optional) -->
+        <div class="sf sf-customer">
+          <span class="sf-label"><i class="pi pi-user"></i>{{ t('label.customer','Customer') }} <em>{{ t('common.optional','optional') }}</em></span>
+          <app-lazy-dropdown id="ot-customer-dd"
+            [endpoint]="customerEndpoint"
+            [payload]="customerPayload"
+            [responseTransform]="customerTransform"
+            optionLabel="nameCode" optionValue="id"
+            labelField="nameCode"
+            [placeholder]="t('placeholder.selectCustomer','Select Customer')"
+            [showClear]="true"
+            [(value)]="selectedCustomerId"
+            [selectedOptionData]="selectedCustomerData"
+            (optionSelect)="onCustomerSelect($event)"
+            (onChange)="onCustomerChange($event)">
+          </app-lazy-dropdown>
+        </div>
+
+        <!-- Booking (optional) -->
+        <div class="sf sf-booking">
+          <span class="sf-label"><i class="pi pi-file-edit"></i>{{ t('label.booking','Booking') }} <em>{{ t('common.optional','optional') }}</em></span>
+          <app-lazy-dropdown id="ot-booking-dd"
+            [endpoint]="bookingEndpoint"
+            [payload]="bookingPayload"
+            [responseTransform]="bookingTransform"
+            optionLabel="bookingNo" optionValue="id"
+            labelField="bookingNo"
+            [placeholder]="selectedCustomerId ? t('placeholder.selectBooking','Select Booking') : t('placeholder.searchBooking','Search Booking…')"
+            [showClear]="true"
+            [(value)]="selectedBookingId"
+            [selectedOptionData]="selectedBookingData"
+            (optionSelect)="onBookingSelect($event)"
+            (onChange)="onBookingChange($event)">
+          </app-lazy-dropdown>
+        </div>
+
+        <div class="or-divider"><span class="or-text">{{ t('common.or','OR') }}</span></div>
+
+        <!-- CN / GC Number -->
+        <div class="sf sf-cn">
+          <div class="cn-label-row">
+            <span class="sf-label">
+              <i class="pi pi-hashtag"></i>
+              {{ t('label.cnGcNumber','CN / GC Number') }}
+              @if (selectedBookingId && bookingCnOptions.length > 0) {
+                <span class="cn-count-hint">{{ bookingCnOptions.length }} {{ t('label.fromBooking','from booking') }}</span>
+              }
+            </span>
+          </div>
+
+          <div class="cn-wrap">
+            <i class="pi pi-search cn-ico"></i>
+            <input id="ot-cn-input" type="text" class="cn-input"
+              [(ngModel)]="cnNumber"
+              (input)="onCnInput()"
+              (keydown)="onCnKeydown($event)"
+              [placeholder]="t('placeholder.enterCnNumber','Paste or type CN / GC number…')"
+              autocomplete="off" />
+            @if (cnNumber) {
+              <button type="button" class="cn-clear" (click)="clearCn()"><i class="pi pi-times"></i></button>
+            }
+          </div>
+        </div>
+
+        <!-- Track & Reset Action Buttons -->
+        <div class="sf sf-action">
+          <span class="sf-label">&nbsp;</span>
+          <div class="action-btns-row">
+            <button pButton id="ot-search-btn" type="button" class="p-button-primary ot-track-btn"
+              [disabled]="!canSearch" (click)="onSearch()">
+              @if (loading) { <span class="ot-spinner"></span> }
+              @else { <i class="pi pi-search"></i> }
+              <span>{{ loading ? t('common.searching','Searching…') : t('buttons.track','Track') }}</span>
+            </button>
+            @if (searched || cnNumber || selectedCustomerId || selectedBookingId) {
+              <button pButton id="ot-reset-btn" type="button" class="p-button-outlined p-button-secondary ot-reset-btn"
+                [pTooltip]="t('buttons.resetSearch','Reset Search')"
+                (click)="resetSearch()">
+                <i class="pi pi-refresh"></i>
+                <span>{{ t('buttons.reset','Reset') }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (searched) {
+          <button pButton type="button" icon="pi pi-chevron-up"
+            class="p-button-text p-button-rounded p-button-sm collapse-btn"
+            [pTooltip]="t('buttons.collapseSearch','Collapse')"
+            (click)="toggleSearchPanel()"></button>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════
+       LOADING STATE
+  ══════════════════════════════════════════════════════════════ -->
+  @if (loading) {
+    <div class="ot-loading-card">
+      <div class="ot-spinner-lg"></div>
+      <div class="ot-loading-text">{{ t('common.fetchingTelemetry','Fetching live consignment telemetry & stops…') }}</div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════
+       NO DATA FOUND STATE
+  ══════════════════════════════════════════════════════════════ -->
+  @if (!loading && searched && noDataFound) {
+    <div class="ot-nodata-card">
+      <i class="pi pi-search-minus nodata-icon"></i>
+      <div class="nodata-title">{{ t('label.noTrackingFound', 'No tracking record found for') }} <strong>"{{ searchedCn }}"</strong></div>
+      <div class="nodata-desc">{{ t('info.verifyCnOrFilter', 'Please verify the consignment number or try searching by Customer and Booking.') }}</div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════
+       MAIN TRACKING DASHBOARD (Single Page, Compact, No-Scroll Fit)
+  ══════════════════════════════════════════════════════════════ -->
+  @if (!loading && searched && (trackingData || telemetryData)) {
+    <div class="ot-dashboard">
+
+      <!-- ════════════════════════════════════════════════════════
+           2. QUICK SUMMARY STRIP (Concise, High-Density)
+      ════════════════════════════════════════════════════════════ -->
+      <div class="summary-strip">
+        <div class="ss-item cn-box">
+          <span class="ss-label">{{ t('label.consignment','CN NUMBER') }}</span>
+          <div class="cn-val-row">
+            <span class="cn-num">{{ searchedCn }}</span>
+            <button type="button" class="copy-btn" (click)="copyCn(searchedCn)" [pTooltip]="copiedCn ? t('tooltips.copied','Copied!') : t('tooltips.copy','Copy')">
+              <i class="pi" [ngClass]="copiedCn ? 'pi-check text-green-500' : 'pi-copy'"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <div class="ss-item">
+          <span class="ss-label">{{ t('label.status','STATUS') }}</span>
+          <span class="status-badge" [ngClass]="getStatusBadgeClass(overallStatus)">
+            {{ overallStatus }}
+          </span>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <div class="ss-item">
+          <span class="ss-label">{{ t('label.customer','CUSTOMER') }}</span>
+          <span class="ss-val">{{ customerName }} @if (customerCode) { <span class="text-xs opacity-70 font-mono">({{ customerCode }})</span> }</span>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <div class="ss-item">
+          <span class="ss-label">{{ t('label.type','TYPE & SERVICE') }}</span>
+          <span class="ss-val">{{ commercialType }} @if (trackingData?.cn?.service) { • {{ trackingData?.cn?.service }} }</span>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <div class="ss-item">
+          <span class="ss-label">{{ t('label.packages','PACKAGES & CARGO') }}</span>
+          <span class="ss-val">{{ totalPackages }} {{ totalPackages === 1 ? 'Pkg' : 'Pkgs' }} ({{ totalWeight }} {{ weightUom }}, {{ totalVolume }} CFT)</span>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <div class="ss-item">
+          <span class="ss-label">{{ t('label.distance','TOTAL DISTANCE') }}</span>
+          <span class="ss-val">{{ totalDistance }}</span>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <!-- Route Path Summary -->
+        <div class="ss-item route-path-item">
+          <span class="ss-label">{{ t('label.route','ROUTE CORRIDOR') }}</span>
+          <div class="route-path-val">
+            <span class="rp-pt" [pTooltip]="bookingBranchType + ': ' + bookingBranchName">{{ bookingBranchName }}</span>
+            <i class="pi pi-arrow-right rp-arr"></i>
+            <span class="rp-pt cur" [pTooltip]="currentLocationType + ': ' + currentLocationName">{{ currentLocationName }}</span>
+            <i class="pi pi-arrow-right rp-arr"></i>
+            <span class="rp-pt" [pTooltip]="destinationBranchType + ': ' + destinationBranchName">{{ destinationBranchName }}</span>
+          </div>
+        </div>
+
+        <div class="ss-sep"></div>
+
+        <!-- Route Completion / Progress -->
+        <div class="ss-item route-progress-item">
+          <span class="ss-label">{{ t('label.progress','JOURNEY PROGRESS') }}</span>
+          <div class="progress-summary-val">
+            <span class="progress-badge">
+              <i class="pi pi-check-circle"></i>
+              <span>{{ progressLabel }}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════════════════
+           3. HERO INTERACTIVE STEPPER WITH TRUCK (Live Stops)
+      ════════════════════════════════════════════════════════════ -->
+      <div class="stepper-card">
+        <div class="sc-header">
+          <div class="sch-left">
+            <i class="pi pi-map marker-icon"></i>
+            <span class="sch-title">{{ t('label.liveJourneyTrack','Live Consignment Stepper') }}</span>
+            <span class="sch-stop-count">
+              {{ t('label.stop','Stop') }} {{ activeJobIndex + 1 }} {{ t('common.of','of') }} {{ routeStops.length }}:
+              <strong>{{ currentStop?.title }}</strong>
+            </span>
+          </div>
+        </div>
+
+        <!-- The Horizontal Rail with Truck Marker & Stops -->
+        <div class="stepper-rail-wrap">
+          <!-- Background track line -->
+          <div class="rail-track-bg"></div>
+
+          <!-- Progress fill line up to truck -->
+          <div class="rail-track-fill" [style.width.%]="truckProgressPercent"></div>
+
+          <!-- THE ANIMATED TRUCK MARKER (Placed on top of the progress line) -->
+          <div class="truck-marker"
+               [style.left.%]="truckProgressPercent"
+               (click)="openVehicleDetails()"
+               [pTooltip]="'Vehicle: ' + vehicleNumber + ' • Click to view Load Details'">
+
+            <!-- Truck Graphic Box -->
+            <div class="truck-box">
+              <svg class="truck-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="3" width="15" height="13"></rect>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                <circle cx="18.5" cy="18.5" r="2.5"></circle>
+              </svg>
+              <span class="truck-radar-ring"></span>
+            </div>
+          </div>
+
+          <!-- Sequential Stops along the track -->
+          <div class="stops-container">
+            @for (stop of routeStops; track stop.id; let i = $index) {
+              <div class="stop-node"
+                   [class.is-completed]="stop.status === 'completed'"
+                   [class.is-current]="i === truckStopIndex"
+                   [class.is-selected]="i === activeJobIndex"
+                   [class.is-upcoming]="stop.status === 'upcoming'"
+                   [style.left.%]="getStopPositionPercent(i)"
+                   (click)="selectStop(i)">
+
+                <!-- Node Bullet / Pin -->
+                <div class="node-bullet" [pTooltip]="stop.title + ' — ' + stop.location">
+                  @if (stop.status === 'completed') {
+                    <i class="pi pi-check bullet-check"></i>
+                  } @else if (i === truckStopIndex) {
+                    <span class="bullet-pulse-ring"></span>
+                    <span class="bullet-inner-dot"></span>
+                  } @else {
+                    <span class="bullet-dot"></span>
+                  }
+                </div>
+
+                <!-- Stop Meta Text -->
+                <div class="node-info">
+                  <span class="node-step-tag">{{ stop.actionType || ('STOP ' + (i + 1)) }}</span>
+                  <div class="node-name" [title]="stop.title">{{ stop.title }}</div>
+                  <div class="node-location" [title]="stop.location">{{ stop.location }}</div>
+                  @if (stop.dateTime) {
+                    <div class="node-time">{{ stop.dateTime }}</div>
+                  }
+                </div>
+
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════════════════
+           4. SELECTED STOP & VEHICLE MOVEMENT STRIP (2-Column)
+      ════════════════════════════════════════════════════════════ -->
+      <div class="movement-strip">
+
+        <!-- Column 1: Selected Stop Details with Integrated Shipment Info -->
+        <div class="ms-col stop-col">
+          <div class="col-head">
+            <span class="col-title"><i class="pi pi-map-marker"></i> {{ t('label.selectedStop','Stop Details') }} (#{{ activeJobIndex + 1 }})</span>
+            <span class="status-badge" [ngClass]="getStatusBadgeClass(currentStop?.status === 'current' ? movementStatus : currentStop?.status)">
+              {{ currentStop?.status === 'current' ? movementStatus : currentStop?.status }}
+            </span>
+          </div>
+
+          <div class="stop-name-row">
+            <span class="sn-title">{{ currentStop?.title }}</span>
+          </div>
+
+          <div class="sn-meta-row">
+            <span class="sn-loc"><i class="pi pi-building"></i> {{ currentStop?.location }}</span>
+            @if (currentStop?.dateTime) {
+              <span class="sn-time"><i class="pi pi-clock"></i> {{ currentStop?.dateTime }}</span>
+            }
+          </div>
+
+          @if (currentStop?.description) {
+            <div class="sn-desc">{{ currentStop?.description }}</div>
+          }
+
+          <!-- Shipment Cargo Information in Stop Details -->
+          <div class="sn-shipment-pills">
+            <div class="ship-pill" [pTooltip]="t('label.totalPackages', 'Total Packages')">
+              <i class="pi pi-box"></i>
+              <span class="sp-k">{{ t('label.packages', 'Packages') }}:</span>
+              <span class="sp-v">{{ totalPackages }} {{ totalPackages === 1 ? 'Pkg' : 'Pkgs' }}</span>
+            </div>
+            <div class="ship-pill" [pTooltip]="t('label.totalWeight', 'Total Weight')">
+              <i class="pi pi-compass"></i>
+              <span class="sp-k">{{ t('label.weight', 'Weight') }}:</span>
+              <span class="sp-v">{{ totalWeight }} {{ weightUom }}</span>
+            </div>
+            <div class="ship-pill" [pTooltip]="t('label.totalVolume', 'Total Volume')">
+              <i class="pi pi-th-large"></i>
+              <span class="sp-k">{{ t('label.volume', 'Volume') }}:</span>
+              <span class="sp-v">{{ totalVolume }} CFT</span>
+            </div>
+            <div class="ship-pill" [pTooltip]="t('label.articleCount', 'Article Count')">
+              <i class="pi pi-list"></i>
+              <span class="sp-k">{{ t('label.articles', 'Articles') }}:</span>
+              <span class="sp-v">{{ articleCount }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 2: Transit Corridor & Truck/Trip Manifest Trigger -->
+        <div class="ms-col transit-trip-col">
+          <div class="col-head">
+            <span class="col-title"><i class="pi pi-compass"></i> {{ t('label.transitCorridor','Active Transit & Schedule') }}</span>
+            <span class="eta-tag"><i class="pi pi-clock"></i> ETA: {{ deliveryEta }}</span>
+          </div>
+
+          <div class="tt-corridor-row">
+            <span class="tt-loc"><i class="pi pi-map-marker"></i> <strong>{{ t('label.currentHub','Current Hub') }}:</strong> {{ currentLocationName }}</span>
+            <span class="tt-sep">•</span>
+            <span class="tt-loc"><i class="pi pi-send"></i> <strong>{{ t('label.nextHub','Next Hub') }}:</strong> {{ nextDestination }}</span>
+          </div>
+
+          <div class="tt-manifest-action-row">
+            <button type="button" class="manifest-tag-btn trip-tag-btn"
+                    (click)="openTripManifest()"
+                    [pTooltip]="t('tooltips.clickToViewTripDetails','Click to view trip sheet and consignment details')">
+              <i class="pi pi-ticket"></i>
+              <span>Trip: <strong>{{ tripNumber }}</strong></span>
+              <i class="pi pi-external-link chip-arrow"></i>
+            </button>
+
+            <button type="button" class="manifest-tag-btn truck-tag-btn"
+                    (click)="openVehicleDetails()"
+                    [pTooltip]="t('tooltips.clickToViewTruckDetails','Click to view vehicle & load details')">
+              <i class="pi pi-truck"></i>
+              <span>Vehicle: <strong>{{ vehicleNumber }}</strong></span>
+              <i class="pi pi-external-link chip-arrow"></i>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ════════════════════════════════════════════════════════
+           5. COLLAPSIBLE CARD: Route, Consignor/Consignee, Articles & Docs
+      ════════════════════════════════════════════════════════════ -->
+      <div class="collapsible-section" [class.is-expanded]="detailsExpanded">
+
+        <!-- Clickable Header Bar -->
+        <div class="cs-header" (click)="toggleDetails()">
+          <div class="csh-left">
+            <i class="pi" [ngClass]="detailsExpanded ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+            <span class="csh-title">{{ t('label.consignmentDetails','Consignment & Route Details') }}</span>
+            <span class="csh-hint">({{ detailsExpanded ? t('common.clickToCollapse','Click to collapse') : t('common.clickToExpand','Click to expand: Route, Consignor & Consignee, Declared Articles, Documents & Support') }})</span>
+          </div>
+
+          <div class="csh-right">
+            <span class="csh-pill">{{ declaredArticlesList.length }} Articles</span>
+            <span class="csh-pill">{{ documentsList.length }} Documents</span>
+            <span class="csh-pill">{{ totalPackages }} Packages ({{ totalWeight }} {{ weightUom }})</span>
+            <button pButton type="button" class="p-button"
+                    [icon]="detailsExpanded ? 'pi pi-angle-up' : 'pi pi-angle-down'"
+                    [label]="detailsExpanded ? t('buttons.collapse','Collapse') : t('buttons.expandDetails','Expand Details')">
+            </button>
+          </div>
+        </div>
+
+        @if (detailsExpanded) {
+          <div class="cs-body">
+
+            <!-- Compact Navigation Tabs -->
+            <div class="cs-tabs-bar">
+              <button type="button" class="cs-tab" [class.active]="activeDetailsTab === 'addresses'" (click)="setDetailsTab('addresses')">
+                <i class="pi pi-users"></i> {{ t('tabs.parties','Consignor & Consignee') }}
+              </button>
+              <button type="button" class="cs-tab" [class.active]="activeDetailsTab === 'articles'" (click)="setDetailsTab('articles')">
+                <i class="pi pi-list"></i> {{ t('tabs.declaredArticles','Declared Articles') }} ({{ declaredArticlesList.length }})
+              </button>
+              <button type="button" class="cs-tab" [class.active]="activeDetailsTab === 'docs'" (click)="setDetailsTab('docs')">
+                <i class="pi pi-file"></i> {{ t('tabs.documents','Documents & Support') }} ({{ documentsList.length }})
+              </button>
+            </div>
+
+            <div class="cs-tab-viewport">
+
+              <!-- TAB 1: Route Corridor, Consignor & Consignee -->
+              @if (activeDetailsTab === 'addresses') {
+                <div class="tab-pane addresses-pane">
+
+                  <!-- 2-Card Parties Grid: Consignor (Origin) & Consignee (Destination) -->
+                  <div class="parties-grid">
+                    <!-- Consignor Card -->
+                    <div class="party-card origin-card">
+                      <div class="party-head">
+                        <span class="party-role origin">
+                          <i class="pi pi-upload"></i> {{ t('label.consignorShipper', 'Consignor (Origin & Booking)') }}
+                        </span>
+                        <span class="branch-type-pill">{{ bookingBranchType }}</span>
+                      </div>
+
+                      <div class="party-body">
+                        <div class="pb-row">
+                          <span class="pb-k"><i class="pi pi-building"></i> {{ t('label.bookingBranch', 'Booking Branch') }}:</span>
+                          <span class="pb-v font-bold text-blue-700">{{ bookingBranchName }}</span>
+                        </div>
+                        <div class="pb-row">
+                          <span class="pb-k"><i class="pi pi-user"></i> {{ t('label.customerShipper', 'Customer / Shipper') }}:</span>
+                          <span class="pb-v font-semibold">{{ customerName }}</span>
+                        </div>
+                        @if (customerCode) {
+                          <div class="pb-row">
+                            <span class="pb-k"><i class="pi pi-tag"></i> {{ t('label.customerCode', 'Customer Code') }}:</span>
+                            <span class="pb-v font-mono">{{ customerCode }}</span>
+                          </div>
+                        }
+                        @if (trackingData?.cn?.bookingDate) {
+                          <div class="pb-row">
+                            <span class="pb-k"><i class="pi pi-calendar"></i> {{ t('label.bookingDate', 'Booking Date') }}:</span>
+                            <span class="pb-v">{{ trackingData?.cn?.bookingDate }}</span>
+                          </div>
+                        }
+                        @if (trackingData?.cn?.service) {
+                          <div class="pb-row">
+                            <span class="pb-k"><i class="pi pi-send"></i> {{ t('label.serviceType', 'Service Mode') }}:</span>
+                            <span class="pb-v font-medium text-slate-700">{{ trackingData?.cn?.service }}</span>
+                          </div>
+                        }
+                      </div>
+                    </div>
+
+                    <!-- Consignee Card -->
+                    <div class="party-card dest-card">
+                      <div class="party-head">
+                        <span class="party-role dest">
+                          <i class="pi pi-download"></i> {{ t('label.consigneeReceiver', 'Consignee (Destination & Delivery)') }}
+                        </span>
+                        <span class="branch-type-pill dest">{{ destinationBranchType }}</span>
+                      </div>
+
+                      <div class="party-body">
+                        <div class="pb-row">
+                          <span class="pb-k"><i class="pi pi-building"></i> {{ t('label.deliveryBranch', 'Delivery Branch') }}:</span>
+                          <span class="pb-v font-bold text-emerald-700">{{ destinationBranchName }}</span>
+                        </div>
+                        <div class="pb-row">
+                          <span class="pb-k"><i class="pi pi-user"></i> {{ t('label.recipient', 'Receiver Party') }}:</span>
+                          <span class="pb-v font-semibold">{{ customerName }}</span>
+                        </div>
+                        @if (customerCode) {
+                          <div class="pb-row">
+                            <span class="pb-k"><i class="pi pi-tag"></i> {{ t('label.customerCode', 'Customer Code') }}:</span>
+                            <span class="pb-v font-mono">{{ customerCode }}</span>
+                          </div>
+                        }
+                        @if (trackingData?.delivery?.edd) {
+                          <div class="pb-row">
+                            <span class="pb-k"><i class="pi pi-clock"></i> {{ t('label.edd', 'Estimated Delivery (EDD)') }}:</span>
+                            <span class="pb-v font-semibold text-emerald-700">{{ trackingData?.delivery?.edd }}</span>
+                          </div>
+                        }
+                        @if (trackingData?.delivery?.rdd) {
+                          <div class="pb-row">
+                            <span class="pb-k"><i class="pi pi-calendar-check"></i> {{ t('label.rdd', 'Required Delivery (RDD)') }}:</span>
+                            <span class="pb-v">{{ trackingData?.delivery?.rdd }}</span>
+                          </div>
+                        }
+                        <div class="pb-row">
+                          <span class="pb-k"><i class="pi pi-shield"></i> {{ t('label.podStatus', 'POD Status') }}:</span>
+                          <span class="pb-v">
+                            <span class="status-badge" [ngClass]="getStatusBadgeClass(podStatus)">
+                              {{ podStatus }}
+                            </span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+
+              <!-- TAB 2: Declared Articles -->
+              @if (activeDetailsTab === 'articles') {
+                <div class="tab-pane articles-pane">
+                  <div class="articles-search-row">
+                    <i class="pi pi-search as-ico"></i>
+                    <input type="text" class="as-input" [(ngModel)]="articleSearch" [placeholder]="t('placeholder.searchArticles','Filter articles by name or category…')" />
+                  </div>
+                  <div class="compact-table-wrap">
+                    <table class="compact-table">
+                      <thead>
+                        <tr>
+                          <th>{{ t('label.articleCode','Article Code') }}</th>
+                          <th>{{ t('label.articleName','Item Name') }}</th>
+                          <th>{{ t('label.category','Category') }}</th>
+                          <th>{{ t('label.quantity','Quantity') }}</th>
+                          <th>{{ t('label.unitPrice','Unit Price') }}</th>
+                          <th>{{ t('label.totalPrice','Total Value') }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @if (declaredArticlesList.length === 0) {
+                          <tr>
+                            <td colspan="6" class="text-center py-4 text-slate-400">
+                              {{ t('info.noArticlesFound', 'No declared articles found for this consignment.') }}
+                            </td>
+                          </tr>
+                        }
+                        @for (art of declaredArticlesList; track art.articleCode) {
+                          <tr>
+                            <td><span class="code-pill">{{ art.articleCode || '-' }}</span></td>
+                            <td class="font-bold">{{ art.name }}</td>
+                            <td><span class="cat-pill">{{ art.category || 'Standard' }}</span></td>
+                            <td>{{ art.quantity }}</td>
+                            <td>₹{{ art.unitPrice | number:'1.2-2' }}</td>
+                            <td class="font-bold text-emerald-700">₹{{ art.totalPrice | number:'1.2-2' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              }
+
+              <!-- TAB 3: Documents & Support -->
+              @if (activeDetailsTab === 'docs') {
+                <div class="tab-pane docs-pane">
+                  <div class="docs-support-grid">
+                    <div class="docs-list">
+                      <div class="ds-subhead">{{ t('label.availableDocs','Available Shipment Documents') }}</div>
+                      @if (documentsList.length === 0) {
+                        <div class="empty-docs-msg">{{ t('info.noDocumentsAvailable', 'No documents attached to this shipment.') }}</div>
+                      }
+                      @for (doc of documentsList; track doc.id) {
+                        <div class="doc-card">
+                          <i class="pi pi-file-pdf doc-ico"></i>
+                          <div class="doc-meta">
+                            <div class="doc-title">{{ doc.name }} ({{ doc.type }})</div>
+                            <div class="doc-no">#{{ doc.documentNumber }} • {{ doc.date }}</div>
+                          </div>
+                          <span class="doc-status">{{ doc.status }}</span>
+                        </div>
+                      }
+                    </div>
+
+                    @if (supportInfo) {
+                      <div class="support-card">
+                        <div class="ds-subhead">{{ t('label.customerSupport','Logistics & Support') }}</div>
+                        <div class="supp-name">{{ supportInfo.contactName }}</div>
+                        @if (supportInfo.phone) {
+                          <div class="supp-row"><i class="pi pi-phone"></i> <span>{{ supportInfo.phone }}</span></div>
+                        }
+                        @if (supportInfo.email) {
+                          <div class="supp-row"><i class="pi pi-envelope"></i> <span>{{ supportInfo.email }}</span></div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- ════════════════════════════════════════════════════════
+           6A. VEHICLE & LOAD DETAILS DIALOG
+      ════════════════════════════════════════════════════════════ -->
+      <p-dialog [(visible)]="vehicleDetailsDialogVisible"
+                [modal]="true"
+                [closable]="true"
+                [draggable]="false"
+                [resizable]="false"
+                [style]="{ width: '640px', maxWidth: '95vw' }"
+                styleClass="ot-vehicle-dialog"
+                (onHide)="closeVehicleDetails()">
+
+        <ng-template pTemplate="header">
+          <div class="dlg-custom-header">
+            <div class="dch-icon-box vehicle-icon">
+              <i class="pi pi-truck"></i>
+            </div>
+            <div class="dch-text">
+              <h3 class="dch-title">{{ t('label.vehicleDetailsTitle', 'Vehicle & Load Details') }}</h3>
+              <span class="dch-subtitle">
+                {{ t('label.vehicle', 'Vehicle') }}: <strong>{{ vehicleNumber }}</strong> •
+                {{ t('label.type', 'Type') }}: <strong>{{ vehicleType }}</strong>
+              </span>
+            </div>
+          </div>
+        </ng-template>
+
+        <div class="vehicle-modal-content">
+          <!-- 1. Movement Status Banner -->
+          <div class="v-status-banner">
+            <div class="vsb-item">
+              <span class="vsb-k">{{ t('label.movementStatus', 'Movement Status') }}:</span>
+              <span class="status-badge" [ngClass]="getStatusBadgeClass(movementStatus)">
+                {{ movementStatus }}
+              </span>
+            </div>
+            <div class="vsb-item">
+              <span class="vsb-k">{{ t('label.currentHub', 'Current Hub') }}:</span>
+              <span class="vsb-v font-bold">{{ currentLocationName }}</span>
+            </div>
+            <div class="vsb-item">
+              <span class="vsb-k">{{ t('label.nextHub', 'Next Hub') }}:</span>
+              <span class="vsb-v font-bold">{{ nextDestination }}</span>
+            </div>
+            <div class="vsb-item">
+              <span class="vsb-k">{{ t('label.eta', 'ETA') }}:</span>
+              <span class="vsb-v text-emerald-700 font-bold">{{ deliveryEta }}</span>
+            </div>
+          </div>
+
+          <!-- 2. Cargo Load Summary Section -->
+          <div class="capacity-section">
+            <div class="cs-sec-title">
+              <i class="pi pi-box"></i>
+              <span>{{ t('label.cargoShipmentDetails', 'Shipment & Cargo Load') }}</span>
+            </div>
+
+            <div class="capacity-cards-grid">
+              <!-- Card A: Weight -->
+              <div class="cap-card">
+                <div class="cap-card-head">
+                  <div class="cch-left">
+                    <span class="cch-name">{{ t('label.totalWeight', 'Total Weight') }}</span>
+                    <span class="cch-ratio font-bold text-blue-700">{{ totalWeight }} {{ weightUom }}</span>
+                  </div>
+                  <i class="pi pi-compass text-blue-500 text-lg"></i>
+                </div>
+                <div class="cap-card-foot mt-2">
+                  <span>{{ t('label.packages', 'Packages') }}: <strong>{{ totalPackages }} {{ totalPackages === 1 ? 'Pkg' : 'Pkgs' }}</strong></span>
+                </div>
+              </div>
+
+              <!-- Card B: Volume -->
+              <div class="cap-card">
+                <div class="cap-card-head">
+                  <div class="cch-left">
+                    <span class="cch-name">{{ t('label.totalVolume', 'Total Volume') }}</span>
+                    <span class="cch-ratio font-bold text-emerald-700">{{ totalVolume }} CFT</span>
+                  </div>
+                  <i class="pi pi-th-large text-emerald-500 text-lg"></i>
+                </div>
+                <div class="cap-card-foot mt-2">
+                  <span>{{ t('label.articles', 'Declared Articles') }}: <strong>{{ articleCount }}</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Driver & Fleet Crew Card -->
+          <div class="crew-fleet-card">
+            <div class="cfc-title"><i class="pi pi-user"></i> {{ t('label.crewDetails', 'Driver & Vehicle Information') }}</div>
+            <div class="cfc-grid">
+              <div class="cfc-row">
+                <span class="cfc-k">{{ t('label.driverName', 'Driver Name') }}:</span>
+                <span class="cfc-v font-bold">{{ driverName }}</span>
+              </div>
+              <div class="cfc-row">
+                <span class="cfc-k">{{ t('label.contactNumber', 'Contact Phone') }}:</span>
+                <span class="cfc-v">
+                  @if (driverPhone && driverPhone !== '-') {
+                    <a [href]="'tel:' + driverPhone" class="driver-call-link">
+                      <i class="pi pi-phone"></i> {{ driverPhone }}
+                    </a>
+                  } @else {
+                    -
+                  }
+                </span>
+              </div>
+              <div class="cfc-row">
+                <span class="cfc-k">{{ t('label.assignedTrip', 'Assigned Trip') }}:</span>
+                <span class="cfc-v font-bold text-indigo-700">{{ tripNumber }}</span>
+              </div>
+              <div class="cfc-row">
+                <span class="cfc-k">{{ t('label.vehicle', 'Assigned Vehicle') }}:</span>
+                <span class="cfc-v font-bold font-mono">{{ vehicleNumber }} ({{ vehicleType }})</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ng-template pTemplate="footer">
+          <button pButton type="button"
+                  class="p-button-text p-button-sm"
+                  icon="pi pi-times"
+                  [label]="t('buttons.close', 'Close')"
+                  (click)="closeVehicleDetails()">
+          </button>
+        </ng-template>
+      </p-dialog>
+
+      <!-- ════════════════════════════════════════════════════════
+           6B. TRIP SHEET & CO-EXISTING CONSIGNMENTS DIALOG
+      ════════════════════════════════════════════════════════════ -->
+      <p-dialog [(visible)]="tripManifestDialogVisible"
+                [modal]="true"
+                [closable]="true"
+                [draggable]="false"
+                [resizable]="false"
+                [style]="{ width: '880px', maxWidth: '95vw' }"
+                styleClass="ot-trip-dialog"
+                (onHide)="closeTripManifest()">
+
+        <ng-template pTemplate="header">
+          <div class="dlg-custom-header">
+            <div class="dch-icon-box trip-icon">
+              <i class="pi pi-ticket"></i>
+            </div>
+            <div class="dch-text">
+              <h3 class="dch-title">{{ t('label.tripManifestTitle', 'Trip Sheet & Consignment Details') }}</h3>
+              <span class="dch-subtitle">
+                {{ t('label.trip', 'Trip') }}: <strong>{{ tripNumber }}</strong> •
+                {{ t('label.vehicle', 'Vehicle') }}: <strong>{{ vehicleNumber }}</strong> •
+                {{ t('label.customer', 'Customer') }}: <strong>{{ customerName }} ({{ customerCode }})</strong>
+              </span>
+            </div>
+          </div>
+        </ng-template>
+
+        <div class="trip-modal-content">
+          <!-- 1. Trip Corridor Strip -->
+          <div class="trip-corridor-bar">
+            <div class="tcb-item">
+              <span class="tcb-label">{{ t('label.origin', 'Origin Branch') }}</span>
+              <span class="tcb-val font-semibold"><i class="pi pi-map-marker text-emerald-600"></i> {{ originName }}</span>
+            </div>
+            <i class="pi pi-arrow-right tcb-arrow"></i>
+            <div class="tcb-item">
+              <span class="tcb-label">{{ t('label.currentLocation', 'Current Transit Location') }}</span>
+              <span class="tcb-val font-semibold text-blue-700"><i class="pi pi-compass text-blue-600"></i> {{ currentLocationName }}</span>
+            </div>
+            <i class="pi pi-arrow-right tcb-arrow"></i>
+            <div class="tcb-item">
+              <span class="tcb-label">{{ t('label.destination', 'Final Destination Hub') }}</span>
+              <span class="tcb-val font-semibold"><i class="pi pi-send text-purple-600"></i> {{ destinationName }}</span>
+            </div>
+            <div class="tcb-spacer"></div>
+            <div class="tcb-eta">
+              <span class="tcb-label">{{ t('label.scheduledEta', 'Scheduled ETA') }}</span>
+              <span class="tcb-eta-val font-bold text-emerald-700">{{ deliveryEta }}</span>
+            </div>
+          </div>
+
+          <!-- 2. Co-Existing Consignments Spacious Table -->
+          <div class="uncongested-table-wrap">
+            <div class="ut-head">
+              <div class="ut-title">
+                <i class="pi pi-box"></i>
+                <span>{{ t('label.coLoadedCns', 'Consignments on Trip') }} {{ tripNumber }}</span>
+                <span class="ut-count">({{ coExistingCns.length }})</span>
+              </div>
+              <span class="ut-desc">
+                {{ t('info.clickToSwitchCn', 'Consignments transported on this vehicle/trip') }}
+              </span>
+            </div>
+
+            <table class="uncongested-table">
+              <thead>
+                <tr>
+                  <th style="width: 22%;">{{ t('label.cnNumber', 'CN Number / Role') }}</th>
+                  <th style="width: 24%;">{{ t('label.pickupLocation', 'Pickup Location (Origin)') }}</th>
+                  <th style="width: 24%;">{{ t('label.destinationLocation', 'Destination Location') }}</th>
+                  <th style="width: 14%;">{{ t('label.cargo', 'Cargo / Pkgs') }}</th>
+                  <th style="width: 16%;" class="text-right">{{ t('label.action', 'Action') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of coExistingCns; track item.cnNumber) {
+                  <tr [class.is-active-row]="item.isCurrent">
+                    <!-- Column 1: CN Number & Role -->
+                    <td>
+                      <div class="ut-cn-box">
+                        <div class="ut-cn-row">
+                          <span class="ut-cn-number font-bold">{{ item.cnNumber }}</span>
+                          <button type="button" class="ut-copy-btn" (click)="copyCn(item.cnNumber)" [pTooltip]="t('tooltips.copy', 'Copy')">
+                            <i class="pi pi-copy"></i>
+                          </button>
+                        </div>
+                        <div class="ut-role-row">
+                          @if (item.isCurrent) {
+                            <span class="co-role-badge current">
+                              <i class="pi pi-compass"></i> {{ t('label.currentlyTracking', 'Currently Tracking') }}
+                            </span>
+                          } @else {
+                            <span class="co-role-badge coloaded">
+                              <i class="pi pi-box"></i> {{ t('label.coLoadedOnTrip', 'Co-loaded on Trip') }}
+                            </span>
+                          }
+                        </div>
+                      </div>
+                    </td>
+
+                    <!-- Column 2: Pickup Location -->
+                    <td>
+                      <div class="ut-loc-cell">
+                        <i class="pi pi-arrow-circle-up loc-pickup-icon"></i>
+                        <div class="ut-loc-text">
+                          <span class="ut-loc-name">{{ item.pickupLocation }}</span>
+                          <span class="ut-loc-sub">{{ t('label.pickupOrigin', 'Origin Point') }}</span>
+                        </div>
+                      </div>
+                    </td>
+
+                    <!-- Column 3: Destination Location -->
+                    <td>
+                      <div class="ut-loc-cell">
+                        <i class="pi pi-arrow-circle-down loc-dest-icon"></i>
+                        <div class="ut-loc-text">
+                          <span class="ut-loc-name">{{ item.destinationLocation }}</span>
+                          <span class="ut-loc-sub">{{ t('label.deliveryPoint', 'Delivery Point') }}</span>
+                        </div>
+                      </div>
+                    </td>
+
+                    <!-- Column 4: Cargo & Status -->
+                    <td>
+                      <div class="ut-cargo-cell">
+                        <span class="ut-pkgs font-semibold">{{ item.packages }} {{ item.packages === 1 ? 'Pkg' : 'Pkgs' }}</span>
+                        <span class="ut-wt">{{ item.weight }}</span>
+                        <span class="status-badge mt-1" [ngClass]="getStatusBadgeClass(item.status)">
+                          {{ item.status }}
+                        </span>
+                      </div>
+                    </td>
+
+                    <!-- Column 5: Action -->
+                    <td class="text-right">
+                      @if (item.isCurrent) {
+                        <span class="active-tag-pill">
+                          <i class="pi pi-check-circle"></i> {{ t('label.activeView', 'Active View') }}
+                        </span>
+                      } @else {
+                        <button pButton type="button"
+                                class="p-button-outlined p-button-sm ut-switch-btn"
+                                icon="pi pi-arrow-right"
+                                [label]="t('buttons.trackThisCn', 'Track this CN')"
+                                (click)="switchCnFromTripManifest(item.cnNumber)">
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <ng-template pTemplate="footer">
+          <button pButton type="button"
+                  class="p-button-text p-button-sm"
+                  icon="pi pi-times"
+                  [label]="t('buttons.close', 'Close')"
+                  (click)="closeTripManifest()">
+          </button>
+        </ng-template>
+      </p-dialog>
+
+    </div>
+  }
+
+</div>

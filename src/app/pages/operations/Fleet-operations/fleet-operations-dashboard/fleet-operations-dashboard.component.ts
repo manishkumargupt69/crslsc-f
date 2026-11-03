@@ -76,13 +76,15 @@ export class FleetOperationsDashboardComponent implements OnInit, OnDestroy {
 
   // Filter chips
   selectedFilter: DateFilterType = 'all';
-  filterChips: FilterChipOption[] = [
-    { label: 'All', value: 'all', icon: 'pi pi-th-large' },
-    { label: 'Today', value: 'today', icon: 'pi pi-calendar' },
-    { label: 'Yesterday', value: 'yesterday', icon: 'pi pi-history' },
-    { label: 'Week', value: 'week', icon: 'pi pi-calendar-times' },
-    { label: 'Month', value: 'month', icon: 'pi pi-calendar-plus' }
-  ];
+  get filterChips(): FilterChipOption[] {
+    return [
+      { label: this.t('label.all', 'All'), value: 'all', icon: 'pi pi-th-large' },
+      { label: this.t('label.today', 'Today'), value: 'today', icon: 'pi pi-calendar' },
+      { label: this.t('label.yesterday', 'Yesterday'), value: 'yesterday', icon: 'pi pi-history' },
+      { label: this.t('label.week', 'Week'), value: 'week', icon: 'pi pi-calendar-times' },
+      { label: this.t('label.month', 'Month'), value: 'month', icon: 'pi pi-calendar-plus' }
+    ];
+  }
 
   columnDefs: ColDef[] = [
     {
@@ -208,8 +210,8 @@ export class FleetOperationsDashboardComponent implements OnInit, OnDestroy {
               typeof dataObj?.totalRecords === 'number'
                 ? dataObj.totalRecords
                 : Array.isArray(dataObj?.data)
-                ? dataObj.data.length
-                : 0;
+                  ? dataObj.data.length
+                  : 0;
           } else {
             this.totalWithoutChallan = 0;
           }
@@ -346,8 +348,8 @@ export class FleetOperationsDashboardComponent implements OnInit, OnDestroy {
             const list = Array.isArray(response.data.data)
               ? response.data.data
               : Array.isArray(response.data)
-              ? response.data
-              : [];
+                ? response.data
+                : [];
             this.rowData = list;
             this.totalItems = response.data.totalRecords ?? list.length;
           } else {

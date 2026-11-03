@@ -1,17 +1,17 @@
 <!-- View Mode Information (only shown in view mode) -->
-<div *ngIf="isReadOnly && ticketDetails" class="card w-full mt-1.5 p-8 mb-4">
-  <h3 class="text-xl font-semibold mb-4 border-b pb-2">Ticket Information</h3>
+<div *ngIf="isReadOnly && ticketDetails" class="card w-full mt-1.5 p-8 mb-1">
+  <h3 class="text-xl font-semibold mb-4 border-b pb-2">{{ t('label.ticketInformation', 'Ticket Information') }}</h3>
   <div class="grid grid-cols-12 gap-4">
 
     <!-- Ticket Number -->
     <div class="col-span-3">
-      <label class="form-label font-semibold text-gray-600">Ticket Number</label>
-      <p class="mt-1 text-gray-900">{{ ticketNumber || 'N/A' }}</p>
+      <label class="form-label font-semibold text-gray-600">{{ t('label.ticketNumber', 'Ticket Number') }}</label>
+      <p class="mt-1 text-gray-900">{{ ticketNumber || t('common.na', 'N/A') }}</p>
     </div>
 
     <!-- Status -->
     <div class="col-span-3">
-      <label class="form-label font-semibold text-gray-600">Status</label>
+      <label class="form-label font-semibold text-gray-600">{{ t('label.status', 'Status') }}</label>
       <p class="mt-1">
         <span class="px-3 py-1 rounded-full text-sm font-medium" [ngClass]="{
                 'bg-green-100 text-green-800': statusName === 'Assigned',
@@ -27,37 +27,37 @@
 
     <!-- Assigned To -->
     <div class="col-span-3">
-      <label class="form-label font-semibold text-gray-600">Assigned To</label>
+      <label class="form-label font-semibold text-gray-600">{{ t('label.assignedTo', 'Assigned To') }}</label>
       <p class="mt-1 text-gray-900">{{ assignedToName }}</p>
     </div>
 
     <!-- Due Date -->
     <div class="col-span-3" *ngIf="ticketDetails?.dueDate">
-      <label class="form-label font-semibold text-gray-600">Due Date</label>
+      <label class="form-label font-semibold text-gray-600">{{ t('label.dueDate', 'Due Date') }}</label>
       <p class="mt-1 text-gray-900">{{ formatDate(ticketDetails.dueDate) }}</p>
     </div>
 
     <!-- Created By -->
     <div class="col-span-3" *ngIf="ticketDetails?.createdBy">
-      <label class="form-label font-semibold text-gray-600">Created By</label>
+      <label class="form-label font-semibold text-gray-600">{{ t('label.createdBy', 'Created By') }}</label>
       <p class="mt-1 text-gray-900">{{ ticketDetails.createdBy }}</p>
     </div>
 
     <!-- Created At -->
     <div class="col-span-3" *ngIf="ticketDetails?.createdAt">
-      <label class="form-label font-semibold text-gray-600">Created At</label>
+      <label class="form-label font-semibold text-gray-600">{{ t('label.createdAt', 'Created At') }}</label>
       <p class="mt-1 text-gray-900">{{ formatDate(ticketDetails.createdAt) }}</p>
     </div>
 
     <!-- Resolved By -->
     <div class="col-span-3" *ngIf="ticketDetails?.resolvedById">
-      <label class="form-label font-semibold text-gray-600">Resolved By</label>
+      <label class="form-label font-semibold text-gray-600">{{ t('label.resolvedBy', 'Resolved By') }}</label>
       <p class="mt-1 text-gray-900">{{ ticketDetails?.resolvedBy?.nameCode }}</p>
     </div>
 
     <!-- Resolved At -->
     <div class="col-span-3" *ngIf="ticketDetails?.resolvedAt">
-      <label class="form-label font-semibold text-gray-600">Resolved At</label>
+      <label class="form-label font-semibold text-gray-600">{{ t('label.resolvedAt', 'Resolved At') }}</label>
       <p class="mt-1 text-gray-900">{{ formatDate(ticketDetails.resolvedAt) }}</p>
     </div>
   </div>
@@ -70,66 +70,66 @@
 
       <!-- Type Dropdown -->
       <div class="form-field col-span-3">
-        <label for="type" class="form-label">Support Type<span style="color: black">*</span></label>
+        <label for="type" class="form-label">{{ t('label.supportType', 'Support Type') }}<span style="color: black">*</span></label>
         <p-dropdown formControlName="type" [options]="typeOptions" [readonly]="isReadOnly" optionLabel="label"
-          optionValue="value" placeholder="Select type" class="form-dropdown col-span-3" filter="true"
+          optionValue="value" [placeholder]="t('placeholder.selectType', 'Select type')" class="form-dropdown col-span-3" filter="true"
           [showClear]="true"></p-dropdown>
       </div>
 
       <!-- Department -->
       <div class="form-field col-span-3">
-        <label class="form-label">Concern Department <span style="color: black">*</span></label>
+        <label class="form-label">{{ t('label.concernDepartment', 'Concern Department') }} <span style="color: black">*</span></label>
         <app-lazy-dropdown [endpoint]="departmentEndpoint"
           [payload]="{ sortBy: 'nameCode', sortOrder: 'asc', select: {nameCode: true, id: true} }"
           [optionLabel]="'nameCode'" [optionValue]="'id'" [labelField]="'nameCode'" [disabled]="isReadOnly"
           [value]="editForm.get('departmentId')?.value" [selectedOptionData]="selectedDepartmentOption"
-          placeholder="Select Department" (valueChange)="onDepartmentValueChange($event)"
+          [placeholder]="t('placeholder.department', 'Select Department')" (valueChange)="onDepartmentValueChange($event)"
           (optionSelect)="onDepartmentSelect($event)">
         </app-lazy-dropdown>
       </div>
 
       <!-- Process -->
       <div class="form-field col-span-3">
-        <label for="processId" class="form-label">Process <span style="color: black">*</span></label>
+        <label for="processId" class="form-label">{{ t('label.process', 'Process') }} <span style="color: black">*</span></label>
         <app-lazy-dropdown [endpoint]="processEndpoint" [payload]="processPayload" [optionLabel]="'nameCode'"
           [optionValue]="'id'" [labelField]="'nameCode'" [disabled]="isReadOnly || !editForm.get('departmentId')?.value"
           [value]="editForm.get('processId')?.value" [selectedOptionData]="selectedProcessOption"
-          placeholder="Select Process" (valueChange)="onProcessValueChange($event)"
+          [placeholder]="t('placeholder.process', 'Select Process')" (valueChange)="onProcessValueChange($event)"
           (optionSelect)="onProcessSelect($event)">
         </app-lazy-dropdown>
       </div>
 
       <!-- Sub Process -->
       <div class="form-field col-span-3">
-        <label for="subProcessId" class="form-label">Sub Process</label>
+        <label for="subProcessId" class="form-label">{{ t('label.subProcess', 'Sub Process') }}</label>
         <app-lazy-dropdown [endpoint]="subProcessEndpoint" [payload]="subProcessPayload" [optionLabel]="'nameCode'"
           [optionValue]="'id'" [labelField]="'nameCode'" [disabled]="isReadOnly || !editForm.get('processId')?.value"
           [value]="editForm.get('subProcessId')?.value" [selectedOptionData]="selectedSubProcessOption"
-          placeholder="Select Sub Process" (valueChange)="onSubProcessValueChange($event)"
+          [placeholder]="t('placeholder.selectSubProcess', 'Select Sub Process')" (valueChange)="onSubProcessValueChange($event)"
           (optionSelect)="onSubProcessSelect($event)">
         </app-lazy-dropdown>
       </div>
 
       <!-- Problem Type (NEW - for auto-fill only, not sent in payload) -->
       <div class="form-field col-span-3">
-        <label for="problemTypeId" class="form-label">Problem Type <span style="color: black">*</span></label>
+        <label for="problemTypeId" class="form-label">{{ t('label.problemType', 'Problem Type') }} <span style="color: black">*</span></label>
         <app-lazy-dropdown [endpoint]="problemTypeEndpoint" [payload]="problemTypePayload" [optionLabel]="'name'"
           [optionValue]="'id'" [labelField]="'name'"
           [disabled]="isReadOnly || !editForm.get('departmentId')?.value || !editForm.get('processId')?.value"
           [value]="editForm.get('problemTypeId')?.value" [selectedOptionData]="selectedProblemTypeOption"
-          placeholder="Select Problem Type" (valueChange)="onProblemTypeValueChange($event)"
+          [placeholder]="t('placeholder.selectProblemType', 'Select Problem Type')" (valueChange)="onProblemTypeValueChange($event)"
           (optionSelect)="onProblemTypeSelect($event)">
         </app-lazy-dropdown>
       </div>
 
       <!-- Application ID -->
       <div class="form-field col-span-3">
-        <label for="applicationId" class="form-label">Application <span style="color: black">*</span></label>
+        <label for="applicationId" class="form-label">{{ t('label.application', 'Application') }} <span style="color: black">*</span></label>
         <app-lazy-dropdown [endpoint]="applicationEndpoint"
           [payload]="{ sortBy: 'applicationName', sortOrder: 'asc', select: { applicationName: true, id: true } }"
           [optionLabel]="'applicationName'" [optionValue]="'id'" [labelField]="'applicationName'"
           [disabled]="isReadOnly" [value]="editForm.get('applicationId')?.value"
-          [selectedOptionData]="selectedApplicationOption" placeholder="Select Application"
+          [selectedOptionData]="selectedApplicationOption" [placeholder]="t('placeholder.selectApplication', 'Select Application')"
           (valueChange)="onApplicationValueChange($event)" (optionSelect)="onApplicationSelect($event)">
         </app-lazy-dropdown>
       </div>
@@ -137,89 +137,89 @@
       <!-- App Environment -->
       <div class="form-field col-span-3">
         <label for="appEnvironmentId" class="form-label">
-          App Environment
+          {{ t('label.appEnvironment', 'App Environment') }}
           <span *ngIf="editForm.get('applicationId')?.value" style="color: black">*</span>
         </label>
         <app-lazy-dropdown [endpoint]="quickCodeEndpoint" [payload]="appEnvironmentPayload" [optionLabel]="'codeValue'"
           [optionValue]="'id'" [labelField]="'codeValue'" [disabled]="isReadOnly"
           [value]="editForm.get('appEnvironmentId')?.value" [selectedOptionData]="selectedAppEnvironmentOption"
-          placeholder="Select Environment" (valueChange)="onAppEnvironmentValueChange($event)"
+          [placeholder]="t('placeholder.selectEnvironment', 'Select Environment')" (valueChange)="onAppEnvironmentValueChange($event)"
           (optionSelect)="onAppEnvironmentSelect($event)">
         </app-lazy-dropdown>
         <small *ngIf="editForm.get('appEnvironmentId')?.invalid && editForm.get('appEnvironmentId')?.touched"
           class="text-red-500">
-          App Environment is required when Application is selected
+          {{ t('errorMessages.appEnvironmentRequired', 'App Environment is required when Application is selected') }}
         </small>
       </div>
 
       <!-- App URL -->
       <div class="form-field col-span-3">
         <label for="appUrl" class="form-label">
-          App URL
+          {{ t('label.appUrl', 'App URL') }}
           <span *ngIf="editForm.get('applicationId')?.value" style="color: black">*</span>
         </label>
         <input pInputText id="appUrl" type="text" formControlName="appUrl" class="w-full border rounded-md" readonly
-          placeholder="Auto-populated from application" />
+          [placeholder]="t('placeholder.autoPopulatedFromApplication', 'Auto-populated from application')" />
         <small *ngIf="editForm.get('appUrl')?.invalid && editForm.get('appUrl')?.touched" class="text-red-500">
-          App URL is required when Application is selected
+          {{ t('errorMessages.appUrlRequired', 'App URL is required when Application is selected') }}
         </small>
       </div>
 
       <!-- Priority Dropdown -->
       <div class="form-field col-span-3">
-        <label for="priorityId" class="form-label">Priority <span style="color: black">*</span></label>
+        <label for="priorityId" class="form-label">{{ t('label.priority', 'Priority') }} <span style="color: black">*</span></label>
         <app-lazy-dropdown [endpoint]="quickCodeEndpoint" [payload]="priorityPayload" [optionLabel]="'codeValue'"
           [optionValue]="'id'" [labelField]="'codeValue'" [disabled]="isReadOnly"
           [value]="editForm.get('priorityId')?.value" [selectedOptionData]="selectedPriorityOption"
-          placeholder="Select Priority" (valueChange)="onPriorityValueChange($event)"
+          [placeholder]="t('placeholder.selectPriority', 'Select Priority')" (valueChange)="onPriorityValueChange($event)"
           (optionSelect)="onPrioritySelect($event)">
         </app-lazy-dropdown>
       </div>
 
       <!-- Severity Dropdown -->
       <div class="form-field col-span-3">
-        <label for="severityId" class="form-label">Severity <span style="color: black">*</span></label>
+        <label for="severityId" class="form-label">{{ t('label.severity', 'Severity') }} <span style="color: black">*</span></label>
         <app-lazy-dropdown [endpoint]="quickCodeEndpoint" [payload]="severityPayload" [optionLabel]="'codeValue'"
           [optionValue]="'id'" [labelField]="'codeValue'" [disabled]="isReadOnly"
           [value]="editForm.get('severityId')?.value" [selectedOptionData]="selectedSeverityOption"
-          placeholder="Select Severity" (valueChange)="onSeverityValueChange($event)"
+          [placeholder]="t('placeholder.selectSeverity', 'Select Severity')" (valueChange)="onSeverityValueChange($event)"
           (optionSelect)="onSeveritySelect($event)">
         </app-lazy-dropdown>
       </div>
 
       <!-- Remarks -->
       <div class="form-field col-span-3">
-        <label for="remarks" class="form-label">Remarks</label>
+        <label for="remarks" class="form-label">{{ t('label.remarks', 'Remarks') }}</label>
         <input pInputText id="remarks" type="text" formControlName="remarks" class="w-full border rounded-md"
-          [readonly]="isReadOnly" placeholder="Enter remarks" />
+          [readonly]="isReadOnly" [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')" />
       </div>
 
       <!-- Type Summary -->
       <div class="form-field col-span-3">
-        <label for="typeSummary" class="form-label">Summary <span class="text-black-500">*</span></label>
+        <label for="typeSummary" class="form-label">{{ t('label.summary', 'Summary') }} <span class="text-black-500">*</span></label>
         <input pInputText id="typeSummary" type="text" formControlName="typeSummary" class="w-full border rounded-md"
-          [readonly]="isReadOnly" placeholder="Enter type summary" />
+          [readonly]="isReadOnly" [placeholder]="t('placeholder.enterSummary', 'Enter type summary')" />
       </div>
 
       <!-- Reported By -->
       <div class="form-field col-span-3">
-        <label for="reportedById" class="form-label">Reported By <span style="color: black">*</span></label>
+        <label for="reportedById" class="form-label">{{ t('label.reportedBy', 'Reported By') }} <span style="color: black">*</span></label>
         <app-lazy-dropdown [endpoint]="employeeEndpoint"
           [payload]="{ sortBy: 'nameCode', sortOrder: 'asc', select: { nameCode: true, id: true } }"
           [optionLabel]="'nameCode'" [optionValue]="'id'" [labelField]="'nameCode'" [disabled]="isReadOnly"
           [value]="editForm.get('reportedById')?.value" [selectedOptionData]="selectedReportedByOption"
-          placeholder="Select Reported By" (valueChange)="onReportedByValueChange($event)"
+          [placeholder]="t('placeholder.selectReportedBy', 'Select Reported By')" (valueChange)="onReportedByValueChange($event)"
           (optionSelect)="onReportedBySelect($event)">
         </app-lazy-dropdown>
       </div>
 
       <!-- ticket owner -->
       <div class="form-field col-span-3">
-        <label for="ticketOwnerId" class="form-label">Ticket Owner<span style="color: black">*</span></label>
+        <label for="ticketOwnerId" class="form-label">{{ t('label.ticketOwner', 'Ticket Owner') }}<span style="color: black">*</span></label>
         <app-lazy-dropdown [endpoint]="ticketOwnerEndpoint" [payload]="ticketOwnerPayload" [optionLabel]="'nameCode'"
           [optionValue]="'id'" [labelField]="'nameCode'" [disabled]="isReadOnly || !editForm.get('departmentId')?.value"
           [value]="editForm.get('ticketOwnerId')?.value" [selectedOptionData]="selectedTicketOwnerOption"
-          placeholder="Select Ticket Owner" (valueChange)="onTicketOwnerValueChange($event)"
+          [placeholder]="t('placeholder.selectTicketOwner', 'Select Ticket Owner')" (valueChange)="onTicketOwnerValueChange($event)"
           (optionSelect)="onTicketOwnerSelect($event)">
         </app-lazy-dropdown>
       </div>
@@ -227,13 +227,13 @@
 
       <!-- Reference Number -->
       <div class="form-field col-span-3">
-        <label for="referenceNumber" class="form-label">Reference Number</label>
+        <label for="referenceNumber" class="form-label">{{ t('label.referenceNumber', 'Reference Number') }}</label>
         <input pInputText id="referenceNumber" type="text" formControlName="referenceNumber"
-          class="w-full border rounded-md" [readonly]="isReadOnly" placeholder="Enter reference number" />
+          class="w-full border rounded-md" [readonly]="isReadOnly" [placeholder]="t('placeholder.enterReferenceNumber', 'Enter reference number')" />
       </div>
 
       <div class="form-field col-span-12">
-        <label for="typeDetails" class="form-label">Details <span class="text-black-500">*</span></label>
+        <label for="typeDetails" class="form-label">{{ t('label.details', 'Details') }} <span class="text-black-500">*</span></label>
         <p-editor formControlName="typeDetails" [readonly]="isReadOnly" [style]="{ height: '250px' }"></p-editor>
       </div>
 
@@ -250,17 +250,18 @@
 </form>
 
 <!-- History Section (only shown in view mode) -->
-<div *ngIf="isReadOnly && ticketHistory && ticketHistory.length > 0" class="card w-full mt-4 p-8">
-  <h3 class="text-xl font-semibold mb-4 border-b pb-2">Support Ticket History</h3>
+<div *ngIf="isReadOnly && ticketHistory && ticketHistory.length > 0" class="card w-full mt-1 p-1">
+  <h3 class="text-xl font-semibold mb-4 border-b pb-2">{{ t('label.supportTicketHistory', 'Support Ticket History') }}</h3>
   <div class="overflow-x-auto">
     <table class="min-w-full bg-white border border-gray-200">
       <thead class="bg-gray-100">
         <tr>
-          <th class="px-4 py-3 text-left text-sm border-b">Updated By</th>
-          <th class="px-4 py-3 text-left text-sm border-b">Updated At</th>
-          <th class="px-4 py-3 text-left text-sm border-b">Changes</th>
-          <th class="px-4 py-3 text-left text-sm border-b">Status</th>
-          <th class="px-4 py-3 text-left text-sm border-b">Assigned To</th>
+          <th class="px-4 py-3 text-left text-sm border-b">{{ t('label.updatedBy', 'Updated By') }}</th>
+          <th class="px-4 py-3 text-left text-sm border-b">{{ t('label.updatedAt', 'Updated At') }}</th>
+          <th class="px-4 py-3 text-left text-sm border-b">{{ t('label.changes', 'Changes') }}</th>
+          <th class="px-4 py-3 text-left text-sm border-b">{{ t('label.status', 'Status') }}</th>
+          <th class="px-4 py-3 text-left text-sm border-b">{{ t('label.assignedTo', 'Assigned To') }}</th>
+          <th class="px-4 py-3 text-left text-sm border-b">{{ t('label.remarks', 'Remarks') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -273,7 +274,7 @@
             {{ formatDate(historyItem.changedAt) }}
           </td>
           <td class="px-2 py-2 text-sm border-b">
-            <button pButton type="button" label="View Changes" icon="pi pi-eye" class="p-button-"
+            <button pButton type="button" [label]="t('buttons.view', 'View')" icon="pi pi-eye" class="p-button-"
               (click)="openHistoryDialog(historyItem.changes)">
             </button>
           </td>
@@ -282,6 +283,9 @@
           </td>
           <td class="px-4 py-3 text-sm text-gray-900 border-b">
             {{ historyItem.assignedTo }}
+          </td>
+          <td class="px-4 py-3 text-sm text-gray-900 border-b">
+            {{ historyItem.remarks }}
           </td>
         </tr>
       </tbody>
@@ -294,7 +298,7 @@
   <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full mx-4 max-h-[80vh] overflow-hidden">
     <!-- Dialog Header -->
     <div class="flex justify-between items-center p-6 border-b">
-      <h3 class="text-xl font-semibold text-gray-900">Change Details</h3>
+      <h3 class="text-xl font-semibold text-gray-900">{{ t('dialogs.changeDetails', 'Change Details') }}</h3>
       <button (click)="closeHistoryDialog()" class="text-gray-400 hover:text-gray-600 transition-colors">
         <i class="pi pi-times text-xl"></i>
       </button>
@@ -306,9 +310,9 @@
         <table class="min-w-full bg-white border border-gray-200">
           <thead class="bg-gray-100">
             <tr>
-              <th class="px-4 py-3 text-left text-sm font-semibold border-b">Field</th>
-              <th class="px-4 py-3 text-left text-sm font-semibold border-b">From</th>
-              <th class="px-4 py-3 text-left text-sm font-semibold border-b">To</th>
+              <th class="px-4 py-3 text-left text-sm font-semibold border-b">{{ t('label.field', 'Field') }}</th>
+              <th class="px-4 py-3 text-left text-sm font-semibold border-b">{{ t('label.from', 'From') }}</th>
+              <th class="px-4 py-3 text-left text-sm font-semibold border-b">{{ t('label.to', 'To') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -341,7 +345,7 @@
         </table>
       </div>
       <div *ngIf="selectedHistoryChanges.length === 0" class="text-center py-8 text-gray-500">
-        No changes to display
+        {{ t('common.noChangesToDisplay', 'No changes to display') }}
       </div>
     </div>
 
@@ -352,13 +356,13 @@
 <div
   class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
   <div class="sticky-actions-left flex gap-2">
-    <button pButton type="button" (click)="onCancel()" [label]="isReadOnly ? 'Back' : 'Cancel'"
+    <button pButton type="button" (click)="onCancel()" [label]="isReadOnly ? t('buttons.back', 'Back') : t('buttons.cancel', 'Cancel')"
       [icon]="isReadOnly ? 'pi pi-arrow-left' : 'pi pi-times'" class="p-button-primary"></button>
-    <button *ngIf="!isReadOnly" pButton type="reset" (click)="editForm.reset()" label="Reset" icon="pi pi-refresh"
+    <button *ngIf="!isReadOnly" pButton type="reset" (click)="editForm.reset()" [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh"
       class="p-button-primary"></button>
   </div>
   <div *ngIf="!isReadOnly" class="sticky-actions-right flex gap-2">
-    <button pButton type="button" (click)="onSubmit()" [label]="addEditType" icon="pi pi-save" class="p-button-primary"
+    <button pButton type="button" (click)="onSubmit()" [label]="addEditType === 'Update' ? t('buttons.update', 'Update') : t('buttons.save', 'Save')" icon="pi pi-save" class="p-button-primary"
       [disabled]="!editForm.valid"></button>
   </div>
 </div>

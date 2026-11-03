@@ -18,6 +18,7 @@ import { FormsModule, ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/f
 import { ApiClientService } from '@/core/api/api-client.service';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { ClickOutsideDirective } from '../directives/click-outside.directive';
+import { getEffectiveBoundaries } from '@/core/services/dropdown-auto-position.service';
 
 @Component({
   selector: 'app-lazy-multiselect-dropdown',
@@ -343,31 +344,42 @@ export class LazyMultiselectDropdownComponent
     if (this.isOpen) {
       if (this.appendToBody && this.triggerRef) {
         const rect = this.triggerRef.nativeElement.getBoundingClientRect();
-        const PANEL_HEIGHT = 300;
-        const spaceBelow = window.innerHeight - rect.bottom;
-        this.openAbove = spaceBelow < PANEL_HEIGHT && rect.top > spaceBelow;
+        const PANEL_HEIGHT = 260;
+        const boundaries = getEffectiveBoundaries(rect.top);
+        const spaceBelow = boundaries.bottom - rect.bottom;
+        const spaceAbove = rect.top - boundaries.top;
+        const fitsBelow = spaceBelow >= PANEL_HEIGHT || spaceBelow >= 200;
+        this.openAbove = !fitsBelow && spaceAbove > spaceBelow && spaceAbove >= 150;
 
         if (this.openAbove) {
+          const maxAvailableAbove = Math.max(80, spaceAbove - 8);
           this.panelPosition = {
             position: 'fixed',
-            bottom: window.innerHeight - rect.top + 2 + 'px',
+            bottom: window.innerHeight - rect.top + 4 + 'px',
             left: rect.left + 'px',
             width: rect.width + 'px',
-            'z-index': '9999',
+            'max-height': maxAvailableAbove + 'px',
+            'z-index': '10000',
           };
         } else {
+          const maxAvailableBelow = Math.max(80, spaceBelow - 8);
           this.panelPosition = {
             position: 'fixed',
-            top: rect.bottom + 2 + 'px',
+            top: rect.bottom + 4 + 'px',
             left: rect.left + 'px',
             width: rect.width + 'px',
-            'z-index': '9999',
+            'max-height': maxAvailableBelow + 'px',
+            'z-index': '10000',
           };
         }
       } else if (this.triggerRef) {
         const rect = this.triggerRef.nativeElement.getBoundingClientRect();
-        this.openAbove =
-          window.innerHeight - rect.bottom < 300 && rect.top > window.innerHeight - rect.bottom;
+        const PANEL_HEIGHT = 260;
+        const boundaries = getEffectiveBoundaries(rect.top);
+        const spaceBelow = boundaries.bottom - rect.bottom;
+        const spaceAbove = rect.top - boundaries.top;
+        const fitsBelow = spaceBelow >= PANEL_HEIGHT || spaceBelow >= 200;
+        this.openAbove = !fitsBelow && spaceAbove > spaceBelow && spaceAbove >= 150;
       }
 
       if (!this.allLoadedOptions.length || this.page === 1) {
@@ -556,8 +568,4 @@ export class LazyMultiselectDropdownComponent
     if (!this.maxVisibleChips) return 0;
     return Math.max(0, this.selectedOptions.length - this.maxVisibleChips);
   }
-
-  trackByOptionValue = (index: number, option: any): any => {
-    return this.getValueByPath(option, this.optionValue) || index;
-  };
 }

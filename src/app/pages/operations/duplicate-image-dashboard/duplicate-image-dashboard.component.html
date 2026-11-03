@@ -4,24 +4,23 @@
     <div class="filter-container">
       <div class="filter-inputs">
         <div class="filter-item">
-          <label>{{ t('USER', 'User') }}</label>
+          <label>{{ t('label.user', 'User') }}</label>
           <p-dropdown
             [options]="userOptions()"
             optionLabel="label"
             optionValue="value"
-             [filter]="true"
+            [filter]="true"
             [showClear]="true"
             [ngModel]="selectedUserId()"
             (ngModelChange)="selectedUserId.set($event)"
-            [showClear]="true"
-            placeholder="{{ t('ALL_USERS', 'All users') }}"
+            [placeholder]="t('label.allUsers', 'All users')"
             (onChange)="onFilterChanged()"
             appendTo="body"
           ></p-dropdown>
         </div>
 
         <div class="filter-item">
-          <label>{{ t('FOLDER', 'Folder') }}</label>
+          <label>{{ t('label.folder', 'Folder') }}</label>
           <p-dropdown
             [options]="folderOptions()"
             optionLabel="label"
@@ -30,22 +29,21 @@
             [showClear]="true"
             [ngModel]="selectedFolderName()"
             (ngModelChange)="selectedFolderName.set($event)"
-            [showClear]="true"
-            placeholder="{{ t('ALL_FOLDERS', 'All folders') }}"
+            [placeholder]="t('label.allFolders', 'All folders')"
             (onChange)="onFilterChanged()"
             appendTo="body"
           ></p-dropdown>
         </div>
 
         <div *ngIf="false" class="filter-item">
-          <label>{{ t('SOURCE', 'Source') }}</label>
+          <label>{{ t('label.source', 'Source') }}</label>
           <p-dropdown
             [options]="sourceOptions"
             optionLabel="label"
             optionValue="value"
             [filter]="true"
             [showClear]="true"
-            placeholder="{{ t('ALL_SOURCES', 'All sources') }}"
+            [placeholder]="t('label.allSources', 'All sources')"
             [ngModel]="selectedSource()"
             (ngModelChange)="selectedSource.set($event)"
             (onChange)="onFilterChanged()"
@@ -58,7 +56,7 @@
           <button
             pButton
             type="button"
-            label="{{ t('RESET', 'Reset') }}"
+            [label]="t('buttons.reset', 'Reset')"
             icon="pi pi-refresh"
             class="p-button-outlined"
             (click)="clearFilters()"
@@ -75,10 +73,10 @@
     <ng-template pTemplate="header">
       <div class="panel-header">
         <div>
-          <h3>{{ t('DUPLICATE_SUMMARY', 'Duplicate Summary') }}</h3>
+          <h3>{{ t('label.duplicateSummary', 'Duplicate Summary') }}</h3>
         </div>
         <div class="header-metrics">
-          <p-tag [value]="(t('IMAGES', 'Total Duplicate Images')) + ': ' + (totalDuplicateCount() | number)" severity="danger"></p-tag>
+          <p-tag [value]="(t('label.totalDuplicateImages', 'Total Duplicate Images')) + ': ' + (totalDuplicateCount() | number)" severity="danger"></p-tag>
         </div>
       </div>
     </ng-template>
@@ -94,14 +92,14 @@
       >
         <ng-template pTemplate="header">
           <tr>
-            <th>{{ t('USER', 'User') }}</th>
-            <th>{{ t('FOLDER', 'Folder') }}</th>
-            <th class="text-right">{{ t('TOTAL_IMAGES', 'Total Images') }}</th>
-            <th class="text-right">{{ t('TOTAL_DUPLICATE', 'Total Duplicate') }}</th>
-            <th class="text-right">{{ t('COUNT_OF_SET', 'Count of Set') }}</th>
-            <th class="text-right">{{ t('MAX_DUPLICATE', 'Max Set') }}</th>
-            <th class="text-right">{{ t('MIN_DUPLICATE', 'Min Set') }}</th>
-            <th class="text-right">{{ t('AVG_DUPLICATE_SET', 'Average Set') }}</th>
+            <th>{{ t('label.user', 'User') }}</th>
+            <th>{{ t('label.folder', 'Folder') }}</th>
+            <th class="text-right">{{ t('label.totalImages', 'Total Images') }}</th>
+            <th class="text-right">{{ t('label.totalDuplicate', 'Total Duplicate') }}</th>
+            <th class="text-right">{{ t('label.countOfSet', 'Count of Set') }}</th>
+            <th class="text-right">{{ t('label.maxSet', 'Max Set') }}</th>
+            <th class="text-right">{{ t('label.minSet', 'Min Set') }}</th>
+            <th class="text-right">{{ t('label.avgSet', 'Average Set') }}</th>
           </tr>
         </ng-template>
 
@@ -133,7 +131,7 @@
         <ng-template pTemplate="emptymessage">
           <tr>
             <td colspan="8" class="text-center p-4">
-              <span class="text-muted">{{ t('NO_DATA_FOUND', 'No duplicate data for current filter.') }}</span>
+              <span class="text-muted">{{ t('info.noDuplicateDataForCurrentFilter', 'No duplicate data for current filter.') }}</span>
             </td>
           </tr>
         </ng-template>
@@ -153,7 +151,7 @@
             class="p-button-text p-button-sm"
             (click)="isDetailCollapsed.set(!isDetailCollapsed())"
           ></button>
-          <h3>{{ t('DUPLICATE_DETAIL_LIST', 'Duplicate Detail List') }}</h3>
+          <h3>{{ t('label.duplicateDetailList', 'Duplicate Detail List') }}</h3>
           <small *ngIf="activeSelection() as selection" class="detail-context text-muted">
             {{ selection.userDisplay ? selection.userDisplay + ' > ' : '' }}{{ selection.folderName }}
           </small>
@@ -161,7 +159,7 @@
         <div class="header-actions">
           <p-tag
             *ngIf="activeSelection() as selection"
-            [value]="(selection.duplicateCount | number) + ' ' + (t('IMAGES', 'images'))"
+            [value]="(selection.duplicateCount | number) + ' ' + (t('label.images', 'images'))"
             severity="danger"
           ></p-tag>
           </div>

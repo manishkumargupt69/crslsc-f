@@ -123,16 +123,20 @@ export class MobileCountryInputComponent {
 
   getMobileErrorMessage(): string {
     if (this.hasMobileError('required')) {
-      return 'Please enter mobile number.';
+      return this.t('errorMessages.mobileRequired', 'Mobile number is required');
     }
 
     if (this.hasMobileError('minlength') || this.hasMobileError('maxlength')) {
       return this.maxMobileLength
-        ? `Enter a valid ${this.maxMobileLength}-digit mobile number.`
-        : 'Enter a valid mobile number.';
+        ? this.t('errorMessages.mobileLengthExact', `Mobile number must be ${this.maxMobileLength} digits`)
+        : this.t('errorMessages.mobileInvalid', 'Enter a valid mobile number');
     }
 
-    return 'Enter a valid mobile number.';
+    if (this.hasMobileError('pattern')) {
+      return this.t('errorMessages.phonePattern', 'Phone number must start with 6, 7, 8, or 9 and have 10 digits');
+    }
+
+    return this.t('errorMessages.mobileInvalid', 'Enter a valid mobile number');
   }
 
   trackByCountryCode(_: number, country: CountryOption): string {

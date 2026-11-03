@@ -20,7 +20,7 @@
           class="p-button-sm p-button-text p-button-rounded filter-toggle"
           [icon]="showFilters ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
           [text]="true"
-          [pTooltip]="showFilters ? 'Hide filters' : 'Show filters'"
+          [pTooltip]="showFilters ? t('buttons.hideFilters', 'Hide filters') : t('buttons.showFilters', 'Show filters')"
           tooltipPosition="top"
           (click)="toggleFilters()">
         </button>
@@ -31,48 +31,48 @@
     <div class="filter-grid" *ngIf="showFilters">
       <!-- Row 1 of filters: Application, Department, Process, Sub Process, Assigned To -->
       <div class="filter-field">
-        <label>Application</label>
-        <p-dropdown formControlName="applicationId" [options]="applicationOptions" optionLabel="label" optionValue="value" placeholder="Select" [filter]="true" [showClear]="true" appendTo="body" (onFilter)="onApplicationDropdownTypeahead($event)"></p-dropdown>
+        <label>{{ t('label.application', 'Application') }}</label>
+        <p-dropdown formControlName="applicationId" [options]="applicationOptions" optionLabel="label" optionValue="value" [placeholder]="t('placeholder.select', 'Select')" [filter]="true" [showClear]="true" appendTo="body" (onFilter)="onApplicationDropdownTypeahead($event)"></p-dropdown>
       </div>
 
       <div class="filter-field">
-        <label>Department</label>
-        <p-dropdown formControlName="departmentId" [options]="departmentOptions" optionLabel="label" optionValue="value" placeholder="Select" [filter]="true" [showClear]="true" appendTo="body" (onFilter)="onDepartmentDropdownTypeahead($event)"></p-dropdown>
+        <label>{{ t('label.department', 'Department') }}</label>
+        <p-dropdown formControlName="departmentId" [options]="departmentOptions" optionLabel="label" optionValue="value" [placeholder]="t('placeholder.select', 'Select')" [filter]="true" [showClear]="true" appendTo="body" (onFilter)="onDepartmentDropdownTypeahead($event)"></p-dropdown>
       </div>
 
       <div class="filter-field">
-        <label>Process</label>
-        <p-dropdown formControlName="processId" [options]="processOptions" optionLabel="label" optionValue="value" placeholder="Select" [filter]="true" [showClear]="true" appendTo="body" (onFilter)="onProcessDropdownTypeahead($event)"></p-dropdown>
+        <label>{{ t('label.process', 'Process') }}</label>
+        <p-dropdown formControlName="processId" [options]="processOptions" optionLabel="label" optionValue="value" [placeholder]="t('placeholder.select', 'Select')" [filter]="true" [showClear]="true" appendTo="body" (onFilter)="onProcessDropdownTypeahead($event)"></p-dropdown>
       </div>
 
       <div class="filter-field">
-        <label>Sub Process</label>
-        <p-dropdown formControlName="subProcessId" [options]="subProcessOptions" optionLabel="label" optionValue="value" placeholder="Select" [filter]="true" [showClear]="true" appendTo="body" (onFilter)="onSubProcessDropdownTypeahead($event)"></p-dropdown>
+        <label>{{ t('label.subProcess', 'Sub Process') }}</label>
+        <p-dropdown formControlName="subProcessId" [options]="subProcessOptions" optionLabel="label" optionValue="value" [placeholder]="t('placeholder.select', 'Select')" [filter]="true" [showClear]="true" appendTo="body" (onFilter)="onSubProcessDropdownTypeahead($event)"></p-dropdown>
       </div>
 
       <div class="filter-field">
-        <label>Assigned To</label>
-        <p-dropdown formControlName="assignedToId" [options]="userOptions" optionLabel="label" optionValue="value" placeholder="Select" [filter]="true" [showClear]="true" appendTo="body" (onFilter)="onUserDropdownTypeahead($event)"></p-dropdown>
+        <label>{{ t('label.assignedTo', 'Assigned To') }}</label>
+        <p-dropdown formControlName="assignedToId" [options]="userOptions" optionLabel="label" optionValue="value" [placeholder]="t('placeholder.select', 'Select')" [filter]="true" [showClear]="true" appendTo="body" (onFilter)="onUserDropdownTypeahead($event)"></p-dropdown>
       </div>
 
       <!-- Row 2 of filters: Status, Priority, Date From, Date To + Apply/Reset at end -->
       <div class="filter-field">
-        <label>Status</label>
-        <p-multiSelect formControlName="statusIds" [options]="statusOptions" optionLabel="label" optionValue="value" placeholder="Select" display="chip" [filter]="true" appendTo="body" (onFilter)="onStatusDropdownTypeahead($event)"></p-multiSelect>
+        <label>{{ t('label.status', 'Status') }}</label>
+        <p-multiSelect formControlName="statusIds" [options]="statusOptions" optionLabel="label" optionValue="value" [placeholder]="t('placeholder.select', 'Select')" display="chip" [filter]="true" appendTo="body" (onFilter)="onStatusDropdownTypeahead($event)"></p-multiSelect>
       </div>
 
       <div class="filter-field">
-        <label>Priority</label>
-        <p-multiSelect formControlName="priorityIds" [options]="priorityOptions" optionLabel="label" optionValue="value" placeholder="Select" display="chip" [filter]="true" appendTo="body" (onFilter)="onPriorityDropdownTypeahead($event)"></p-multiSelect>
+        <label>{{ t('label.priority', 'Priority') }}</label>
+        <p-multiSelect formControlName="priorityIds" [options]="priorityOptions" optionLabel="label" optionValue="value" [placeholder]="t('placeholder.select', 'Select')" display="chip" [filter]="true" appendTo="body" (onFilter)="onPriorityDropdownTypeahead($event)"></p-multiSelect>
       </div>
 
       <div class="filter-field">
-        <label>Date From</label>
+        <label>{{ t('label.dateFrom', 'Date From') }}</label>
         <p-datePicker formControlName="dateFrom" [showIcon]="true" [showOnFocus]="false" appendTo="body" dateFormat="dd-M-yy" placeholder="DD/MM/YYYY"></p-datePicker>
       </div>
 
       <div class="filter-field">
-        <label>Date To</label>
+        <label>{{ t('label.dateTo', 'Date To') }}</label>
         <p-datePicker formControlName="dateTo" [showIcon]="true" [showOnFocus]="false" appendTo="body" dateFormat="dd-M-yy" placeholder="DD/MM/YYYY"></p-datePicker>
       </div>
 
@@ -80,8 +80,8 @@
       <div class="filter-field filter-actions-inline">
         <label>&nbsp;</label>
         <div class="filter-actions">
-          <button pButton type="button" icon="pi pi-filter" label="Apply" class="p-button-sm" (click)="applyFilters()"></button>
-          <button pButton type="button" icon="pi pi-refresh" class="p-button-sm p-button-outlined filter-reset-btn" (click)="resetFilters()">Reset</button>
+          <button pButton type="button" icon="pi pi-filter" [label]="t('buttons.apply', 'Apply')" class="p-button-sm" (click)="applyFilters()"></button>
+          <button pButton type="button" icon="pi pi-refresh" [label]="t('buttons.reset', 'Reset')" class="p-button-sm p-button-outlined filter-reset-btn" (click)="resetFilters()"></button>
         </div>
       </div>
     </div>
@@ -119,7 +119,7 @@
       <div class="card panel-card overview-panel">
         <div class="panel-header">
           <div>
-            <h3>Status Overview</h3>
+            <h3>{{ t('label.statusOverview', 'Status Overview') }}</h3>
           </div>
           <span class="panel-caption">{{ data.generatedAt }}</span>
         </div>
@@ -140,15 +140,15 @@
 
             <div class="sla-strip">
               <div class="sla-box">
-                <span>Unassigned</span>
+                <span>{{ t('label.unassigned', 'Unassigned') }}</span>
                 <strong>{{ data.summary.unassigned }}</strong>
               </div>
               <div class="sla-box">
-                <span>Overdue</span>
+                <span>{{ t('label.overdue', 'Overdue') }}</span>
                 <strong>{{ data.summary.overdue }}</strong>
               </div>
               <div class="sla-box">
-                <span>Breached</span>
+                <span>{{ t('label.breached', 'Breached') }}</span>
                 <strong>{{ data.summary.breached }}</strong>
               </div>
             </div>
@@ -159,7 +159,7 @@
       <div class="card panel-card priority-panel">
         <div class="panel-header">
           <div>
-            <h3>Priority Mix</h3>
+            <h3>{{ t('label.priorityMix', 'Priority Mix') }}</h3>
           </div>
         </div>
 
@@ -171,7 +171,7 @@
       <div class="card panel-card aging-panel">
         <div class="panel-header">
           <div>
-            <h3>Aging Buckets</h3>
+            <h3>{{ t('label.agingBuckets', 'Aging Buckets') }}</h3>
           </div>
         </div>
 
@@ -190,7 +190,7 @@
       <div class="card panel-card trend-panel">
         <div class="panel-header">
           <div>
-            <h3>Weekly Ticket Flow</h3>
+            <h3>{{ t('label.weeklyTicketFlow', 'Weekly Ticket Flow') }}</h3>
           </div>
         </div>
 
@@ -202,18 +202,18 @@
       <div class="card panel-card team-panel">
         <div class="panel-header">
           <div>
-            <h3>Team Workload</h3>
+            <h3>{{ t('label.teamWorkload', 'Team Workload') }}</h3>
           </div>
         </div>
 
         <p-table [value]="data.assigneeWorkload" responsiveLayout="scroll">
           <ng-template pTemplate="header">
             <tr>
-              <th>Assignee</th>
-              <th>Role</th>
-              <th>Active</th>
-              <th>Resolved</th>
-              <th>SLA</th>
+              <th>{{ t('label.assignee', 'Assignee') }}</th>
+              <th>{{ t('label.role', 'Role') }}</th>
+              <th>{{ t('label.active', 'Active') }}</th>
+              <th>{{ t('label.resolved', 'Resolved') }}</th>
+              <th>{{ t('label.sla', 'SLA') }}</th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-item>
@@ -237,20 +237,20 @@
       <div class="card panel-card recent-panel">
         <div class="panel-header">
           <div>
-            <h3>Recent Ticket Updates</h3>
+            <h3>{{ t('label.recentTicketUpdates', 'Recent Ticket Updates') }}</h3>
           </div>
         </div>
 
         <p-table [value]="data.recentTickets" responsiveLayout="scroll">
           <ng-template pTemplate="header">
             <tr>
-              <th>Ticket</th>
-              <th>Summary</th>
-              <th>Module</th>
-              <th>Priority</th>
-              <th>Status</th>
-              <th>Assignee</th>
-              <th>Updated</th>
+              <th>{{ t('label.ticket', 'Ticket') }}</th>
+              <th>{{ t('label.summary', 'Summary') }}</th>
+              <th>{{ t('label.module', 'Module') }}</th>
+              <th>{{ t('label.priority', 'Priority') }}</th>
+              <th>{{ t('label.status', 'Status') }}</th>
+              <th>{{ t('label.assignee', 'Assignee') }}</th>
+              <th>{{ t('label.updated', 'Updated') }}</th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-ticket>

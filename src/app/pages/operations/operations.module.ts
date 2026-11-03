@@ -10,25 +10,30 @@ const routes: Routes = [
   },
   {
     path: 'booking-request',
-    loadChildren: () => import('../booking-request/booking-request.module').then(m => m.BookingRequestModule)
+    loadChildren: () => import('../booking-request/booking-request.module').then(m => m.BookingRequestModule),
+  },
+  {
+    path: 'booking_request',
+    loadComponent: () => import('@/pages/booking-request/booking-request-list/booking-request-list.component').then(m => m.BookingRequestListComponent),
+    data: { breadcrumb: "Booking Request" }
+  },
+  {
+    path: 'booking_request/create',
+    loadComponent: () => import('@/pages/booking-request/booking-request-create/booking-request-create.component').then(m => m.BookingRequestCreateComponent),
+    data: { breadcrumb: "Booking Request Form" }
   },
   {
     path: 'hub-management',
     loadChildren: () => import('./hub-management/hub-management.module').then(m => m.HubManagementModule)
   },
-  {
-    path: 'cn-management',
-    loadChildren: () => import('./cn-management/cn-management.module').then(m => m.CnManagementModule)
-  },
+  // {
+  //   path: 'cn-management',
+  //   loadChildren: () => import('./cn-management/cn-management.module').then(m => m.CnManagementModule),
+  //   data: { breadcrumb: 'CN Management' }
+  // },
   {
     path: 'fleet-operations',
     loadChildren: () => import('./Fleet-operations/fleet-operations.routes').then(m => m.FLEET_OPERATIONS_ROUTES)
-  },
-  // Future operations can be added here:
-  {
-    path: 'transport-job-planning',
-    data: { breadcrumb: 'Transport Job Planning' },
-    loadComponent: () => import('./transport-job-planning/transport-job-planning.component').then(m => m.TransportJobPlanningComponent)
   },
 
   {
@@ -45,10 +50,14 @@ const routes: Routes = [
     path: 'app-non-transport-job-planning',
     loadComponent: () => import('./app-non-transport-job-planning/non-transport-job-planning.component').then(m => m.NonTransportJobPlanningComponent)
   },
-
   {
     path: 'consignment',
     loadComponent: () => import('./consignment-note/consignment-note.component').then(m => m.ConsignmentNoteComponent)
+  },
+  {
+    path: 'consignment/form',
+    loadComponent: () => import('@/pages/booking-request/booking-request-create/booking-request-create.component').then(m => m.BookingRequestCreateComponent),
+    data: { breadcrumb: "CN Management Form" }
   },
   {
     path: 'config-form',
@@ -79,6 +88,10 @@ const routes: Routes = [
     path: 'vehicle-tools',
     data: { breadcrumb: 'Vehicle Tools' },
     loadComponent: () => import('./vehicle-tools/vehicle-tools.component').then(m => m.VehicleToolsComponent)
+  },
+  {
+    path: 'standard-temp',
+    redirectTo: '/standard/standard-temp'
   }
   // { path: 'tracking', loadChildren: () => import('../tracking/tracking.module').then(m => m.TrackingModule) },
   // { path: 'invoicing', loadChildren: () => import('../invoicing/invoicing.module').then(m => m.InvoicingModule) }

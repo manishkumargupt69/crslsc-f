@@ -5,18 +5,28 @@
 .form-field {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 3.5px;
+  min-width: 0;
 }
 
 .form-label {
-  font-size: 0.85rem;
+  font-size: 11.5px;
   font-weight: 600;
   color: #374151;
+  line-height: 1.2;
+  margin: 0;
 }
 
 .p-error {
-  color: #ef4444;
-  font-size: 0.75rem;
+  color: #dc3545;
+  font-size: 0.7rem;
+  font-weight: 500;
+  margin-top: 1px;
+  padding: 1px 4px;
+  background: #fdf2f2;
+  border: 1px solid #fecaca;
+  border-radius: 4px;
+  line-height: 1.2;
 }
 
 :host ::ng-deep .p-datepicker,

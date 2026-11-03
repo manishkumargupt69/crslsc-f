@@ -85,6 +85,9 @@
             <p-button *ngIf="isSegmentActionVisible(segment, 'DEPARTURE', rowIndex)" size="small" icon="pi pi-send"
               [label]="t('buttons.departure', 'Departure')" [disabled]="loadingTrip() || loading()" (onClick)="openTripExecutionActionDialog(segment, 'DEPARTURE')">
             </p-button>
+            <p-button *ngIf="isSegmentActionVisible(segment, 'SKIP', rowIndex)" size="small" icon="pi pi-forward" severity="warn"
+              [label]="t('buttons.skip', 'Skip')" [disabled]="loadingTrip() || loading()" (onClick)="openTripExecutionActionDialog(segment, 'SKIP')">
+            </p-button>
           </div>
         </td>
       </tr>
@@ -350,8 +353,15 @@
     </div>
 
     <div class="form-field">
-      <label class="form-label">{{ t('label.ghuNumber', 'GHU Number') }}</label>
-      <input pInputText [value]="selectedGhuForDamage()" [disabled]="true" class="w-full" />
+      <label class="form-label">{{ t('label.ghuNumber', 'GHU Number') }} <span class="text-red-500">*</span></label>
+      <input pInputText [ngModel]="selectedGhuForDamage()" (ngModelChange)="selectedGhuForDamage.set($event)"
+        [disabled]="isGhuFieldDisabled()"
+        [placeholder]="t('placeholder.enterGhuNumber', 'Enter GHU Number')"
+        [ngClass]="{ 'ng-invalid ng-dirty': isGhuNumberBlank(selectedGhuForDamage()) }"
+        class="w-full" />
+      <small class="text-red-500 block text-xs mt-0.5" *ngIf="isGhuNumberBlank(selectedGhuForDamage())">
+        {{ t('errorMessages.ghuNumberRequired', 'GHU Number is required to save DEPS case.') }}
+      </small>
     </div>
 
     <div class="form-field">
@@ -385,7 +395,7 @@
       </p-button>
       <p-button [label]="t('buttons.confirm', 'Confirm')" icon="pi pi-check" styleClass="p-button-danger"
         [loading]="isMarkingDamage()"
-        [disabled]="!damageDialogData.damageRemark || !damageDialogData.damageType || !damageDialogData.damageSeverity || isMarkingDamage()"
+        [disabled]="isGhuNumberBlank(selectedGhuForDamage()) || !damageDialogData.damageRemark || !damageDialogData.damageType || !damageDialogData.damageSeverity || isMarkingDamage()"
         (onClick)="confirmDamage()">
       </p-button>
     </div>

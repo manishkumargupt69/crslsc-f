@@ -10,7 +10,7 @@ export const ACCOUNT_ROUTES: Routes = [
     {
         path: 'vendor/vendor-form',
         data: { breadcrumb: 'Vendor Master Form' },
-        loadComponent: () => import('@/shared/master-form.component').then((m) => m.MasterFormComponent),
+        loadComponent: () => import('./vendor/vendor-form/vendor-form.component').then((m) => m.VendorFormComponent),
         canActivate: [FormAccessGuard]
     }
 ];

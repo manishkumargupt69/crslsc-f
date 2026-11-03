@@ -16,18 +16,75 @@
   }
 
   .compact-sft-table {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    flex: 1 1 0%;
+
+    .sft-container {
+      height: 100% !important;
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sft-scroll {
+      max-height: none !important;
+      height: 100% !important;
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      overflow-y: auto !important;
+    }
+
     .sft-table {
       font-size: 0.7rem;
+      table-layout: auto;
+      width: 100%;
+
       th {
-        padding: 0.2rem 0.25rem !important;
+        padding: 0.2rem 0.35rem !important;
         font-size: 0.7rem;
+        white-space: nowrap;
       }
       td {
-        padding: 0.15rem 0.25rem !important;
+        padding: 0.15rem 0.35rem !important;
         font-size: 0.7rem;
+        white-space: nowrap;
+      }
+      th:first-child,
+      td:first-child,
+      th.sft-th--checkbox,
+      td.sft-td--checkbox {
+        width: 1% !important;
+        white-space: nowrap !important;
+        text-align: center !important;
+        padding-left: 0.25rem !important;
+        padding-right: 0.25rem !important;
+      }
+      th:nth-child(2),
+      td:nth-child(2) {
+        width: auto !important; /* GHU Name takes available space */
+      }
+      th:nth-child(3),
+      td:nth-child(3),
+      th:nth-child(4),
+      td:nth-child(4) {
+        width: 1% !important;
+        white-space: nowrap !important;
       }
       .sft-cell-content {
         font-size: 0.7rem;
+        max-width: none !important;
+        width: fit-content;
+      }
+      th.sft-th--action,
+      td.sft-td--action {
+        width: auto !important;
+        white-space: nowrap !important;
+        padding-left: 0.4rem !important;
+        padding-right: 0.4rem !important;
       }
       .sft-sort-badge {
         font-size: 0.5rem;
@@ -48,3 +105,32 @@
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+// Vertical separation drag handle (Excel-like column/pane splitter)
+.pane-splitter {
+  width: 6px;
+  cursor: col-resize;
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease;
+  user-select: none;
+  background-color: transparent;
+
+  &::after {
+    content: '';
+    width: 2px;
+    height: 100%;
+    background-color: #e2e8f0;
+    transition: background-color 0.15s ease;
+  }
+
+  &:hover::after,
+  &:active::after {
+    background-color: #3b82f6;
+    width: 3px;
+  }
+}
+

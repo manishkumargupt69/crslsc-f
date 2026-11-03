@@ -1,51 +1,188 @@
 <div class="api-docs-page app-page-shell">
-  <p-card class="api-docs-card">
-    <ng-template pTemplate="header">
-      <div class="api-docs-header">
-        <div class="api-docs-header-text">
-          <h2>API Docs</h2>
+  <div class="api-docs-card-panel">
+    <header class="api-docs-header">
+      <div class="header-left">
+        <h2 class="doc-page-title">{{ t('label.apiDocs', 'API Docs') }}</h2>
+      </div>
+
+      <div class="header-actions">
+        <p-button
+          [icon]="isSidebarCollapsed ? 'pi pi-chevron-right' : 'pi pi-chevron-left'"
+          [rounded]="true"
+          [text]="true"
+          severity="secondary"
+          (onClick)="toggleSidebar()"
+          [pTooltip]="t('tooltips.toggleSidebar', 'Toggle Table of Contents')"
+          tooltipPosition="bottom"
+          class="desktop-only-btn"
+        ></p-button>
+
+        <p-button
+          icon="pi pi-print"
+          [rounded]="true"
+          [text]="true"
+          severity="secondary"
+          [disabled]="isLoading || !apiDocs"
+          (onClick)="printDocs()"
+          [pTooltip]="t('tooltips.printDocs', 'Print documentation')"
+          tooltipPosition="bottom"
+        ></p-button>
+
+        <p-button
+          icon="pi pi-download"
+          [label]="t('buttons.downloadPdf', 'Download PDF')"
+          size="small"
+          [loading]="isDownloading"
+          [disabled]="isLoading || !apiDocs"
+          (onClick)="downloadDocs()"
+          [pTooltip]="t('tooltips.downloadPdf', 'Download documentation as PDF')"
+          tooltipPosition="bottom"
+        ></p-button>
+      </div>
+    </header>
+
+    <div class="doc-body-container">
+      <!-- Left Table of Contents Sidebar -->
+      <aside
+        *ngIf="!isLoading && apiDocs"
+        class="doc-toc-sidebar"
+        [class.collapsed]="isSidebarCollapsed"
+      >
+        <div class="toc-header">
+          <div class="toc-header-title">
+            <i class="pi pi-compass"></i>
+            <span>{{ t('label.onThisPage', 'On this page') }}</span>
+          </div>
+          <span class="toc-count-pill">{{ sections.length }}</span>
         </div>
 
-        <div class="api-docs-actions">
-          <p-button
-            icon="pi pi-copy"
-            [rounded]="true"
-            [text]="true"
-            severity="secondary"
-            [disabled]="isLoading || !apiDocs"
-            pTooltip="Copy all"
-            tooltipPosition="bottom"
-            (onClick)="copyDocs()"
-          ></p-button>
-
-          <p-button
-            icon="pi pi-download"
-            label="Download"
-            size="small"
-            [loading]="isDownloading"
-            [disabled]="isLoading || !apiDocs"
-            (onClick)="downloadDocs()"
-          ></p-button>
+        <div class="toc-scroll-area">
+          <ul class="toc-list">
+            <li
+              *ngFor="let section of sections"
+              class="toc-item level-{{ section.level }}"
+              [class.active]="activeSectionId === section.slug"
+            >
+              <button
+                type="button"
+                class="toc-link"
+                (click)="$event.preventDefault(); $event.stopPropagation(); scrollToSection(section.slug)"
+                [title]="section.title"
+              >
+                <span
+                  *ngIf="section.method"
+                  class="toc-method-badge method-{{ section.method.toLowerCase() }}"
+                >
+                  {{ section.method }}
+                </span>
+                <span
+                  *ngIf="!section.method && section.level === 1"
+                  class="toc-icon"
+                >
+                  <i class="pi pi-bookmark"></i>
+                </span>
+                <span
+                  *ngIf="!section.method && section.level > 1"
+                  class="toc-dot"
+                ></span>
+                <span class="toc-text">{{ section.path || section.title }}</span>
+              </button>
+            </li>
+          </ul>
         </div>
-      </div>
-    </ng-template>
 
-    <div class="api-docs-content">
-      <div *ngIf="isLoading" class="state-block">
-        <p-progressSpinner strokeWidth="4"></p-progressSpinner>
-        <p>Loading API documentation...</p>
-      </div>
-
-      <div *ngIf="!isLoading && apiDocs" class="api-docs-body">
-        <div class="api-docs-viewer">
-          <div class="markdown-body" [innerHTML]="renderedContent" (click)="onViewerClick($event)"></div>
+        <div class="toc-footer">
+          <button type="button" class="toc-top-btn" (click)="$event.preventDefault(); $event.stopPropagation(); scrollToTop()">
+            <i class="pi pi-arrow-up"></i>
+            <span>{{ t('label.scrollToTop', 'Back to top') }}</span>
+          </button>
         </div>
-      </div>
+      </aside>
 
-      <div *ngIf="!isLoading && !apiDocs" class="state-block empty-state">
-        <i class="pi pi-file"></i>
-        <p>No API documentation is available right now.</p>
-      </div>
+      <!-- Center Main Reading Canvas -->
+      <main class="doc-main-pane">
+        <div #viewerContainer class="doc-viewer-scroll">
+          <!-- Loading State -->
+          <div *ngIf="isLoading" class="doc-state-block">
+            <p-progressSpinner strokeWidth="3"></p-progressSpinner>
+            <p class="state-text">{{ t('info.loadingDocs', 'Loading API documentation...') }}</p>
+          </div>
+
+          <!-- Documentation Body -->
+          <div *ngIf="!isLoading && apiDocs" class="doc-article-canvas">
+            <div class="markdown-body">
+              <markdown [data]="apiDocs.content" (ready)="onMarkdownReady()"></markdown>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div *ngIf="!isLoading && !apiDocs" class="doc-state-block empty-state">
+            <i class="pi pi-file empty-icon"></i>
+            <p class="state-text">{{ t('info.noDocsAvailable', 'No API documentation is available right now.') }}</p>
+            <p-button
+              icon="pi pi-refresh"
+              [label]="t('buttons.retry', 'Retry')"
+              size="small"
+              (onClick)="loadApiDocs()"
+            ></p-button>
+          </div>
+        </div>
+      </main>
     </div>
-  </p-card>
+  </div>
+
+  <!-- Mobile Drawer for Table of Contents -->
+  <p-drawer
+    [(visible)]="isMobileTocOpen"
+    position="left"
+    [header]="t('label.tableOfContents', 'Table of Contents')"
+    styleClass="mobile-toc-drawer"
+  >
+    <div class="mobile-toc-content">
+      <ul class="toc-list">
+        <li
+          *ngFor="let section of sections"
+          class="toc-item level-{{ section.level }}"
+          [class.active]="activeSectionId === section.slug"
+        >
+          <button
+            type="button"
+            class="toc-link"
+            (click)="$event.preventDefault(); $event.stopPropagation(); scrollToSection(section.slug)"
+            [title]="section.title"
+          >
+            <span
+              *ngIf="section.method"
+              class="toc-method-badge method-{{ section.method.toLowerCase() }}"
+            >
+              {{ section.method }}
+            </span>
+            <span
+              *ngIf="!section.method && section.level === 1"
+              class="toc-icon"
+            >
+              <i class="pi pi-bookmark"></i>
+            </span>
+            <span
+              *ngIf="!section.method && section.level > 1"
+              class="toc-dot"
+            ></span>
+            <span class="toc-text">{{ section.path || section.title }}</span>
+          </button>
+        </li>
+      </ul>
+    </div>
+  </p-drawer>
+
+  <!-- Mobile Floating Action Button to open TOC -->
+  <button
+    *ngIf="!isLoading && apiDocs"
+    type="button"
+    class="mobile-toc-fab"
+    (click)="isMobileTocOpen = true"
+    [title]="t('label.tableOfContents', 'Table of Contents')"
+    aria-label="Table of Contents"
+  >
+    <i class="pi pi-list"></i>
+  </button>
 </div>

@@ -1,44 +1,44 @@
 <div class="p-card">
-  <h2>Freight Conversion</h2>
+  <h2>{{ t('label.freightConversion', 'Freight Conversion') }}</h2>
   <form class="p-fluid">
     <div class="p-grid">
       <div class="p-col-12 p-md-4">
-        <label>Trip #</label>
+        <label>{{ t('label.tripNumber', 'Trip #') }}</label>
         <input pInputText />
       </div>
       <div class="p-col-12 p-md-4">
-        <label>From Location</label>
+        <label>{{ t('label.fromLocation', 'From Location') }}</label>
         <input pInputText />
       </div>
       <div class="p-col-12 p-md-4">
-        <label>To Location</label>
+        <label>{{ t('label.toLocation', 'To Location') }}</label>
         <input pInputText />
       </div>
       <div class="p-col-12 p-md-4">
-        <label>Vehicle #</label>
+        <label>{{ t('label.vehicleNumber', 'Vehicle #') }}</label>
         <input pInputText />
       </div>
       <div class="p-col-12 p-md-4">
-        <label>Mode</label>
+        <label>{{ t('label.mode', 'Mode') }}</label>
         <input pInputText />
       </div>
       <div class="p-col-12 p-md-4">
-        <label>Date</label>
+        <label>{{ t('label.date', 'Date') }}</label>
   <p-datepicker [showTime]="true" [hourFormat]="'12'" appendTo="body" [showIcon]="true" [showOnFocus]="false" dateFormat="dd-M-yy"></p-datepicker>
       </div>
     </div>
     <div class="p-mt-3">
-      <button pButton type="button" label="Convert" icon="pi pi-refresh" class="p-button-primary"></button>
+      <button pButton type="button" [label]="t('buttons.convert', 'Convert')" icon="pi pi-refresh" class="p-button-primary"></button>
     </div>
   </form>
-  <h3>Conversion Details</h3>
+  <h3>{{ t('label.conversionDetails', 'Conversion Details') }}</h3>
   <p-table [value]="conversionList">
     <ng-template pTemplate="header">
       <tr>
-        <th>CN#</th>
-        <th>From</th>
-        <th>To</th>
-        <th>Status</th>
+        <th>{{ t('label.cnNumber', 'CN#') }}</th>
+        <th>{{ t('label.from', 'From') }}</th>
+        <th>{{ t('label.to', 'To') }}</th>
+        <th>{{ t('label.status', 'Status') }}</th>
       </tr>
     </ng-template>
     <ng-template pTemplate="body" let-row>

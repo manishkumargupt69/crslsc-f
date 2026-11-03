@@ -1,4 +1,4 @@
-<div
+﻿<div
   class="vcard"
   [class.vcard--selected]="selected"
   [class.vcard--running]="vehicle.gpsStatus === 'Running'"
@@ -89,11 +89,11 @@
     <!-- ── SECTION 3: Trip Info ─────────────────────────────────────── -->
     <div class="vcard__divider vcard__divider--trip"><span class="vcard__divider-lbl">Trip Info</span></div>
     <div class="vcard__grid">
+      <div class="vcard__field"><span class="vcard__lbl">Trip No.:</span><span class="vcard__val vcard__val--trip">{{ vehicle.tripNo || '-' }}</span></div>
+      <div class="vcard__field"><span class="vcard__lbl">Status:</span><span class="vcard__val vcard__val--trip">{{ vehicle.tripStatus }}</span></div>
       <div class="vcard__field"><span class="vcard__lbl">Driver:</span><span class="vcard__val vcard__val--bold" [pTooltip]="vehicle.driver">{{ vehicle.driver }}</span></div>
-      <div class="vcard__field"><span class="vcard__lbl">Mobile:</span><span class="vcard__val vcard__val--mobile">{{ vehicle.driverMobile || '—' }}</span></div>
-      <div class="vcard__field"><span class="vcard__lbl">Trip:</span><span class="vcard__val vcard__val--trip">{{ vehicle.tripStatus }}</span></div>
+      <div class="vcard__field"><span class="vcard__lbl">Mobile:</span><span class="vcard__val vcard__val--mobile">{{ vehicle.driverMobile || '-' }}</span></div>
       <div class="vcard__field"><span class="vcard__lbl">Speed:</span><span class="vcard__val vcard__val--speed">{{ vehicle.speed }} km/h</span></div>
-      
       <div class="vcard__field"><span class="vcard__lbl">Dist:</span><span class="vcard__val vcard__val--dist">{{ vehicle.totalDistance || 0 }} km</span></div>
       <div class="vcard__field"><span class="vcard__lbl">Run:</span><span class="vcard__val vcard__val--run">{{ vehicle.runningTime || '0h' }}</span></div>
 

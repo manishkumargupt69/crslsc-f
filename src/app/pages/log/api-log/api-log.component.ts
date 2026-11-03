@@ -54,14 +54,21 @@ export class ApiLogComponent {
     return this.fleetService.getApiLog(finalPayload);
   };
 
-  buildPayload(extra = {}) {
+  buildPayload(extra: Record<string, unknown> = {}) {
+    const extraFilters = (extra['filters'] as Record<string, unknown> | undefined) || {};
+    const filters = {
+      ...(this.lastPayload.filters || {}),
+      ...extraFilters
+    };
+
     return {
       page: this.lastPayload.page,
       limit: this.lastPayload.limit,
       ...(this.lastPayload.search ? { search: { name: this.lastPayload.search } } : {}),
       sortBy: this.lastPayload.sortBy || 'createdAt',
       sortOrder: this.lastPayload.sortOrder || 'desc',
-      ...extra
+      ...extra,
+      ...(Object.keys(filters).length ? { filters } : {})
     };
   }
 
@@ -98,6 +105,7 @@ export class ApiLogComponent {
   }
 
   getData(payload: any) {
+    this.lastPayload = { ...this.lastPayload, ...payload };
     this.fleetService.getApiLog(this.buildPayload()).subscribe((response: any) => {
       this.rowData = response?.data?.data || [];
       this.totalItems = response?.data?.totalRecords || 0;
