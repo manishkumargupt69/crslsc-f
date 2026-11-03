@@ -11,12 +11,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.5rem 0.75rem;
+  padding: 0.25rem 0.5rem;
   border: 1px solid #d1d5db;
-  border-radius: 6px;
+  border-radius: var(--app-radius-sm, 6px);
   background: white;
   cursor: pointer;
-  min-height: 27px;
+  height: 32px;
+  min-height: 32px;
   transition: border-color 0.2s;
 
   &:hover { border-color: #6366f1; }
@@ -32,7 +33,8 @@
 .lazy-dropdown-value {
   flex: 1;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: 12px;
+  line-height: 1.25;
   color: #111827;
   overflow-x: auto;
   white-space: nowrap;
@@ -45,17 +47,17 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 0.5rem;
+  gap: 0.35rem;
   color: #6b7280;
 
   .clear-icon {
-    font-size: 0.75rem;
+    font-size: 10px;
     cursor: pointer;
     &:hover { color: #ef4444; }
   }
 
   .arrow-icon {
-    font-size: 0.75rem;
+    font-size: 11px;
     transition: transform 0.2s;
     &.rotated { transform: rotate(180deg); }
     &.rotated-up { transform: rotate(0deg); } // already pointing up when open-above
@@ -72,6 +74,9 @@
   border-radius: 6px;
   box-shadow: 0 4px 16px rgba(0,0,0,0.12);
   z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 
   // When there is no room below, open above the trigger
   &.open-above {
@@ -85,6 +90,7 @@
   position: relative;
   padding: 0.5rem;
   border-bottom: 1px solid #e5e7eb;
+  flex-shrink: 0;
 
   .search-icon {
     position: absolute;
@@ -107,7 +113,8 @@
 }
 
 .lazy-dropdown-list {
-  max-height: 200px;
+  flex: 1 1 auto;
+  max-height: 220px;
   overflow-y: auto;
 }
 

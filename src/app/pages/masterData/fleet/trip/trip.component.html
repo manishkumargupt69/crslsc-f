@@ -2,7 +2,7 @@
 
 <app-master-list 
 [printConfig]="printConfig"
-[tableKey]="'TRIP'" [rowData]="rowData" [columnDefs]="columnDefs" [defaultColDef]="defaultColDef"
+[tableKey]="'TRIP'" [searchString]="targetTripNumber" [rowData]="rowData" [columnDefs]="columnDefs" [defaultColDef]="defaultColDef"
   [gridOptions]="gridOptions" [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit"
   (add)="addData()" (edit)="editData($event)" (delete)="confirmDelete($event)" (view)="viewData($event)"
   [button1Show]="showAllocateResource && !isSelectedRowCancelled" [button1Label]="''" [button1Icon]="'pi pi-sitemap'"
@@ -28,7 +28,7 @@
   button9Tooltip="{{ t('tooltips.viewCancelledTrips', 'View cancelled trips') }}"
   (button9Function)="viewCancelledTrips($event)" (selectionChange)="onSelectionChange($event)"
   [showActionToolbar]="true" [showGlobalSearch]="true" [showExportButtons]="true" [showPagination]="true"
-  [exportFn]="exportFn" (payloadChange)="onTablePayload($event)" [showAdd]="showAdd"
+  [exportFn]="exportFn" (payloadChange)="onTablePayload($event)" (clearFilters)="onClearFilters()" [showAdd]="showAdd"
   [showEdit]="showEdit && !isSelectedRowCancelled" [showDelete]="showDelete" [showView]="showView"
   [moduleName]="moduleName" [componentName]="componentName">
 </app-master-list>

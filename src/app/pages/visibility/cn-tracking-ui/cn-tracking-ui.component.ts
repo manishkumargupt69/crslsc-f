@@ -53,7 +53,7 @@ export interface CnTrackingModel {
   delivery: {
     rdd: string;
     edd: string;
-    podStatus: string;
+    podStatus: string | null;
   };
   currentMovement: {
     tripNumber: string;
@@ -99,7 +99,7 @@ export interface CnTrackingModel {
     contactName: string;
     phone: string;
     email: string;
-    options: Array<{
+    options?: Array<{
       type: string;
       available: boolean;
     }>;

@@ -96,11 +96,12 @@ export class VehicleComponent {
       ...(this.lastPayload.search ? { search: { name: this.lastPayload.search } } : {}),
       sortBy: this.lastPayload.sortBy || 'createdAt',
       sortOrder: this.lastPayload.sortOrder || 'desc',
-      ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}),      ...extra,
+      ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}), ...extra,
       include: {
         vehicleStatus: { select: { codeValue: true } },
         vehicleType: { select: { vehicleType: true } },
         segment: { select: { codeValue: true } },
+        currentGPSStatus:true,
         fleetTraffic: { select: { fleetTrafficName: true } },
         controllingLocation: { select: { nameCode: true } },
         vendor: { select: { id: true, nameCode: true } },
@@ -152,16 +153,20 @@ export class VehicleComponent {
     this.getData(this.lastPayload);
     this.setToolbarPermissions();
     this.statusLogColumns = [
-      { key: 'oldStatus',      header: this.t('label.oldStatus', 'Old Status'),         sortable: true, filterable: true },
-      { key: 'newStatus',      header: this.t('label.newStatus', 'New Status'),         sortable: true, filterable: true },
-      { key: 'documentType',   header: this.t('label.documentType', 'Document Type'),  sortable: true, filterable: true },
+      { key: 'oldStatus', header: this.t('label.oldStatus', 'Old Status'), sortable: true, filterable: true },
+      { key: 'newStatus', header: this.t('label.newStatus', 'New Status'), sortable: true, filterable: true },
+      { key: 'documentType', header: this.t('label.documentType', 'Document Type'), sortable: true, filterable: true },
       { key: 'documentNumber', header: this.t('label.documentNumber', 'Document No.'), sortable: true, filterable: true },
-      { key: 'eventTime',      header: this.t('label.eventTime', 'Event Time'),        sortable: true, filterable: true,
-        getValue: (row: any) => this.tmsDatePipe.transform(row.eventTime, 'datetime') },
-      { key: 'remarks',        header: this.t('label.remarks', 'Remarks'),             sortable: true, filterable: true },
-      { key: 'createdBy',      header: this.t('label.createdBy', 'Created By'),        sortable: true, filterable: true },
-      { key: 'createdAt',      header: this.t('label.createdAt', 'Created At'),        sortable: true, filterable: true,
-        getValue: (row: any) => this.tmsDatePipe.transform(row.createdAt, 'datetime') },
+      {
+        key: 'eventTime', header: this.t('label.eventTime', 'Event Time'), sortable: true, filterable: true,
+        getValue: (row: any) => this.tmsDatePipe.transform(row.eventTime, 'datetime')
+      },
+      { key: 'remarks', header: this.t('label.remarks', 'Remarks'), sortable: true, filterable: true },
+      { key: 'createdBy', header: this.t('label.createdBy', 'Created By'), sortable: true, filterable: true },
+      {
+        key: 'createdAt', header: this.t('label.createdAt', 'Created At'), sortable: true, filterable: true,
+        getValue: (row: any) => this.tmsDatePipe.transform(row.createdAt, 'datetime')
+      },
     ];
   }
 
@@ -182,9 +187,9 @@ export class VehicleComponent {
     this.statusLogData = [];
     this.statusLogLoading = true;
     const payload = {
-          select: {
-             VehicleStatusLog:true
-          }
+      select: {
+        VehicleStatusLog: true
+      }
     };
     this.fleetService.getVehicleStatusLogs(row.id, payload).subscribe({
       next: (response) => {

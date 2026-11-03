@@ -1,65 +1,356 @@
+:host {
+  /* Aligned with Jivonex topbar and sidebar menu theme */
+  --aside-brand-color: var(--topbar-item-hover-text-color, #0f8f8e);
+  --aside-brand-hover-bg: var(--menuitem-hover-bg, rgba(15, 143, 142, 0.08));
+  --aside-active-bg: var(--active-menuitem-bg, rgba(27, 185, 182, 0.12));
+  --aside-active-text: var(--active-menuitem-text-color, #0c3155);
+  --aside-active-border: var(--active-menuitem-border, 3px solid #0f8f8e);
+  --aside-text-color: var(--menuitem-text-color, #4b6279);
+  --aside-hover-text: var(--menuitem-hover-text-color, #0c3155);
+
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+:host-context(.app-dark),
+.app-dark :host {
+  --aside-brand-color: #2dd4bf;
+  --aside-brand-hover-bg: rgba(45, 212, 191, 0.12);
+  --aside-active-bg: rgba(45, 212, 191, 0.2);
+  --aside-active-text: #5eead4;
+  --aside-active-border: 3px solid #2dd4bf;
+  --aside-text-color: #94a3b8;
+  --aside-hover-text: #ffffff;
+}
+
 .api-docs-page {
   padding: 0;
   min-height: 0;
   height: 100%;
+  flex: 1;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
-.api-docs-card {
+.api-docs-card-panel {
   flex: 1;
   min-height: 0;
-  display: block;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
+  overflow: hidden;
 }
 
+/* ─────────────────────────────────────────────────────────────────────────
+   COMPACT HEADER BAR (STICKY)
+────────────────────────────────────────────────────────────────────────── */
 .api-docs-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.65rem 0.75rem 0.5rem;
+  gap: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--surface-border);
+  min-height: 42px;
 }
 
-.api-docs-header-text h2 {
+.header-left {
+  display: flex;
+  align-items: center;
+}
+
+.doc-page-title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-color);
+  line-height: 1.2;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   BODY SPLIT LAYOUT (TIGHT, COMPACT)
+────────────────────────────────────────────────────────────────────────── */
+.doc-body-container {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--surface-ground);
+  position: relative;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   TOC SIDEBAR (STICKY & FIXED ON SCROLL)
+────────────────────────────────────────────────────────────────────────── */
+.doc-toc-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100%;
+  max-height: 100%;
+  width: 240px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-card);
+  border-right: 1px solid var(--surface-border);
+  transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.15s ease;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.doc-toc-sidebar.collapsed {
+  width: 0;
+  border-right: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.toc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid var(--surface-border);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.toc-header-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.toc-header-title i {
+  color: var(--aside-brand-color);
+  font-size: 0.85rem;
+}
+
+.toc-count-pill {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--aside-brand-hover-bg);
+  border: 1px solid color-mix(in srgb, var(--aside-brand-color) 25%, transparent);
+  color: var(--aside-brand-color);
+}
+
+.toc-scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.35rem 0.35rem;
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toc-item {
+  width: 100%;
+}
+
+.toc-item.level-1 {
+  margin-top: 0.4rem;
+}
+
+.toc-item.level-1:first-child {
+  margin-top: 0;
+}
+
+.toc-item.level-2 .toc-link {
+  padding-left: 0.85rem;
+}
+
+.toc-item.level-3 .toc-link {
+  padding-left: 1.35rem;
+  font-size: 0.76rem;
+}
+
+.toc-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: 0 0.375rem 0.375rem 0;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.8rem;
+  color: var(--aside-text-color);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+  line-height: 1.35;
+}
+
+.toc-link:hover {
+  background: var(--aside-brand-hover-bg);
+  color: var(--aside-hover-text);
+}
+
+.toc-item.active .toc-link {
+  background: var(--aside-active-bg);
+  color: var(--aside-active-text);
+  border-left: var(--aside-active-border);
   font-weight: 700;
 }
 
-.api-docs-actions {
+.toc-method-badge {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 0.08rem 0.3rem;
+  border-radius: 0.2rem;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.method-get {
+  background: rgba(16, 185, 129, 0.18);
+  color: #059669;
+}
+
+.method-post {
+  background: rgba(79, 70, 229, 0.18);
+  color: #4f46e5;
+}
+
+.method-put {
+  background: rgba(245, 158, 11, 0.18);
+  color: #d97706;
+}
+
+.method-delete {
+  background: rgba(244, 63, 94, 0.18);
+  color: #e11d48;
+}
+
+.method-patch {
+  background: rgba(124, 58, 237, 0.18);
+  color: #7c3aed;
+}
+
+.toc-icon {
+  font-size: 0.68rem;
+  color: var(--aside-brand-color);
+  flex-shrink: 0;
+}
+
+.toc-item.active .toc-icon {
+  color: var(--aside-brand-color);
+}
+
+.toc-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--surface-300, #cbd5e1);
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.toc-item.active .toc-dot {
+  background: var(--aside-brand-color);
+  transform: scale(1.2);
+}
+
+.toc-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toc-footer {
+  padding: 0.35rem 0.5rem;
+  border-top: 1px solid var(--surface-border);
+  background: var(--surface-card);
+}
+
+.toc-top-btn {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: center;
+  gap: 0.35rem;
+  background: none;
+  border: 1px dashed var(--surface-border);
+  border-radius: 0.375rem;
+  padding: 0.32rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--aside-text-color);
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-.api-docs-content {
-  padding: 0 0.75rem 0.75rem;
+.toc-top-btn:hover {
+  border-color: var(--aside-brand-color);
+  color: var(--aside-brand-color);
+  background: var(--aside-brand-hover-bg);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   MAIN READING CANVAS (ZERO WASTED MARGINS)
+────────────────────────────────────────────────────────────────────────── */
+.doc-main-pane {
+  flex: 1;
   min-height: 0;
   display: flex;
-  flex: 1;
   flex-direction: column;
+  overflow: hidden;
 }
 
-.api-docs-body {
-  display: block;
-  min-height: 0;
+.doc-viewer-scroll {
   flex: 1;
-}
-
-.api-docs-viewer {
-  height: 100%;
   min-height: 0;
-  overflow: auto;
-  border: 1px solid var(--surface-border);
-  border-radius: 1rem;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--surface-ground) 65%, transparent), transparent 22px),
-    var(--surface-card);
-  padding: 1rem;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  padding: 0.65rem 0.85rem 3rem;
 }
 
-.state-block {
-  min-height: 240px;
+.doc-article-canvas {
+  width: 100%;
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
+  padding: 1.15rem 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   STATE BLOCKS (LOADING & EMPTY)
+────────────────────────────────────────────────────────────────────────── */
+.doc-state-block {
+  min-height: 300px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -68,40 +359,24 @@
   color: var(--text-color-secondary);
 }
 
-.empty-state i {
-  font-size: 2rem;
+.state-text {
+  font-size: 0.9rem;
+  margin: 0;
 }
 
-:host ::ng-deep .api-docs-card .p-card-body,
-:host ::ng-deep .api-docs-card .p-card-content {
-  padding: 0;
+.empty-icon {
+  font-size: 2.25rem;
+  color: var(--text-color-secondary);
+  opacity: 0.6;
 }
 
-:host ::ng-deep .api-docs-card > .p-card {
-  height: 100%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-:host ::ng-deep .api-docs-card .p-card-body {
-  height: 100%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-:host ::ng-deep .api-docs-card .p-card-content {
-  min-height: 0;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-
+/* ─────────────────────────────────────────────────────────────────────────
+   MARKDOWN BODY TYPOGRAPHY (CLEAN & PROPORTIONATE)
+────────────────────────────────────────────────────────────────────────── */
 :host ::ng-deep .markdown-body {
-  color: #000000;
-  line-height: 1.7;
-  font-size: 0.95rem;
+  color: var(--text-color);
+  line-height: 1.75;
+  font-size: 0.94rem;
 }
 
 :host ::ng-deep .markdown-body > :first-child {
@@ -114,29 +389,118 @@
 :host ::ng-deep .markdown-body h4,
 :host ::ng-deep .markdown-body h5,
 :host ::ng-deep .markdown-body h6 {
-  margin: 1.4rem 0 0.75rem;
+  margin: 1.35rem 0 0.65rem;
   font-weight: 700;
   line-height: 1.3;
+  color: var(--text-color);
+  scroll-margin-top: 1rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
 :host ::ng-deep .markdown-body h1 {
-  font-size: 1.7rem;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--surface-border);
 }
 
 :host ::ng-deep .markdown-body h2 {
   font-size: 1.3rem;
-  padding-bottom: 0.35rem;
+  font-weight: 700;
+  padding-bottom: 0.25rem;
   border-bottom: 1px solid var(--surface-border);
 }
 
 :host ::ng-deep .markdown-body h3 {
   font-size: 1.1rem;
+  font-weight: 600;
 }
 
+:host ::ng-deep .markdown-body h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Heading Anchor Copy Button */
+:host ::ng-deep .markdown-body .heading-anchor-btn {
+  opacity: 0;
+  background: none;
+  border: none;
+  padding: 0 0.25rem;
+  color: var(--text-color-secondary);
+  font-size: 0.8em;
+  cursor: pointer;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+:host ::ng-deep .markdown-body h1:hover .heading-anchor-btn,
+:host ::ng-deep .markdown-body h2:hover .heading-anchor-btn,
+:host ::ng-deep .markdown-body h3:hover .heading-anchor-btn,
+:host ::ng-deep .markdown-body h4:hover .heading-anchor-btn {
+  opacity: 1;
+}
+
+:host ::ng-deep .markdown-body .heading-anchor-btn:hover {
+  color: var(--aside-brand-color);
+}
+
+/* HTTP Method Badge in Headings */
+:host ::ng-deep .markdown-body .http-method-pill {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.35rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:host ::ng-deep .markdown-body .http-method-get {
+  background: rgba(16, 185, 129, 0.18);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+:host ::ng-deep .markdown-body .http-method-post {
+  background: rgba(79, 70, 229, 0.18);
+  color: #4f46e5;
+  border: 1px solid rgba(79, 70, 229, 0.35);
+}
+
+:host ::ng-deep .markdown-body .http-method-put {
+  background: rgba(245, 158, 11, 0.18);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+:host ::ng-deep .markdown-body .http-method-delete {
+  background: rgba(244, 63, 94, 0.18);
+  color: #e11d48;
+  border: 1px solid rgba(244, 63, 94, 0.35);
+}
+
+:host ::ng-deep .markdown-body .http-method-patch {
+  background: rgba(124, 58, 237, 0.18);
+  color: #7c3aed;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+}
+
+:host ::ng-deep .markdown-body .endpoint-path {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 0.92em;
+  color: var(--text-color);
+}
+
+/* Paragraphs & Lists */
 :host ::ng-deep .markdown-body p,
 :host ::ng-deep .markdown-body ul,
 :host ::ng-deep .markdown-body ol {
-  margin: 0 0 0.9rem;
+  margin: 0 0 0.85rem;
 }
 
 :host ::ng-deep .markdown-body ul,
@@ -144,144 +508,235 @@
   padding-left: 1.4rem;
 }
 
-:host ::ng-deep .markdown-body li + li {
-  margin-top: 0.35rem;
+:host ::ng-deep .markdown-body li {
+  margin-bottom: 0.25rem;
 }
 
 :host ::ng-deep .markdown-body hr {
   border: 0;
   border-top: 1px solid var(--surface-border);
-  margin: 1.25rem 0;
-}
-
-:host ::ng-deep .markdown-body code {
-  padding: 0.12rem 0.35rem;
-  border-radius: 0.35rem;
-  background: #f1f1f1;
-  color: #000000;
-  font-family: 'Consolas', 'Courier New', monospace;
-  font-size: 0.88em;
-}
-
-:host ::ng-deep .markdown-body .md-code-block {
-  margin: 1rem 0;
-  padding: 1rem;
-  overflow: auto;
-  border-radius: 0.85rem;
-  background: #111827;
-  color: #e5eefc;
-}
-
-:host ::ng-deep .markdown-body .md-code-block-wrapper {
-  position: relative;
-  margin: 1rem 0;
-}
-
-:host ::ng-deep .markdown-body .md-code-block-wrapper .md-code-block {
-  margin: 0;
-  padding-top: 2.75rem;
-}
-
-:host ::ng-deep .markdown-body .md-copy-button {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.15rem;
-  height: 2.15rem;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  padding: 0;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
-}
-
-:host ::ng-deep .markdown-body .md-copy-button:hover {
-  background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.35);
-  transform: translateY(-1px);
-}
-
-:host ::ng-deep .markdown-body .md-copy-button:active {
-  transform: translateY(0);
-}
-
-:host ::ng-deep .markdown-body .md-code-block code {
-  padding: 0;
-  background: transparent;
-  color: inherit;
-}
-
-:host ::ng-deep .markdown-body .md-table-wrapper {
-  margin: 1rem 0;
-  overflow-x: auto;
-}
-
-:host ::ng-deep .markdown-body table {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 560px;
-}
-
-:host ::ng-deep .markdown-body th,
-:host ::ng-deep .markdown-body td {
-  padding: 0.7rem 0.8rem;
-  border: 1px solid var(--surface-border);
-  text-align: left;
-  vertical-align: top;
-}
-
-:host ::ng-deep .markdown-body th {
-  background: #f3f4f6;
-  font-weight: 700;
-  color: #000000;
-}
-
-:host ::ng-deep .markdown-body td,
-:host ::ng-deep .markdown-body p,
-:host ::ng-deep .markdown-body li,
-:host ::ng-deep .markdown-body strong,
-:host ::ng-deep .markdown-body h1,
-:host ::ng-deep .markdown-body h2,
-:host ::ng-deep .markdown-body h3,
-:host ::ng-deep .markdown-body h4,
-:host ::ng-deep .markdown-body h5,
-:host ::ng-deep .markdown-body h6 {
-  color: #000000;
+  margin: 1.35rem 0;
 }
 
 :host ::ng-deep .markdown-body a {
-  color: #000000;
+  color: var(--aside-brand-color);
   text-decoration: none;
+  font-weight: 500;
 }
 
 :host ::ng-deep .markdown-body a:hover {
   text-decoration: underline;
 }
 
-@media (max-width: 768px) {
-  .api-docs-header {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 0.55rem 0.6rem 0.45rem;
+/* Inline Code */
+:host ::ng-deep .markdown-body code:not(pre code) {
+  padding: 0.12rem 0.4rem;
+  border-radius: 0.35rem;
+  background: var(--aside-brand-hover-bg);
+  border: 1px solid color-mix(in srgb, var(--aside-brand-color) 20%, transparent);
+  color: var(--aside-brand-color);
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 0.88em;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   CODE BLOCKS
+────────────────────────────────────────────────────────────────────────── */
+:host ::ng-deep .markdown-body .doc-code-block-wrapper {
+  margin: 1rem 0;
+  border-radius: 0.65rem;
+  overflow: hidden;
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+:host ::ng-deep .markdown-body .doc-code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.75rem;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+}
+
+:host ::ng-deep .markdown-body .code-lang-badge {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.05em;
+}
+
+:host ::ng-deep .markdown-body .code-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.35rem;
+  padding: 0.18rem 0.5rem;
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+:host ::ng-deep .markdown-body .code-copy-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+:host ::ng-deep .markdown-body pre {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  background: transparent;
+  color: #f1f5f9;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+:host ::ng-deep .markdown-body pre code {
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: inherit;
+  font-family: inherit;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   TABLES
+────────────────────────────────────────────────────────────────────────── */
+:host ::ng-deep .markdown-body .docs-table-wrapper {
+  margin: 1rem 0;
+  border-radius: 0.5rem;
+  border: 1px solid var(--surface-border);
+  overflow-x: auto;
+  background: var(--surface-card);
+}
+
+:host ::ng-deep .markdown-body table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 540px;
+  font-size: 0.88rem;
+}
+
+:host ::ng-deep .markdown-body th,
+:host ::ng-deep .markdown-body td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--surface-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+:host ::ng-deep .markdown-body th {
+  background: var(--surface-100);
+  font-weight: 700;
+  color: var(--text-color);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+:host ::ng-deep .markdown-body tr:last-child td {
+  border-bottom: none;
+}
+
+:host ::ng-deep .markdown-body tr:hover td {
+  background: var(--surface-hover);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   BLOCKQUOTES & CALLOUTS
+────────────────────────────────────────────────────────────────────────── */
+:host ::ng-deep .markdown-body blockquote {
+  margin: 1rem 0;
+  padding: 0.65rem 1rem;
+  border-left: 3px solid var(--aside-brand-color);
+  background: var(--aside-brand-hover-bg);
+  border-radius: 0 0.375rem 0.375rem 0;
+  color: var(--text-color);
+  font-style: normal;
+}
+
+:host ::ng-deep .markdown-body blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   MOBILE TOC & RESPONSIVENESS
+────────────────────────────────────────────────────────────────────────── */
+.mobile-toc-fab {
+  display: none;
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 100;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--aside-brand-color);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--aside-brand-color) 40%, transparent);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  transition: transform 0.15s ease;
+}
+
+.mobile-toc-fab:hover {
+  transform: scale(1.05);
+}
+
+.mobile-toc-content {
+  padding: 0.75rem 0.35rem;
+}
+
+@media (max-width: 1024px) {
+  .doc-toc-sidebar {
+    display: none;
   }
 
-  .api-docs-actions {
-    width: 100%;
-    justify-content: flex-end;
+  .desktop-only-btn {
+    display: none !important;
   }
 
-  .api-docs-content {
-    padding: 0 0.6rem 0.6rem;
+  .mobile-toc-fab {
+    display: flex;
   }
 
-  .api-docs-viewer {
-    padding: 0.85rem;
+  .doc-viewer-scroll {
+    padding: 0.5rem 0.5rem 2.5rem;
+  }
+
+  .doc-article-canvas {
+    padding: 0.85rem 1rem;
+  }
+}
+
+/* Print Optimization */
+@media print {
+  .api-docs-header,
+  .doc-toc-sidebar,
+  .mobile-toc-fab {
+    display: none !important;
+  }
+
+  .doc-article-canvas {
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    max-width: 100%;
+  }
+
+  .doc-viewer-scroll {
+    padding: 0;
+    overflow: visible;
   }
 }

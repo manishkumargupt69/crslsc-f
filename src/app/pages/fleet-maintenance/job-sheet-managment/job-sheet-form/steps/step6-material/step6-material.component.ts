@@ -119,35 +119,80 @@ export class Step6MaterialComponent implements OnInit, OnChanges, AfterViewInit 
 
   onLocalItemSubGroupChange(event: any): void {
     this.selectedItemSubGroupData = event;
-    if (event && this.materialForm) {
-      this.materialForm.patchValue({
-        itemSubGroupName: event.label || event.nameCode || event.itemSubGroupName || ''
-      }, { emitEvent: false });
+    if (this.materialForm) {
+      if (event) {
+        const id = event.value !== undefined ? event.value : (event.id ?? event);
+        const name = event.label || event.nameCode || event.itemSubGroupName || '';
+        this.materialForm.patchValue({
+          itemSubGroupId: id,
+          itemSubGroupName: name
+        }, { emitEvent: false });
+      } else {
+        this.materialForm.patchValue({
+          itemSubGroupId: null,
+          itemSubGroupName: ''
+        }, { emitEvent: false });
+      }
     }
     this.itemSubGroupChange.emit(event);
   }
 
   onLocalItemChange(event: any): void {
     this.selectedItemData = event;
-    if (event && this.materialForm) {
-      this.materialForm.patchValue({
-        itemName: event.label || event.nameCode || event.itemName || ''
-      }, { emitEvent: false });
+    if (this.materialForm) {
+      if (event) {
+        const id = event.value !== undefined ? event.value : (event.id ?? event);
+        const name = event.label || event.nameCode || event.itemName || '';
+        this.materialForm.patchValue({
+          itemCode: id,
+          itemName: name
+        }, { emitEvent: false });
+      } else {
+        this.materialForm.patchValue({
+          itemCode: null,
+          itemName: ''
+        }, { emitEvent: false });
+      }
     }
     this.itemChange.emit(event);
   }
 
   onLocalStockStatusChange(event: any): void {
     this.selectedStockStatusData = event;
+    if (this.materialForm) {
+      if (event) {
+        const id = event.value !== undefined ? event.value : (event.id ?? event);
+        const name = event.label || event.nameCode || event.status || '';
+        this.materialForm.patchValue({
+          stockStatusId: id,
+          stockStatusName: name
+        }, { emitEvent: false });
+      } else {
+        this.materialForm.patchValue({
+          stockStatusId: null,
+          stockStatusName: ''
+        }, { emitEvent: false });
+      }
+    }
     this.stockStatusChange.emit(event);
   }
 
   onLocalInventoryStatusChange(event: any): void {
     this.selectedInventoryStatusData = event;
-    if (event && this.materialForm) {
-      this.materialForm.patchValue({
-        inventoryStatusName: event.label || event.nameCode || event.status || ''
-      }, { emitEvent: false });
+    if (this.materialForm) {
+      if (event) {
+        const id = event.value !== undefined ? event.value : (event.id ?? event);
+        const name = event.label || event.nameCode || event.status || '';
+        this.materialForm.patchValue({
+          inventoryStatusId: id,
+          inventoryStatusName: name
+        }, { emitEvent: false });
+      } else {
+        this.materialForm.patchValue({
+          inventoryStatusId: null,
+          inventoryStatusName: ''
+        }, { emitEvent: false });
+      }
     }
     this.inventoryStatusChange.emit(event);
   }
@@ -436,6 +481,10 @@ export class Step6MaterialComponent implements OnInit, OnChanges, AfterViewInit 
           };
         }
       } else if (this.showMaterialFormPanel && this.editingMaterialIndex === null) {
+        this.selectedItemSubGroupData = null;
+        this.selectedItemData = null;
+        this.selectedStockStatusData = null;
+        this.selectedInventoryStatusData = null;
         if (this.defaultItemGroupId) {
           this.materialForm.get('itemGroupId')?.setValue(this.defaultItemGroupId);
           this.materialForm.get('itemSubGroupId')?.enable();

@@ -144,10 +144,10 @@ export class CityComponent implements OnDestroy {
       sortOrder: this.lastPayload.sortOrder || 'desc',
       include: {
         country: {
-          select: { nameCode: true }
+          select: { nameCode: true, id: true }
         },
         state: {
-          select: { nameCode: true }
+          select: { nameCode: true, id: true }
         }
       },
       ...extra
@@ -276,11 +276,30 @@ export class CityComponent implements OnDestroy {
     this.showFacilityDialog = true;
   }
 
-  loadSalesOfficeOptions(): void {
-    const payload = {
-      sortBy: 'nameCode',
-      sortOrder: 'asc'
+  readonly defaultLocationFilters = {
+    branchTypes: {
+      some: {
+        type: {
+          codeValue: 'Branch'
+        }
+      }
+    }
+  };
+
+  private getLocationPayload(searchTerm: string = ''): any {
+    const term = typeof searchTerm === 'string' ? searchTerm.trim() : '';
+    return {
+      sortBy: 'branchName',
+      sortOrder: 'asc',
+      filters: {
+        ...this.defaultLocationFilters,
+        ...(term && { branchName: { contains: term } })
+      }
     };
+  }
+
+  loadSalesOfficeOptions(searchTerm: string = ''): void {
+    const payload = this.getLocationPayload(searchTerm);
 
     this.adminService.getLocation(payload).subscribe((res: any) => {
       this.salesOfficeOptions = (res?.data?.data || []).map((location: any) => ({
@@ -290,11 +309,8 @@ export class CityComponent implements OnDestroy {
     });
   }
 
-  loadPickupBranchOptions(): void {
-    const payload = {
-      sortBy: 'branchName',
-      sortOrder: 'asc'
-    };
+  loadPickupBranchOptions(searchTerm: string = ''): void {
+    const payload = this.getLocationPayload(searchTerm);
 
     this.adminService.getLocation(payload).subscribe((res: any) => {
       this.pickupBranchOptions = (res?.data?.data || []).map((location: any) => ({
@@ -304,11 +320,8 @@ export class CityComponent implements OnDestroy {
     });
   }
 
-  loadDeliveryBranchOptions(): void {
-    const payload = {
-      sortBy: 'branchName',
-      sortOrder: 'asc'
-    };
+  loadDeliveryBranchOptions(searchTerm: string = ''): void {
+    const payload = this.getLocationPayload(searchTerm);
 
     this.adminService.getLocation(payload).subscribe((res: any) => {
       this.deliveryBranchOptions = (res?.data?.data || []).map((location: any) => ({
@@ -318,11 +331,8 @@ export class CityComponent implements OnDestroy {
     });
   }
 
-  loadHubOptions(): void {
-    const payload = {
-      sortBy: 'branchName',
-      sortOrder: 'asc',
-    };
+  loadHubOptions(searchTerm: string = ''): void {
+    const payload = this.getLocationPayload(searchTerm);
 
     this.adminService.getLocation(payload).subscribe((res: any) => {
       this.hubOptions = (res?.data?.data || []).map((location: any) => ({
@@ -334,66 +344,22 @@ export class CityComponent implements OnDestroy {
 
   onSalesOfficeTypeahead(event: any): void {
     const searchTerm = event?.filter ?? '';
-    const payload = {
-      sortBy: 'branchName',
-      sortOrder: 'asc',
-      ...(searchTerm && { filters: { branchName: { contains: searchTerm } } })
-    };
-
-    this.adminService.getLocation(payload).subscribe((res: any) => {
-      this.salesOfficeOptions = (res?.data?.data || []).map((location: any) => ({
-        value: location.id,
-        label: location.branchName
-      }));
-    });
+    this.loadSalesOfficeOptions(searchTerm);
   }
 
   onPickupBranchTypeahead(event: any): void {
     const searchTerm = event?.filter ?? '';
-    const payload = {
-      sortBy: 'branchName',
-      sortOrder: 'asc',
-      ...(searchTerm && { filters: { branchName: { contains: searchTerm } } })
-    };
-
-    this.adminService.getLocation(payload).subscribe((res: any) => {
-      this.pickupBranchOptions = (res?.data?.data || []).map((location: any) => ({
-        value: location.id,
-        label: location.branchName
-      }));
-    });
+    this.loadPickupBranchOptions(searchTerm);
   }
 
   onDeliveryBranchTypeahead(event: any): void {
     const searchTerm = event?.filter ?? '';
-    const payload = {
-      sortBy: 'branchName',
-      sortOrder: 'asc',
-      ...(searchTerm && { filters: { branchName: { contains: searchTerm } } })
-    };
-
-    this.adminService.getLocation(payload).subscribe((res: any) => {
-      this.deliveryBranchOptions = (res?.data?.data || []).map((location: any) => ({
-        value: location.id,
-        label: location.branchName
-      }));
-    });
+    this.loadDeliveryBranchOptions(searchTerm);
   }
 
   onHubTypeahead(event: any): void {
     const searchTerm = event?.filter ?? '';
-    const payload = {
-      sortBy: 'branchName',
-      sortOrder: 'asc',
-      ...(searchTerm && { filters: { branchName: { contains: searchTerm } } })
-    };
-
-    this.adminService.getLocation(payload).subscribe((res: any) => {
-      this.hubOptions = (res?.data?.data || []).map((location: any) => ({
-        value: location.id,
-        label: location.branchName
-      }));
-    });
+    this.loadHubOptions(searchTerm);
   }
 
   submitFacilityUpdate(): void {

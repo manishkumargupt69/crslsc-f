@@ -487,9 +487,8 @@ export class MaterialAgainstJobsheetComponent implements OnInit, OnDestroy {
           }
         },
         requestType: {
-          not: {
-            equals: 'VEHICLE'
-          }
+          not: 'VEHICLE'
+
         }
       };
     } else if (this.activeTab === 'completed') {
@@ -501,9 +500,8 @@ export class MaterialAgainstJobsheetComponent implements OnInit, OnDestroy {
           }
         },
         requestType: {
-          not: {
-            equals: 'VEHICLE'
-          }
+          not: 'VEHICLE'
+
         }
       };
     }

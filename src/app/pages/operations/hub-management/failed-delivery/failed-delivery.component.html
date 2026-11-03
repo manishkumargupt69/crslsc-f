@@ -1,31 +1,31 @@
 <div class="p-card">
-  <h2>Failed Delivery</h2>
+  <h2>{{ t('label.failedDelivery', 'Failed Delivery') }}</h2>
   <form class="p-fluid" (ngSubmit)="onSearch()">
     <div class="p-grid">
       <div class="p-col-12 p-md-4">
-        <label>Date From</label>
+        <label>{{ t('label.dateFrom', 'Date From') }}</label>
         <p-datepicker [(ngModel)]="dateFrom" appendTo="body" [showIcon]="true" [showOnFocus]="false" dateFormat="dd-M-yy" name="dateFrom"></p-datepicker>
       </div>
       <div class="p-col-12 p-md-4">
-        <label>Date To</label>
+        <label>{{ t('label.dateTo', 'Date To') }}</label>
         <p-datepicker [(ngModel)]="dateTo" appendTo="body" [showIcon]="true" [showOnFocus]="false" dateFormat="dd-M-yy" name="dateTo"></p-datepicker>
       </div>
       <div class="p-col-12 p-md-4">
-        <label>Location</label>
+        <label>{{ t('label.location', 'Location') }}</label>
         <input pInputText [(ngModel)]="location" name="location" />
       </div>
     </div>
     <div class="p-mt-3">
-      <button pButton type="submit" label="Search" icon="pi pi-search" class="p-button-primary"></button>
+      <button pButton type="submit" [label]="t('buttons.search', 'Search')" icon="pi pi-search" class="p-button-primary"></button>
     </div>
   </form>
-  <h3>Failed Deliveries</h3>
+  <h3>{{ t('label.failedDeliveries', 'Failed Deliveries') }}</h3>
   <p-table [value]="filteredList">
     <ng-template pTemplate="header">
       <tr>
-        <th>Consignment #</th>
-        <th>Reason</th>
-        <th>Status</th>
+        <th>{{ t('label.consignmentNumber', 'Consignment #') }}</th>
+        <th>{{ t('label.reason', 'Reason') }}</th>
+        <th>{{ t('label.status', 'Status') }}</th>
       </tr>
     </ng-template>
     <ng-template pTemplate="body" let-row>

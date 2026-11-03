@@ -21,4 +21,12 @@ export class AccountService {
     detailVendor(id: string, payload?: any): Observable<any> {
         return this.apiClient.post(`${VENDOR_ENDPOINTS.GET_DETAIL}/${id}`, payload);
     }
+
+    addVendor(payload: any): Observable<any> {
+        return this.apiClient.post(VENDOR_ENDPOINTS.ADD, payload);
+    }
+
+    updateVendor(id: string, payload: any): Observable<any> {
+        return this.apiClient.put(`${VENDOR_ENDPOINTS.UPDATE}/${id}`, payload);
+    }
 }

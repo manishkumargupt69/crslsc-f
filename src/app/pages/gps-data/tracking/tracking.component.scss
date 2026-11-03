@@ -518,7 +518,16 @@
   min-width: 0;
 }
 
-.trk-map { width: 100%; height: 100%; z-index: 1; }
+.trk-map {
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  background-color: #f1f5f9;
+}
+
+:host ::ng-deep .leaflet-container {
+  background-color: #f1f5f9 !important;
+}
 
 // ─── Map Overlay Controls ─────────────────────────────────────────────────────
 

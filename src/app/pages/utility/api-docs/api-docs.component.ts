@@ -1,12 +1,32 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, SecurityContext, inject } from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  inject
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MarkdownComponent } from 'ngx-markdown';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { finalize } from 'rxjs/operators';
 import { primeNgModules } from '@/importPrimeNg';
+import { TranslationService } from '@/core/i18n/translation.service';
 import { UtilityService } from '@/layout/service/utility.service';
 import { AiUtilityService, ApiDocsPayload } from '@/pages/utility/aiUtility.service';
+
+export interface DocSection {
+  id: string;
+  slug: string;
+  title: string;
+  level: number;
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | null;
+  path?: string;
+}
 
 type MarkdownBlock =
   | { type: 'heading'; level: number; text: string }
@@ -19,30 +39,56 @@ type MarkdownBlock =
 @Component({
   selector: 'app-api-docs',
   standalone: true,
-  imports: [CommonModule, primeNgModules],
+  imports: [CommonModule, FormsModule, primeNgModules, MarkdownComponent],
   templateUrl: './api-docs.component.html',
   styleUrl: './api-docs.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ApiDocsComponent implements OnInit {
+export class ApiDocsComponent implements OnInit, OnDestroy {
   private readonly aiUtilityService = inject(AiUtilityService);
   private readonly utilityService = inject(UtilityService);
-  private readonly sanitizer = inject(DomSanitizer);
+  private readonly translationService = inject(TranslationService);
   private readonly cdr = inject(ChangeDetectorRef);
+
+  readonly t = this.translationService.translate.bind(this.translationService);
+
+  @ViewChild('viewerContainer') viewerContainer?: ElementRef<HTMLElement>;
 
   isLoading = false;
   isDownloading = false;
   apiDocs: ApiDocsPayload | null = null;
-  renderedContent: SafeHtml | '' = '';
+  docTitle = '';
+
+  sections: DocSection[] = [];
+  filteredSections: DocSection[] = [];
+  searchQuery = '';
+  activeSectionId = '';
+  isSidebarCollapsed = false;
+  isMobileTocOpen = false;
+
+  wordCount = 0;
+  estimatedMinutes = 1;
+  totalEndpoints = 0;
+
+  private scrollObserver?: IntersectionObserver;
   private markdownBlocks: MarkdownBlock[] = [];
-  private codeBlockContents: string[] = [];
+  private attachedContentElement?: HTMLElement | null;
 
   ngOnInit(): void {
     this.loadApiDocs();
   }
 
+  ngOnDestroy(): void {
+    this.disconnectScrollSpy();
+    if (this.attachedContentElement) {
+      this.attachedContentElement.removeEventListener('click', this.handleContentClick);
+      this.attachedContentElement = null;
+    }
+  }
+
   loadApiDocs(): void {
     this.isLoading = true;
+    this.disconnectScrollSpy();
 
     this.aiUtilityService
       .getApiDocs()
@@ -55,23 +101,425 @@ export class ApiDocsComponent implements OnInit {
       .subscribe({
         next: (response) => {
           this.apiDocs = response?.data ?? null;
-          this.markdownBlocks = this.parseMarkdown(this.apiDocs?.content ?? '');
-          this.renderedContent = this.renderMarkdown(this.markdownBlocks);
+          const content = this.apiDocs?.content ?? '';
+
+          this.sections = this.extractSections(content);
+          this.filteredSections = [...this.sections];
+          this.activeSectionId = this.sections[0]?.slug ?? '';
+          this.markdownBlocks = this.parseMarkdown(content);
+
+          this.calculateStats(content);
           this.cdr.markForCheck();
+
+          setTimeout(() => {
+            this.onMarkdownReady();
+          }, 150);
         },
         error: (error) => {
           this.apiDocs = null;
+          this.sections = [];
+          this.filteredSections = [];
           this.markdownBlocks = [];
-          this.renderedContent = '';
-          this.utilityService.showError(error?.error?.message || 'Failed to fetch API documentation');
+          this.utilityService.showError(
+            error?.error?.message || this.t('info.noDocsAvailable', 'Failed to fetch API documentation')
+          );
           this.cdr.markForCheck();
         }
       });
   }
 
+  onMarkdownReady(): void {
+    const viewer = this.viewerContainer?.nativeElement;
+    if (!viewer) {
+      return;
+    }
+
+    const contentElement = viewer.querySelector('.markdown-body') || viewer;
+    const headings = contentElement.querySelectorAll<HTMLElement>('h1, h2, h3, h4');
+    const domSections: DocSection[] = [];
+    const existingSlugs = new Set<string>();
+    const methodRegex = /^(GET|POST|PUT|DELETE|PATCH|OPTIONS)\s+(.*)$/i;
+
+    headings.forEach((heading, index) => {
+      const text = heading.textContent?.trim() || '';
+      const cleanText = text.replace(/^#+\s*/, '').replace(/#$/, '').trim();
+
+      let method: DocSection['method'] = null;
+      let path: string | undefined;
+
+      const mMatch = cleanText.match(methodRegex);
+      if (mMatch) {
+        method = mMatch[1].toUpperCase() as DocSection['method'];
+        path = mMatch[2].trim();
+      }
+
+      const cleanSlug = this.slugify(cleanText);
+      const slug =
+        this.sections[index]?.slug ||
+        this.generateUniqueSlug(`doc-sec-${index}-${cleanSlug}`, existingSlugs);
+
+      const originalId = heading.id;
+      heading.id = slug;
+      heading.setAttribute('data-doc-slug', slug);
+      heading.setAttribute('data-doc-clean-slug', cleanSlug);
+      if (originalId) {
+        heading.setAttribute('data-doc-original-id', originalId);
+      }
+
+      const level = parseInt(heading.tagName.substring(1), 10) || 2;
+
+      domSections.push({
+        id: slug,
+        slug,
+        title: cleanText,
+        level,
+        method,
+        path
+      });
+
+      // Enhance HTTP method in heading if present
+      if (method && path && !heading.querySelector('.http-method-pill')) {
+        heading.innerHTML = `<span class="http-method-pill http-method-${method.toLowerCase()}">${method}</span> <span class="endpoint-path">${this.escapeHtml(path)}</span>`;
+      }
+
+      // Add hover anchor copy button if not present
+      if (!heading.querySelector('.heading-anchor-btn')) {
+        const anchor = document.createElement('button');
+        anchor.type = 'button';
+        anchor.className = 'heading-anchor-btn';
+        anchor.setAttribute('aria-label', this.t('tooltips.copySectionLink', 'Copy link to this section'));
+        anchor.setAttribute('title', this.t('tooltips.copySectionLink', 'Copy link to this section'));
+        anchor.innerHTML = '<i class="pi pi-hashtag"></i>';
+        anchor.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          this.copySectionLink(slug);
+        };
+        heading.appendChild(anchor);
+      }
+    });
+
+    if (domSections.length > 0) {
+      this.sections = domSections;
+      if (!this.activeSectionId) {
+        this.activeSectionId = domSections[0]?.slug ?? '';
+      }
+    }
+
+    // Intercept in-page markdown links (Table of Contents and cross-references)
+    const anchors = contentElement.querySelectorAll<HTMLAnchorElement>('a');
+    anchors.forEach((anchor) => {
+      const href = anchor.getAttribute('href');
+      if (!href) {
+        return;
+      }
+
+      if (href.startsWith('#') || href.startsWith('./#') || href.startsWith('/#')) {
+        anchor.onclick = (e: MouseEvent) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const targetSlug = href.replace(/^(\.\/|\/)?#/, '');
+          if (targetSlug) {
+            this.scrollToSection(decodeURIComponent(targetSlug));
+          }
+        };
+      } else if (href.startsWith('http://') || href.startsWith('https://')) {
+        anchor.setAttribute('target', '_blank');
+        anchor.setAttribute('rel', 'noopener noreferrer');
+      }
+    });
+
+    // Event delegation on contentElement to ensure dynamically inserted links are also intercepted
+    if (this.attachedContentElement) {
+      this.attachedContentElement.removeEventListener('click', this.handleContentClick);
+    }
+    this.attachedContentElement = contentElement as HTMLElement;
+    this.attachedContentElement.addEventListener('click', this.handleContentClick);
+
+    // Enhance pre code blocks with modern header and copy button
+    const preElements = contentElement.querySelectorAll<HTMLElement>('pre');
+    preElements.forEach((pre) => {
+      if (pre.parentElement?.classList.contains('doc-code-block-wrapper')) {
+        return;
+      }
+
+      const code = pre.querySelector('code');
+      const codeText = code?.textContent || pre.textContent || '';
+      const classList = code?.className || pre.className || '';
+      const langMatch = classList.match(/language-([a-zA-Z0-9_-]+)/);
+      const lang = langMatch ? langMatch[1].toUpperCase() : 'CODE';
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'doc-code-block-wrapper';
+
+      const header = document.createElement('div');
+      header.className = 'doc-code-block-header';
+
+      const langBadge = document.createElement('span');
+      langBadge.className = 'code-lang-badge';
+      langBadge.textContent = lang;
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'code-copy-btn';
+      copyBtn.innerHTML = '<i class="pi pi-copy"></i> <span>' + this.t('buttons.copy', 'Copy') + '</span>';
+      copyBtn.setAttribute('title', this.t('tooltips.copyCode', 'Copy code snippet'));
+      copyBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.copyText(
+          codeText,
+          this.t('info.codeCopied', 'Code snippet copied to clipboard'),
+          'Failed to copy code'
+        );
+        copyBtn.innerHTML = '<i class="pi pi-check text-green-400"></i> <span class="text-green-400">' + this.t('buttons.copied', 'Copied!') + '</span>';
+        setTimeout(() => {
+          copyBtn.innerHTML = '<i class="pi pi-copy"></i> <span>' + this.t('buttons.copy', 'Copy') + '</span>';
+        }, 2000);
+      };
+
+      header.appendChild(langBadge);
+      header.appendChild(copyBtn);
+
+      pre.parentNode?.insertBefore(wrapper, pre);
+      wrapper.appendChild(header);
+      wrapper.appendChild(pre);
+    });
+
+    // Wrap tables in responsive overflow wrappers
+    const tables = contentElement.querySelectorAll<HTMLElement>('table');
+    tables.forEach((table) => {
+      if (table.parentElement?.classList.contains('docs-table-wrapper')) {
+        return;
+      }
+      const wrapper = document.createElement('div');
+      wrapper.className = 'docs-table-wrapper';
+      table.parentNode?.insertBefore(wrapper, table);
+      wrapper.appendChild(table);
+    });
+
+    this.setupScrollSpy();
+    this.cdr.markForCheck();
+  }
+
+  private handleContentClick = (event: MouseEvent): void => {
+    const target = event.target as HTMLElement | null;
+    const anchor = target?.closest('a') as HTMLAnchorElement | null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (!href) {
+      return;
+    }
+
+    if (href.startsWith('#') || href.startsWith('./#') || href.startsWith('/#') || href.includes('#')) {
+      if (href.startsWith('http://') || href.startsWith('https://')) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      const hash = href.includes('#') ? href.split('#')[1] : '';
+      if (hash) {
+        this.scrollToSection(decodeURIComponent(hash));
+      }
+    }
+  };
+
+  private findTargetHeading(targetSlug: string): HTMLElement | null {
+    if (!targetSlug) {
+      return null;
+    }
+
+    const viewer = this.viewerContainer?.nativeElement;
+    const root = viewer || document;
+    const raw = targetSlug.trim();
+    const clean = this.slugify(raw);
+
+    // 1. Direct ID match
+    let el = document.getElementById(raw) || document.getElementById(clean);
+    if (el) return el;
+
+    // 2. Exact data-doc-slug match
+    el = root.querySelector(`[data-doc-slug="${raw}"]`) as HTMLElement | null;
+    if (el) return el;
+
+    // 3. Exact clean slug match
+    el = root.querySelector(`[data-doc-clean-slug="${clean}"]`) as HTMLElement | null;
+    if (el) return el;
+
+    // 4. Original id match
+    el = root.querySelector(`[data-doc-original-id="${raw}"]`) as HTMLElement | null;
+    if (el) return el;
+
+    // 5. Partial / suffix match on id (e.g. "authentication" in "doc-sec-3-authentication")
+    el = root.querySelector(`[id$="-${clean}"]`) as HTMLElement | null;
+    if (el) return el;
+
+    // 6. Partial / suffix match on data-doc-slug
+    el = root.querySelector(`[data-doc-slug$="-${clean}"]`) as HTMLElement | null;
+    if (el) return el;
+
+    // 7. Check headings text content
+    const headings = root.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6');
+    for (let i = 0; i < headings.length; i++) {
+      const h = headings[i];
+      const hText = h.textContent?.replace(/^#+\s*/, '').replace(/#$/, '').trim() || '';
+      const hSlug = this.slugify(hText);
+      if (hSlug === clean || hSlug.includes(clean) || clean.includes(hSlug)) {
+        return h;
+      }
+    }
+
+    // 8. Strip leading numeric prefixes (e.g., "1-authentication" -> "authentication")
+    const withoutLeadingNum = clean.replace(/^\d+[-_.]*/, '');
+    if (withoutLeadingNum && withoutLeadingNum !== clean) {
+      for (let i = 0; i < headings.length; i++) {
+        const h = headings[i];
+        const hText = h.textContent?.replace(/^#+\s*/, '').replace(/#$/, '').trim() || '';
+        const hSlug = this.slugify(hText);
+        if (hSlug === withoutLeadingNum || hSlug.endsWith(`-${withoutLeadingNum}`)) {
+          return h;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  scrollToSection(slug: string): void {
+    if (!slug) {
+      return;
+    }
+
+    this.isMobileTocOpen = false;
+
+    const target = this.findTargetHeading(slug);
+    if (!target) {
+      return;
+    }
+
+    const docSlug = target.getAttribute('data-doc-slug') || target.id || slug;
+    this.activeSectionId = docSlug;
+
+    const viewer = this.viewerContainer?.nativeElement;
+    if (viewer && viewer.scrollHeight > viewer.clientHeight + 10) {
+      const viewerRect = viewer.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const offset = targetRect.top - viewerRect.top + viewer.scrollTop - 14;
+
+      viewer.scrollTo({ top: Math.max(0, offset), behavior: 'smooth' });
+    } else {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    if (window.history && window.history.replaceState) {
+      const currentUrl = window.location.pathname + window.location.search;
+      window.history.replaceState(null, '', `${currentUrl}#${encodeURIComponent(slug)}`);
+    }
+
+    this.cdr.markForCheck();
+  }
+
+  scrollToTop(): void {
+    const viewer = this.viewerContainer?.nativeElement;
+    if (viewer && viewer.scrollHeight > viewer.clientHeight + 10) {
+      viewer.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const main = document.querySelector('.layout-content');
+      if (main) {
+        main.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+    this.cdr.markForCheck();
+  }
+
+  toggleSidebar(): void {
+    this.isSidebarCollapsed = !this.isSidebarCollapsed;
+    this.cdr.markForCheck();
+  }
+
+  onSearchChange(query: string): void {
+    const q = (query || '').trim().toLowerCase();
+    this.searchQuery = query;
+
+    if (!q) {
+      this.filteredSections = [...this.sections];
+    } else {
+      this.filteredSections = this.sections.filter(
+        (section) =>
+          section.title.toLowerCase().includes(q) ||
+          (section.path && section.path.toLowerCase().includes(q)) ||
+          (section.method && section.method.toLowerCase().includes(q))
+      );
+    }
+    this.cdr.markForCheck();
+  }
+
+  clearSearch(): void {
+    this.searchQuery = '';
+    this.filteredSections = [...this.sections];
+    this.cdr.markForCheck();
+  }
+
+  copyDocs(): void {
+    const content = this.apiDocs?.content?.trim();
+    if (!content) {
+      this.utilityService.showWarn(this.t('info.noContentToCopy', 'No API documentation is available to copy'));
+      return;
+    }
+
+    this.copyText(
+      content,
+      this.t('info.docsCopied', 'API documentation copied to clipboard'),
+      'Failed to copy API documentation'
+    );
+  }
+
+  copySectionLink(slug: string): void {
+    const url = `${window.location.origin}${window.location.pathname}#${slug}`;
+    this.copyText(
+      url,
+      this.t('info.linkCopied', 'Section link copied to clipboard'),
+      'Failed to copy link'
+    );
+  }
+
+  downloadMarkdown(): void {
+    const content = this.apiDocs?.content;
+    if (!content?.trim()) {
+      this.utilityService.showWarn(
+        this.t('info.noDocsToDownload', 'No API documentation is available to download')
+      );
+      return;
+    }
+
+    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+    const rawFileName = this.apiDocs?.fileName || 'api-docs.md';
+    const fileName = rawFileName.endsWith('.md') ? rawFileName : `${rawFileName}.md`;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    this.utilityService.showSuccess(
+      this.t('info.mdDownloadSuccess', 'Markdown file downloaded successfully')
+    );
+  }
+
   downloadDocs(): void {
     if (!this.apiDocs?.content?.trim()) {
-      this.utilityService.showWarn('No API documentation is available to download');
+      this.utilityService.showWarn(
+        this.t('info.noDocsToDownload', 'No API documentation is available to download')
+      );
       return;
     }
 
@@ -79,100 +527,210 @@ export class ApiDocsComponent implements OnInit {
     this.cdr.markForCheck();
 
     try {
-      const blocks = this.markdownBlocks.length ? this.markdownBlocks : this.parseMarkdown(this.apiDocs.content);
+      const blocks = this.markdownBlocks.length
+        ? this.markdownBlocks
+        : this.parseMarkdown(this.apiDocs.content);
       this.downloadPdf(blocks);
-      this.utilityService.showSuccess('API documentation PDF downloaded successfully');
+      this.utilityService.showSuccess(
+        this.t('info.pdfSuccess', 'API documentation PDF downloaded successfully')
+      );
     } catch {
-      this.utilityService.showError('Failed to generate API documentation PDF');
+      this.utilityService.showError(
+        this.t('info.pdfError', 'Failed to generate API documentation PDF')
+      );
     } finally {
       this.isDownloading = false;
       this.cdr.markForCheck();
     }
   }
 
-  copyDocs(): void {
-    const content = this.apiDocs?.content?.trim();
-    if (!content) {
-      this.utilityService.showWarn('No API documentation is available to copy');
-      return;
-    }
-
-    this.copyText(
-      content,
-      'API documentation copied successfully',
-      'Failed to copy API documentation'
-    );
+  printDocs(): void {
+    window.print();
   }
 
-  onViewerClick(event: MouseEvent): void {
-    const target = event.target as HTMLElement | null;
-    const copyButton = target?.closest('.md-copy-button') as HTMLElement | null;
-
-    if (!copyButton) {
+  private calculateStats(content: string): void {
+    if (!content?.trim()) {
+      this.wordCount = 0;
+      this.estimatedMinutes = 1;
+      this.totalEndpoints = 0;
+      this.docTitle = '';
       return;
     }
 
-    const copyIndex = Number(copyButton.getAttribute('data-copy-index') ?? copyButton.id.replace('md-copy-', ''));
-    const content = this.codeBlockContents[copyIndex];
+    const words = content.trim().split(/\s+/).filter(Boolean);
+    this.wordCount = words.length;
+    this.estimatedMinutes = Math.max(1, Math.ceil(this.wordCount / 220));
+    this.totalEndpoints = this.sections.filter((s) => !!s.method).length;
 
-    if (!content) {
-      this.utilityService.showWarn('No content is available to copy');
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    this.copyText(
-      content,
-      'Content copied successfully',
-      'Failed to copy content'
-    );
+    const firstH1 = this.sections.find((s) => s.level === 1);
+    this.docTitle = firstH1?.title || this.apiDocs?.fileName?.replace(/\.[^.]+$/, '') || 'API Documentation';
   }
 
-  private renderMarkdown(blocks: MarkdownBlock[]): SafeHtml | '' {
-    if (!blocks.length) {
-      return '';
+  private extractSections(markdown: string): DocSection[] {
+    if (!markdown?.trim()) {
+      return [];
     }
 
-    const htmlParts: string[] = [];
-    for (const block of blocks) {
-      switch (block.type) {
-        case 'heading':
-          htmlParts.push(`<h${block.level}>${this.applyInlineMarkdown(block.text)}</h${block.level}>`);
-          break;
-        case 'paragraph':
-          htmlParts.push(`<p>${this.applyInlineMarkdown(block.text)}</p>`);
-          break;
-        case 'list':
-          htmlParts.push(
-            `<${block.ordered ? 'ol' : 'ul'}>${block.items
-              .map((item) => `<li>${this.applyInlineMarkdown(item)}</li>`)
-              .join('')}</${block.ordered ? 'ol' : 'ul'}>`
-          );
-          break;
-        case 'code':
-          htmlParts.push(
-            `<div class="md-code-block-wrapper"><button type="button" id="md-copy-${block.copyIndex}" class="md-copy-button" data-copy-index="${block.copyIndex}" aria-label="Copy code" title="Copy"><i class="pi pi-copy"></i></button><pre class="md-code-block"><code class="language-${this.escapeHtml(block.language)}">${this.escapeHtml(block.text)}</code></pre></div>`
-          );
-          break;
-        case 'table':
-          htmlParts.push(
-            `<div class="md-table-wrapper"><table><thead><tr>${block.headers
-              .map((header) => `<th>${this.applyInlineMarkdown(header)}</th>`)
-              .join('')}</tr></thead><tbody>${block.rows
-              .map((row) => `<tr>${row.map((cell) => `<td>${this.applyInlineMarkdown(cell)}</td>`).join('')}</tr>`)
-              .join('')}</tbody></table></div>`
-          );
-          break;
-        case 'divider':
-          htmlParts.push('<hr />');
-          break;
+    const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+    const sections: DocSection[] = [];
+    const existingSlugs = new Set<string>();
+    const methodRegex = /^(GET|POST|PUT|DELETE|PATCH|OPTIONS)\s+(.*)$/i;
+
+    let inCodeBlock = false;
+
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+
+      if (trimmed.startsWith('```')) {
+        inCodeBlock = !inCodeBlock;
+        continue;
       }
+      if (inCodeBlock) {
+        continue;
+      }
+
+      const headingMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
+      if (!headingMatch) {
+        continue;
+      }
+
+      const level = headingMatch[1].length;
+      const rawTitle = headingMatch[2].trim();
+      const cleanTitle = rawTitle.replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1');
+
+      let method: DocSection['method'] = null;
+      let path: string | undefined;
+
+      const mMatch = cleanTitle.match(methodRegex);
+      if (mMatch) {
+        method = mMatch[1].toUpperCase() as DocSection['method'];
+        path = mMatch[2].trim();
+      }
+
+      const baseSlug = `doc-sec-${sections.length}-${this.slugify(cleanTitle)}`;
+      const slug = this.generateUniqueSlug(baseSlug, existingSlugs);
+
+      sections.push({
+        id: slug,
+        slug,
+        title: cleanTitle,
+        level,
+        method,
+        path
+      });
     }
 
-    const html = this.sanitizer.sanitize(SecurityContext.HTML, htmlParts.join('\n')) || '';
-    return this.sanitizer.bypassSecurityTrustHtml(html);
+    return sections;
+  }
+
+  private setupScrollSpy(): void {
+    this.disconnectScrollSpy();
+
+    const viewer = this.viewerContainer?.nativeElement;
+    if (!viewer) {
+      return;
+    }
+
+    const headings = viewer.querySelectorAll('h1[id], h2[id], h3[id], h4[id]');
+    if (!headings.length) {
+      return;
+    }
+
+    this.scrollObserver = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting);
+        if (visible.length > 0) {
+          const top = visible.sort(
+            (a, b) => a.boundingClientRect.top - b.boundingClientRect.top
+          )[0];
+          if (top?.target?.id) {
+            this.activeSectionId = top.target.id;
+            this.cdr.markForCheck();
+          }
+        }
+      },
+      {
+        root: viewer.scrollHeight > viewer.clientHeight + 10 ? viewer : null,
+        rootMargin: '0px 0px -65% 0px',
+        threshold: [0, 1]
+      }
+    );
+
+    headings.forEach((h) => this.scrollObserver?.observe(h));
+  }
+
+  private disconnectScrollSpy(): void {
+    if (this.scrollObserver) {
+      this.scrollObserver.disconnect();
+      this.scrollObserver = undefined;
+    }
+  }
+
+  private slugify(text: string): string {
+    const clean = text
+      .toLowerCase()
+      .replace(/<[^>]*>/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return clean || 'item';
+  }
+
+  private generateUniqueSlug(base: string, existing: Set<string>): string {
+    let slug = base;
+    let counter = 1;
+    while (existing.has(slug)) {
+      slug = `${base}-${counter++}`;
+    }
+    existing.add(slug);
+    return slug;
+  }
+
+  private copyText(text: string, successMessage: string, errorMessage: string): void {
+    if (!text?.trim()) {
+      this.utilityService.showWarn(
+        this.t('info.noContentToCopy', 'No content is available to copy')
+      );
+      return;
+    }
+
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(text)
+        .then(() => {
+          this.utilityService.showSuccess(successMessage);
+        })
+        .catch(() => {
+          this.copyTextFallback(text, successMessage, errorMessage);
+        });
+      return;
+    }
+
+    this.copyTextFallback(text, successMessage, errorMessage);
+  }
+
+  private copyTextFallback(text: string, successMessage: string, errorMessage: string): void {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', 'true');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    textarea.style.top = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+
+    try {
+      const copied = document.execCommand('copy');
+      if (copied) {
+        this.utilityService.showSuccess(successMessage);
+      } else {
+        this.utilityService.showError(errorMessage);
+      }
+    } catch {
+      this.utilityService.showError(errorMessage);
+    } finally {
+      document.body.removeChild(textarea);
+    }
   }
 
   private parseMarkdown(markdown: string): MarkdownBlock[] {
@@ -182,7 +740,6 @@ export class ApiDocsComponent implements OnInit {
 
     const lines = markdown.replace(/\r\n/g, '\n').split('\n');
     const blocks: MarkdownBlock[] = [];
-    this.codeBlockContents = [];
     let paragraphBuffer: string[] = [];
     let listBuffer: string[] = [];
     let listOrdered = false;
@@ -229,8 +786,7 @@ export class ApiDocsComponent implements OnInit {
         }
 
         const codeText = codeLines.join('\n').trim();
-        const copyIndex = this.codeBlockContents.push(codeText) - 1;
-        blocks.push({ type: 'code', language, text: codeText, copyIndex });
+        blocks.push({ type: 'code', language, text: codeText, copyIndex: blocks.length });
         continue;
       }
 
@@ -321,7 +877,11 @@ export class ApiDocsComponent implements OnInit {
       y = margin;
     };
 
-    const renderTextLines = (lines: string[], lineHeight: number, fontStyle: 'normal' | 'bold' = 'normal') => {
+    const renderTextLines = (
+      lines: string[],
+      lineHeight: number,
+      fontStyle: 'normal' | 'bold' = 'normal'
+    ) => {
       pdf.setFont('helvetica', fontStyle);
       for (const line of lines) {
         ensureSpace(lineHeight);
@@ -426,67 +986,11 @@ export class ApiDocsComponent implements OnInit {
     return trimmed.includes('|') && trimmed.split('|').length >= 3;
   }
 
-  private applyInlineMarkdown(value: string): string {
-    let escaped = this.escapeHtml(value);
-
-    escaped = escaped.replace(/`([^`]+)`/g, '<code>$1</code>');
-    escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    escaped = escaped.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-
-    return escaped;
-  }
-
   private stripInlineMarkdown(value: string): string {
     return value
       .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1 ($2)')
       .replace(/`([^`]+)`/g, '$1')
       .replace(/\*\*([^*]+)\*\*/g, '$1');
-  }
-
-  private copyText(text: string, successMessage: string, errorMessage: string): void {
-    if (!text?.trim()) {
-      this.utilityService.showWarn('No content is available to copy');
-      return;
-    }
-
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(text)
-        .then(() => {
-          this.utilityService.showSuccess(successMessage);
-        })
-        .catch(() => {
-          this.copyTextFallback(text, successMessage, errorMessage);
-        });
-      return;
-    }
-
-    this.copyTextFallback(text, successMessage, errorMessage);
-  }
-
-  private copyTextFallback(text: string, successMessage: string, errorMessage: string): void {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', 'true');
-    textarea.style.position = 'fixed';
-    textarea.style.left = '-9999px';
-    textarea.style.top = '0';
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-
-    try {
-      const copied = document.execCommand('copy');
-      if (copied) {
-        this.utilityService.showSuccess(successMessage);
-      } else {
-        this.utilityService.showError(errorMessage);
-      }
-    } catch {
-      this.utilityService.showError(errorMessage);
-    } finally {
-      document.body.removeChild(textarea);
-    }
   }
 
   private escapeHtml(value: string): string {

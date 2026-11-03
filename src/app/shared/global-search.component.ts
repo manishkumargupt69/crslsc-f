@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, OnDestroy, OnInit, OnChanges, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
@@ -7,7 +8,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 @Component({
   selector: 'app-global-search',
   standalone: true,
-  imports: [FormsModule, InputTextModule],
+  imports: [CommonModule, FormsModule, InputTextModule],
   template: `
     <div class="global-search">
       <input
@@ -18,7 +19,12 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
         (ngModelChange)="onInputChange($event)"
         class="global-search-input"
       />
-      <i class="pi pi-search global-search-icon"></i>
+      <i
+        *ngIf="searchString"
+        class="pi pi-times global-search-clear-icon"
+        (click)="clearSearch()"
+      ></i>
+      <i class="pi pi-search global-search-icon" *ngIf="!searchString"></i>
     </div>
   `,
   styles: [`
@@ -49,6 +55,18 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
       color: #94a3b8;
       font-size: 12px;
       pointer-events: none;
+    }
+    .global-search-clear-icon {
+      position: absolute;
+      right: 0.65rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .global-search-clear-icon:hover {
+      color: #334155;
     }
     @media (max-width: 768px) {
       .global-search {
@@ -81,6 +99,12 @@ export class GlobalSearchComponent implements OnInit, OnChanges, OnDestroy {
     if (changes['searchStringValue'] && !changes['searchStringValue'].firstChange) {
       this.searchString = changes['searchStringValue'].currentValue ?? '';
     }
+  }
+
+  clearSearch(): void {
+    this.searchString = '';
+    this.searchSubject.next('');
+    this.search.emit('');
   }
 
   onInputChange(value: string) {

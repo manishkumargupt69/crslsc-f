@@ -11,7 +11,6 @@ import { AuthSyncService } from '@/core/auth/auth-sync.service';
 import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { DEFAULT_LANGUAGE_CODE } from '@/core/i18n/default-language';
 import { TranslationService } from '@/core/i18n/translation.service';
-import { UserService } from '@/pages/masterData/admin/user/user.service';
 import { Observable, of } from 'rxjs';
 import { map, tap, catchError } from 'rxjs/operators';
 
@@ -25,7 +24,6 @@ export class AuthService {
   private authSync = inject(AuthSyncService);
   private commonFunctionService = inject(CommonFunctionService);
   private translationService = inject(TranslationService);
-  private userService = inject(UserService);
   readonly t = this.translationService.translate.bind(this.translationService);
 
   constructor(
@@ -55,21 +53,14 @@ export class AuthService {
   }
 
   private getUpdatedThemeConfig(config: any, user: any) {
-    const isLegacyTheme = (val?: string) => !val || val === 'jivonex';
-    const isLegacyPrimary = (val?: string) => !val || val === 'cyan';
-    const savedLoginTheme = localStorage.getItem('login_theme');
-    const darkThemeVal = savedLoginTheme !== null
-      ? savedLoginTheme === 'dark'
-      : (user?.darkTheme !== undefined ? user.darkTheme : config.darkTheme);
-
     return {
       ...config,
-      primary: isLegacyPrimary(user?.primary) ? config.primary : user.primary,
+      primary: user?.primary || config.primary,
       surface: user?.surface || config.surface,
-      menuTheme: isLegacyTheme(user?.menuTheme) ? config.menuTheme : user.menuTheme,
-      topbarTheme: isLegacyTheme(user?.topbarTheme) ? config.topbarTheme : user.topbarTheme,
+      menuTheme: user?.menuTheme || config.menuTheme || 'jivonex',
+      topbarTheme: user?.topbarTheme || config.topbarTheme || 'jivonex',
       fontFamily: user?.fontFamily || config.fontFamily,
-      darkTheme: darkThemeVal,
+      darkTheme: user?.darkTheme !== undefined ? user.darkTheme : config.darkTheme,
       menuMode: user?.menuMode || config.menuMode,
       menuProfilePosition: user?.menuProfilePosition || config.menuProfilePosition,
     };
@@ -80,33 +71,14 @@ export class AuthService {
       console.error('Attempted to save an empty token');
       return;
     }
-    // Determine the active dark mode preference.
-    // If the user explicitly set dark/light mode on the login screen or had a saved login_theme, preserve it.
-    const savedLoginTheme = localStorage.getItem('login_theme');
-    const activeDarkTheme = savedLoginTheme !== null
-      ? savedLoginTheme === 'dark'
-      : (loginInfo?.userData?.darkTheme !== undefined ? !!loginInfo.userData.darkTheme : this.layoutService.layoutConfig().darkTheme);
-
     // Clear all stale session data (context keys, userData, loginInfo, profileImage, etc.)
     // from any previous session before persisting fresh login data. This ensures that
     // logging in on a new tab (or re-login) never reads stale localStorage values.
     this.sessionFacade.clear();
     this.commonFunctionService.clearProfileImage();
-
-    // Re-persist the chosen login theme immediately so it survives throughout the session
-    try {
-      localStorage.setItem('login_theme', activeDarkTheme ? 'dark' : 'light');
-    } catch (_) {}
-
-    if (loginInfo?.userData) {
-      loginInfo.userData.darkTheme = activeDarkTheme;
-    }
-
     this.sessionFacade.saveLoginInfo(loginInfo);
     this.sessionFacade.saveUserData(loginInfo.userData);
     this.authSync.broadcastLogin(loginInfo);
-    // Open SSE connection for server-triggered logout (authenticated users only).
-    this.authSync.initSse(loginInfo.token);
     this.syncLanguageFrameworkFromLoginInfo(loginInfo);
     this.projectNameService.updateProjectNameFromLoginInfo(loginInfo);
     const userData = loginInfo?.userData;
@@ -122,25 +94,6 @@ export class AuthService {
         this.applyFontFamily(userData.fontFamily);
       }
     }, 1);
-
-    // Sync to backend DB so user's profile is updated with this darkTheme choice
-    if (userData?.id) {
-      try {
-        const themePayload = {
-          primary: this.layoutService.layoutConfig().primary,
-          surface: this.layoutService.layoutConfig().surface,
-          menuTheme: this.layoutService.layoutConfig().menuTheme,
-          topbarTheme: this.layoutService.layoutConfig().topbarTheme,
-          darkTheme: activeDarkTheme,
-          menuMode: this.layoutService.layoutConfig().menuMode,
-          menuProfilePosition: this.layoutService.layoutConfig().menuProfilePosition,
-          fontFamily: this.layoutService.layoutConfig().fontFamily
-        };
-        this.userService.updateUser(userData.id, themePayload).subscribe({
-          error: (err) => console.warn('Sync login theme to backend error:', err)
-        });
-      } catch (_) {}
-    }
     // Set user roles for access control with new format
     if (loginInfo?.userData?.userRole && loginInfo?.userData?.defaultRoleName && loginInfo?.userData?.defaultRole) {
       this.roleManagementService.setUserRoles(
@@ -234,7 +187,6 @@ export class AuthService {
     void this.translationService.clearAllLanguagesOnLogout();
     // Clear user roles on logout
     this.roleManagementService.clearUserRoles();
-    this.authSync.closeSse();
     this.authSync.broadcastLogout();
   }
 
@@ -275,6 +227,10 @@ export class AuthService {
 
   logoutSession(id: string) {
     return this.apiClient.post<any>(`${LOGOUT_ENDPOINTS.LOGOUT_SESSION}/${id}`, {});
+  }
+
+  logoutSessionByToken(payload: { sessionId: string; sessionActionToken: string }) {
+    return this.apiClient.post<any>(LOGIN_ENDPOINTS.LOGOUT_SESSION_BY_TOKEN, payload);
   }
 
   logoutAllSessions() {

@@ -81,6 +81,7 @@
         optionValue="id"
         [placeholder]="t('placeholder.selectVehicle', 'Select Vehicle')"
         (optionSelect)="onVehicleSelect($event)"
+        (valueChange)="!$event ? onVehicleClear() : null"
         class="w-full">
       </app-lazy-dropdown>
       <small class="text-red-500" *ngIf="form.get('vehicleId')?.invalid && form.get('vehicleId')?.touched">
@@ -156,7 +157,7 @@
     <!-- Remarks -->
     <div class="form-field">
       <label class="form-label font-semibold text-gray-700">
-        {{ t('label.remarks', 'Remarks') }}
+        {{ t('label.remarks', 'Remarks') }} <span class="text-red-500">*</span>
       </label>
       <input pInputText formControlName="remarks" [placeholder]="t('placeholder.enterRemarks', 'Enter remarks')" class="w-full" />
     </div>
@@ -185,7 +186,6 @@
               </span>
               <i *ngIf="!last" class="pi pi-arrow-right text-slate-400 text-[10px] font-bold mx-0.5 shrink-0"></i>
             </ng-container>
-            
             <p-button
               icon="pi pi-map"
               [label]="t('buttons.viewMap', 'View Map')"
@@ -204,8 +204,8 @@
           <div class="font-bold text-lg p-2 bg-gray-50 border-b border-gray-200 text-gray-800 flex justify-between items-center">
             <span>Balance GHUs</span>
             <div class="flex items-center gap-3">
-              <span *ngIf="lastScannedGhu()" class="text-sm font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded">
-                {{ t('label.lastScanned', 'Last Scanned:') }} <span class="font-bold text-gray-800">{{ lastScannedGhu() }}</span>
+              <span *ngIf="scannerBuffer() || lastScannedGhu()" class="text-sm font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded">
+                {{ scannerBuffer() ? t('label.typing', 'Typing:') : t('label.lastScanned', 'Last Scanned:') }} <span class="font-bold text-gray-800">{{ scannerBuffer() || lastScannedGhu() }}</span>
               </span>
               <p-tag 
                 *ngIf="isScanningActive() || scannerStatus() !== 'Stopped'"
@@ -293,10 +293,13 @@
   <app-dynamic-map-viewer
     *ngIf="routeMapVisible"
     [visible]="routeMapVisible"
+    [title]="t('dialogs.mapView', 'Map View')"
     [points]="routeMapPoints"
+    [vehicleMarker]="routeVehicleMarker"
     [routeName]="routeString"
     [routeKm]="remainingDistance"
     [routeEta]="remainingEta || '-'"
     (visibleChange)="routeMapVisible = $event"
+    (close)="routeMapVisible = false"
     (pointsReordered)="onRouteMapPointsReordered($event)">
   </app-dynamic-map-viewer>

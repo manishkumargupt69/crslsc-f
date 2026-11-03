@@ -1,6 +1,35 @@
 :host {
   display: block;
   min-height: 100vh;
+  --auth-shell-background: linear-gradient(135deg, #f4f8fa 0%, #ffffff 100%);
+  --auth-shape-one: #dbfcfa;
+  --auth-shape-two: #ffb54c;
+  --auth-shape-three: #1bb9b6;
+  --auth-shape-four: #08233f;
+  --auth-card-border: #dce6ec;
+  --auth-card-shadow: 0 40px 80px rgba(8, 35, 63, 0.14), 0 15px 30px rgba(8, 35, 63, 0.06);
+  --auth-image-tint: linear-gradient(135deg, rgba(27, 185, 182, 0.12), transparent 52%, rgba(255, 181, 76, 0.1));
+  --auth-image-overlay: linear-gradient(to top, rgba(8, 35, 63, 0.58) 0%, rgba(8, 35, 63, 0) 65%);
+  --auth-form-glow-one: #1bb9b6;
+  --auth-form-glow-two: #ffb54c;
+  --auth-form-glow-three: #0f8f8e;
+}
+
+:host(.login-auth-theme) {
+  --auth-shell-background:
+    radial-gradient(ellipse at 10% 12%, rgba(255, 193, 104, 0.2), transparent 37%),
+    linear-gradient(135deg, #fff8f0 0%, #fffdf9 52%, #fff4ed 100%);
+  --auth-shape-one: #fbe4d4;
+  --auth-shape-two: #f5b84b;
+  --auth-shape-three: #a90f22;
+  --auth-shape-four: #ed6a2b;
+  --auth-card-border: #efd8c5;
+  --auth-card-shadow: 0 40px 80px rgba(89, 15, 23, 0.13), 0 15px 30px rgba(89, 15, 23, 0.06);
+  --auth-image-tint: linear-gradient(135deg, rgba(233, 93, 37, 0.14), transparent 52%, rgba(255, 181, 76, 0.12));
+  --auth-image-overlay: linear-gradient(to top, rgba(68, 7, 18, 0.72) 0%, rgba(68, 7, 18, 0) 65%);
+  --auth-form-glow-one: #ed6a2b;
+  --auth-form-glow-two: #f5b84b;
+  --auth-form-glow-three: #a90f22;
 }
 
 * {
@@ -16,7 +45,7 @@
   justify-content: center;
   overflow-y: auto; /* Allow page scroll only if screen is tiny */
   overflow-x: hidden;
-  background: linear-gradient(135deg, #f4f8fa 0%, #ffffff 100%);
+  background: var(--auth-shell-background);
   padding: 1rem 5rem;
   
   @media (max-width: 991px) {
@@ -45,7 +74,7 @@
 .shell-shape-1 {
   width: 70vmax;
   height: 70vmax;
-  background: #dbfcfa;
+  background: var(--auth-shape-one);
   bottom: -35vmax;
   left: -20vmax;
 }
@@ -54,7 +83,7 @@
 .shell-shape-2 {
   width: 50vmax;
   height: 50vmax;
-  background: #ffb54c;
+  background: var(--auth-shape-two);
   bottom: -25vmax;
   left: -10vmax;
 }
@@ -63,7 +92,7 @@
 .shell-shape-3 {
   width: 60vmax;
   height: 60vmax;
-  background: #1bb9b6;
+  background: var(--auth-shape-three);
   bottom: -40vmax;
   right: -20vmax;
 }
@@ -72,7 +101,7 @@
 .shell-shape-4 {
   width: 30vmax;
   height: 30vmax;
-  background: #08233f;
+  background: var(--auth-shape-four);
   top: -15vmax;
   right: 75vmax;
 }
@@ -87,10 +116,8 @@
   
   background: linear-gradient(135deg, #ffffff 0%, #f4f8fa 100%);
   border-radius: 1.2rem;
-  border: 1px solid #dce6ec;
-  box-shadow:
-    0 40px 80px rgba(8, 35, 63, 0.14),
-    0 15px 30px rgba(8, 35, 63, 0.06);
+  border: 1px solid var(--auth-card-border);
+  box-shadow: var(--auth-card-shadow);
   overflow: hidden;
 
   @media (max-width: 991px) {
@@ -121,14 +148,14 @@
   border-radius: 1.5rem;
   overflow: hidden;
   box-shadow: 0 25px 50px rgba(8, 35, 63, 0.1), inset 0 2px 4px rgba(255,255,255,0.4);
-  border: 1px solid #dce6ec;
+  border: 1px solid var(--auth-card-border);
 }
 
 .slider-inner-card::before {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(135deg, rgba(27, 185, 182, 0.12), transparent 52%, rgba(255, 181, 76, 0.1));
+  background: var(--auth-image-tint);
   content: '';
   pointer-events: none;
 }
@@ -157,7 +184,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end; /* Keep text anchored to the bottom */
-  background: linear-gradient(to top, rgba(8, 35, 63, 0.58) 0%, rgba(8, 35, 63, 0) 65%);
+  background: var(--auth-image-overlay);
   padding: 3rem;
   color: #fff;
 }
@@ -225,7 +252,7 @@
   .shape-1 {
     width: 250px;
     height: 250px;
-    background: #1bb9b6;
+    background: var(--auth-form-glow-one);
     top: -50px;
     right: -50px;
     opacity: 0.35;
@@ -234,7 +261,7 @@
   .shape-2 {
     width: 300px;
     height: 300px;
-    background: #ffb54c;
+    background: var(--auth-form-glow-two);
     bottom: -80px;
     left: -80px;
     opacity: 0.3;
@@ -243,7 +270,7 @@
   .shape-3 {
     width: 200px;
     height: 200px;
-    background: #0f8f8e;
+    background: var(--auth-form-glow-three);
     top: 40%;
     left: 10%;
     opacity: 0.25;

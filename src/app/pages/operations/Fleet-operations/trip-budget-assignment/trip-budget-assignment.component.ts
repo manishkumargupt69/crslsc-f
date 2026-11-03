@@ -163,12 +163,12 @@ export class TripBudgetAssignmentComponent {
 
   onRefreshBudget(row: any) {
     if (!row) {
-      this.utilityService.showWarn('Please select a row to refresh.');
+      this.utilityService.showWarn(this.t('errorMessages.selectRowToRefresh', 'Please select a row to refresh.'));
       return;
     }
     const selected = Array.isArray(row) ? row[0] : row;
     if (!selected?.id) {
-      this.utilityService.showWarn('Invalid record selected.');
+      this.utilityService.showWarn(this.t('errorMessages.invalidRecordSelected', 'Invalid record selected.'));
       return;
     }
     this.fleetOperationsService.refreshBudget(selected.id, {}).subscribe({

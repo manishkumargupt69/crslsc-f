@@ -132,9 +132,19 @@ export const CONFIG_ROUTES: Routes = [
     },
     {
         path: 'stationary/stationary-form',
-        data: { breadcrumb: 'stationary Form' },
+        data: { breadcrumb: 'Stationary Form' },
         loadComponent: () => import('@/shared/master-form.component').then((m) => m.MasterFormComponent),
         canActivate: [FormAccessGuard]
+    },
+    {
+        path: 'stationary-used',
+        data: { breadcrumb: 'Stationary Used' },
+        loadComponent: () => import('./stationary/stationary-used.component').then((m) => m.StationaryUsedComponent)
+    },
+    {
+        path: 'stationary-unused',
+        data: { breadcrumb: 'Stationary Unused' },
+        loadComponent: () => import('./stationary/stationary-unused.component').then((m) => m.StationaryUnusedComponent)
     },
     {
         path: 'material',
@@ -244,7 +254,8 @@ export const CONFIG_ROUTES: Routes = [
         path: 'auto-mail-config/auto-mail-config-form',
         data: { breadcrumb: 'Auto Mail Configuration Form' },
         loadComponent: () => import('@/shared/master-form.component').then((m) => m.MasterFormComponent),
-        canActivate: [FormAccessGuard]},
+        canActivate: [FormAccessGuard]
+    },
     {
         path: 'sla-master',
         data: { breadcrumb: 'SLA Master' },

@@ -1,0 +1,849 @@
+<div class="vendor-form-container">
+  <!-- Header Bar -->
+  <div class="form-header-bar">
+    <div class="flex items-center gap-3">
+      <button pButton type="button" icon="pi pi-arrow-left"
+        class="p-button-rounded p-button-text p-button-sm back-button"
+        (click)="onCancel()"
+        [pTooltip]="t('buttons.back', 'Back')" tooltipPosition="bottom">
+      </button>
+      <div>
+        <h2 class="form-title m-0">
+          <ng-container *ngIf="isViewMode">
+            {{ t('label.viewVendor', 'View Vendor') }}
+          </ng-container>
+          <ng-container *ngIf="!isViewMode && isEditMode">
+            {{ t('label.editVendor', 'Edit Vendor') }}
+          </ng-container>
+          <ng-container *ngIf="!isViewMode && !isEditMode">
+            {{ t('label.createVendor', 'Create New Vendor') }}
+          </ng-container>
+        </h2>
+        <span class="form-subtitle text-xs text-gray-500">
+          {{ isViewMode ? t('info.viewModeDesc', 'Viewing vendor details in read-only mode') : t('info.fillRequiredDetails', 'Please fill in the required vendor details below') }}
+        </span>
+      </div>
+    </div>
+
+    <div class="header-status-badge">
+      <span *ngIf="isViewMode" class="badge badge-view">
+        <i class="pi pi-eye mr-1 text-xs"></i>{{ t('label.viewOnly', 'View Only') }}
+      </span>
+      <span *ngIf="!isViewMode && isEditMode" class="badge badge-edit">
+        <i class="pi pi-pencil mr-1 text-xs"></i>{{ t('label.editMode', 'Edit Mode') }}
+      </span>
+      <span *ngIf="!isViewMode && !isEditMode" class="badge badge-new">
+        <i class="pi pi-plus mr-1 text-xs"></i>{{ t('label.new', 'New') }}
+      </span>
+    </div>
+  </div>
+
+  <form [formGroup]="form" class="vendor-main-form" autocomplete="off">
+    <!-- SECTION 1: BASIC INFORMATION -->
+    <div class="form-card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i class="pi pi-id-card text-blue-600"></i>
+          <span>{{ t('group.basicInformation', 'Basic Information') }}</span>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <!-- Auto Code Generated -->
+        <div class="form-field checkbox-field">
+          <label class="form-label" for="autoCodeGenerated">
+            {{ t('label.autoCodeGenerated', 'Auto Code Generated') }}
+          </label>
+          <div class="flex items-center h-8">
+            <p-checkbox formControlName="autoCodeGenerated" [binary]="true" inputId="autoCodeGenerated">
+            </p-checkbox>
+            <span class="text-xs text-gray-600 ml-2">
+              {{ form.get('autoCodeGenerated')?.value ? t('label.systemGenerated', 'System Generated') : t('label.manualEntry', 'Manual Entry') }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Code (shown only when autoCodeGenerated is false) -->
+        <div *ngIf="!form.get('autoCodeGenerated')?.value" class="form-field">
+          <label class="form-label" for="code">
+            {{ t('label.code', 'Code') }} <span class="required">*</span>
+          </label>
+          <input pInputText id="code" formControlName="code"
+            (input)="onUppercaseInput(form.get('code'), $event)"
+            [placeholder]="t('placeholder.codeExample', 'e.g. CODE-101')" class="w-full" />
+          <div *ngIf="form.get('code')?.invalid && form.get('code')?.touched" class="error-message">
+            {{ t('errorMessages.codeRequired', 'Code is required') }}
+          </div>
+        </div>
+
+        <!-- Vendor Name -->
+        <div class="form-field" [ngClass]="{'col-span-2': form.get('autoCodeGenerated')?.value}">
+          <label class="form-label" for="name">
+            {{ t('label.name', 'Vendor Name') }} <span class="required">*</span>
+          </label>
+          <input pInputText id="name" formControlName="name"
+            (input)="onFirstLetterUpperInput(form.get('name'), $event)"
+            [placeholder]="t('placeholder.vendorName', 'e.g. XYZ Logistics')" class="w-full" />
+          <div *ngIf="form.get('name')?.invalid && form.get('name')?.touched" class="error-message">
+            <span *ngIf="form.get('name')?.errors?.['required']">{{ t('errorMessages.vendorNameRequired', 'Vendor name is required') }}</span>
+            <span *ngIf="form.get('name')?.errors?.['pattern']">{{ t('errorMessages.namePattern', 'Name can contain letters, numbers and basic symbols') }}</span>
+          </div>
+        </div>
+
+        <!-- Vendor Types -->
+        <div class="form-field">
+          <label class="form-label">
+            {{ t('label.vendorTypes', 'Vendor Types') }} <span class="required">*</span>
+          </label>
+          <app-lazy-multiselect-dropdown
+            formControlName="vendorTypes"
+            [endpoint]="quickCodeEndpoint"
+            [payload]="vendorTypesPayload"
+            optionLabel="codeValue"
+            optionValue="id"
+            labelField="codeValue"
+            [placeholder]="t('placeholder.selectVendorType', 'Select Vendor Type')"
+            [selectedOptionsData]="selectedVendorTypesData"
+            [disabled]="isViewMode">
+          </app-lazy-multiselect-dropdown>
+          <div *ngIf="form.get('vendorTypes')?.invalid && form.get('vendorTypes')?.touched" class="error-message">
+            {{ t('errorMessages.vendorTypeRequired', 'Vendor type is required') }}
+          </div>
+        </div>
+
+        <!-- Contact Person -->
+        <div class="form-field">
+          <label class="form-label" for="contactPerson">
+            {{ t('label.contactPerson', 'Contact Person') }} <span class="required">*</span>
+          </label>
+          <input pInputText id="contactPerson" formControlName="contactPerson"
+            (input)="onFirstLetterUpperInput(form.get('contactPerson'), $event)"
+            [placeholder]="t('placeholder.contactPerson', 'e.g. Ravi Kumar')" class="w-full" />
+          <div *ngIf="form.get('contactPerson')?.invalid && form.get('contactPerson')?.touched" class="error-message">
+            <span *ngIf="form.get('contactPerson')?.errors?.['required']">{{ t('errorMessages.contactPersonRequired', 'Contact person is required') }}</span>
+            <span *ngIf="form.get('contactPerson')?.errors?.['pattern']">{{ t('errorMessages.contactPersonPattern', 'Name can only contain letters and spaces') }}</span>
+          </div>
+        </div>
+
+        <!-- Mobile -->
+        <app-mobile-country-input
+          [formGroup]="form"
+          mobileControlName="mobile"
+          countryControlName="countryId"
+          [labelKey]="'label.mobile'"
+          [labelFallback]="'Mobile'"
+          [required]="true">
+        </app-mobile-country-input>
+
+        <!-- Email -->
+        <div class="form-field">
+          <label class="form-label" for="email">
+            {{ t('label.email', 'Email') }} <span class="required">*</span>
+          </label>
+          <input pInputText id="email" type="email" formControlName="email"
+            [placeholder]="t('placeholder.email', 'e.g. user@example.com')" class="w-full" />
+          <div *ngIf="form.get('email')?.invalid && form.get('email')?.touched" class="error-message">
+            <span *ngIf="form.get('email')?.errors?.['required']">{{ t('errorMessages.emailRequired', 'Email address is required') }}</span>
+            <span *ngIf="form.get('email')?.errors?.['email']">{{ t('errorMessages.emailInvalid', 'Please enter a valid email address') }}</span>
+          </div>
+        </div>
+
+        <!-- Ledger (AccountId) -->
+        <div class="form-field">
+          <label class="form-label">
+            {{ t('label.ledger', 'Ledger') }}
+          </label>
+          <app-lazy-dropdown
+            formControlName="accountId"
+            [endpoint]="accountMasterEndpoint"
+            [payload]="accountMasterPayload"
+            optionLabel="accountLedgerName"
+            optionValue="id"
+            labelField="accountLedgerName"
+            [placeholder]="t('placeholder.selectLedger', 'Select a ledger')"
+            [selectedOptionData]="selectedAccountData"
+            [disabled]="isViewMode">
+          </app-lazy-dropdown>
+        </div>
+
+        <!-- Payment Term -->
+        <div class="form-field">
+          <label class="form-label">
+            {{ t('label.paymentTerm', 'Payment Term') }} <span class="required">*</span>
+          </label>
+          <app-lazy-dropdown
+            formControlName="paymentTermId"
+            [endpoint]="paymentTermEndpoint"
+            [payload]="paymentTermPayload"
+            optionLabel="name"
+            optionValue="id"
+            labelField="name"
+            [placeholder]="t('placeholder.selectPaymentTerm', 'Select Payment Term')"
+            [selectedOptionData]="selectedPaymentTermData"
+            [disabled]="isViewMode">
+          </app-lazy-dropdown>
+          <div *ngIf="form.get('paymentTermId')?.invalid && form.get('paymentTermId')?.touched" class="error-message">
+            {{ t('errorMessages.paymentTermRequired', 'Payment term is required') }}
+          </div>
+        </div>
+
+        <!-- Associated Branches -->
+        <div class="form-field">
+          <label class="form-label">
+            {{ t('label.associatedBranch', 'Associated Branch') }} <span class="required">*</span>
+          </label>
+          <app-lazy-multiselect-dropdown
+            formControlName="associatedBranches"
+            [endpoint]="locationEndpoint"
+            [payload]="associatedBranchesPayload"
+            optionLabel="nameCode"
+            optionValue="id"
+            labelField="nameCode"
+            [placeholder]="t('placeholder.selectAssociatedBranch', 'Select associated branch')"
+            [selectedOptionsData]="selectedAssociatedBranchesData"
+            [disabled]="isViewMode">
+          </app-lazy-multiselect-dropdown>
+          <div *ngIf="form.get('associatedBranches')?.invalid && form.get('associatedBranches')?.touched" class="error-message">
+            {{ t('errorMessages.associatedBranchRequired', 'Associated branch is required') }}
+          </div>
+        </div>
+
+        <!-- Team Password -->
+        <div class="form-field">
+          <label class="form-label" for="teamPassword">
+            {{ t('label.teamPassword', 'Team Password') }}
+          </label>
+          <input pInputText id="teamPassword" type="password" formControlName="teamPassword"
+            [placeholder]="t('placeholder.teamPassword', 'Enter team password')" class="w-full" />
+        </div>
+
+        <!-- Role -->
+        <div class="form-field">
+          <label class="form-label">
+            {{ t('label.role', 'Role') }} <span class="required">*</span>
+          </label>
+          <app-lazy-dropdown
+            formControlName="roleId"
+            [endpoint]="roleEndpoint"
+            [payload]="rolePayload"
+            optionLabel="nameCode"
+            optionValue="id"
+            labelField="nameCode"
+            [placeholder]="t('placeholder.selectRole', 'Select Role')"
+            [selectedOptionData]="selectedRoleData"
+            [disabled]="isViewMode">
+          </app-lazy-dropdown>
+          <div *ngIf="form.get('roleId')?.invalid && form.get('roleId')?.touched" class="error-message">
+            {{ t('errorMessages.roleRequired', 'Role is required') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 2: ADDRESS INFORMATION -->
+    <div class="form-card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i class="pi pi-map-marker text-blue-600"></i>
+          <span>{{ t('group.addressInformation', 'Address Information') }}</span>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <!-- Address 1 -->
+        <div class="form-field col-span-2">
+          <label class="form-label" for="address1">
+            {{ t('label.address1', 'Address 1') }} <span class="required">*</span>
+          </label>
+          <input pInputText id="address1" formControlName="address1"
+            [placeholder]="t('placeholder.address1', 'e.g. 12 Main St, Apt 4C')" class="w-full" />
+          <div *ngIf="form.get('address1')?.invalid && form.get('address1')?.touched" class="error-message">
+            {{ t('errorMessages.address1Required', 'Address 1 is required') }}
+          </div>
+        </div>
+
+        <!-- Address 2 -->
+        <div class="form-field col-span-2">
+          <label class="form-label" for="address2">
+            {{ t('label.address2', 'Address 2') }}
+          </label>
+          <input pInputText id="address2" formControlName="address2"
+            [placeholder]="t('placeholder.address2', 'e.g. Landmark, Suite, Building')" class="w-full" />
+        </div>
+
+        <!-- Country -->
+        <div class="form-field">
+          <label class="form-label">
+            {{ t('label.countryCode', 'Country') }} <span class="required">*</span>
+          </label>
+          <app-lazy-dropdown
+            formControlName="countryId"
+            [endpoint]="countryEndpoint"
+            [payload]="countryPayload"
+            optionLabel="nameCode"
+            optionValue="id"
+            labelField="nameCode"
+            [placeholder]="t('placeholder.selectCountry', 'Select a Country')"
+            [selectedOptionData]="selectedCountryData"
+            [disabled]="isViewMode">
+          </app-lazy-dropdown>
+          <div *ngIf="form.get('countryId')?.invalid && form.get('countryId')?.touched" class="error-message">
+            {{ t('errorMessages.countryRequired', 'Please select a country') }}
+          </div>
+        </div>
+
+        <!-- State -->
+        <div class="form-field">
+          <label class="form-label">
+            {{ t('label.stateName', 'State') }} <span class="required">*</span>
+          </label>
+          <app-lazy-dropdown
+            formControlName="stateId"
+            [endpoint]="stateEndpoint"
+            [payload]="statePayload"
+            optionLabel="nameCode"
+            optionValue="id"
+            labelField="nameCode"
+            [placeholder]="t('placeholder.selectState', 'Select a state')"
+            [selectedOptionData]="selectedStateData"
+            [disabled]="isViewMode">
+          </app-lazy-dropdown>
+          <div *ngIf="form.get('stateId')?.invalid && form.get('stateId')?.touched" class="error-message">
+            {{ t('errorMessages.stateRequired', 'Please select a state') }}
+          </div>
+        </div>
+
+        <!-- City -->
+        <div class="form-field">
+          <label class="form-label">
+            {{ t('label.cityName', 'City') }} <span class="required">*</span>
+          </label>
+          <app-lazy-dropdown
+            formControlName="cityId"
+            [endpoint]="cityEndpoint"
+            [payload]="cityPayload"
+            optionLabel="name"
+            optionValue="id"
+            labelField="name"
+            [placeholder]="t('placeholder.selectCity', 'Select a city')"
+            [selectedOptionData]="selectedCityData"
+            [disabled]="isViewMode">
+          </app-lazy-dropdown>
+          <div *ngIf="form.get('cityId')?.invalid && form.get('cityId')?.touched" class="error-message">
+            {{ t('errorMessages.cityRequired', 'Please select a city') }}
+          </div>
+        </div>
+
+        <!-- Postal Code -->
+        <div class="form-field">
+          <label class="form-label">
+            {{ t('label.postalCode', 'Postal Code') }} <span class="required">*</span>
+          </label>
+          <app-lazy-dropdown
+            formControlName="postalCodeId"
+            [endpoint]="postalCodeEndpoint"
+            [payload]="postalCodePayload"
+            optionLabel="code"
+            optionValue="id"
+            labelField="code"
+            [responseTransform]="postalCodeResponseTransform"
+            [placeholder]="t('placeholder.selectPostalCode', 'Select postal code')"
+            [selectedOptionData]="selectedPostalCodeData"
+            [disabled]="isViewMode">
+          </app-lazy-dropdown>
+          <div *ngIf="form.get('postalCodeId')?.invalid && form.get('postalCodeId')?.touched" class="error-message">
+            {{ t('errorMessages.postalCodeRequired', 'Please select postal code') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 3: TAX & REGISTRATION DETAILS -->
+    <div class="form-card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i class="pi pi-file text-blue-600"></i>
+          <span>{{ t('group.details', 'Details') }}</span>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <!-- PAN Verified -->
+        <div class="form-field checkbox-field">
+          <label class="form-label" for="panVerified">
+            {{ t('label.panVerified', 'PAN Verified') }}
+          </label>
+          <div class="flex items-center h-8">
+            <p-checkbox formControlName="panVerified" [binary]="true" inputId="panVerified"></p-checkbox>
+            <span class="text-xs text-gray-600 ml-2">
+              {{ form.get('panVerified')?.value ? t('label.verified', 'Verified') : t('label.notVerified', 'Not Verified') }}
+            </span>
+          </div>
+        </div>
+
+        <!-- PAN Holder Name -->
+        <div class="form-field">
+          <label class="form-label" for="panHolderName">
+            {{ t('label.panHolderName', 'PAN Holder Name') }}
+          </label>
+          <input pInputText id="panHolderName" formControlName="panHolderName"
+            (input)="onFirstLetterUpperInput(form.get('panHolderName'), $event)"
+            [placeholder]="t('placeholder.panHolderName', 'e.g. Ravi Kumar')" class="w-full" />
+        </div>
+
+        <!-- PAN No -->
+        <div class="form-field">
+          <label class="form-label" for="panNo">
+            {{ t('label.panNo', 'PAN No.') }} <span class="required">*</span>
+          </label>
+          <input pInputText id="panNo" formControlName="panNo" maxlength="10"
+            (input)="onUppercaseInput(form.get('panNo'), $event)"
+            [placeholder]="t('placeholder.panExample', 'e.g. ABCDE1234F')" class="w-full" />
+          <div *ngIf="form.get('panNo')?.invalid && form.get('panNo')?.touched" class="error-message">
+            <span *ngIf="form.get('panNo')?.errors?.['required']">{{ t('errorMessages.panRequired', 'PAN number is required') }}</span>
+            <span *ngIf="form.get('panNo')?.errors?.['pattern']">{{ t('errorMessages.panInvalid', 'Invalid PAN (e.g. ABCDE1234F)') }}</span>
+          </div>
+        </div>
+
+        <!-- TAN No -->
+        <div class="form-field">
+          <label class="form-label" for="tanNo">
+            {{ t('label.tanNo', 'TAN No.') }} <span class="required">*</span>
+          </label>
+          <input pInputText id="tanNo" formControlName="tanNo" maxlength="10"
+            (input)="onUppercaseInput(form.get('tanNo'), $event)"
+            [placeholder]="t('placeholder.tanExample', 'e.g. DELH12345F')" class="w-full" />
+          <div *ngIf="form.get('tanNo')?.invalid && form.get('tanNo')?.touched" class="error-message">
+            <span *ngIf="form.get('tanNo')?.errors?.['required']">{{ t('errorMessages.tanRequired', 'TAN number is required') }}</span>
+            <span *ngIf="form.get('tanNo')?.errors?.['pattern']">{{ t('errorMessages.tanInvalid', 'Invalid TAN (e.g. ABCD12345E)') }}</span>
+          </div>
+        </div>
+
+        <!-- Aadhar PAN Linked -->
+        <div class="form-field checkbox-field">
+          <label class="form-label" for="aadharPanLinked">
+            {{ t('label.aadharPanLinked', 'Aadhar PAN Linked') }}
+          </label>
+          <div class="flex items-center h-8">
+            <p-checkbox formControlName="aadharPanLinked" [binary]="true" inputId="aadharPanLinked"></p-checkbox>
+            <span class="text-xs text-gray-600 ml-2">
+              {{ form.get('aadharPanLinked')?.value ? t('label.yes', 'Yes') : t('label.no', 'No') }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Vendor Rating -->
+        <div class="form-field">
+          <label class="form-label">
+            {{ t('label.vendorRating', 'Vendor Rating') }}
+          </label>
+          <app-lazy-dropdown
+            formControlName="vendorRatingId"
+            [endpoint]="quickCodeEndpoint"
+            [payload]="vendorRatingPayload"
+            optionLabel="codeValue"
+            optionValue="id"
+            labelField="codeValue"
+            [placeholder]="t('placeholder.selectVendorRating', 'Select Vendor Rating')"
+            [selectedOptionData]="selectedVendorRatingData"
+            [disabled]="isViewMode">
+          </app-lazy-dropdown>
+        </div>
+
+        <!-- TDS Applicable -->
+        <div class="form-field checkbox-field">
+          <label class="form-label" for="tdsApplicable">
+            {{ t('label.tdsApplicable', 'TDS Applicable') }}
+          </label>
+          <div class="flex items-center h-8">
+            <p-checkbox formControlName="tdsApplicable" [binary]="true" inputId="tdsApplicable"></p-checkbox>
+            <span class="text-xs text-gray-600 ml-2">
+              {{ form.get('tdsApplicable')?.value ? t('label.applicable', 'Applicable') : t('label.notApplicable', 'Not Applicable') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 4: BANK DETAILS (TABULAR) -->
+    <div class="form-card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i class="pi pi-building text-blue-600"></i>
+          <span>{{ t('label.bankDetails', 'Bank Details') }}</span>
+          <span class="required text-sm">*</span>
+        </div>
+        <button *ngIf="!isViewMode" pButton type="button" icon="pi pi-plus"
+          [label]="t('buttons.addBank', 'Add Bank Detail')"
+          class="p-button-sm p-button-outlined"
+          (click)="openBankForm()"
+          [disabled]="isBankFormOpen">
+        </button>
+      </div>
+
+      <!-- Mandatory Error Alert -->
+      <div *ngIf="bankDetailsError" class="bank-error-alert flex items-center gap-2 p-2 mb-3 bg-red-50 border border-red-200 rounded text-red-600 text-xs">
+        <i class="pi pi-exclamation-circle text-sm"></i>
+        <span>{{ t('errorMessages.bankDetailsMandatory', 'Bank details are mandatory to fill') }}</span>
+      </div>
+
+      <!-- Add/Edit Bank Sub-form -->
+      <div *ngIf="isBankFormOpen" class="tabular-input-card mb-3" [formGroup]="bankForm">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-gray-200">
+          <span class="font-semibold text-xs text-blue-700">
+            {{ editingBankIndex !== null ? t('label.editBankDetail', 'Edit Bank Detail') : t('label.addNewBankDetail', 'Add Bank Detail') }}
+          </span>
+          <button pButton type="button" icon="pi pi-times" class="p-button-text p-button-rounded p-button-sm"
+            (click)="cancelBankForm()"></button>
+        </div>
+
+        <div class="form-grid">
+          <!-- Bank Name -->
+          <div class="form-field">
+            <label class="form-label">
+              {{ t('label.bankName', 'Bank Name') }} <span class="required">*</span>
+            </label>
+            <app-lazy-dropdown
+              formControlName="bankNameId"
+              [endpoint]="quickCodeEndpoint"
+              [payload]="bankPayload"
+              optionLabel="codeValue"
+              optionValue="id"
+              labelField="codeValue"
+              [placeholder]="t('placeholder.selectBankName', 'Select bank name')"
+              [selectedOptionData]="selectedBankOptionData"
+              (optionSelect)="onBankOptionSelect($event)">
+            </app-lazy-dropdown>
+            <div *ngIf="bankForm.get('bankNameId')?.invalid && bankForm.get('bankNameId')?.touched" class="error-message">
+              {{ t('errorMessages.bankNameRequired', 'Bank Name is required') }}
+            </div>
+          </div>
+
+          <!-- IFSC Code -->
+          <div class="form-field">
+            <label class="form-label" for="bankIfsc">
+              {{ t('label.ifscCode', 'IFSC Code') }} <span class="required">*</span>
+            </label>
+            <input pInputText id="bankIfsc" formControlName="ifscCode" maxlength="11"
+              (input)="onUppercaseInput(bankForm.get('ifscCode'), $event)"
+              [placeholder]="t('placeholder.ifscExample', 'e.g. SBIN0001234')" class="w-full" />
+            <div *ngIf="bankForm.get('ifscCode')?.invalid && bankForm.get('ifscCode')?.touched" class="error-message">
+              <span *ngIf="bankForm.get('ifscCode')?.errors?.['required']">{{ t('errorMessages.ifscRequired', 'IFSC code is required') }}</span>
+              <span *ngIf="bankForm.get('ifscCode')?.errors?.['pattern']">{{ t('errorMessages.ifscInvalid', 'Invalid IFSC Code (e.g. SBIN0001234)') }}</span>
+            </div>
+          </div>
+
+          <!-- Account Number -->
+          <div class="form-field">
+            <label class="form-label" for="bankAccount">
+              {{ t('label.accountNo', 'Account Number') }} <span class="required">*</span>
+            </label>
+            <input pInputText id="bankAccount" formControlName="accountNumber" maxlength="18"
+              (input)="onNumbersOnlyInput(bankForm.get('accountNumber'), $event)"
+              [placeholder]="t('placeholder.accountNumber', 'Enter account number')" class="w-full" />
+            <div *ngIf="bankForm.get('accountNumber')?.invalid && bankForm.get('accountNumber')?.touched" class="error-message">
+              <span *ngIf="bankForm.get('accountNumber')?.errors?.['required']">{{ t('errorMessages.accountNoRequired', 'Account number is required') }}</span>
+              <span *ngIf="bankForm.get('accountNumber')?.errors?.['pattern']">{{ t('errorMessages.accountNoInvalid', 'Account number must be 9–18 digits') }}</span>
+            </div>
+          </div>
+
+          <!-- Branch Name -->
+          <div class="form-field">
+            <label class="form-label" for="bankBranch">
+              {{ t('label.branchName', 'Branch Name') }} <span class="required">*</span>
+            </label>
+            <input pInputText id="bankBranch" formControlName="branchName"
+              [placeholder]="t('placeholder.branchName', 'Enter branch name')" class="w-full" />
+            <div *ngIf="bankForm.get('branchName')?.invalid && bankForm.get('branchName')?.touched" class="error-message">
+              {{ t('errorMessages.branchNameRequired', 'Branch name is required') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 mt-3 pt-2 border-t border-gray-100">
+          <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')"
+            class="p-button-sm p-button-outlined p-button-secondary" (click)="cancelBankForm()"></button>
+          <button pButton type="button"
+            [label]="editingBankIndex !== null ? t('buttons.update', 'Update') : t('buttons.add', 'Add')"
+            class="p-button-sm p-button-primary" (click)="saveBankDetail()"></button>
+        </div>
+      </div>
+
+      <!-- Bank Details Table -->
+      <p-table [value]="bankDetailsList" styleClass="p-datatable-sm p-datatable-striped" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 50px;">#</th>
+            <th>{{ t('label.bankName', 'Bank Name') }}</th>
+            <th>{{ t('label.ifscCode', 'IFSC Code') }}</th>
+            <th>{{ t('label.accountNo', 'Account Number') }}</th>
+            <th>{{ t('label.branchName', 'Branch Name') }}</th>
+            <th *ngIf="!isViewMode" style="width: 90px; text-align: center;">{{ t('label.actions', 'Actions') }}</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-item let-i="rowIndex">
+          <tr>
+            <td>{{ i + 1 }}</td>
+            <td class="font-medium text-gray-800">{{ item.bankNameLabel || '-' }}</td>
+            <td><span class="badge-code">{{ item.ifscCode }}</span></td>
+            <td><span class="font-mono text-xs">{{ item.accountNumber }}</span></td>
+            <td>{{ item.branchName }}</td>
+            <td *ngIf="!isViewMode" class="text-center">
+              <div class="flex items-center justify-center gap-1">
+                <button pButton type="button" icon="pi pi-pencil"
+                  class="p-button-rounded p-button-text p-button-sm p-button-info"
+                  [pTooltip]="t('buttons.edit', 'Edit')" tooltipPosition="top"
+                  (click)="editBankDetail(i)">
+                </button>
+                <button pButton type="button" icon="pi pi-trash"
+                  class="p-button-rounded p-button-text p-button-sm p-button-danger"
+                  [pTooltip]="t('buttons.delete', 'Delete')" tooltipPosition="top"
+                  (click)="deleteBankDetail(i)">
+                </button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td [attr.colspan]="isViewMode ? 5 : 6" class="text-center py-4 text-gray-400 text-xs">
+              <i class="pi pi-info-circle mr-1"></i>
+              {{ t('info.noBankDetailsAdded', 'No bank details added yet. Please add at least one bank detail.') }}
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <!-- SECTION 5: VENDOR BRANCHES (TABULAR) -->
+    <div class="form-card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i class="pi pi-sitemap text-blue-600"></i>
+          <span>{{ t('label.vendorBranches', 'Vendor Branches') }}</span>
+        </div>
+        <button *ngIf="!isViewMode" pButton type="button" icon="pi pi-plus"
+          [label]="t('buttons.addBranch', 'Add Vendor Branch')"
+          class="p-button-sm p-button-outlined"
+          (click)="openBranchForm()"
+          [disabled]="isBranchFormOpen">
+        </button>
+      </div>
+
+      <!-- Add/Edit Branch Sub-form -->
+      <div *ngIf="isBranchFormOpen" class="tabular-input-card mb-3" [formGroup]="branchForm">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-gray-200">
+          <span class="font-semibold text-xs text-blue-700">
+            {{ editingBranchIndex !== null ? t('label.editVendorBranch', 'Edit Vendor Branch') : t('label.addNewVendorBranch', 'Add Vendor Branch') }}
+          </span>
+          <button pButton type="button" icon="pi pi-times" class="p-button-text p-button-rounded p-button-sm"
+            (click)="cancelBranchForm()"></button>
+        </div>
+
+        <div class="form-grid">
+          <!-- Branch Name -->
+          <div class="form-field">
+            <label class="form-label" for="vBranchName">
+              {{ t('label.branch', 'Branch Name') }} <span class="required">*</span>
+            </label>
+            <input pInputText id="vBranchName" formControlName="branchName"
+              [placeholder]="t('placeholder.selectBranch', 'Enter branch name')" class="w-full" />
+            <div *ngIf="branchForm.get('branchName')?.invalid && branchForm.get('branchName')?.touched" class="error-message">
+              {{ t('errorMessages.branchNameRequired', 'Branch name is required') }}
+            </div>
+          </div>
+
+          <!-- Contact Person -->
+          <div class="form-field">
+            <label class="form-label" for="vContactPerson">
+              {{ t('label.contactPerson', 'Contact Person') }}
+            </label>
+            <input pInputText id="vContactPerson" formControlName="contactPerson"
+              (input)="onFirstLetterUpperInput(branchForm.get('contactPerson'), $event)"
+              [placeholder]="t('placeholder.contactPerson', 'e.g. Ravi Kumar')" class="w-full" />
+          </div>
+
+          <!-- Email -->
+          <div class="form-field">
+            <label class="form-label" for="vEmail">
+              {{ t('label.email', 'Email') }} <span class="required">*</span>
+            </label>
+            <input pInputText id="vEmail" type="email" formControlName="email"
+              [placeholder]="t('placeholder.emailExample', 'e.g. ravikumar123@gmail.com')" class="w-full" />
+            <div *ngIf="branchForm.get('email')?.invalid && branchForm.get('email')?.touched" class="error-message">
+              <span *ngIf="branchForm.get('email')?.errors?.['required']">{{ t('errorMessages.emailRequired', 'Email is required') }}</span>
+              <span *ngIf="branchForm.get('email')?.errors?.['pattern']">{{ t('errorMessages.emailInvalid', 'Invalid email format') }}</span>
+            </div>
+          </div>
+
+          <!-- Mobile -->
+          <div class="form-field">
+            <label class="form-label" for="vMobile">
+              {{ t('label.mobile', 'Mobile') }} <span class="required">*</span>
+            </label>
+            <input pInputText id="vMobile" formControlName="mobile" maxlength="10"
+              (input)="onNumbersOnlyInput(branchForm.get('mobile'), $event)"
+              [placeholder]="t('placeholder.mobileExample', 'eg-9988776655')" class="w-full" />
+            <div *ngIf="branchForm.get('mobile')?.invalid && branchForm.get('mobile')?.touched" class="error-message">
+              <span *ngIf="branchForm.get('mobile')?.errors?.['required']">{{ t('errorMessages.mobileRequired', 'Mobile number is required') }}</span>
+              <span *ngIf="branchForm.get('mobile')?.errors?.['pattern']">{{ t('errorMessages.phonePattern', 'Phone number must start with 6, 7, 8, or 9 and have 10 digits') }}</span>
+            </div>
+          </div>
+
+          <!-- State -->
+          <div class="form-field">
+            <label class="form-label">
+              {{ t('label.stateName', 'State') }} <span class="required">*</span>
+            </label>
+            <app-lazy-dropdown
+              formControlName="stateId"
+              [endpoint]="stateEndpoint"
+              [payload]="branchStatePayload"
+              optionLabel="nameCode"
+              optionValue="id"
+              labelField="nameCode"
+              [placeholder]="t('placeholder.selectState', 'Select a State')"
+              [selectedOptionData]="selectedBranchStateOptionData"
+              (optionSelect)="onBranchStateSelect($event)">
+            </app-lazy-dropdown>
+            <div *ngIf="branchForm.get('stateId')?.invalid && branchForm.get('stateId')?.touched" class="error-message">
+              {{ t('errorMessages.stateRequired', 'Please select a state') }}
+            </div>
+          </div>
+
+          <!-- GST No -->
+          <div class="form-field">
+            <label class="form-label" for="vGstNo">
+              {{ t('label.gstNo', 'GST No.') }}
+            </label>
+            <input
+              pInputText
+              id="vGstNo"
+              formControlName="gstNo"
+              maxlength="15"
+              (input)="onGstInput($event)"
+              [placeholder]="t('placeholder.gstExample', 'e.g. 22AAAAA0000A1Z5')"
+              class="w-full"
+            />
+            <div *ngIf="branchForm.get('gstNo')?.invalid && branchForm.get('gstNo')?.touched" class="error-message">
+              {{ t('errorMessages.gstPattern', 'GST must be in format: 22AAAAA0000A1Z5') }}
+            </div>
+          </div>
+
+          <!-- GST Verified -->
+          <div class="form-field checkbox-field">
+            <label class="form-label" for="vGstVerified">
+              {{ t('label.gstVerified', 'GST Verified') }}
+            </label>
+            <div class="flex items-center h-8">
+              <p-checkbox formControlName="gstVerified" [binary]="true" inputId="vGstVerified"></p-checkbox>
+              <span class="text-xs text-gray-600 ml-2">
+                {{ branchForm.get('gstVerified')?.value ? t('label.verified', 'Verified') : t('label.notVerified', 'Not Verified') }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 mt-3 pt-2 border-t border-gray-100">
+          <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')"
+            class="p-button-sm p-button-outlined p-button-secondary" (click)="cancelBranchForm()"></button>
+          <button pButton type="button"
+            [label]="editingBranchIndex !== null ? t('buttons.update', 'Update') : t('buttons.add', 'Add')"
+            class="p-button-sm p-button-primary" (click)="saveBranchDetail()"></button>
+        </div>
+      </div>
+
+      <!-- Vendor Branches Table -->
+      <p-table [value]="vendorBranchesList" styleClass="p-datatable-sm p-datatable-striped" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 50px;">#</th>
+            <th>{{ t('label.branch', 'Branch') }}</th>
+            <th>{{ t('label.contactPerson', 'Contact Person') }}</th>
+            <th>{{ t('label.email', 'Email') }}</th>
+            <th>{{ t('label.mobile', 'Mobile') }}</th>
+            <th>{{ t('label.stateName', 'State') }}</th>
+            <th>{{ t('label.gstNo', 'GST No.') }}</th>
+            <th>{{ t('label.gstVerified', 'GST Verified') }}</th>
+            <th *ngIf="!isViewMode" style="width: 90px; text-align: center;">{{ t('label.actions', 'Actions') }}</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-item let-i="rowIndex">
+          <tr>
+            <td>{{ i + 1 }}</td>
+            <td class="font-medium text-gray-800">{{ item.branchName }}</td>
+            <td>{{ item.contactPerson || '-' }}</td>
+            <td>{{ item.email }}</td>
+            <td>{{ item.mobile }}</td>
+            <td>{{ item.stateLabel || '-' }}</td>
+            <td>
+              <span *ngIf="item.gstNo" class="badge-code">{{ item.gstNo }}</span>
+              <span *ngIf="!item.gstNo" class="text-gray-400">-</span>
+            </td>
+            <td>
+              <span class="badge" [ngClass]="item.gstVerified ? 'badge-verified' : 'badge-unverified'">
+                {{ item.gstVerified ? t('label.verified', 'Verified') : t('label.unverified', 'Unverified') }}
+              </span>
+            </td>
+            <td *ngIf="!isViewMode" class="text-center">
+              <div class="flex items-center justify-center gap-1">
+                <button pButton type="button" icon="pi pi-pencil"
+                  class="p-button-rounded p-button-text p-button-sm p-button-info"
+                  [pTooltip]="t('buttons.edit', 'Edit')" tooltipPosition="top"
+                  (click)="editBranchDetail(i)">
+                </button>
+                <button pButton type="button" icon="pi pi-trash"
+                  class="p-button-rounded p-button-text p-button-sm p-button-danger"
+                  [pTooltip]="t('buttons.delete', 'Delete')" tooltipPosition="top"
+                  (click)="deleteBranchDetail(i)">
+                </button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td [attr.colspan]="isViewMode ? 8 : 9" class="text-center py-4 text-gray-400 text-xs">
+              <i class="pi pi-info-circle mr-1"></i>
+              {{ t('info.noVendorBranchesAdded', 'No vendor branches added yet.') }}
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </form>
+
+  <!-- Sticky Bottom Action Footer (Matches standard TMS forms) -->
+  <div *ngIf="!isViewMode"
+    class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-2 flex justify-between items-center gap-4">
+    <div class="sticky-actions-left flex gap-2">
+      <button pButton type="button" (click)="onCancel()"
+        [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" class="p-button"></button>
+
+      <button pButton type="button" (click)="onReset()"
+        [label]="t('buttons.reset', 'Reset')" icon="pi pi-refresh" class="p-button"></button>
+    </div>
+
+    <div class="sticky-actions-right flex gap-2">
+      <button *ngIf="!isEditMode" pButton type="button" (click)="onSubmit(true)"
+        [label]="t('buttons.save', 'Save')" [disabled]="isSubmitting" [loading]="isSubmitting"
+        icon="pi pi-check" class="p-button"></button>
+
+      <button pButton type="button" (click)="onSubmit(false)"
+        [label]="isEditMode ? t('buttons.update', 'Update') : t('buttons.saveAndExit', 'Save And Exit')"
+        [disabled]="isSubmitting" [loading]="isSubmitting" icon="pi pi-save" class="p-button"></button>
+    </div>
+  </div>
+
+  <div *ngIf="isViewMode"
+    class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-2 flex justify-between items-center gap-4">
+    <div class="sticky-actions-left flex gap-2">
+      <button pButton type="button" (click)="onCancel()"
+        [label]="t('buttons.back', 'Back')" icon="pi pi-arrow-left" class="p-button"></button>
+    </div>
+  </div>
+</div>

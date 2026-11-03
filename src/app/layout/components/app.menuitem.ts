@@ -117,6 +117,9 @@ export class AppMenuitem implements OnInit, OnDestroy {
     menuSourceSubscription: Subscription;
 
     menuResetSubscription: Subscription;
+    private routerEventsSubscription?: Subscription;
+    private isActiveRoute: boolean = false;
+    private cachedRouterLinkHref: string | null = null;
 
     key: string = '';
 
@@ -169,19 +172,24 @@ export class AppMenuitem implements OnInit, OnDestroy {
             this.active = false;
         });
 
-        this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe((params) => {
-            if (this.isSlimPlus() || this.isSlim() || this.isHorizontal()) {
-                this.active = false;
-            } else {
-                if (this.item.routerLink) {
-                    this.updateActiveStateFromRoute();
+        this.routerEventsSubscription = this.router.events
+            .pipe(filter((event) => event instanceof NavigationEnd))
+            .subscribe(() => {
+                this.isActiveRoute = this.isRouteActive();
+                if (this.isSlimPlus() || this.isSlim() || this.isHorizontal()) {
+                    this.active = false;
+                } else {
+                    if (this.item.routerLink) {
+                        this.updateActiveStateFromRoute();
+                    }
                 }
-            }
-        });
+            });
     }
 
     ngOnInit() {
         this.key = this.parentKey ? this.parentKey + '-' + this.index : String(this.index);
+        this.isActiveRoute = this.isRouteActive();
+        this.cachedRouterLinkHref = this.buildRouterLinkHref();
 
         if (!(this.isSlimPlus() || this.isSlim() || this.isHorizontal()) && this.item.routerLink) {
             this.updateActiveStateFromRoute();
@@ -195,9 +203,9 @@ export class AppMenuitem implements OnInit, OnDestroy {
     }
 
     updateActiveStateFromRoute() {
-        const activeRoute = this.isRouteActive();
+        this.isActiveRoute = this.isRouteActive();
 
-        if (activeRoute) {
+        if (this.isActiveRoute) {
             this.layoutService.onMenuStateChange({
                 key: this.key,
                 routeEvent: true
@@ -324,9 +332,20 @@ export class AppMenuitem implements OnInit, OnDestroy {
         if (this.menuResetSubscription) {
             this.menuResetSubscription.unsubscribe();
         }
+
+        if (this.routerEventsSubscription) {
+            this.routerEventsSubscription.unsubscribe();
+        }
     }
 
     getRouterLinkHref(): string | null {
+        if (!this.cachedRouterLinkHref && this.item?.routerLink) {
+            this.cachedRouterLinkHref = this.buildRouterLinkHref();
+        }
+        return this.cachedRouterLinkHref;
+    }
+
+    private buildRouterLinkHref(): string | null {
         if (!this.item?.routerLink) {
             return null;
         }
@@ -337,7 +356,7 @@ export class AppMenuitem implements OnInit, OnDestroy {
     }
 
     getRouterLinkClasses(): string {
-        return `${this.item.class || ''} layout-menuitem-link${this.isRouteActive() ? ' active-route' : ''}`;
+        return `${this.item.class || ''} layout-menuitem-link${this.isActiveRoute ? ' active-route' : ''}`;
     }
 
     isRouteActive(): boolean {

@@ -22,7 +22,7 @@ import { ConfirmationService } from 'primeng/api';
 import { MasterFormEventsService } from '@/shared/services/master-form-events.service';
 import { MasterFieldConfigService } from '@/shared/services/master-field-config.service';
 import { RoleManagementService } from '@/shared/services/role-management.service';
-import { Subject } from 'rxjs';
+import { Subject, takeUntil } from 'rxjs';
 import { primeNgModules } from '@/importPrimeNg';
 import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { environment } from '../../../../../environment/environment';
@@ -50,6 +50,7 @@ import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.comp
 import { FleetService } from '../fleet.service';
 import { TripService } from './trip.service';
 import { UomService } from '@/shared/services/uom.service';
+import { ListStateService } from '@/shared/services/list-state.service';
 
 @Component({
   selector: 'app-trip',
@@ -69,6 +70,9 @@ export class TripComponent implements OnInit, OnDestroy {
   private fleetService = inject(FleetService);
   private tripService = inject(TripService);
   private uomService = inject(UomService);
+  private listStateService = inject(ListStateService);
+  targetTripNumber = '';
+  targetTripId = '';
   private formEvents = inject(MasterFormEventsService);
   private configService = inject(MasterFieldConfigService);
   private roleManagementService = inject(RoleManagementService);
@@ -147,8 +151,9 @@ export class TripComponent implements OnInit, OnDestroy {
       limit: 50,
       sortBy: 'createdAt',
       sortOrder: 'asc',
-        ...(itemId ? { filters: { itemId: { equals: itemId } }, 
-        include: {onHandInventorySerial: {select: {serialNo: true, itemId: true}}} 
+      ...(itemId ? {
+        filters: { itemId: { equals: itemId } },
+        include: { onHandInventorySerial: { select: { serialNo: true, itemId: true } } }
       } : {})
     };
   }
@@ -318,7 +323,7 @@ export class TripComponent implements OnInit, OnDestroy {
             phoneNumber: true,
           }
         },
-        vendorEquipments:{select:{serials:true, equipment:{select:{nameCode:true, id:true}}}},
+        vendorEquipments: { select: { serials: true, equipment: { select: { nameCode: true, id: true } } } },
       },
       filters: {
         associatedBranches: { some: { branchId: { equals: selectedBranchId } } },
@@ -383,7 +388,7 @@ export class TripComponent implements OnInit, OnDestroy {
   // ─── Lifecycle ────────────────────────────────────────────────────────────────
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe((params: any) => {
+    this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe((params: any) => {
       if (params['moduleName'] && params['componentName']) {
         this.moduleName = params['moduleName'];
         this.componentName = params['componentName'];
@@ -392,6 +397,43 @@ export class TripComponent implements OnInit, OnDestroy {
       } else {
         this.moduleName = sessionStorage.getItem('currentModule') || '';
         this.componentName = sessionStorage.getItem('currentComponent') || '';
+      }
+
+      const qpTrip = (params['tripNumber'] || params['search'] || '').toString().trim();
+      const qpId = (params['tripId'] || params['id'] || '').toString().trim();
+      if (qpTrip || qpId) {
+        this.targetTripNumber = qpTrip;
+        this.targetTripId = qpId;
+        if (qpTrip) {
+          this.lastPayload = {
+            ...this.lastPayload,
+            search: qpTrip,
+            page: 1
+          };
+        }
+        this.listStateService.save('TRIP', {
+          filterModel: null,
+          sortModel: null,
+          page: 1,
+          searchString: qpTrip,
+          selectedRow: { id: qpId, tripNumber: qpTrip, tripNo: qpTrip }
+        });
+      } else {
+        const saved = this.listStateService.get('TRIP');
+        if (!this.targetTripNumber && saved?.searchString) {
+          this.targetTripNumber = saved.searchString.trim();
+          this.lastPayload = {
+            ...this.lastPayload,
+            search: this.targetTripNumber,
+            page: saved.page || 1
+          };
+        }
+        if (saved?.selectedRow) {
+          this.targetTripId = saved.selectedRow.id || '';
+          if (!this.targetTripNumber && (saved.selectedRow.tripNumber || saved.selectedRow.tripNo)) {
+            this.targetTripNumber = (saved.selectedRow.tripNumber || saved.selectedRow.tripNo).toString().trim();
+          }
+        }
       }
     });
     this.setToolbarPermissions();
@@ -815,11 +857,11 @@ export class TripComponent implements OnInit, OnDestroy {
             "phoneNumber": true,
           }
         },
-        vendorEquipments:{select:{serials:true, equipment:{select:{nameCode:true, id:true}}}},
+        vendorEquipments: { select: { serials: true, equipment: { select: { nameCode: true, id: true } } } },
       },
       filters: {
         associatedBranches: { some: { branchId: { equals: selectedBranchId } } },
-        vendorTypes: { some: { type: { codeValue: {in:['Contracted','Dedicated']} } } },
+        vendorTypes: { some: { type: { codeValue: { in: ['Contracted', 'Dedicated'] } } } },
         status: { codeValue: 'Approved' },
       },
     };
@@ -1147,7 +1189,7 @@ export class TripComponent implements OnInit, OnDestroy {
             phoneNumber: true,
           }
         },
-        vendorEquipments:{select:{serials:true, equipment:{select:{nameCode:true, id:true}}}},
+        vendorEquipments: { select: { serials: true, equipment: { select: { nameCode: true, id: true } } } },
       }
     };
     this.commonFunctionService.postApi(endpoint, payload).subscribe(
@@ -1599,8 +1641,74 @@ export class TripComponent implements OnInit, OnDestroy {
 
   // ─── Table / Data ─────────────────────────────────────────────────────────────
 
+
+  private autoSelectMatchingRow(): void {
+    const searchVal = this.targetTripNumber || this.lastPayload?.search;
+    const targetId = this.targetTripId;
+    if (!searchVal && !targetId) {
+      return;
+    }
+    const matched = this.rowData.find((r: any) =>
+      (targetId && r?.id === targetId) ||
+      (searchVal && (r?.tripNumber === searchVal || r?.tripNo === searchVal))
+    );
+    if (matched) {
+      this.selectedRow = matched;
+      if (this.selectedRow?.status?.codeValue && !this.isSelectedRowCancelled) {
+        this.enableReleaseButton = true;
+      }
+    }
+  }
+  clearUrlQueryParams(): void {
+    const currentParams = this.route.snapshot.queryParams;
+    if (
+      currentParams['tripNumber'] ||
+      currentParams['search'] ||
+      currentParams['tripId'] ||
+      currentParams['id']
+    ) {
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: {
+          tripNumber: null,
+          search: null,
+          tripId: null,
+          id: null
+        },
+        queryParamsHandling: 'merge',
+        replaceUrl: true
+      });
+    }
+  }
+
   onTablePayload(payload: any): void {
     this.lastPayload = { ...this.lastPayload, ...payload };
+    if (payload?.search !== undefined) {
+      this.targetTripNumber = payload.search || '';
+      if (!this.targetTripNumber) {
+        this.targetTripId = '';
+        this.clearUrlQueryParams();
+        this.listStateService.clear('TRIP');
+      }
+    }
+    if (!payload?.search && (!payload?.filters || Object.keys(payload.filters).length === 0)) {
+      this.clearUrlQueryParams();
+    }
+    this.getData(this.lastPayload);
+  }
+
+  onClearFilters(): void {
+    this.targetTripNumber = '';
+    this.targetTripId = '';
+    this.selectedRow = null;
+    this.lastPayload = {
+      ...this.lastPayload,
+      search: '',
+      filters: {},
+      page: 1
+    };
+    this.clearUrlQueryParams();
+    this.listStateService.clear('TRIP');
     this.getData(this.lastPayload);
   }
 
@@ -1709,6 +1817,7 @@ export class TripComponent implements OnInit, OnDestroy {
       next: (response) => {
         this.rowData = [...(response?.data?.data || [])];
         this.totalItems = response?.data?.totalRecords || 0;
+        this.autoSelectMatchingRow();
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -1725,10 +1834,11 @@ export class TripComponent implements OnInit, OnDestroy {
       ...(this.lastPayload.search ? { search: { name: this.lastPayload.search } } : {}),
       sortBy: this.lastPayload.sortBy || 'tripNumber',
       sortOrder: this.lastPayload.sortOrder || 'desc',
-      ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}), ...extra,
+      ...extra,
       filters: {
         status: { codeValue: { in: ['Created', 'Quotation Received'] } },
         isCancelled: iscancelled,
+        ...(this.lastPayload.filters ? this.lastPayload.filters : {})
       },
       include: {
         hubLoadings: true,
@@ -1743,11 +1853,11 @@ export class TripComponent implements OnInit, OnDestroy {
         vehicleInfos: { select: { driverName: true, driverCode: true, vehicleNumber: true } },
         status: { select: { codeValue: true } },
         vehicleType: { select: { vehicleType: true, capacity: true, capacityUom: true } },
-        vendor: { select: { id: true, name: true, code: true, nameCode:true} },
-        vehicle: { select: {id : true, vehicleNumber: true, vendor: {select: {id: true, nameCode: true}} } },
+        vendor: { select: { id: true, name: true, code: true, nameCode: true } },
+        vehicle: { select: { id: true, vehicleNumber: true, vendor: { select: { id: true, nameCode: true } } } },
         driver: { select: { nameCode: true } },
         tripHandlers: {
-          select:{ownershipType:true, vendor: { select: { id: true, name: true, code: true, nameCode:true } }},
+          select: { ownershipType: true, vendor: { select: { id: true, name: true, code: true, nameCode: true } } },
           include: {
             bid: {
               include: { bidSuppliers: { include: { vendor: true, bidSupplierResponses: true } } }
@@ -1769,7 +1879,7 @@ export class TripComponent implements OnInit, OnDestroy {
           }
         },
         tripEquipments: {
-          select:{ ownershipType:true, vendor: { select: { id: true, name: true, code: true, nameCode:true } }},
+          select: { ownershipType: true, vendor: { select: { id: true, name: true, code: true, nameCode: true } } },
           include: {
             bid: {
               include: {
@@ -1950,7 +2060,7 @@ export class TripComponent implements OnInit, OnDestroy {
 
   async addData(): Promise<void> {
     const navInfo = { master: 'trip', initialValue: {}, returnUrl: this.router.url };
-    this.router.navigate(['/operations/transport-job-planning'], {
+    this.router.navigate(['/masterData/fleet/trip/transport-job-planning'], {
       info: navInfo,
       state: { info: navInfo }
     });
@@ -1978,7 +2088,7 @@ export class TripComponent implements OnInit, OnDestroy {
       returnUrl: this.router.url
     };
 
-    this.router.navigate(['/operations/transport-job-planning'], {
+    this.router.navigate(['/masterData/fleet/trip/transport-job-planning'], {
       info: navInfo,
       state: { info: navInfo, tripId: selected?.id }
     });
@@ -2251,7 +2361,7 @@ export class TripComponent implements OnInit, OnDestroy {
       this.resourceAllocationForm.get('ownershipType')?.setValue(rootOption?.value);
 
       if (this.vehicleOwnershipType === 'Own' && data.tripSheet) {
-        data.tripSheet.vehicleId= data?.tripSheet?.vehicleId || data?.tripSheet?.vehicle?.id;
+        data.tripSheet.vehicleId = data?.tripSheet?.vehicleId || data?.tripSheet?.vehicle?.id;
         this.vehicleOptions = [{
           label: data.tripSheet.vehicle?.vehicleNumber || 'N/A',
           value: data?.tripSheet?.vehicleId,
@@ -2489,7 +2599,7 @@ export class TripComponent implements OnInit, OnDestroy {
                     phoneNumber: true,
                   }
                 },
-                vendorEquipments:{select:{serials:true, equipment:{select:{nameCode:true, id:true}}}},
+                vendorEquipments: { select: { serials: true, equipment: { select: { nameCode: true, id: true } } } },
               }
             };
             this.commonFunctionService.postApi(endpoint, payload).subscribe(
@@ -2810,7 +2920,7 @@ export class TripComponent implements OnInit, OnDestroy {
       include: { status: { select: { codeValue: true } }, associatedBranches: { select: { branchId: true } } },
       filters: {
         associatedBranches: { some: { branchId: { equals: selectedBranchId } } },
-        vendorTypes: { some: { type: { codeValue: {in : ['Market Vehicle','Transporter','Contracted','Dedicated']} } } },
+        vendorTypes: { some: { type: { codeValue: { in: ['Market Vehicle', 'Transporter', 'Contracted', 'Dedicated'] } } } },
         status: { codeValue: 'Approved' },
       },
     };
@@ -2893,9 +3003,9 @@ export class TripComponent implements OnInit, OnDestroy {
 
   private getExistingLastResponseDate(): any {
     return this.resourceAllocationForm?.get('lastResponseDate')?.value ||
-           this.resourceAllocationForm?.get('handlerLastResponseDate')?.value ||
-           this.resourceAllocationForm?.get('equipmentLastResponseDate')?.value ||
-           null;
+      this.resourceAllocationForm?.get('handlerLastResponseDate')?.value ||
+      this.resourceAllocationForm?.get('equipmentLastResponseDate')?.value ||
+      null;
   }
 
   onOwnershipTypeChange(event: any): void {
@@ -2981,15 +3091,15 @@ export class TripComponent implements OnInit, OnDestroy {
       page: 1, limit: 100, sortBy: 'vehicleNumber', sortOrder: 'asc',
       filters: {
         ownershipType: 'Dedicated',
-        vehicleStatus:{codeValue:"Available"},
+        vehicleStatus: { codeValue: "Available" },
       },
       select: {
         vendor: { select: { id: true, nameCode: true, name: true } },
         ownershipType: true,
         vehicleNumber: true,
         id: true,
-        drivers: {select: {id: true, nameCode: true}},
-        vehicleStatus:{ select: { codeValue: true } }
+        drivers: { select: { id: true, nameCode: true } },
+        vehicleStatus: { select: { codeValue: true } }
       },
     };
     if (searchTerm && searchTerm.length < 2) return;

@@ -10,6 +10,7 @@
   [totalItems]="totalItems" [page]="lastPayload.page" [limit]="lastPayload.limit"
   [editConfig]="editConfig"
   [exportFn]="exportFn"
+  [tableHeight]="'calc(100dvh - 11rem)'"
   (payloadChange)="onTablePayload($event)" (add)="onAddAction()" (edit)="onEditAction($event)"
   (view)="onViewAction($event)" (delete)="onDeleteAction($event)"
   [approvalHistoryConfig]="approvalHistoryConfig"
