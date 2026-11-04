@@ -6,53 +6,53 @@
       <div class="hub-params-grid">
 
         <div class="form-field">
-          <label for="branchId">Location (Branch)</label>
+          <label for="branchId">{{ t('label.locationBranch', 'Location (Branch)') }}</label>
           <p-dropdown id="branchId" formControlName="branchId" [options]="branchOptions" optionLabel="nameCode"
-            optionValue="id" placeholder="Select Location" [filter]="true" filterBy="nameCode" appendTo="body"
+            optionValue="id" [placeholder]="t('placeholder.selectLocation', 'Select Location')" [filter]="true" filterBy="nameCode" appendTo="body"
             (onFilter)="onBranchTypeahead($event.filter)">
           </p-dropdown>
         </div>
 
         <div class="form-field">
-          <label for="tripId">Trip #</label>
+          <label for="tripId">{{ t('label.tripHash', 'Trip #') }}</label>
           <p-dropdown id="tripId" formControlName="tripId" [options]="tripOptions" optionLabel="tripNumber"
-            optionValue="id" placeholder="Select Trip" [filter]="true" filterBy="tripNumber" appendTo="body"
+            optionValue="id" [placeholder]="t('placeholder.selectTrip', 'Select Trip')" [filter]="true" filterBy="tripNumber" appendTo="body"
             (onFilter)="onTripTypeahead($event.filter)">
           </p-dropdown>
         </div>
 
         <div class="form-field">
-          <label for="nextLocationIds">Next Location</label>
+          <label for="nextLocationIds">{{ t('label.nextLocation', 'Next Location') }}</label>
           <p-multiSelect id="nextLocationIds" formControlName="nextLocationIds" [options]="nextLocationOptions"
-            optionLabel="nameCode" optionValue="id" placeholder="Select Next Location" [filter]="true"
+            optionLabel="nameCode" optionValue="id" [placeholder]="t('placeholder.selectNextLocation', 'Select Next Location')" [filter]="true"
             filterBy="nameCode" appendTo="body" (onFilter)="onNextLocationTypeahead($event.filter)">
           </p-multiSelect>
         </div>
 
         <div class="form-field">
-          <label for="vehicleNumber">Vehicle Number</label>
-          <input pInputText id="vehicleNumber" formControlName="vehicleNumber" placeholder="Auto-filled" />
+          <label for="vehicleNumber">{{ t('label.vehicleNumber', 'Vehicle Number') }}</label>
+          <input pInputText id="vehicleNumber" formControlName="vehicleNumber" [placeholder]="t('placeholder.autoFilled', 'Auto-filled')" />
         </div>
 
         <div class="form-field">
-          <label for="driverName">Driver Name</label>
-          <input pInputText id="driverName" formControlName="driverName" placeholder="Auto-filled" />
+          <label for="driverName">{{ t('label.driverName', 'Driver Name') }}</label>
+          <input pInputText id="driverName" formControlName="driverName" [placeholder]="t('placeholder.autoFilled', 'Auto-filled')" />
         </div>
 
         <div class="form-field">
-          <label for="receivingDate">Date &amp; Time</label>
+          <label for="receivingDate">{{ t('label.dateTime', 'Date & Time') }}</label>
           <p-datepicker id="receivingDate" appendTo="body" formControlName="receivingDate" dateFormat="dd-M-yy"
-            [showTime]="true" [hourFormat]="'12'" [showIcon]="true" [showOnFocus]="false" placeholder="Select date &amp; time">
+            [showTime]="true" [hourFormat]="'12'" [showIcon]="true" [showOnFocus]="false" [placeholder]="t('placeholder.selectDateTime', 'Select date & time')">
           </p-datepicker>
         </div>
 
         <!-- Clear & Search after last input field, same grid row -->
         <div class="hub-filter-actions">
-          <button pButton type="button" label="Clear" icon="pi pi-times"
+          <button pButton type="button" [label]="t('buttons.clear', 'Clear')" icon="pi pi-times"
             class="p-button-outlined p-button-danger"
             (click)="onClearFilters()" [disabled]="isSearching">
           </button>
-          <button pButton type="button" label="Search" icon="pi pi-search"
+          <button pButton type="button" [label]="t('buttons.search', 'Search')" icon="pi pi-search"
             class="p-button-primary"
             (click)="onSearch()"
             [disabled]="isSearching || !hubReceiptForm.get('branchId')?.value || !hubReceiptForm.get('tripId')?.value">
@@ -66,16 +66,16 @@
     <div class="eligible-action-bar" *ngIf="hasSearched">
       <div class="modern-scan-input-group">
         <span class="scan-icon"><i class="pi pi-barcode"></i></span>
-        <input pInputText id="scanInput" formControlName="scanInput" placeholder="Scan or search in eligible list..."
+        <input pInputText id="scanInput" formControlName="scanInput" [placeholder]="t('placeholder.scanOrSearchInEligibleList', 'Scan or search in eligible list...')"
           (keydown.enter)="onScan()" />
-        <!-- ✅ CHANGED: Scan disabled unless checkbox rows selected OR scan input has value -->
-        <button pButton type="button" icon="pi pi-qrcode" label="Scan" (click)="onScan()"
+        <!-- Scan disabled unless checkbox rows selected OR scan input has value -->
+        <button pButton type="button" icon="pi pi-qrcode" [label]="t('buttons.scan', 'Scan')" (click)="onScan()"
           [disabled]="isScanning || (selectedExpectedConsignments.length === 0 && !hubReceiptForm.get('scanInput')?.value)">
         </button>
       </div>
 
-      <!-- ✅ CHANGED: Mark Damage — only enabled when a Scanned row is selected -->
-      <button pButton type="button" label="Mark Damage" icon="pi pi-exclamation-triangle" class="p-button-danger"
+      <!-- Mark Damage — only enabled when a Scanned row is selected -->
+      <button pButton type="button" [label]="t('buttons.markDamage', 'Mark Damage')" icon="pi pi-exclamation-triangle" class="p-button-danger"
         style="min-width: 140px;" (click)="onMarkDamage()" [disabled]="!canMarkDamage">
       </button>
     </div>
@@ -85,14 +85,14 @@
 
       <!-- Layout toggle bar -->
       <div class="hub-layout-toggle-bar">
-        <span class="hub-layout-label">View</span>
+        <span class="hub-layout-label">{{ t('label.view', 'View') }}</span>
         <div class="flex gap-1">
-          <button pButton type="button" pTooltip="Side by Side" tooltipPosition="top"
+          <button pButton type="button" [pTooltip]="t('tooltips.sideBySide', 'Side by Side')" tooltipPosition="top"
             icon="pi pi-th-large" class="p-button-sm"
             [class.p-button-outlined]="layoutMode !== 'side'"
             (click)="layoutMode = 'side'">
           </button>
-          <button pButton type="button" pTooltip="List View" tooltipPosition="top"
+          <button pButton type="button" [pTooltip]="t('tooltips.listView', 'List View')" tooltipPosition="top"
             icon="pi pi-list" class="p-button-sm"
             [class.p-button-outlined]="layoutMode !== 'list'"
             (click)="layoutMode = 'list'">
@@ -107,14 +107,14 @@
         <div class="consignment-list eligible">
           <div class="consignment-header">
             <span class="consignment-title">
-              <i class="pi pi-inbox text-blue-500 mr-1"></i>Eligible Items
+              <i class="pi pi-inbox text-blue-500 mr-1"></i>{{ t('label.eligibleItems', 'Eligible Items') }}
             </span>
             <span class="consignment-metrics">
-              <span class="metric">Count: {{ filteredExpectedConsignments.length }}</span>
-              <span class="metric">Wt: {{ eligibleTotalWeight || 0 }}</span>
-              <span class="metric">Vol: {{ eligibleTotalVolume || 0 }}</span>
+              <span class="metric">{{ t('label.count', 'Count') }}: {{ filteredExpectedConsignments.length }}</span>
+              <span class="metric">{{ t('label.wt', 'Wt') }}: {{ eligibleTotalWeight || 0 }}</span>
+              <span class="metric">{{ t('label.vol', 'Vol') }}: {{ eligibleTotalVolume || 0 }}</span>
               <span *ngIf="selectedExpectedConsignments.length > 0" class="selection-badge">
-                {{ selectedExpectedConsignments.length }} selected
+                {{ selectedExpectedConsignments.length }} {{ t('label.selected', 'selected') }}
               </span>
             </span>
           </div>
@@ -131,14 +131,14 @@
               <th style="width: 3rem">
                 <p-tableHeaderCheckbox></p-tableHeaderCheckbox>
               </th>
-              <th>CN Number</th>
-              <th>GHU Sr No</th>
-              <th>GHU Name</th>
-              <th>Qty</th>
-              <th>Vol</th>
-              <th>Wt</th>
-              <th>Next Location</th>
-              <th>Status</th>
+              <th>{{ t('label.cnNumber', 'CN Number') }}</th>
+              <th>{{ t('label.ghuSrNo', 'GHU Sr No') }}</th>
+              <th>{{ t('label.ghuName', 'GHU Name') }}</th>
+              <th>{{ t('label.qty', 'Qty') }}</th>
+              <th>{{ t('label.vol', 'Vol') }}</th>
+              <th>{{ t('label.wt', 'Wt') }}</th>
+              <th>{{ t('label.nextLocation', 'Next Location') }}</th>
+              <th>{{ t('label.status', 'Status') }}</th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-row>
@@ -163,7 +163,7 @@
           </ng-template>
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="9" class="text-center text-gray-500">No eligible items</td>
+              <td colspan="9" class="text-center text-gray-500">{{ t('info.noEligibleItems', 'No eligible items') }}</td>
             </tr>
           </ng-template>
         </p-table>
@@ -173,12 +173,12 @@
         <div class="consignment-list scanned">
           <div class="consignment-header">
             <span class="consignment-title">
-              <i class="pi pi-check-circle text-emerald-500 mr-1"></i>Scanned Items
+              <i class="pi pi-check-circle text-emerald-500 mr-1"></i>{{ t('label.scannedItems', 'Scanned Items') }}
             </span>
             <span class="consignment-metrics">
-              <span class="metric">Count: {{ scannedConsignments.length }}</span>
-              <span class="metric">Wt: {{ scannedTotalWeight || 0 }}</span>
-              <span class="metric">Vol: {{ scannedTotalVolume || 0 }}</span>
+              <span class="metric">{{ t('label.count', 'Count') }}: {{ scannedConsignments.length }}</span>
+              <span class="metric">{{ t('label.wt', 'Wt') }}: {{ scannedTotalWeight || 0 }}</span>
+              <span class="metric">{{ t('label.vol', 'Vol') }}: {{ scannedTotalVolume || 0 }}</span>
             </span>
           </div>
         <p-table
@@ -191,14 +191,14 @@
           styleClass="modern-table p-datatable-striped p-datatable-gridlines p-datatable-sm">
           <ng-template pTemplate="header">
             <tr>
-              <th>CN Number</th>
-              <th>GHU Sr No</th>
-              <th>GHU Name</th>
-              <th>Qty</th>
-              <th>Vol</th>
-              <th>Wt</th>
-              <th>Next Location</th>
-              <th>Status</th>
+              <th>{{ t('label.cnNumber', 'CN Number') }}</th>
+              <th>{{ t('label.ghuSrNo', 'GHU Sr No') }}</th>
+              <th>{{ t('label.ghuName', 'GHU Name') }}</th>
+              <th>{{ t('label.qty', 'Qty') }}</th>
+              <th>{{ t('label.vol', 'Vol') }}</th>
+              <th>{{ t('label.wt', 'Wt') }}</th>
+              <th>{{ t('label.nextLocation', 'Next Location') }}</th>
+              <th>{{ t('label.status', 'Status') }}</th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-row>
@@ -223,7 +223,7 @@
           </ng-template>
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="8" class="text-center text-gray-500">No scanned items</td>
+              <td colspan="8" class="text-center text-gray-500">{{ t('info.noScannedItems', 'No scanned items') }}</td>
             </tr>
           </ng-template>
         </p-table>
@@ -238,14 +238,14 @@
           <div class="hub-list-section-header">
             <div class="flex items-center gap-2">
               <i class="pi pi-inbox text-blue-500"></i>
-              <span class="font-semibold text-sm">Eligible Items</span>
+              <span class="font-semibold text-sm">{{ t('label.eligibleItems', 'Eligible Items') }}</span>
             </div>
             <span class="consignment-metrics">
-              <span class="metric">Count: {{ filteredExpectedConsignments.length }}</span>
-              <span class="metric">Wt: {{ eligibleTotalWeight || 0 }}</span>
-              <span class="metric">Vol: {{ eligibleTotalVolume || 0 }}</span>
+              <span class="metric">{{ t('label.count', 'Count') }}: {{ filteredExpectedConsignments.length }}</span>
+              <span class="metric">{{ t('label.wt', 'Wt') }}: {{ eligibleTotalWeight || 0 }}</span>
+              <span class="metric">{{ t('label.vol', 'Vol') }}: {{ eligibleTotalVolume || 0 }}</span>
               <span *ngIf="selectedExpectedConsignments.length > 0" class="selection-badge">
-                {{ selectedExpectedConsignments.length }} selected
+                {{ selectedExpectedConsignments.length }} {{ t('label.selected', 'selected') }}
               </span>
             </span>
           </div>
@@ -261,14 +261,14 @@
               <ng-template pTemplate="header">
                 <tr>
                   <th style="width: 3rem"><p-tableHeaderCheckbox></p-tableHeaderCheckbox></th>
-                  <th>CN Number</th>
-                  <th>GHU Sr No</th>
-                  <th>GHU Name</th>
-                  <th>Qty</th>
-                  <th>Vol</th>
-                  <th>Wt</th>
-                  <th>Next Location</th>
-                  <th>Status</th>
+                  <th>{{ t('label.cnNumber', 'CN Number') }}</th>
+                  <th>{{ t('label.ghuSrNo', 'GHU Sr No') }}</th>
+                  <th>{{ t('label.ghuName', 'GHU Name') }}</th>
+                  <th>{{ t('label.qty', 'Qty') }}</th>
+                  <th>{{ t('label.vol', 'Vol') }}</th>
+                  <th>{{ t('label.wt', 'Wt') }}</th>
+                  <th>{{ t('label.nextLocation', 'Next Location') }}</th>
+                  <th>{{ t('label.status', 'Status') }}</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-row>
@@ -285,7 +285,7 @@
                 </tr>
               </ng-template>
               <ng-template pTemplate="emptymessage">
-                <tr><td colspan="9" class="text-center text-gray-500">No eligible items</td></tr>
+                <tr><td colspan="9" class="text-center text-gray-500">{{ t('info.noEligibleItems', 'No eligible items') }}</td></tr>
               </ng-template>
             </p-table>
           </div>
@@ -296,12 +296,12 @@
           <div class="hub-list-section-header">
             <div class="flex items-center gap-2">
               <i class="pi pi-check-circle text-emerald-500"></i>
-              <span class="font-semibold text-sm">Scanned Items</span>
+              <span class="font-semibold text-sm">{{ t('label.scannedItems', 'Scanned Items') }}</span>
             </div>
             <span class="consignment-metrics">
-              <span class="metric">Count: {{ scannedConsignments.length }}</span>
-              <span class="metric">Wt: {{ scannedTotalWeight || 0 }}</span>
-              <span class="metric">Vol: {{ scannedTotalVolume || 0 }}</span>
+              <span class="metric">{{ t('label.count', 'Count') }}: {{ scannedConsignments.length }}</span>
+              <span class="metric">{{ t('label.wt', 'Wt') }}: {{ scannedTotalWeight || 0 }}</span>
+              <span class="metric">{{ t('label.vol', 'Vol') }}: {{ scannedTotalVolume || 0 }}</span>
             </span>
           </div>
           <div class="p-3">
@@ -315,14 +315,14 @@
               styleClass="modern-table p-datatable-striped p-datatable-gridlines p-datatable-sm">
               <ng-template pTemplate="header">
                 <tr>
-                  <th>CN Number</th>
-                  <th>GHU Sr No</th>
-                  <th>GHU Name</th>
-                  <th>Qty</th>
-                  <th>Vol</th>
-                  <th>Wt</th>
-                  <th>Next Location</th>
-                  <th>Status</th>
+                  <th>{{ t('label.cnNumber', 'CN Number') }}</th>
+                  <th>{{ t('label.ghuSrNo', 'GHU Sr No') }}</th>
+                  <th>{{ t('label.ghuName', 'GHU Name') }}</th>
+                  <th>{{ t('label.qty', 'Qty') }}</th>
+                  <th>{{ t('label.vol', 'Vol') }}</th>
+                  <th>{{ t('label.wt', 'Wt') }}</th>
+                  <th>{{ t('label.nextLocation', 'Next Location') }}</th>
+                  <th>{{ t('label.status', 'Status') }}</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-row>
@@ -342,7 +342,7 @@
                 </tr>
               </ng-template>
               <ng-template pTemplate="emptymessage">
-                <tr><td colspan="8" class="text-center text-gray-500">No scanned items</td></tr>
+                <tr><td colspan="8" class="text-center text-gray-500">{{ t('info.noScannedItems', 'No scanned items') }}</td></tr>
               </ng-template>
             </p-table>
           </div>
@@ -352,50 +352,50 @@
     </div>
 
     <!-- Damage Dialog — only triggered from Scanned table -->
-    <p-dialog header="Mark Damage" [(visible)]="showDamageDialog" [modal]="true" [closable]="true"
+    <p-dialog [header]="t('dialogs.markDamage', 'Mark Damage')" [(visible)]="showDamageDialog" [modal]="true" [closable]="true"
       [draggable]="false" [resizable]="false" [style]="{ width: '420px' }" (onHide)="onCancelDamage()">
 
       <div class="damage-dialog-body">
 
         <div class="form-field">
-          <label>Doc Number</label>
+          <label>{{ t('label.docNumber', 'Doc Number') }}</label>
           <input pInputText [value]="selectedScannedConsignment?.docNumber || ''" [disabled]="true" />
         </div>
 
         <div class="form-field" *ngIf="selectedScannedConsignment?.packageNumber">
-          <label>Package Number</label>
+          <label>{{ t('label.packageNumber', 'Package Number') }}</label>
           <input pInputText [value]="selectedScannedConsignment?.packageNumber || ''" [disabled]="true" />
         </div>
 
         <div class="form-field">
-          <label>Damage Type</label>
+          <label>{{ t('label.damageType', 'Damage Type') }}</label>
           <p-dropdown [(ngModel)]="damageDialogData.damageType" [ngModelOptions]="{ standalone: true }"
-            [options]="damageTypeOptions" optionLabel="label" optionValue="value" placeholder="Select Damage Type"
+            [options]="damageTypeOptions" optionLabel="label" optionValue="value" [placeholder]="t('placeholder.selectDamageType', 'Select Damage Type')"
             appendTo="body">
           </p-dropdown>
         </div>
 
         <div class="form-field">
-          <label>Damage Severity</label>
+          <label>{{ t('label.damageSeverity', 'Damage Severity') }}</label>
           <p-dropdown [(ngModel)]="damageDialogData.damageSeverity" [ngModelOptions]="{ standalone: true }"
-            [options]="damageSeverityOptions" optionLabel="label" optionValue="value" placeholder="Select Severity"
+            [options]="damageSeverityOptions" optionLabel="label" optionValue="value" [placeholder]="t('placeholder.selectSeverity', 'Select Severity')"
             appendTo="body">
           </p-dropdown>
         </div>
 
         <div class="form-field">
-          <label>Damage Remark</label>
+          <label>{{ t('label.damageRemark', 'Damage Remark') }}</label>
           <textarea pTextarea [(ngModel)]="damageDialogData.damageRemark" [ngModelOptions]="{ standalone: true }"
-            rows="3" placeholder="Enter damage remark...">
+            rows="3" [placeholder]="t('placeholder.enterDamageRemark', 'Enter damage remark...')">
           </textarea>
         </div>
       </div>
 
       <ng-template pTemplate="footer">
-        <button pButton type="button" label="Cancel" icon="pi pi-times" class="p-button-text"
+        <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" class="p-button-text"
           (click)="onCancelDamage()">
         </button>
-        <button pButton type="button" label="Confirm" icon="pi pi-check" class="p-button-danger"
+        <button pButton type="button" [label]="t('buttons.confirm', 'Confirm')" icon="pi pi-check" class="p-button-danger"
           [disabled]="!damageDialogData.damageRemark || !damageDialogData.damageType || !damageDialogData.damageSeverity || isMarkingDamage"
           (click)="onConfirmDamage()">
         </button>
@@ -403,7 +403,7 @@
     </p-dialog>
 
     <div class="hub-footer-actions">
-      <button pButton type="submit" label="Receive" icon="pi pi-check" class="p-button-primary"
+      <button pButton type="submit" [label]="t('buttons.receive', 'Receive')" icon="pi pi-check" class="p-button-primary"
         [disabled]="hubReceiptForm.invalid || scannedConsignments.length === 0">
       </button>
     </div>

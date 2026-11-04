@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, signal } from '@angular/core';
 import { Subject, Observable, BehaviorSubject } from 'rxjs';
 
 @Injectable({
@@ -7,11 +7,14 @@ import { Subject, Observable, BehaviorSubject } from 'rxjs';
 export class ScannerService implements OnDestroy {
   private scanSubject = new Subject<string>();
   private deviceAttachedSubject = new BehaviorSubject<boolean>(false);
+  private bufferSubject = new BehaviorSubject<string>('');
+  readonly currentBuffer = signal<string>('');
   private buffer = '';
   private isScanning = false;
-  // Increased to 500ms to allow manual keyboard testing. For strict scanner-only, use 50-100ms.
+  // Increased to 5000ms to allow manual keyboard testing. For strict scanner-only, use 50-100ms.
   private readonly TIMEOUT_MS = 5000;
   private lastKeyTime = 0;
+  private timeoutTimer: any = null;
   
   private keydownListener: (e: KeyboardEvent) => void;
 
@@ -89,8 +92,7 @@ export class ScannerService implements OnDestroy {
   start(): void {
     if (this.isScanning) return;
     this.isScanning = true;
-    this.buffer = '';
-    this.lastKeyTime = 0;
+    this.clearBuffer();
     // Use capture phase to catch before other inputs
     window.addEventListener('keydown', this.keydownListener, true);
   }
@@ -98,7 +100,7 @@ export class ScannerService implements OnDestroy {
   stop(): void {
     if (!this.isScanning) return;
     this.isScanning = false;
-    this.buffer = '';
+    this.clearBuffer();
     window.removeEventListener('keydown', this.keydownListener, true);
   }
 
@@ -110,6 +112,10 @@ export class ScannerService implements OnDestroy {
     return this.scanSubject.asObservable();
   }
 
+  getBufferObservable(): Observable<string> {
+    return this.bufferSubject.asObservable();
+  }
+
   private onKeydown(e: KeyboardEvent): void {
     // Ignore modifier keys
     if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
@@ -119,10 +125,30 @@ export class ScannerService implements OnDestroy {
 
     if (e.key === 'Enter') {
       if (this.buffer.length > 0) {
-        // Emit the buffered scan
-        this.scanSubject.next(this.buffer);
-        this.buffer = '';
-        this.lastKeyTime = 0;
+        const scannedVal = this.buffer;
+        this.clearBuffer();
+        this.scanSubject.next(scannedVal);
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      return;
+    }
+
+    if (e.key === 'Backspace') {
+      if (this.buffer.length > 0) {
+        this.buffer = this.buffer.slice(0, -1);
+        this.lastKeyTime = currentTime;
+        this.updateBuffer();
+        this.resetTimeoutTimer();
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      if (this.buffer.length > 0) {
+        this.clearBuffer();
         e.preventDefault();
         e.stopPropagation();
       }
@@ -133,21 +159,50 @@ export class ScannerService implements OnDestroy {
       if (e.key.length === 1) { // Normal character
         this.buffer += e.key;
         this.lastKeyTime = currentTime;
+        this.updateBuffer();
+        this.resetTimeoutTimer();
       }
     } else {
       // Too slow, probably human typing
       if (e.key.length === 1) {
         this.buffer = e.key;
         this.lastKeyTime = currentTime;
+        this.updateBuffer();
+        this.resetTimeoutTimer();
       } else {
-        this.buffer = '';
-        this.lastKeyTime = 0;
+        this.clearBuffer();
       }
     }
+  }
+
+  private updateBuffer(): void {
+    this.currentBuffer.set(this.buffer);
+    this.bufferSubject.next(this.buffer);
+  }
+
+  private clearBuffer(): void {
+    if (this.timeoutTimer) {
+      clearTimeout(this.timeoutTimer);
+      this.timeoutTimer = null;
+    }
+    this.buffer = '';
+    this.lastKeyTime = 0;
+    this.updateBuffer();
+  }
+
+  private resetTimeoutTimer(): void {
+    if (this.timeoutTimer) {
+      clearTimeout(this.timeoutTimer);
+    }
+    this.timeoutTimer = setTimeout(() => {
+      this.clearBuffer();
+    }, this.TIMEOUT_MS);
   }
 
   ngOnDestroy(): void {
     this.stop();
     this.scanSubject.complete();
+    this.deviceAttachedSubject.complete();
+    this.bufferSubject.complete();
   }
 }

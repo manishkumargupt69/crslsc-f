@@ -14,7 +14,8 @@ export const LOGIN_ENDPOINTS = {
     CHANGE_LANGUAGE: 'auth/change-language',
     UI_LABEL: 'auth/ui-labels',
     CHANGE_MPIN: 'user/change-mpin',
-    SET_MPIN: 'user/set-mpin'
+    SET_MPIN: 'user/set-mpin',
+    LOGOUT_SESSION_BY_TOKEN: 'auth/logout-session-by-token'// POST
 }
 
 export const LOGOUT_ENDPOINTS = {
@@ -243,15 +244,6 @@ export const CLIENT_ENDPOINTS = {
     UPLOAD_LOGO: `client/upload-logo`,
     LOGO_SIGNED_URL: `client/logo-signed-url`
 };
-
-export const SHIPPER_ENDPOINTS = {
-    ADD: `shipper/add-shipper`,
-    GET_ALL: `shipper/search-shipper`,
-    UPDATE: `shipper/update-shipper`,
-    DELETE: `shipper/delete-shipper`,
-    GET_DETAIL: `shipper/details-shipper`
-};
-
 
 export const COMPANY_ENDPOINTS = {
     ADD: `company/add-company`,
@@ -525,7 +517,10 @@ export const STATIONARY_ENDPOINTS = {
     GET_ALL: 'stationary/search-stationary',
     UPDATE: 'stationary/update-stationary',
     DELETE: 'stationary/delete-stationary',
-    GET_DETAIL: 'stationary/details-stationary'
+    GET_DETAIL: 'stationary/details-stationary',
+    SEARCH_UNUSED: 'stationary/search-unused',
+    BLOCK_UNUSED: 'stationary/block-unused',
+    EXTEND_VALIDITY: 'stationary/extend-validity'
 };
 export const PAYMENT_TERMS_ENDPOINTS = {
     ADD: 'paymentTerm/add-paymentTerm',
@@ -586,7 +581,9 @@ export const SERVICE_JOB_MAPPING_ENDPOINTS = {
     ADD: 'serviceJobMap/add-serviceJobMap',
 };
 export const TRACKING_ENDPOINTS = {
-    GET_ALL: 'tracking/live'
+    GET_ALL: 'tracking/live',
+    PLAYBACK: 'tracking/playback',
+    JOURNEY_DETAILS: 'tracking/playback-detail'
 };
 export const KILOMETER_ENDPOINTS = {
     GET_KILOMETERS: 'public/getKilometer'
@@ -780,9 +777,6 @@ export const STOCK_STATUS_ENDPOINTS = {
 }
 export const ON_HAND_INVENTORY_ENDPOINTS = {
     GET_ALL: 'onHandInventory/search-OnHandInventory',
-    ADD: 'onHandInventory/add-OnHandInventory',
-    UPDATE: 'onHandInventory/update-OnHandInventory',
-    DELETE: 'onHandInventory/delete-OnHandInventory',
     GET_DETAIL: 'onHandInventory/details-OnHandInventory',
     GET_CO_ITEM: 'onHandInventory/item-inventory-by-company',
     DOWN_REPORT: 'onHandInventory/qty-match-report'
@@ -892,7 +886,8 @@ export const TRIP_ENDPOINTS = {
     START_TRIP: `trip/start-date`,
     END_TRIP: `trip/end-date`,
     FETCH_TRIP_JOBS: `trip/fetch-jobs`,
-    TRANSHIPMENT: 'trip/transhipment'
+    TRANSHIPMENT: 'trip/transhipment',
+    ADD_CNS_TO_TRIP: 'trip/add-cns'
 }
 export const TRIP_EXECUTION_ENDPOINTS = {
     ADD: 'trip/route-segment',
@@ -1477,7 +1472,8 @@ export const DEPS_ENDPOINTS = {
     BY_CN: 'deps/by-cn',
     ADD: 'deps/add-deps',
     UPDATE: 'deps/update-deps',
-    DELETE: 'deps/delete-deps'
+    DELETE: 'deps/delete-deps',
+    SAVE_INVESTIGATION: 'deps/save-investigation'
 }
 
 export const MATERIAL_REQUEST_ENDPOINTS = {
@@ -1507,6 +1503,19 @@ export const VEHICLE_TOOLS = {
     TOOLS_BY_VEHICLE_NUMBER: 'vehicleTool/tools-by-vehicle-number'
 };
 
+export const PROCUREMENT_FLOW_ENDPOINTS = {
+    FLOW_COUNT: 'pr/procurement-flow-count'
+};
+
+export const TRIP_ADVANCE_ENDPOINTS = {
+    ADVANCE_TYPE_SUMMARY: 'tripAdvanceRequest/advance-type-summary'
+};
+
+export const STANDARD_API = {
+    GET_ALL: 'standardApi/search-standardApiTemp',
+    GET_DETAIL: 'standardApi/details-standardApiTemp',
+    UPDATE: 'standardApi/resubmit-standardApiTemp'
+}
 export const MAIN_PARAMETER_ENDPOINTS = {
     ADD: 'mainParameter/add-mainParameter',
     GET_ALL: 'mainParameter/search-mainParameter',
@@ -1530,3 +1539,10 @@ export const PRODUCT_ENDPOINTS = {
     DELETE: 'product/delete-product',
     GET_DETAIL: 'product/details-product'
 }
+export const SHIPPER_ENDPOINTS = {
+    ADD: `shipper/add-shipper`,
+    GET_ALL: `shipper/search-shipper`,
+    UPDATE: `shipper/update-shipper`,
+    DELETE: `shipper/delete-shipper`,
+    GET_DETAIL: `shipper/details-shipper`
+};

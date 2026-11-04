@@ -1,15 +1,18 @@
 <div class="file-upload-container">
-  <!-- Document Details Form -->
-  <div class="flex items-center justify-start px-0.5 py-1.5 cursor-pointer"
-    (click)="toggleTabularVisibility('documentDetails')">
-    <div class="flex items-center m-0 p-0 gap-1 text-gray-800 font-semibold">
-      <i class="pi" [ngClass]="tabularVisibility['documentDetails'] ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
-      <span>{{t('group.uploadDocumentDetails')}}</span>
-      <i *ngIf="true" class="pi" [ngClass]="tabularVisibility['documentDetails'] ? 'pi-eye-slash' : 'pi-eye'"></i>
+  <!-- Document Details Form Header -->
+  <div class="document-section-header" (click)="toggleTabularVisibility('documentDetails')">
+    <div class="document-title-wrapper">
+      <i class="pi pi-paperclip section-icon"></i>
+      <h4 class="section-title">{{ t('label.documents', 'Documents') }}</h4>
+      <i class="pi toggle-chevron-icon"
+        [ngClass]="tabularVisibility['documentDetails'] ? 'pi-chevron-up' : 'pi-chevron-down'"
+        [pTooltip]="tabularVisibility['documentDetails'] ? 'Collapse' : 'Expand'"
+        tooltipPosition="top">
+      </i>
     </div>
   </div>
-  <div *ngIf="config.groupByDocumentType" class="document-form-section mb-4">
-    <form *ngIf="!isReadOnly && tabularVisibility['documentDetails']" [formGroup]="documentForm">
+  <div *ngIf="config.groupByDocumentType && tabularVisibility['documentDetails']" class="document-form-section mb-3">
+    <form *ngIf="!isReadOnly" [formGroup]="documentForm">
       <div *ngIf="!isReadOnly" class="form-row">
         <div class="form-field">
           <label>
@@ -55,14 +58,14 @@
 
             <div class="file-input-content">
               <div class="file-input-icon">
-                <i class="pi pi-plus text-xl text-primary"></i>
+                <i class="pi pi-plus text-base text-primary"></i>
               </div>
               <div class="file-input-text">
-                <h6 class="text-sm font-semibold mb-1">Upload Files</h6>
-                <p class="text-xs text-surface-600"
+                <h6 class="text-xs font-semibold mb-0.5">Upload Files</h6>
+                <p class="text-xs text-surface-600 mb-0"
                   *ngIf="documentForm.get('documentType')?.value && (!isDocumentNumberRequired || documentForm.get('documentNumber')?.value)">Click or
                   drag & drop</p>
-                <p class="text-xs text-orange-600"
+                <p class="text-xs text-orange-600 mb-0"
                   *ngIf="!documentForm.get('documentType')?.value || (isDocumentNumberRequired && !documentForm.get('documentNumber')?.value)">
                   <span *ngIf="!documentForm.get('documentType')?.value">Select document type first</span>
                   <span *ngIf="documentForm.get('documentType')?.value && isDocumentNumberRequired && !documentForm.get('documentNumber')?.value">Select document type and number first</span>
@@ -72,35 +75,12 @@
           </div>
         </div>
         <button pButton type="button" icon="pi pi-times"
-          class="p-button-rounded p-button-text p-button-sm clear-form-btn" (click)="clearDocumentForm()"
-          pTooltip="Clear form">
+          class="p-button-outlined p-button-secondary p-button-sm clear-form-btn" (click)="clearDocumentForm()"
+          pTooltip="Clear form" tooltipPosition="top">
         </button>
       </div>
     </form>
   </div>
-  <!-- View Mode Toggle -->
-  <div *ngIf="config.viewMode === 'both'" class="view-mode-toggle mb-4">
-    <div class="flex items-center justify-between">
-      <h5 class="font-semibold">{{ t('group.uploadedFiles') }}</h5>
-      <div class="view-toggle-buttons">
-        <button pButton type="button" icon="pi pi-th-large"
-          [class]="currentViewMode === 'grid' ? 'p-button-primary' : 'p-button-outlined'" (click)="setViewMode('grid')"
-          pTooltip="Grid View">
-        </button>
-        <button pButton type="button" icon="pi pi-list"
-          [class]="currentViewMode === 'list' ? 'p-button-primary' : 'p-button-outlined'" (click)="setViewMode('list')"
-          pTooltip="List View">
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <div *ngIf="config.viewMode !== 'both'">
-    <h5 class="text-lg font-semibold mb-3">{{ t('group.uploadedFiles') }}</h5>
-  </div>
-
-  <!-- Save Actions (appears after files are uploaded) -->
-
 
   <!-- Files Display -->
   <div *ngIf="selectedFiles.length > 0" class="files-display-section">
@@ -166,7 +146,7 @@
 
                   <!-- Delete Button -->
                   <button type="button" *ngIf="config.showDelete && !isReadOnly" class="delete-file-btn"
-                    (click)="removeFile(file.id, $event); $event.preventDefault(); $event.stopPropagation()" pTooltip="Remove file">
+                    (click)="removeFile(file, $event); $event.preventDefault(); $event.stopPropagation()" pTooltip="Remove file">
                     <i class="pi pi-times"></i>
                   </button>
                 </div>
@@ -262,7 +242,7 @@
                     pTooltip="Download">
                   </button>
                   <button *ngIf="config.showDelete && !isReadOnly" pButton type="button" icon="pi pi-trash"
-                    class="p-button-rounded p-button-danger p-button-text p-button-sm" (click)="removeFile(file.id)"
+                    class="p-button-rounded p-button-danger p-button-text p-button-sm" (click)="removeFile(file, $event)"
                     pTooltip="Delete">
                   </button>
                 </div>

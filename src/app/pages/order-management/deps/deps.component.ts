@@ -125,8 +125,13 @@ export class DepsComponent implements OnInit, OnDestroy {
   }
 
   addData(): void {
+    const navInfo = {
+      returnUrl: this.router.url
+    };
     this.router.navigate(['/order-management/deps/deps-form'], {
-      info: {
+      info: navInfo,
+      state: {
+        info: navInfo,
         returnUrl: this.router.url
       }
     } as any);
@@ -138,16 +143,20 @@ export class DepsComponent implements OnInit, OnDestroy {
       return;
     }
     const selected = Array.isArray(row) ? row[0] : row;
-    if (!this.commonFunctionService.canEditByClientId(selected?.clientId)) {
+    if (selected?.clientId != null && !this.commonFunctionService.canEditByClientId(selected?.clientId)) {
       this.utilityService.showWarn('You are not allowed to edit this record.');
       return;
     }
+    const navInfo = {
+      initialValue: selected,
+      returnUrl: this.router.url
+    };
     this.router.navigate(['/order-management/deps/deps-form'], {
+      info: navInfo,
       state: {
-        info: {
-          initialValue: selected,
-          returnUrl: this.router.url
-        }
+        info: navInfo,
+        initialValue: selected,
+        returnUrl: this.router.url
       }
     } as any);
   }
@@ -155,8 +164,15 @@ export class DepsComponent implements OnInit, OnDestroy {
   viewData(row: any): void {
     if (!row) return;
     const selected = Array.isArray(row) ? row[0] : row;
+    const navInfo = {
+      initialValue: selected,
+      returnUrl: this.router.url,
+      viewOnly: true
+    };
     this.router.navigate(['/order-management/deps/deps-form'], {
+      info: navInfo,
       state: {
+        info: navInfo,
         initialValue: selected,
         returnUrl: this.router.url,
         viewOnly: true

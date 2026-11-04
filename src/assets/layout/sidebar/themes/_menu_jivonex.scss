@@ -1,63 +1,25 @@
 .layout-menu-jivonex {
-    /* Surface / Container */
-    --menu-bg: #ffffff;
-    --inline-menu-border-color: #e8eef3;
+    /* Sidebar - Deep Maroon */
+    --menu-bg: #4A0C16;
 
-    /* Category / Section Headers ("OPERATIONS", "MASTER DATA") */
-    --root-menuitem-text-color: #0c3155;
+    /* Section Headers */
+    --root-menuitem-text-color: #FFBD4A;
 
     /* Default Items */
-    --menuitem-text-color: #4b6279;
-    --menuitem-icon-color: #64748b;
+    --menuitem-text-color: #F5E8D8;
+    --menuitem-icon-color: #E2C5AD;
 
     /* Hover State */
-    --menuitem-hover-bg: rgba(15, 143, 142, 0.08); // Soft teal wash
-    --menuitem-hover-text-color: #0c3155;
+    --menuitem-hover-bg: rgba(255, 189, 74, 0.13);
+    --menuitem-hover-text-color: #FFBD4A;
 
-    /* Active / Selected Item (e.g. Planning) */
-    --active-menuitem-text-color: #0c3155;
-    --active-menuitem-bg: rgba(27, 185, 182, 0.12); // Elegant light teal pill
-    --active-menuitem-border: 2px solid #0f8f8e; // Left indicator strip
+    /* Active / Selected Item */
+    --active-menuitem-text-color: #FFBD4A;
+    --active-menuitem-bg: rgba(255, 189, 74, 0.18);
+    --active-menuitem-border: 2px solid #FFBD4A;
 
-    /* Accents & Badges (New counts, pending jobs) */
-    --menu-badge-bg: #ffb54c;
-    --menu-badge-text-color: #0c3155;
-
-    .layout-sidebar {
-        background: var(--menu-bg);
-
-        .layout-menu {
-            .layout-root-menuitem > .layout-menuitem-root-text {
-                color: var(--root-menuitem-text-color);
-            }
-
-            li.active-menuitem > a {
-                color: var(--active-menuitem-text-color) !important;
-                background: var(--active-menuitem-bg) !important;
-                border-left: var(--active-menuitem-border) !important;
-
-                .layout-menuitem-icon,
-                .layout-submenu-toggler {
-                    color: #0f8f8e !important;
-                }
-            }
-
-            ul a {
-                color: var(--menuitem-text-color);
-
-                .layout-menuitem-icon {
-                    color: var(--menuitem-icon-color);
-                }
-
-                &:hover {
-                    background: var(--menuitem-hover-bg) !important;
-                    color: var(--menuitem-hover-text-color) !important;
-
-                    .layout-menuitem-icon {
-                        color: #0f8f8e !important;
-                    }
-                }
-            }
-        }
-    }
+    /* Borders & Badges */
+    --inline-menu-border-color: rgba(255, 245, 230, 0.2);
+    --menu-badge-bg: #FFBD4A;
+    --menu-badge-text-color: #64121D;
 }

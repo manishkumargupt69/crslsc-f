@@ -22,7 +22,6 @@ import {
   FINANCIAL_YEAR,
   JOB_ENDPOINTS,
   QUICK_CODE_ENDPOINTS,
-  MAIN_PARAMETER_ENDPOINTS,
   ROLE_BASED_DATA_SECURITY_ENDPOINTS,
   CLIENT_ENDPOINTS,
   COMPANY_ENDPOINTS,
@@ -111,6 +110,7 @@ import {
   AI_SUB_DOCUMENT_TYPE,
   VEHICLE_DAILY_KILOMETER_ENDPOINTS,
   CARRIER_ENDPOINTS,
+  MAIN_PARAMETER_ENDPOINTS,
   PRODUCT_ENDPOINTS
 } from '../../apiEndPoint';
 
@@ -146,8 +146,6 @@ export class MasterApiService {
       'material': MATERIAL_ENDPOINTS,
       'service': SERVICE_ENDPOINTS,
       'quickCode': QUICK_CODE_ENDPOINTS,
-      'product': PRODUCT_ENDPOINTS,
-      'mainParameter': MAIN_PARAMETER_ENDPOINTS,
       'roleBasedDataSecurity': ROLE_BASED_DATA_SECURITY_ENDPOINTS,
       'client': CLIENT_ENDPOINTS,
       'company': COMPANY_ENDPOINTS,
@@ -230,7 +228,9 @@ export class MasterApiService {
       'stock-status': STOCK_STATUS_ENDPOINTS,
       'ai-document-type': AI_DOCUMENT_TYPE,
       'vehicleDailyKilometer': VEHICLE_DAILY_KILOMETER_ENDPOINTS,
-      'carrier': CARRIER_ENDPOINTS
+      'carrier': CARRIER_ENDPOINTS,
+      'mainParameter': MAIN_PARAMETER_ENDPOINTS,
+      'product': PRODUCT_ENDPOINTS
     };
 
     return endpointMap[master] || null;

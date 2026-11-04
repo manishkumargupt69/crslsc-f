@@ -18,7 +18,7 @@
 
         <span
             class="w-5 h-5 rounded-full bg-violet-100 text-violet-700 text-[9px] font-bold flex items-center justify-center shrink-0 uppercase shadow-2xs"
-            [pTooltip]="(t('supportTicket.assignedTo', 'Assigned To')) + ': ' + (getAssigneeName(ticket()) || (t('supportTicket.unassigned', 'Unassigned')))"
+            [pTooltip]="(t('label.assignedTo', 'Assigned To')) + ': ' + (getAssigneeName(ticket()) || (t('label.unassigned', 'Unassigned')))"
             tooltipPosition="top">
             {{ getInitials(getAssigneeName(ticket())) }}
         </span>
@@ -29,7 +29,7 @@
         <span
             class="inline-flex items-center gap-1 text-[9.5px] font-semibold px-2 py-0.5 rounded-full border shrink-0"
             [ngClass]="getStatusStyle(ticket().status.codeValue)"
-            [pTooltip]="(t('supportTicket.status', 'Status')) + ': ' + ticket().status.codeValue"
+            [pTooltip]="(t('label.status', 'Status')) + ': ' + ticket().status.codeValue"
             tooltipPosition="top">
             <span class="w-1.5 h-1.5 rounded-full inline-block shrink-0" [ngClass]="getStatusDot(ticket().status.codeValue)"></span>
             <span class="shrink-0">{{ ticket().status.codeValue }}</span>
@@ -49,7 +49,7 @@
     @if (ticket().problemType?.name) {
     <div appWheelScroll class="flex items-center gap-1.5 min-w-0 pt-1.5 border-t border-slate-100">
         <span class="inline-flex items-center gap-1 text-[10px] font-medium text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded shrink-0"
-            [pTooltip]="(t('supportTicket.problemType', 'Problem Type')) + ': ' + ticket().problemType?.name"
+            [pTooltip]="(t('label.problemType', 'Problem Type')) + ': ' + ticket().problemType?.name"
             tooltipPosition="top">
             <i class="pi pi-tag text-[9px] text-slate-400"></i>
             <span class="text-slate-400 font-normal">Problem:</span>
@@ -60,7 +60,7 @@
 
     <!-- Row 5: Reported By (Scrolls on wheel if hidden, no scroll bars) -->
     <div appWheelScroll class="w-full flex items-center gap-1.5 text-[10px] text-slate-500 min-w-0 cursor-default"
-        [pTooltip]="(t('supportTicket.reportedBy', 'Reported By')) + ': ' + getReportedByName(ticket())"
+        [pTooltip]="(t('label.reportedBy', 'Reported By')) + ': ' + getReportedByName(ticket())"
         tooltipPosition="top">
         <i class="pi pi-user text-[9px] text-slate-400 shrink-0"></i>
         <span class="text-slate-400 shrink-0 font-normal">Reported By:</span>

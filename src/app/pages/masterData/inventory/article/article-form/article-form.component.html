@@ -1,0 +1,576 @@
+<form *ngIf="form" [formGroup]="form" (ngSubmit)="onSubmit()">
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 1: BASIC INFORMATION
+  ═══════════════════════════════════════════════════════════ -->
+  <div class="card w-full mt-1.5 p-6">
+    <h3 class="text-lg font-semibold mb-4 text-primary">{{ t('group.basicInformation', 'Basic Information') }}</h3>
+    <div class="grid grid-cols-12 gap-4">
+
+      <!-- Category -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.category', 'Category') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown
+          [endpoint]="categoryEndpoint"
+          [payload]="categoryPayload"
+          optionLabel="codeValue"
+          optionValue="id"
+          labelField="codeValue"
+          [readonly]="isReadOnly"
+          [value]="form.get('articleCategoryId')?.value"
+          [selectedOptionData]="selectedCategoryOption"
+          [placeholder]="t('placeholder.selectCategory', 'Select category')"
+          (valueChange)="onCategoryChange($event)"
+          (optionSelect)="onCategorySelect($event)">
+        </app-lazy-dropdown>
+        <div *ngIf="form.get('articleCategoryId')?.invalid && form.get('articleCategoryId')?.touched" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.categoryRequired', 'Category is required') }}
+        </div>
+      </div>
+
+      <!-- Name -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.name', 'Name') }} <span class="text-red-500">*</span>
+        </label>
+        <input pInputText id="articleName" type="text" formControlName="articleName"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.enterName', 'Enter name')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="form.get('articleName')?.invalid && form.get('articleName')?.touched" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.nameRequired', 'Name is required') }}
+        </div>
+      </div>
+
+      <!-- Location -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.location', 'Location') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown
+          [endpoint]="locationEndpoint"
+          [payload]="locationPayload"
+          optionLabel="codeValue"
+          optionValue="id"
+          labelField="codeValue"
+          [readonly]="isReadOnly"
+          [value]="form.get('articleLocationId')?.value"
+          [selectedOptionData]="selectedLocationOption"
+          [placeholder]="t('placeholder.selectLocation', 'Select location')"
+          (valueChange)="onLocationChange($event)"
+          (optionSelect)="onLocationSelect($event)">
+        </app-lazy-dropdown>
+        <div *ngIf="form.get('articleLocationId')?.invalid && form.get('articleLocationId')?.touched" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.locationRequired', 'Location is required') }}
+        </div>
+      </div>
+
+      <!-- Weight (Kg) -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.weightKg', 'Weight (Kg)') }} <span class="text-red-500">*</span>
+        </label>
+        <input pInputText id="weightKg" type="number" step="any" formControlName="weightKg"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.weightKg', 'eg- 12.5')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="form.get('weightKg')?.invalid && form.get('weightKg')?.touched" class="text-red-500 text-sm mt-1">
+          <span *ngIf="form.get('weightKg')?.errors?.['required']">{{ t('errorMessages.weightRequired', 'Weight is required') }}</span>
+          <span *ngIf="form.get('weightKg')?.errors?.['min']">{{ t('errorMessages.weightMin', 'Weight must be at least 0') }}</span>
+        </div>
+      </div>
+
+      <!-- Pieces -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.pieces', 'Pieces') }} <span class="text-red-500">*</span>
+        </label>
+        <input pInputText id="pieces" type="number" formControlName="pieces"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.pieces', 'eg- 1')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="form.get('pieces')?.invalid && form.get('pieces')?.touched" class="text-red-500 text-sm mt-1">
+          <span *ngIf="form.get('pieces')?.errors?.['required']">{{ t('errorMessages.piecesRequired', 'Pieces is required') }}</span>
+          <span *ngIf="form.get('pieces')?.errors?.['min']">{{ t('errorMessages.piecesMin', 'Pieces must be at least 1') }}</span>
+        </div>
+      </div>
+
+      <!-- Skills (multi-select lazy dropdown) -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">{{ t('label.skills', 'Skills') }}</label>
+        <app-lazy-multiselect-dropdown
+          id="skills"
+          formControlName="skills"
+          [endpoint]="skillsEndpoint"
+          [payload]="skillsPayload"
+          optionLabel="codeValue"
+          optionValue="id"
+          labelField="codeValue"
+          [placeholder]="t('placeholder.selectSkill', 'Select skill')"
+          [selectedOptionsData]="selectedSkillOptions"
+          [readonly]="isReadOnly"
+          [disabled]="isReadOnly"
+          (optionSelect)="onSkillsSelect($event)"
+          (valueChange)="onSkillsChange($event)"
+          class="w-full">
+        </app-lazy-multiselect-dropdown>
+      </div>
+
+      <!-- Used In -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.usedIn', 'Used In') }} <span class="text-red-500">*</span>
+        </label>
+        <app-lazy-dropdown
+          [endpoint]="usedInEndpoint"
+          [payload]="usedInPayload"
+          optionLabel="codeValue"
+          optionValue="id"
+          labelField="codeValue"
+          [readonly]="isReadOnly"
+          [value]="form.get('usedInId')?.value"
+          [selectedOptionData]="selectedUsedInOption"
+          [placeholder]="t('placeholder.selectUsedIn', 'Select Used In')"
+          (valueChange)="onUsedInChange($event)"
+          (optionSelect)="onUsedInSelect($event)">
+        </app-lazy-dropdown>
+        <div *ngIf="form.get('usedInId')?.invalid && form.get('usedInId')?.touched" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.usedInRequired', 'Used In is required') }}
+        </div>
+      </div>
+
+      <!-- Remarks -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">{{ t('label.remarks', 'Remarks') }}</label>
+        <input pInputText id="remarks" type="text" formControlName="remarks"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.enterRemark', 'Enter Remark')"
+          [readonly]="isReadOnly" />
+      </div>
+
+      <!-- Description -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">{{ t('label.description', 'Description') }}</label>
+        <input pInputText id="articleDescription" type="text" formControlName="articleDescription"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.enterDescription', 'Enter Description')"
+          [readonly]="isReadOnly" />
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 2: DIMENSION
+  ═══════════════════════════════════════════════════════════ -->
+  <div class="card w-full mt-3 p-6">
+    <h3 class="text-lg font-semibold mb-4 text-primary">{{ t('group.dimension', 'Dimension') }}</h3>
+    <div class="grid grid-cols-12 gap-4">
+
+      <!-- Length -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.length', 'Length') }} <span class="text-red-500">*</span>
+        </label>
+        <input pInputText id="dimensionLength" type="number" step="any" formControlName="dimensionLength"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.length', 'eg- 60')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="form.get('dimensionLength')?.invalid && form.get('dimensionLength')?.touched" class="text-red-500 text-sm mt-1">
+          <span *ngIf="form.get('dimensionLength')?.errors?.['required']">{{ t('errorMessages.lengthRequired', 'Length is required') }}</span>
+          <span *ngIf="form.get('dimensionLength')?.errors?.['min']">{{ t('errorMessages.lengthMin', 'Length must be at least 0') }}</span>
+        </div>
+      </div>
+
+      <!-- Width -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.width', 'Width') }} <span class="text-red-500">*</span>
+        </label>
+        <input pInputText id="dimensionWidth" type="number" step="any" formControlName="dimensionWidth"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.width', 'eg- 40')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="form.get('dimensionWidth')?.invalid && form.get('dimensionWidth')?.touched" class="text-red-500 text-sm mt-1">
+          <span *ngIf="form.get('dimensionWidth')?.errors?.['required']">{{ t('errorMessages.widthRequired', 'Width is required') }}</span>
+          <span *ngIf="form.get('dimensionWidth')?.errors?.['min']">{{ t('errorMessages.widthMin', 'Width must be at least 0') }}</span>
+        </div>
+      </div>
+
+      <!-- Height -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.height', 'Height') }} <span class="text-red-500">*</span>
+        </label>
+        <input pInputText id="dimensionHeight" type="number" step="any" formControlName="dimensionHeight"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.height', 'eg- 35')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="form.get('dimensionHeight')?.invalid && form.get('dimensionHeight')?.touched" class="text-red-500 text-sm mt-1">
+          <span *ngIf="form.get('dimensionHeight')?.errors?.['required']">{{ t('errorMessages.heightRequired', 'Height is required') }}</span>
+          <span *ngIf="form.get('dimensionHeight')?.errors?.['min']">{{ t('errorMessages.heightMin', 'Height must be at least 0') }}</span>
+        </div>
+      </div>
+
+      <!-- Dimension Unit -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.dimensionUnit', 'Dimension Unit') }}
+        </label>
+        <app-lazy-dropdown
+          [endpoint]="uomEndpoint"
+          [payload]="dimensionUomPayload"
+          optionLabel="label"
+          optionValue="value"
+          labelField="label"
+          [responseTransform]="uomResponseTransform"
+          [readonly]="isReadOnly"
+          [value]="form.get('dimensionUom')?.value"
+          [selectedOptionData]="selectedDimensionUomOption"
+          [placeholder]="t('placeholder.selectUnit', 'Select unit')"
+          (valueChange)="onDimensionUomChange($event)"
+          (optionSelect)="onDimensionUomSelect($event)">
+        </app-lazy-dropdown>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 3: VOLUME
+  ═══════════════════════════════════════════════════════════ -->
+  <div class="card w-full mt-3 p-6" formGroupName="volumeGroup">
+    <h3 class="text-lg font-semibold mb-4 text-primary">{{ t('group.volume', 'Volume') }}</h3>
+
+    <!-- Cross-field mismatch error -->
+    <div *ngIf="volumeGroup.errors?.['volumeMismatch'] && (volumeGroup.get('volumeWithPacking')?.touched || volumeGroup.get('volumeWithoutPacking')?.touched)"
+      class="mb-3 rounded-md bg-red-50 border border-red-200 px-4 py-2 text-red-700 text-sm">
+      {{ t('errorMessages.volumeMismatch', 'Volume with packing cannot be less than volume without packing') }}
+    </div>
+
+    <div class="grid grid-cols-12 gap-4">
+
+      <!-- Volume Without Packing -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.volumeWithoutPacking', 'Volume Without Packing') }} <span class="text-red-500">*</span>
+        </label>
+        <input pInputText id="volumeWithoutPacking" type="number" step="any" formControlName="volumeWithoutPacking"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.volumeWithoutPacking', 'eg- 0.08')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="volumeGroup.get('volumeWithoutPacking')?.invalid && volumeGroup.get('volumeWithoutPacking')?.touched" class="text-red-500 text-sm mt-1">
+          <span *ngIf="volumeGroup.get('volumeWithoutPacking')?.errors?.['required']">{{ t('errorMessages.volumeWithoutPackingRequired', 'Volume without packing is required') }}</span>
+          <span *ngIf="volumeGroup.get('volumeWithoutPacking')?.errors?.['min']">{{ t('errorMessages.volumeWithoutPackingMin', 'Must be at least 0') }}</span>
+        </div>
+      </div>
+
+      <!-- Volume With Packing -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.volumeWithPacking', 'Volume With Packing') }} <span class="text-red-500">*</span>
+        </label>
+        <input pInputText id="volumeWithPacking" type="number" step="any" formControlName="volumeWithPacking"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.volumeWithPacking', 'eg- 0.1')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="volumeGroup.get('volumeWithPacking')?.invalid && volumeGroup.get('volumeWithPacking')?.touched" class="text-red-500 text-sm mt-1">
+          <span *ngIf="volumeGroup.get('volumeWithPacking')?.errors?.['required']">{{ t('errorMessages.volumeWithPackingRequired', 'Volume with packing is required') }}</span>
+          <span *ngIf="volumeGroup.get('volumeWithPacking')?.errors?.['min']">{{ t('errorMessages.volumeWithPackingMin', 'Must be at least 0') }}</span>
+        </div>
+      </div>
+
+      <!-- Volume Unit -->
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">
+          {{ t('label.volumeUnit', 'Volume Unit') }}
+        </label>
+        <app-lazy-dropdown
+          [endpoint]="uomEndpoint"
+          [payload]="volumeUomPayload"
+          optionLabel="label"
+          optionValue="value"
+          labelField="label"
+          [responseTransform]="uomResponseTransform"
+          [readonly]="isReadOnly"
+          [value]="volumeGroup.get('volumeUom')?.value"
+          [selectedOptionData]="selectedVolumeUomOption"
+          [placeholder]="t('placeholder.selectVolumeUnit', 'Select volume unit')"
+          (valueChange)="onVolumeUomChange($event)"
+          (optionSelect)="onVolumeUomSelect($event)">
+        </app-lazy-dropdown>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 4: OTHER INFORMATION
+  ═══════════════════════════════════════════════════════════ -->
+  <div class="card w-full mt-3 p-6">
+    <h3 class="text-lg font-semibold mb-4 text-primary">{{ t('group.otherInformation', 'Other Information') }}</h3>
+
+    <!-- Checkboxes row -->
+    <div class="flex flex-wrap gap-6 mb-6">
+      <div class="flex items-center gap-2">
+        <p-checkbox formControlName="deinstallationRequired" [binary]="true" inputId="deinstallationRequired" [disabled]="isReadOnly"></p-checkbox>
+        <label for="deinstallationRequired" class="cursor-pointer font-medium">{{ t('label.deinstallationRequired', 'Deinstallation Required') }}</label>
+      </div>
+      <div class="flex items-center gap-2">
+        <p-checkbox formControlName="installationRequired" [binary]="true" inputId="installationRequired" [disabled]="isReadOnly"></p-checkbox>
+        <label for="installationRequired" class="cursor-pointer font-medium">{{ t('label.installationRequired', 'Installation Required') }}</label>
+      </div>
+      <div class="flex items-center gap-2">
+        <p-checkbox formControlName="isActive" [binary]="true" inputId="isActive" [disabled]="isReadOnly"></p-checkbox>
+        <label for="isActive" class="cursor-pointer font-medium">{{ t('label.isActive', 'Is Active') }}</label>
+      </div>
+      <div class="flex items-center gap-2">
+        <p-checkbox formControlName="fragile" [binary]="true" inputId="fragile" [disabled]="isReadOnly"></p-checkbox>
+        <label for="fragile" class="cursor-pointer font-medium">{{ t('label.fragile', 'Fragile') }}</label>
+      </div>
+      <div class="flex items-center gap-2">
+        <p-checkbox formControlName="cratingRequired" [binary]="true" inputId="cratingRequired" [disabled]="isReadOnly"></p-checkbox>
+        <label for="cratingRequired" class="cursor-pointer font-medium">{{ t('label.cratingRequired', 'Crating Required') }}</label>
+      </div>
+    </div>
+
+    <!-- Conditional: Deinstallation fields -->
+    <div *ngIf="showDeinstallFields" class="grid grid-cols-12 gap-4 mb-4">
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">{{ t('label.deinstallationEffortHrs', 'Deinstallation Effort (Hrs)') }}</label>
+        <input pInputText id="deinstallationEffortHrs" type="number" step="any" formControlName="deinstallationEffortHrs"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.deinstallationEffortHrs', 'eg 0')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="form.get('deinstallationEffortHrs')?.errors?.['min'] && form.get('deinstallationEffortHrs')?.touched" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.deinstallationEffortMin', 'Deinstallation effort must be at least 0') }}
+        </div>
+      </div>
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">{{ t('label.deinstallationCost', 'Deinstallation Cost') }}</label>
+        <input pInputText id="deinstallationCost" type="number" formControlName="deinstallationCost"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.deinstallationCost', 'e.g. 0')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="form.get('deinstallationCost')?.errors?.['min'] && form.get('deinstallationCost')?.touched" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.deinstallationCostMin', 'Deinstallation cost must be at least 0') }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Conditional: Installation fields -->
+    <div *ngIf="showInstallFields" class="grid grid-cols-12 gap-4 mb-4">
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">{{ t('label.installationCostPerUnit', 'Installation Cost Per Unit') }}</label>
+        <input pInputText id="installationCostPerUnit" type="number" formControlName="installationCostPerUnit"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.installationCostPerUnit', 'e.g. 0')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="form.get('installationCostPerUnit')?.errors?.['min'] && form.get('installationCostPerUnit')?.touched" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.installationCostMin', 'Installation cost must be at least 0') }}
+        </div>
+      </div>
+      <div class="form-field col-span-3">
+        <label class="block font-medium mb-2">{{ t('label.installationEffortHrs', 'Installation Effort (Hrs)') }}</label>
+        <input pInputText id="installationEffortHrs" type="number" step="any" formControlName="installationEffortHrs"
+          class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem] px-3 py-2"
+          [placeholder]="t('placeholder.installationEffortHrs', 'e.g. 0')"
+          [readonly]="isReadOnly" />
+        <div *ngIf="form.get('installationEffortHrs')?.errors?.['min'] && form.get('installationEffortHrs')?.touched" class="text-red-500 text-sm mt-1">
+          {{ t('errorMessages.installationEffortMin', 'Installation effort must be at least 0') }}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Packing Materials ─────────────────────────────────── -->
+    <p-divider></p-divider>
+    <div class="flex items-center justify-between mb-3">
+      <h4 class="font-semibold text-base">{{ t('label.packingMaterials', 'Packing Materials') }}</h4>
+      <button *ngIf="!isReadOnly"
+        pButton type="button"
+        icon="pi pi-plus"
+        class="p-button-sm p-button-outlined"
+        [label]="t('buttons.addRow', 'Add Row')"
+        [disabled]="editingRowIndex() !== null"
+        (click)="addPackingRow()">
+      </button>
+    </div>
+
+    <!-- Packing Materials Sortable Filter Table with Inline Edit -->
+    <app-sortable-filter-table
+      *ngIf="packingMaterials.length > 0"
+      [data]="packingTableRows"
+      [columns]="packingColumns"
+      [cellTemplates]="{
+        itemName: itemCellTpl,
+        consigneeCountryName: countryCellTpl,
+        requiredUom: uomCellTpl,
+        requiredQty: qtyCellTpl,
+        remarks: remarksCellTpl
+      }"
+      [actionTemplate]="packingActionsTemplate"
+      [actionHeader]="t('label.actions', 'Actions')"
+      [frozenActionColumn]="true"
+      [rowsVisible]="10">
+    </app-sortable-filter-table>
+
+    <!-- Empty state -->
+    <div *ngIf="packingMaterials.length === 0"
+      class="text-center py-8 text-gray-400 border border-dashed rounded-lg">
+      <i class="pi pi-box text-3xl mb-2 block"></i>
+      <p class="text-sm mb-2">{{ t('common.noPackingMaterials', 'No packing materials added yet.') }}</p>
+      <button *ngIf="!isReadOnly" pButton type="button" icon="pi pi-plus" class="p-button-sm p-button-text"
+        [label]="t('buttons.addFirst', 'Add First Row')"
+        [disabled]="editingRowIndex() !== null"
+        (click)="addPackingRow()">
+      </button>
+    </div>
+
+    <!-- ── Cell Templates for Inline Edit inside Sortable Filter Table ── -->
+    <!-- Item Cell -->
+    <ng-template #itemCellTpl let-row let-origIdx="origIdx">
+      <div *ngIf="editingRowIndex() === origIdx && editRowForm; else viewItem">
+        <app-lazy-dropdown
+          [endpoint]="itemEndpoint"
+          [payload]="itemPayload"
+          optionLabel="nameCode"
+          optionValue="id"
+          labelField="nameCode"
+          [value]="editRowForm.get('itemId')?.value"
+          [selectedOptionData]="editRowItemOption"
+          [placeholder]="t('placeholder.selectItem', 'Select item')"
+          [appendToBody]="true"
+          (valueChange)="onEditRowItemChange($event)"
+          (optionSelect)="onEditRowItemSelect($event)">
+        </app-lazy-dropdown>
+        <div *ngIf="editRowForm.get('itemId')?.invalid && editRowForm.get('itemId')?.touched" class="text-red-500 text-xs mt-1">
+          {{ t('errorMessages.itemRequired', 'Item is required') }}
+        </div>
+      </div>
+      <ng-template #viewItem>
+        <span class="font-medium text-gray-800">{{ row.itemName || '-' }}</span>
+      </ng-template>
+    </ng-template>
+
+    <!-- Consignee Country Cell -->
+    <ng-template #countryCellTpl let-row let-origIdx="origIdx">
+      <div *ngIf="editingRowIndex() === origIdx && editRowForm; else viewCountry">
+        <app-lazy-dropdown
+          [endpoint]="countryEndpoint"
+          [payload]="countryPayload"
+          optionLabel="nameCode"
+          optionValue="id"
+          labelField="nameCode"
+          [value]="editRowForm.get('consigneeCountryId')?.value"
+          [selectedOptionData]="editRowCountryOption"
+          [placeholder]="t('placeholder.selectCountry', 'Select country')"
+          [appendToBody]="true"
+          (valueChange)="onEditRowCountryChange($event)"
+          (optionSelect)="onEditRowCountrySelect($event)">
+        </app-lazy-dropdown>
+      </div>
+      <ng-template #viewCountry>
+        <span>{{ row.consigneeCountryName || '-' }}</span>
+      </ng-template>
+    </ng-template>
+
+    <!-- Item UOM Cell -->
+    <ng-template #uomCellTpl let-row let-origIdx="origIdx">
+      <div *ngIf="editingRowIndex() === origIdx && editRowForm; else viewUom">
+        <input pInputText type="text"
+          [value]="editRowForm.get('requiredUom')?.value || ''"
+          class="w-full text-sm min-h-[2.25rem] px-2 py-1 bg-gray-100 rounded border border-gray-300"
+          [placeholder]="t('placeholder.autoFilled', 'Auto-filled')" readonly />
+      </div>
+      <ng-template #viewUom>
+        <span>{{ row.requiredUom || '-' }}</span>
+      </ng-template>
+    </ng-template>
+
+    <!-- Required Qty Cell -->
+    <ng-template #qtyCellTpl let-row let-origIdx="origIdx">
+      <div *ngIf="editingRowIndex() === origIdx && editRowForm; else viewQty" [formGroup]="editRowForm">
+        <input pInputText type="number" formControlName="requiredQty"
+          class="w-full text-sm min-h-[2.25rem] px-2 py-1 rounded border border-gray-300"
+          [placeholder]="t('placeholder.requiredQty', 'Qty')" />
+        <div *ngIf="editRowForm.get('requiredQty')?.invalid && editRowForm.get('requiredQty')?.touched" class="text-red-500 text-xs mt-1">
+          <span *ngIf="editRowForm.get('requiredQty')?.errors?.['required']">{{ t('errorMessages.requiredQtyRequired', 'Required') }}</span>
+          <span *ngIf="editRowForm.get('requiredQty')?.errors?.['min']">{{ t('errorMessages.requiredQtyMin', 'Min 1') }}</span>
+        </div>
+      </div>
+      <ng-template #viewQty>
+        <span class="font-semibold">{{ row.requiredQty }}</span>
+      </ng-template>
+    </ng-template>
+
+    <!-- Remarks Cell -->
+    <ng-template #remarksCellTpl let-row let-origIdx="origIdx">
+      <div *ngIf="editingRowIndex() === origIdx && editRowForm; else viewRemarks" [formGroup]="editRowForm">
+        <input pInputText type="text" formControlName="remarks"
+          class="w-full text-sm min-h-[2.25rem] px-2 py-1 rounded border border-gray-300"
+          [placeholder]="t('placeholder.enterRemarks', 'Remarks')" />
+      </div>
+      <ng-template #viewRemarks>
+        <span class="text-gray-600">{{ row.remarks || '-' }}</span>
+      </ng-template>
+    </ng-template>
+
+    <!-- Action Buttons Template -->
+    <ng-template #packingActionsTemplate let-row let-origIdx="origIdx">
+      <!-- Edit Mode Actions -->
+      <div *ngIf="editingRowIndex() === origIdx && editRowForm; else viewActions" class="flex items-center justify-center gap-1">
+        <button pButton type="button" icon="pi pi-check"
+          class="p-button-sm p-button-rounded p-button-text p-button-success"
+          [pTooltip]="t('buttons.confirm', 'Confirm')"
+          tooltipPosition="top"
+          (click)="confirmEdit()">
+        </button>
+        <button pButton type="button" icon="pi pi-times"
+          class="p-button-sm p-button-rounded p-button-text p-button-secondary"
+          [pTooltip]="t('buttons.cancel', 'Cancel')"
+          tooltipPosition="top"
+          (click)="cancelEdit()">
+        </button>
+      </div>
+      <!-- View Mode Actions -->
+      <ng-template #viewActions>
+        <div class="flex items-center justify-center gap-1">
+          <button *ngIf="!isReadOnly" pButton type="button" icon="pi pi-pencil"
+            class="p-button-rounded p-button-text p-button-sm p-button-info"
+            [pTooltip]="t('buttons.edit', 'Edit')"
+            tooltipPosition="top"
+            [disabled]="editingRowIndex() !== null"
+            (click)="startEditRow(origIdx)">
+          </button>
+          <button *ngIf="!isReadOnly" pButton type="button" icon="pi pi-trash"
+            class="p-button-rounded p-button-text p-button-sm p-button-danger"
+            [pTooltip]="t('buttons.delete', 'Delete')"
+            tooltipPosition="top"
+            [disabled]="editingRowIndex() !== null"
+            (click)="deletePackingRow(origIdx)">
+          </button>
+        </div>
+      </ng-template>
+    </ng-template>
+
+  </div>
+</form>
+
+<!-- ══════════════════════════════════════════════════════════
+     STICKY ACTION BAR
+═══════════════════════════════════════════════════════════ -->
+<div class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+  <div class="sticky-actions-left flex gap-2">
+    <button pButton type="button" (click)="onCancel()" icon="pi pi-arrow-left" class="p-button-primary"
+      [label]="t('buttons.cancel', 'Cancel')"></button>
+    <button *ngIf="!isReadOnly" pButton type="button" (click)="onReset()" icon="pi pi-refresh" class="p-button-primary"
+      [label]="t('buttons.reset', 'Reset')"></button>
+  </div>
+  <div *ngIf="!isReadOnly" class="sticky-actions-right flex gap-2">
+    <button pButton type="button" (click)="onSubmit()" icon="pi pi-save" class="p-button-primary"
+      [label]="addEditType === 'Save' ? t('buttons.save', 'Save') : t('buttons.update', 'Update')">
+    </button>
+  </div>
+</div>

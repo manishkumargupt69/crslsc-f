@@ -8,13 +8,13 @@
     [class.open]="isOpen"
     (click)="toggleDropdown()">
 
-    <span #valueRef class="lazy-dropdown-value" [class.placeholder]="!selectedOption"
+    <span #valueRef class="lazy-dropdown-value" [class.placeholder]="!hasDisplayValue"
       (wheel)="onValueWheel($event, valueRef)">
-      {{ selectedOption ? getSelectedLabel() : placeholder }}
+      {{ hasDisplayValue ? getSelectedLabel() : placeholder }}
     </span>
 
     <div class="lazy-dropdown-icons">
-      <i *ngIf="selectedOption && showClear && !disabled && !readonly" class="pi pi-times clear-icon" (click)="clearSelection($event)"></i>
+      <i *ngIf="hasDisplayValue && showClear && !disabled && !readonly" class="pi pi-times clear-icon" (click)="clearSelection($event)"></i>
       <i *ngIf="!disabled && !readonly" class="pi pi-chevron-down arrow-icon" [class.rotated]="isOpen && !openAbove" [class.rotated-up]="isOpen && openAbove"></i>
     </div>
   </div>

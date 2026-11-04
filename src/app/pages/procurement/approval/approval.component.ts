@@ -492,9 +492,9 @@ export class ApprovalComponent implements OnInit, OnDestroy {
         include: {
           department: { select: { id: true, nameCode: true, name: true } },
           store: { select: { id: true, storeName: true } },
-          itemGroup: { select: { id: true, nameCode: true, itemGroupName: true } },
           materialRequestDetails: {
             include: {
+              itemGroup: { select: { id: true, nameCode: true, itemGroupName: true } },
               itemSubGroup: { select: { id: true, nameCode: true, itemSubGroupName: true } },
               item: { select: { id: true, nameCode: true, itemCode: true, uom: true, itemName: true, itemDescription: true } }
             }
@@ -546,6 +546,7 @@ export class ApprovalComponent implements OnInit, OnDestroy {
               id: m.id,
               itemName: m.itemName || m.item?.nameCode || m.item?.itemName || 'Unknown Item',
               requiredQty: m.requestedQty ?? m.requiredQty ?? 0,
+              requestedQty: m.requestedQty ?? m.requiredQty ?? 0,
               availableQty: m.availableQty ?? m.stockQty ?? 0,
               approvedQty: m.approvedQty || (m.requestedQty ?? m.requiredQty ?? 0),
               itemGroupId: m.itemGroupId ?? detail.itemGroupId ?? null,
@@ -557,6 +558,7 @@ export class ApprovalComponent implements OnInit, OnDestroy {
               uom: m.uom ?? m.item?.uom ?? null
             }));
             this.validateJobSheetMaterials();
+            this.resolveMissingItemGroups(this.jobSheetMaterials);
             return;
           }
 
@@ -602,6 +604,7 @@ export class ApprovalComponent implements OnInit, OnDestroy {
                   id: m.id,
                   itemName,
                   requiredQty,
+                  requestedQty: m.requestedQty ?? m.requiredQty ?? 0,
                   availableQty,
                   approvedQty,
                   itemGroupId: m.itemGroupId ?? detail.itemGroupId ?? null,
@@ -614,6 +617,7 @@ export class ApprovalComponent implements OnInit, OnDestroy {
                 };
               });
               this.validateJobSheetMaterials();
+              this.resolveMissingItemGroups(this.jobSheetMaterials);
             },
             error: () => {
               this.loadingJobSheetDetails = false;
@@ -627,6 +631,7 @@ export class ApprovalComponent implements OnInit, OnDestroy {
                   id: m.id,
                   itemName,
                   requiredQty,
+                  requestedQty: m.requestedQty ?? m.requiredQty ?? 0,
                   availableQty,
                   approvedQty,
                   itemGroupId: m.itemGroupId ?? detail.itemGroupId ?? null,
@@ -639,13 +644,14 @@ export class ApprovalComponent implements OnInit, OnDestroy {
                 };
               });
               this.validateJobSheetMaterials();
+              this.resolveMissingItemGroups(this.jobSheetMaterials);
             }
           });
         },
         error: (err) => {
           this.loadingJobSheetDetails = false;
           this.showJobSheetApprovalDialog = false;
-          this.utilityService.showError('Failed to fetch Material Request details.');
+          this.utilityService.showError(this.t('errorMessages.failedToFetchMaterialRequestDetails', 'Failed to fetch Material Request details.'));
         }
       });
     } else {
@@ -1167,6 +1173,35 @@ export class ApprovalComponent implements OnInit, OnDestroy {
     this.currentJobSheetRow = null;
   }
 
+  private resolveMissingItemGroups(materialsList: any[]): void {
+    const missingGroupIds = Array.from(new Set(
+      materialsList
+        .filter((m: any) => m?.itemGroupId && !(m?.itemGroup?.nameCode || m?.itemGroup?.itemGroupName))
+        .map((m: any) => m.itemGroupId)
+    )) as string[];
+
+    if (missingGroupIds.length === 0) return;
+
+    const payload = missingGroupIds.length === 1
+      ? { filters: { id: missingGroupIds[0] }, select: { id: true, nameCode: true, itemGroupName: true } }
+      : { filters: { id: { in: missingGroupIds } }, select: { id: true, nameCode: true, itemGroupName: true } };
+
+    this.jobSheetService.searchItemGroups(payload).subscribe({
+      next: (igRes: any) => {
+        const groupItems = igRes?.data?.data || igRes?.data || (Array.isArray(igRes) ? igRes : []);
+        const groupMap = new Map<string, any>(groupItems.map((g: any) => [g.id, g]));
+        this.jobSheetMaterials.forEach((mat: any) => {
+          if (mat.itemGroupId && (!mat.itemGroup || (!mat.itemGroup.nameCode && !mat.itemGroup.itemGroupName))) {
+            const resolved = groupMap.get(mat.itemGroupId);
+            if (resolved) {
+              mat.itemGroup = resolved;
+            }
+          }
+        });
+      }
+    });
+  }
+
   openRaisePrModal(material: any): void {
     const row = this.currentJobSheetRow;
     const today = new Date();
@@ -1183,40 +1218,73 @@ export class ApprovalComponent implements OnInit, OnDestroy {
       this.prPrefillBranchOption = null;
     }
 
-    // Item Group from the clicked material or row
-    if (material?.itemGroupId && (material?.itemGroup?.nameCode || material?.itemGroup?.itemGroupName)) {
-      this.prPrefillItemGroupId = material.itemGroupId;
-      this.prPrefillItemGroupOption = { id: material.itemGroupId, nameCode: material.itemGroup.nameCode || material.itemGroup.itemGroupName };
-    } else if (row?.itemGroupId && (row?.itemGroup?.nameCode || row?.itemGroupName)) {
-      this.prPrefillItemGroupId = row.itemGroupId;
-      this.prPrefillItemGroupOption = { id: row.itemGroupId, nameCode: row.itemGroup?.nameCode || row.itemGroupName };
-    } else {
-      this.prPrefillItemGroupId = null;
-      this.prPrefillItemGroupOption = null;
-    }
+    // Pre-build one detail row transformed for the existing PR form format
+    if ((material?.itemSubGroupId || material?.itemSubGroup?.id) && (material?.itemId || material?.item?.id)) {
+      const subGroupId = material.itemSubGroupId || material.itemSubGroup?.id;
+      const itemId = material.itemId || material.item?.id;
+      const subGroupName = material.itemSubGroup?.nameCode || material.itemSubGroup?.itemSubGroupName || null;
+      const itemName = material.item?.nameCode || material.item?.itemName || material.itemName || null;
+      const itemCode = material.item?.itemCode ?? material.itemCode ?? null;
+      const uom = material.item?.uom ?? material.uom ?? null;
+      const preferredVendorId = material.item?.preferredVendorId ?? null;
+      const qty = material.requestedQty ?? material.requiredQty ?? null;
 
-    // Pre-build one detail row from the clicked material
-    if (material?.itemSubGroupId && material?.itemId) {
       this.prPrefillDetails = [{
-        itemSubGroupId: material.itemSubGroupId,
-        itemId: material.itemId,
-        itemCode: material.item?.itemCode ?? null,
-        uom: material.item?.uom ?? material.uom ?? null,
-        preferredVendorId: material.item?.preferredVendorId ?? null,
-        qty: material.requiredQty ?? null,
+        itemSubGroupId: subGroupId,
+        itemId: itemId,
+        itemCode: itemCode,
+        uom: uom,
+        preferredVendorId: preferredVendorId,
+        qty: qty,
         estimatedCost: null,
-        itemSubGroup: material.itemSubGroup
-          ? { id: material.itemSubGroup.id, nameCode: material.itemSubGroup.nameCode }
+        itemSubGroup: subGroupId
+          ? { id: subGroupId, nameCode: subGroupName || '' }
           : null,
-        item: material.item
-          ? { id: material.item.id, nameCode: material.item.nameCode, itemCode: material.item.itemCode, uom: material.item.uom, preferredVendorId: material.item.preferredVendorId }
+        item: itemId
+          ? { id: itemId, nameCode: itemName || '', itemCode: itemCode, uom: uom, preferredVendorId: preferredVendorId }
           : null
       }];
     } else {
       this.prPrefillDetails = [];
     }
 
-    this.showRaisePrModal = true;
+    // Pick target Item Group from material (materialRequestDetails) or row
+    const targetGroupId = material?.itemGroupId || row?.itemGroupId || null;
+    const targetGroupName = material?.itemGroup?.nameCode || material?.itemGroup?.itemGroupName || material?.itemGroupName
+      || row?.itemGroup?.nameCode || row?.itemGroupName || null;
+
+    if (targetGroupId) {
+      this.prPrefillItemGroupId = targetGroupId;
+
+      if (targetGroupName) {
+        this.prPrefillItemGroupOption = { id: targetGroupId, nameCode: targetGroupName };
+        this.showRaisePrModal = true;
+      } else {
+        // Resolve item group name first so the existing PR form receives the complete option during its initialization
+        this.jobSheetService.searchItemGroups({
+          filters: { id: targetGroupId },
+          select: { id: true, nameCode: true, itemGroupName: true }
+        }).subscribe({
+          next: (res: any) => {
+            const group = res?.data?.data?.[0] || res?.data?.[0] || (Array.isArray(res) ? res[0] : null);
+            const resolvedName = group?.nameCode || group?.itemGroupName || '';
+            this.prPrefillItemGroupOption = { id: targetGroupId, nameCode: resolvedName };
+            if (material) {
+              material.itemGroup = group || { id: targetGroupId, nameCode: resolvedName };
+            }
+            this.showRaisePrModal = true;
+          },
+          error: () => {
+            this.prPrefillItemGroupOption = { id: targetGroupId, nameCode: '' };
+            this.showRaisePrModal = true;
+          }
+        });
+      }
+    } else {
+      this.prPrefillItemGroupId = null;
+      this.prPrefillItemGroupOption = null;
+      this.showRaisePrModal = true;
+    }
   }
 
   closeRaisePrModal(): void {

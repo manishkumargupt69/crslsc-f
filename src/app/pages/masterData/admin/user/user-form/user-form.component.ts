@@ -67,6 +67,11 @@ export class UserFormComponent implements OnInit {
     { label: this.t('label.vendorTeam', 'Vendor Team'), value: 'VENDORTEAM' }
   ];
 
+  readonly allowedLoginOptions: { label: string; value: boolean }[] = [
+    { label: this.t('label.yes', 'Yes'), value: true },
+    { label: this.t('label.no', 'No'), value: false }
+  ];
+
   userForm!: FormGroup;
   branchOptionsByRow: SelectOption[][] = [];
   roleOptionsByRow: SelectOption[][] = [];
@@ -137,6 +142,7 @@ export class UserFormComponent implements OnInit {
       userId: ['', Validators.required],
       dob: [null],
       pwdHash: ['', Validators.required],
+      allowedLogin: [true, Validators.required],
       departmentId: [null, Validators.required],
       stateId: [null, Validators.required],
       cityId: [null, Validators.required],
@@ -352,6 +358,7 @@ export class UserFormComponent implements OnInit {
       userId: data?.userId || '',
       dob: this.toDateValue(data?.dob || data?.dateOfBirth),
       pwdHash: '',
+      allowedLogin: data?.allowedLogin !== undefined && data?.allowedLogin !== null ? Boolean(data?.allowedLogin) : true,
       departmentId: data?.departmentId || null,
       stateId: data?.stateId || null,
       cityId: data?.cityId || null,
@@ -1038,6 +1045,7 @@ export class UserFormComponent implements OnInit {
       return;
     }
     this.userForm.reset({
+      allowedLogin: true,
       userVendor: [],
       userCustomer: []
     });
@@ -1060,6 +1068,7 @@ export class UserFormComponent implements OnInit {
       stateId: raw.stateId,
       cityId: raw.cityId,
       postalCodeId: raw.postalCodeId,
+      allowedLogin: typeof raw.allowedLogin === 'boolean' ? raw.allowedLogin : (raw.allowedLogin !== null && raw.allowedLogin !== undefined ? Boolean(raw.allowedLogin) : true),
       userVendor: Array.isArray(raw.userVendor) ? raw.userVendor.filter(Boolean) : [],
       userCustomer: Array.isArray(raw.userCustomer) ? raw.userCustomer.filter(Boolean) : [],
       userCompany: (raw.userCompany || []).map((row: any) => ({

@@ -2,11 +2,17 @@
   [(visible)]="visible"
   [modal]="true"
   [header]="title"
-  [style]="{ width: '99vw', height: '99vh' }"
+  [style]="computedDialogStyle"
   [maximizable]="true"
   [resizable]="true"
+  [draggable]="draggable"
+  [keepInViewport]="keepInViewport"
+  [appendTo]="appendTo"
   (onShow)="onShow()"
   (onHide)="onHide()"
+  (onResizeEnd)="onMapContainerResize()"
+  (onMaximize)="onMapContainerResize()"
+  (onDragEnd)="onMapContainerResize()"
   styleClass="dynamic-map-viewer-dialog">
 
   <div class="dynamic-map-viewer-summary" *ngIf="mode === 'route' && showRouteSummary">
@@ -57,6 +63,21 @@
 
     <div class="dynamic-map-viewer-map">
       <div #mapContainer class="dynamic-map-canvas"></div>
+      <!-- Floating Vehicle Indicator -->
+      <div
+        *ngIf="vehicleMarker && hasValidVehicleMarker"
+        class="dynamic-map-vehicle-floating-card"
+        (click)="focusVehicle()"
+        title="Click to locate vehicle on map">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <i class="pi pi-truck text-blue-600 font-bold text-sm"></i>
+          <span class="font-bold text-xs text-gray-800">{{ vehicleMarker.vehicleNumber || 'Vehicle' }}</span>
+        </div>
+        <div *ngIf="vehicleMarker.address" class="text-[11px] text-gray-600 truncate max-w-[240px] mt-0.5" [title]="vehicleMarker.address">
+          {{ vehicleMarker.address }}
+        </div>
+      </div>
     </div>
   </div>
 

@@ -17,6 +17,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { UtilityService } from '@/layout/service/utility.service';
 import { environment } from 'src/environment/environment';
+import { TranslationService } from '@/core/i18n/translation.service';
 import {
   SupportTicketAssigneeWorkload,
   SupportTicketDashboardData,
@@ -68,6 +69,8 @@ interface SelectOption {
   encapsulation: ViewEncapsulation.None
 })
 export class SupportTicketDashboardComponent implements OnInit {
+  private readonly translationService = inject(TranslationService);
+  readonly t = this.translationService.translate.bind(this.translationService);
   private readonly dashboardService = inject(SupportTicketDashboardService);
   private readonly operationService = inject(OperationService);
   private readonly processService = inject(ProcessService);
@@ -88,10 +91,12 @@ export class SupportTicketDashboardComponent implements OnInit {
     department: 'department/search-department'
   };
 
-  readonly scopeOptions = [
-    { label: 'Self', value: 'SELF', icon: 'pi pi-user' },
-    { label: 'Team', value: 'TEAM', icon: 'pi pi-users' }
-  ];
+  get scopeOptions() {
+    return [
+      { label: this.t('label.self', 'Self'), value: 'SELF', icon: 'pi pi-user' },
+      { label: this.t('label.team', 'Team'), value: 'TEAM', icon: 'pi pi-users' }
+    ];
+  }
 
   readonly filterForm = this.fb.group({
     scope: this.fb.nonNullable.control<'SELF' | 'TEAM'>('SELF'),
@@ -143,7 +148,7 @@ export class SupportTicketDashboardComponent implements OnInit {
       },
       error: (error) => {
         this.isLoading = false;
-        this.utilityService.showError(error?.error?.message || 'Failed to load ticket dashboard.');
+        this.utilityService.showError(error?.error?.message || this.t('errorMessages.failedToLoadDashboard', 'Failed to load ticket dashboard.'));
       }
     });
   }
@@ -394,10 +399,10 @@ export class SupportTicketDashboardComponent implements OnInit {
 
   private buildMetricCards(data: SupportTicketDashboardData): DashboardMetricCard[] {
     return [
-      { label: 'Total Tickets', value: data.summary.total, helper: `${data.summary.open + data.summary.inProgress} active`, icon: 'pi pi-ticket', accentClass: 'accent-total' },
-      { label: 'Within SLA', value: `${data.summary.withinSlaRate}%`, helper: `${data.summary.breached} breached`, icon: 'pi pi-shield', accentClass: 'accent-sla' },
-      { label: 'Avg Response', value: `${data.summary.avgFirstResponseMinutes} min`, helper: 'Response time', icon: 'pi pi-bolt', accentClass: 'accent-response' },
-      { label: 'Avg Resolution', value: `${data.summary.avgResolutionHours} hrs`, helper: `${data.summary.overdue} overdue`, icon: 'pi pi-check-circle', accentClass: 'accent-resolution' }
+      { label: this.t('label.totalTickets', 'Total Tickets'), value: data.summary.total, helper: `${data.summary.open + data.summary.inProgress} ${this.t('label.active', 'active')}`, icon: 'pi pi-ticket', accentClass: 'accent-total' },
+      { label: this.t('label.withinSla', 'Within SLA'), value: `${data.summary.withinSlaRate}%`, helper: `${data.summary.breached} ${this.t('label.breached', 'breached')}`, icon: 'pi pi-shield', accentClass: 'accent-sla' },
+      { label: this.t('label.avgResponse', 'Avg Response'), value: `${data.summary.avgFirstResponseMinutes} min`, helper: this.t('label.responseTime', 'Response time'), icon: 'pi pi-bolt', accentClass: 'accent-response' },
+      { label: this.t('label.avgResolution', 'Avg Resolution'), value: `${data.summary.avgResolutionHours} hrs`, helper: `${data.summary.overdue} ${this.t('label.overdue', 'overdue')}`, icon: 'pi pi-check-circle', accentClass: 'accent-resolution' }
     ];
   }
 
@@ -463,8 +468,8 @@ export class SupportTicketDashboardComponent implements OnInit {
     this.trendChartData = {
       labels: data.weeklyTrend.map((item) => item.label),
       datasets: [
-        { label: 'Created', data: data.weeklyTrend.map((item) => item.created), backgroundColor: '#06b6d4', borderRadius: 8, borderSkipped: false },
-        { label: 'Resolved', data: data.weeklyTrend.map((item) => item.resolved), backgroundColor: '#84cc16', borderRadius: 8, borderSkipped: false }
+        { label: this.t('label.created', 'Created'), data: data.weeklyTrend.map((item) => item.created), backgroundColor: '#06b6d4', borderRadius: 8, borderSkipped: false },
+        { label: this.t('label.resolved', 'Resolved'), data: data.weeklyTrend.map((item) => item.resolved), backgroundColor: '#84cc16', borderRadius: 8, borderSkipped: false }
       ]
     };
 

@@ -1,4 +1,4 @@
-import { Component, ElementRef, effect, inject, viewChild, ViewChild, OnInit, OnDestroy, Signal, ChangeDetectorRef, HostListener } from '@angular/core';
+import { Component, ElementRef, effect, inject, viewChild, ViewChild, OnInit, OnDestroy, Signal, ChangeDetectorRef, HostListener, NgZone } from '@angular/core';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { StyleClassModule } from 'primeng/styleclass';
@@ -27,8 +27,6 @@ import { DEFAULT_LANGUAGE_CODE } from '@/core/i18n/default-language';
 import { GlobalService } from '@/pages/masterData/global/global.service';
 import { SessionContextService } from '@/core/session/session-context.service';
 
-import { BrandService } from '@/core/services/brand.service';
-
 @Component({
     selector: '[app-topbar]',
     standalone: true,
@@ -36,13 +34,10 @@ import { BrandService } from '@/core/services/brand.service';
     template: ` <div class="layout-topbar-start topbar-start-shell">
             <div class="topbar-start-left">
                 <a class="flex justify-center align-center" [routerLink]="[dashboardUrl]">
-                    <span *ngIf="brand.hasLogo()" class="flex items-center h-[34px] max-w-[150px]">
-                        <img [src]="brand.logoUrl()" [alt]="brand.appName() || 'Logo'" class="h-full w-auto max-w-[150px] object-contain" />
+                    <span class="flex justify-center align-center w-[34px] h-[34px] rounded-[50%] overflow-hidden bg-white">
+                        <img src="images/csrlsc-image/favicon.png" alt="CSRLSC Design Logo" class="w-full h-full object-contain scale-75" />
                     </span>
-                    <span *ngIf="!brand.hasLogo()" class="flex justify-center align-center w-[34px] h-[34px] rounded-[10px] overflow-hidden bg-white/10 backdrop-blur border border-orange-500/50 shadow-sm">
-                        <span *ngIf="brand.appName()" class="text-orange-400 font-black text-xs">{{ brand.appName().slice(0, 2) }}</span>
-                        <span *ngIf="!brand.appName()" class="w-3.5 h-3.5 rounded-sm border border-orange-400/80 bg-orange-500/30"></span>
-                    </span>
+ 
                 </a>
                 <a #menuButton class="layout-menu-button" (click)="onMenuButtonClick()" [attr.aria-label]="'Toggle Navigation Menu'">
                     <i class="pi pi-chevron-right desktop-menu-icon"></i>
@@ -77,7 +72,7 @@ import { BrandService } from '@/core/services/brand.service';
             <div class="layout-topbar-actions-end">
                 <ul class="layout-topbar-items">
                     <li ngi>
-                        <marquee *ngIf="selectedCompany.length" class="selected-company" [pTooltip]="tr('label.company', 'Company')" style="font-weight: 500; display: flex; align-items: center; font-size: 1rem">
+                        <marquee *ngIf="selectedCompany?.length" class="selected-company" [pTooltip]="tr('label.company', 'Company')" style="font-weight: 500; display: flex; align-items: center; font-size: 1rem">
                             <i class="pi pi-building" style="font-size: 0.7rem;">&nbsp;&nbsp;</i>{{ selectedCompany }}
                         </marquee>
                         <span class="selected-company" [pTooltip]="tr('label.userName', 'User Name')" style="font-size: 0.8rem">
@@ -93,7 +88,7 @@ import { BrandService } from '@/core/services/brand.service';
                     <li>
                         <!-- Client Logo Trigger -->
                         <a #desktopUserTrigger *ngIf="hasClientLogo" (click)="toggleUserMenu($event)" style="width: auto; border-radius: var(--app-radius-md); background-color: var(--topbar-bg); display: flex; align-items: center; justify-content: center;" class="cursor-pointer">
-                            <img [src]="clientLogoUrl" loading="lazy" (error)="onLogoImageError()" alt="client-logo" class="w-fill max-w-[100px] h-full object-contain rounded-md cursor-pointer" />
+                            <img [src]="clientLogoUrl" crossorigin="anonymous" loading="lazy" (load)="onLogoImageLoad()" (error)="onLogoImageError()" alt="client-logo" class="w-fill max-w-[100px] h-full object-contain rounded-md cursor-pointer" />
                         </a>
 
                         <!-- Generic User Icon Trigger (Fallback when no client logo) -->
@@ -117,7 +112,7 @@ import { BrandService } from '@/core/services/brand.service';
                 </div>
                 <div class="min-w-0 flex-1">
                     <div class="font-semibold text-sm truncate text-gray-800">{{ userName || tr('common.user', 'User') }}</div>
-                    <div *ngIf="clientName.length" class="text-xs text-gray-500 truncate flex items-center gap-1 mt-0.5">
+                    <div *ngIf="clientName?.length" class="text-xs text-gray-500 truncate flex items-center gap-1 mt-0.5">
                         <i class="pi pi-building text-xs"></i>
                         <span>{{ clientName }}</span>
                     </div>
@@ -868,7 +863,6 @@ export class AppTopbar implements OnInit, OnDestroy {
     readonly defaultProfileImage = '/images/default-image.png';
     layoutService = inject(LayoutService);
     auth = inject(AuthService);
-    readonly brand = inject(BrandService);
 
     get dashboardUrl(): string {
         return this.auth.isVendor() ? '/dashboards/vendor-dashboard' : '/dashboards/analytics';
@@ -879,6 +873,8 @@ export class AppTopbar implements OnInit, OnDestroy {
     globalService = inject(GlobalService);
     private sessionCtx = inject(SessionContextService);
     private cdr = inject(ChangeDetectorRef);
+    private ngZone = inject(NgZone);
+    private profileImageSub?: Subscription;
     clientLogoUrl: string = '';
     hasClientLogo: boolean = false;
     quickCode: any[] = [];
@@ -908,6 +904,7 @@ export class AppTopbar implements OnInit, OnDestroy {
     currentDate: string = '';
     private timerId!: number;
     private hasTriedProfileImageRefresh = false;
+    private hasRetriedClientLogo = false;
 
     // ─── Default Company / Branch State ───────────────────────────────────────
     defaultCompanyId: string = '';
@@ -955,9 +952,12 @@ export class AppTopbar implements OnInit, OnDestroy {
 
     ngOnInit() {
         this.updateTime();
-        this.timerId = window.setInterval(() => {
-            this.updateTime();
-        }, 1000);
+        this.ngZone.runOutsideAngular(() => {
+            this.timerId = window.setInterval(() => {
+                this.updateTime();
+                this.cdr.markForCheck();
+            }, 1000);
+        });
         this.fetchLanguage();
         this.financialYear();
         this.FetchCompany();
@@ -971,19 +971,29 @@ export class AppTopbar implements OnInit, OnDestroy {
         this.loadClientLogo();
     }
 
-    loadClientLogo(): void {
+    private resolveLogoUrl(path: string): string {
+        const cleanPath = String(path).trim().replace(/\\/g, '/');
+        if (/^https?:\/\//i.test(cleanPath)) {
+            return cleanPath;
+        }
 
+        const apiBase = environment.baseUrls.api.endsWith('/') ? environment.baseUrls.api : `${environment.baseUrls.api}/`;
+        return new URL(cleanPath.replace(/^\/+/, ''), apiBase).toString();
+    }
+
+    loadClientLogo(forceRefresh = false): void {
         this.hasClientLogo = false;
         try {
-            const userDataStr = sessionStorage.getItem('userData') || localStorage.getItem('userData');
+            const userDataStr = sessionStorage.getItem('userData');
 
             let userData: any = null;
             if (userDataStr) {
-                userData = JSON.parse(userDataStr);
+                try {
+                    userData = JSON.parse(userDataStr);
+                } catch (error) {
+                    console.error('[ClientLogo] Failed to parse stored userData:', error);
+                }
             }
-
-            const clientId = userData?.clientId || this.loginInfo?.userData?.clientId;
-
 
             const fetchLogoForPath = (logoPath: string) => {
                 if (!logoPath) {
@@ -995,45 +1005,30 @@ export class AppTopbar implements OnInit, OnDestroy {
                 const cachedExpiry = sessionStorage.getItem('cachedClientLogoUrlExpiry');
                 const cachedPath = sessionStorage.getItem('cachedClientLogoPath');
 
-                if (cachedUrl && cachedExpiry && cachedPath === logoPath && Date.now() < Number(cachedExpiry)) {
+                if (!forceRefresh && cachedUrl && cachedPath === logoPath && (!cachedExpiry || Date.now() < Number(cachedExpiry))) {
                     this.clientLogoUrl = cachedUrl;
                     this.hasClientLogo = true;
                     this.cdr.detectChanges();
                     return;
                 }
 
-                this.globalService.getClientLogoSignedUrl(logoPath).subscribe({
-                    next: (res: any) => {
-                        const signedUrl = res?.data?.signedUrl || res?.signedUrl;
-                        if (signedUrl) {
-                            this.clientLogoUrl = signedUrl;
-                            this.hasClientLogo = true;
-
-                            // Cache the signed URL for 15 minutes (900,000 milliseconds)
-                            sessionStorage.setItem('cachedClientLogoUrl', signedUrl);
-                            sessionStorage.setItem('cachedClientLogoUrlExpiry', String(Date.now() + 900000));
-                            sessionStorage.setItem('cachedClientLogoPath', logoPath);
-
-                            this.cdr.detectChanges();
-                        } else {
-                            console.warn('[ClientLogo] API returned success but signedUrl key was missing/falsy.');
-                        }
-                    },
-                    error: (err: any) => {
-                        console.error('[ClientLogo] Error fetching signed URL:', err);
-                        this.hasClientLogo = false;
-                        this.cdr.detectChanges();
-                    }
-                });
+                const logoUrl = this.resolveLogoUrl(logoPath);
+                this.clientLogoUrl = logoUrl;
+                this.hasClientLogo = true;
+                sessionStorage.setItem('cachedClientLogoUrl', logoUrl);
+                sessionStorage.setItem('cachedClientLogoUrlExpiry', String(Date.now() + 900000));
+                sessionStorage.setItem('cachedClientLogoPath', logoPath);
+                this.cdr.detectChanges();
             };
 
-            // If we already have the logo path in storage, load it immediately
-            const logoPath = userData?.client?.logoPath || userData?.logoPath;
-
+            const logoPath = userData?.client?.logo;
             if (logoPath) {
                 fetchLogoForPath(logoPath);
+            } else {
+                console.warn('[ClientLogo] sessionStorage userData.client.logo is empty.');
             }
         } catch (e) {
+            console.error('[ClientLogo] Failed to load client logo:', e);
             this.hasClientLogo = false;
         }
     }
@@ -1044,6 +1039,7 @@ export class AppTopbar implements OnInit, OnDestroy {
         clearInterval(this.timerId);
         this.crossTabLangSub?.unsubscribe();
         this.routerSub?.unsubscribe();
+        this.profileImageSub?.unsubscribe();
     }
 
     private updateTime(): void {
@@ -1072,9 +1068,10 @@ export class AppTopbar implements OnInit, OnDestroy {
         private commonService: CommonFunctionService,
         public roleManagementService: RoleManagementService
     ) {
-        this.commonService.profileImage$.subscribe((url) => {
+        this.profileImageSub = this.commonService.profileImage$.subscribe((url) => {
             this.profileImageUrl = url;
             this.hasTriedProfileImageRefresh = false;
+            this.cdr.markForCheck();
         });
 
         effect(() => {
@@ -1544,7 +1541,21 @@ export class AppTopbar implements OnInit, OnDestroy {
         });
     }
 
-    onLogoImageError() {
+    onLogoImageLoad(): void {
+        this.hasRetriedClientLogo = false;
+    }
+
+    onLogoImageError(): void {
+        console.error('[ClientLogo] Logo image failed to load:', this.clientLogoUrl);
+        sessionStorage.removeItem('cachedClientLogoUrl');
+        sessionStorage.removeItem('cachedClientLogoUrlExpiry');
+        sessionStorage.removeItem('cachedClientLogoPath');
+        sessionStorage.removeItem('cachedClientLogoData');
+        if (!this.hasRetriedClientLogo) {
+            this.hasRetriedClientLogo = true;
+            this.loadClientLogo(true);
+            return;
+        }
         this.hasClientLogo = false;
         this.cdr.detectChanges();
     }

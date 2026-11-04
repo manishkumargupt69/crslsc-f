@@ -63,8 +63,7 @@ export class PlaybackBarComponent implements OnChanges {
   }
 
   onPlayPause(): void {
-    if (!this.session) {
-      this.playClicked.emit();
+    if (!this.session || this.session.points.length === 0) {
       return;
     }
 
@@ -131,7 +130,9 @@ export class PlaybackBarComponent implements OnChanges {
   }
 
   getCurrentSpeed(): string {
-    return this.progressData?.point ? `${this.progressData.point.speed} km/h` : '-- km/h';
+    if (!this.progressData?.point) return '-- km/h';
+    const rounded = Math.round(Number(this.progressData.point.speed) || 0);
+    return `${rounded} km/h`;
   }
 
   getEventSeverity(): 'success' | 'warn' | 'danger' | 'secondary' {

@@ -1,14 +1,15 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { TranslationService } from '@/core/i18n/translation.service';
 
 @Component({
   selector: 'app-hub-management-landing',
   standalone: true,
   template: `
     <div class="hub-landing">
-      <h1>Welcome to Hub Management</h1>
-      <p>Select a process from the navigation above to get started.</p>
+      <h1>{{ t('info.hubWelcome', 'Welcome to Hub Management') }}</h1>
+      <p>{{ t('info.hubSelectProcess', 'Select a process from the navigation above to get started.') }}</p>
       <ul>
-        <li>Receipt, Loading, Inventory, Freight Conversion, Bay Transfer, Collection Summary, Failed Delivery</li>
+        <li>{{ t('info.hubProcessList', 'Receipt, Loading, Inventory, Freight Conversion, Bay Transfer, Collection Summary, Failed Delivery') }}</li>
       </ul>
     </div>
   `,
@@ -41,4 +42,7 @@ import { Component } from '@angular/core';
     }
   `]
 })
-export class HubManagementLandingComponent {}
+export class HubManagementLandingComponent {
+  private translationService = inject(TranslationService);
+  readonly t = this.translationService.translate.bind(this.translationService);
+}

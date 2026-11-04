@@ -1,70 +1,582 @@
 <div class="consignment-note-list-container">
+  <div class="flex items-center gap-2 mb-3 min-w-0 w-full" *ngIf="statusFilterOptions.length > 1">
+    <div class="flex-1 min-w-0">
+      <app-quick-filter [options]="statusFilterOptions" [activeValue]="activeStatusFilter"
+        (filterChange)="onStatusFilterChange($event)">
+      </app-quick-filter>
+    </div>
+  </div>
+
   <app-master-list [printConfig]="printConfig" [tableKey]="'CONSIGNMENT-NOTE'" [rowData]="rowData"
+    [tableHeight]="'calc(100dvh - 11rem)'"
     [columnDefs]="columnDefs" [defaultColDef]="defaultColDef" [gridOptions]="gridOptions" [totalItems]="totalItems"
     [page]="lastPayload.page" [limit]="lastPayload.limit" [showActionToolbar]="true" [showGlobalSearch]="true"
     [showExportButtons]="true" [showPagination]="true" [exportFn]="exportFn" (payloadChange)="onTablePayload($event)"
     (selectionChange)="onSelectionChange($event)" [showView]="showView" [showAdd]="showAdd" [showEdit]="showEdit"
     [showDelete]="showDelete" [moduleName]="moduleName" [componentName]="componentName" (add)="addData()"
     (edit)="editData($event)" (view)="viewData($event)" (delete)="confirmDelete($event)" [button1Show]="showConfirmCn"
-    [button1Enable]="enableConfirm" [button1Label]="'Confirm CN'" [button1Icon]="'pi pi-check'"
-    [button1Tooltip]="'Confirm CN'" (button1Function)="confirmCn($event)"
+    [button1Enable]="enableConfirm" [button1Label]="t('buttons.confirmCn', 'Confirm CN')" [button1Icon]="'pi pi-check'"
+    [button1Tooltip]="t('tooltips.confirmCn', 'Confirm CN')" (button1Function)="confirmCn($event)"
     [button2Show]="showPrintGhuLabel"
-    [button2Label]="'Print GHU Label'" 
+    [button2Label]="t('buttons.printLabel', 'Print Label')" 
     [button2Icon]="'pi pi-print'"
-    [button2Tooltip]="'Print GHU Label'" 
+    [button2Tooltip]="t('tooltips.printLabel', 'Print Label')" 
     (button2Function)="printGhuLabel($event)"
-    >
+    [button3Show]="showDepsButton"
+    [button3Label]="t('buttons.deps', 'DEPS')"
+    [button3Icon]="'pi pi-exclamation-triangle'"
+    [button3Tooltip]="t('tooltips.deps', 'DEPS')"
+    (button3Function)="openCnDeps($event)"
+    [button4Show]="showAddTrip"
+    [button4Label]="t('buttons.addTrip', 'Add Trip')"
+    [button4Icon]="'pi pi-plus'"
+    [button4Tooltip]="t('tooltips.addTrip', 'Add Trip')"
+    (button4Function)="addTrip($event)"
+    [button5Show]="showAddToExistingTrip"
+    [button5Label]="t('buttons.addToExistingTrip', 'Add to Existing Trip')"
+    [button5Icon]="'pi pi-plus-circle'"
+    [button5Tooltip]="t('tooltips.addToExistingTrip', 'Add to Existing Trip')"
+    [button5Enable]="enableAddToExistingTrip"
+    (button5Function)="openAddToExistingTripPopup($event)"
+    [button6Show]="showTrackButton"
+    [button6Enable]="enableTrack"
+    [button6Label]="t('buttons.visibility', 'Visibility')"
+    [button6Icon]="'pi pi-map-marker'"
+    [button6Tooltip]="t('tooltips.trackCn', 'Track Consignment')"
+    (button6Function)="trackCn()"
+    [button7Show]="showDueTripButton"
+    [button7Enable]="true"
+    [button7Label]="t('buttons.dueTrip', 'Due Trip')"
+    [button7Icon]="isDueTripFilterActive ? 'pi pi-filter-fill' : 'pi pi-filter'"
+    [button7Tooltip]="isDueTripFilterActive ? t('tooltips.clearDueTrip', 'Clear Due Trip filter') : t('tooltips.dueTrip', 'Filter CNs with Due Trip')"
+    [button7Class]="isDueTripFilterActive ? 'p-button-warning' : ''"
+    (button7Function)="toggleDueTripFilter()"
+  >
   </app-master-list>
 </div>
 
 <p-dialog *ngIf="showPrintAllSelection" [(visible)]="showPrintAllSelection" [header]="t('dialogs.selectAllLabelsToPrint', 'Select Labels to Print')" [modal]="true" appendTo="body" [style]="{width: '600px', zIndex: 99999}" [baseZIndex]="99999">
-    <div style="margin-bottom: 15px;">
-        <p-table #dtPrintAll [value]="printAllSerialsList" styleClass="p-datatable-sm p-datatable-gridlines" [scrollable]="true" scrollHeight="300px" [globalFilterFields]="['serial', 'ghuName']">
-            <ng-template pTemplate="caption">
-                <div style="display: flex; justify-content: flex-end; width: 100%;">
-                    <p-iconfield>
-                        <p-inputicon styleClass="pi pi-search" />
-                        <input pInputText type="text" placeholder="Search by GHU Name or Serial No..."
-                            (input)="dtPrintAll.filterGlobal($any($event.target).value, 'contains')" style="width: 300px;" />
-                    </p-iconfield>
-                </div>
-            </ng-template>
-            <ng-template pTemplate="header">
-                <tr>
-                    <th style="width: 3rem; text-align: center;">
-                        <p-checkbox [binary]="true" [(ngModel)]="selectAllPrintAll" [ngModelOptions]="{standalone: true}" (onChange)="toggleAllPrintAll()"></p-checkbox>
-                    </th>
-                    <th style="width: 4rem; text-align: center;">SL No</th>
-                    <th>GHU Name</th>
-                    <th>Serial No</th>
-                </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-item let-i="rowIndex">
-                <tr>
-                    <td style="text-align: center;">
-                        <p-checkbox [binary]="true" [(ngModel)]="item.selected" [ngModelOptions]="{standalone: true}" (onChange)="checkAllPrintAllStatus()"></p-checkbox>
-                    </td>
-                    <td style="text-align: center;">{{i + 1}}</td>
-                    <td>{{item.ghuName}}</td>
-                    <td>{{item.serial}}</td>
-                </tr>
-            </ng-template>
-            <ng-template pTemplate="emptymessage">
-                <tr>
-                    <td colspan="4" style="text-align: center;">No GHU Labels available to print.</td>
-                </tr>
-            </ng-template>
-        </p-table>
-    </div>
-    <ng-template pTemplate="footer">
-        <button pButton type="button" label="Cancel" icon="pi pi-times" class="p-button-text" (click)="showPrintAllSelection = false"></button>
-        <button pButton type="button" label="Print Selected" icon="pi pi-print" class="p-button-success" (click)="confirmPrintAll()"></button>
-    </ng-template>
+  <div style="margin-bottom: 15px;">
+    <p-table #dtPrintAll [value]="printAllSerialsList" styleClass="p-datatable-sm p-datatable-gridlines" [scrollable]="true" scrollHeight="300px" [globalFilterFields]="['serial', 'ghuName']">
+      <ng-template pTemplate="caption">
+        <div style="display: flex; justify-content: flex-end; width: 100%;">
+          <p-iconfield>
+            <p-inputicon styleClass="pi pi-search" />
+            <input pInputText type="text" [placeholder]="t('placeholder.searchGhuOrSerial', 'Search by GHU Name or Serial No...')"
+              (input)="dtPrintAll.filterGlobal($any($event.target).value, 'contains')" style="width: 300px;" />
+          </p-iconfield>
+        </div>
+      </ng-template>
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width: 3rem; text-align: center;">
+            <p-checkbox [binary]="true" [(ngModel)]="selectAllPrintAll" [ngModelOptions]="{standalone: true}" (onChange)="toggleAllPrintAll()"></p-checkbox>
+          </th>
+          <th style="width: 4rem; text-align: center;">{{ t('label.slNo', 'SL No') }}</th>
+          <th>{{ t('label.ghuName', 'GHU Name') }}</th>
+          <th>{{ t('label.serialNo', 'Serial No') }}</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-item let-i="rowIndex">
+        <tr>
+          <td style="text-align: center;">
+            <p-checkbox [binary]="true" [(ngModel)]="item.selected" [ngModelOptions]="{standalone: true}" (onChange)="checkAllPrintAllStatus()"></p-checkbox>
+          </td>
+          <td style="text-align: center;">{{ i + 1 }}</td>
+          <td>{{ item.ghuName }}</td>
+          <td>{{ item.serial }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="4" style="text-align: center;">{{ t('info.noGhuLabelsAvailable', 'No GHU Labels available to print.') }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" class="p-button-text" (click)="showPrintAllSelection = false"></button>
+    <button pButton type="button" [label]="t('buttons.printSelected', 'Print Selected')" icon="pi pi-print" class="p-button-success" (click)="confirmPrintAll()"></button>
+  </ng-template>
 </p-dialog>
 
 <app-print-preview-modal
   *ngIf="showPrintAllPreview"
   [(visible)]="showPrintAllPreview"
   [rawHtml]="rawPrintAllHtml"
-  [config]="{ print: true, dialogHeader: t('buttons.print', 'Print') + ' All GHU Labels', endPoint: '' }">
+  [autoPrint]="true"
+  [config]="{ print: true, autoPrint: true, dialogHeader: t('buttons.print', 'Print') + ' All GHU Labels', endPoint: '' }">
 </app-print-preview-modal>
+
+<!-- Reusable Shared Cell Templates for Sortable Tables -->
+<ng-template #seqTpl let-row let-rowIndex="rowIndex">
+  <span class="text-xs text-gray-500 dark:text-gray-400 font-mono">{{ rowIndex + 1 }}</span>
+</ng-template>
+
+<ng-template #ghuSerialTpl let-row>
+  <span class="inline-flex items-center font-mono font-semibold text-gray-800 dark:text-gray-100 bg-surface-100 dark:bg-surface-800 px-2 py-0.5 rounded border border-surface-200 dark:border-surface-700 text-xs">
+    {{ row.serialNo }}
+  </span>
+</ng-template>
+
+<ng-template #ghuActionTpl let-item>
+  <div class="flex justify-center items-center">
+    <button type="button" class="p-button p-component p-button-icon-only p-button-danger p-button-sm h-7 w-7"
+      [pTooltip]="t('buttons.damagePilferage', 'Damage / Pilferage')"
+      (click)="openMarkDepsDialog(item)">
+      <i class="p-button-icon pi pi-exclamation-triangle" style="font-size: 0.8rem;"></i>
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #locationEventTpl let-row>
+  <div class="leading-tight">
+    <span class="font-medium text-xs text-gray-800 dark:text-gray-200">{{ row.incidentEvent || '-' }}</span>
+    <span *ngIf="row.incidentLocation" class="text-[11px] text-gray-500 dark:text-gray-400 block">&#64; {{ row.incidentLocation }}</span>
+  </div>
+</ng-template>
+
+<ng-template #incidentDateTimeTpl let-row>
+  <span class="text-xs text-gray-700 dark:text-gray-300">{{ row.incidentDateTime ? (row.incidentDateTime | date:'dd-MMM-yyyy hh:mm a') : '-' }}</span>
+</ng-template>
+
+<ng-template #incidentReportingDateTimeTpl let-row>
+  <span class="text-xs text-gray-600 dark:text-gray-400">{{ row.incidentReportingDateTime ? (row.incidentReportingDateTime | date:'dd-MMM-yyyy hh:mm a') : '-' }}</span>
+</ng-template>
+
+<ng-template #depsTypeTpl let-row>
+  <span class="px-2 py-0.5 rounded text-[11px] font-semibold tracking-wide inline-block"
+    [ngClass]="row.depsType === 'Damage' ? 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300 border border-red-200 dark:border-red-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 border border-amber-200 dark:border-amber-800'">
+    {{ row.depsType }}
+  </span>
+</ng-template>
+
+<ng-template #damageSeverityTpl let-row>
+  <span class="text-xs font-semibold"
+    [ngClass]="row.damageSeverity === 'Major' || row.damageSeverity === 'Severe' ? 'text-red-600 dark:text-red-400' : (row.damageSeverity === 'Moderate' ? 'text-amber-600 dark:text-amber-400' : 'text-blue-600 dark:text-blue-400')">
+    {{ row.damageSeverity }}
+  </span>
+</ng-template>
+
+<ng-template #imagesTpl let-row>
+  <div class="flex gap-1 flex-wrap justify-center items-center">
+    <ng-container *ngFor="let imgUrl of row.images">
+      <div class="block border border-surface-200 dark:border-surface-700 rounded p-0.5 hover:bg-surface-100 dark:hover:bg-surface-700 cursor-pointer transition-colors shadow-xs" (click)="activeHistoryImage = imgUrl">
+        <img [src]="imgUrl" alt="DEPS Incident" class="w-6 h-6 object-cover rounded" />
+      </div>
+    </ng-container>
+    <span *ngIf="!row.images?.length" class="text-gray-400 text-xs">-</span>
+  </div>
+</ng-template>
+
+<!-- CN DEPS Dialog (GHU list + CN-wise DEPS History) -->
+<p-dialog [(visible)]="showCnDepsPopup" [modal]="true" [draggable]="true" [resizable]="true" position="top" appendTo="body"
+  [style]="{ width: '92vw', maxWidth: '1200px' }">
+
+  <ng-template pTemplate="header">
+    <div class="flex items-center justify-between w-full pr-6">
+      <div class="flex items-center gap-2">
+        <i class="pi pi-shield text-primary text-xl"></i>
+        <span class="text-base font-bold text-gray-800 dark:text-gray-100">
+          {{ t('dialogs.cnDepsDetails', 'Consignment Note DEPS Details') }}
+        </span>
+        <span *ngIf="selectedCnNumber" class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-primary-50 text-primary-700 border border-primary-200 dark:bg-primary-900/30 dark:text-primary-300 dark:border-primary-800">
+          {{ selectedCnNumber }}
+        </span>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2.5 py-0.5 rounded-full font-medium bg-surface-100 dark:bg-surface-800 text-surface-700 dark:text-surface-300 border border-surface-200 dark:border-surface-700">
+          <i class="pi pi-box mr-1 text-primary"></i>{{ cnGhuSerialList.length }} {{ t('label.serials', 'Serials') }}
+        </span>
+        <span class="px-2.5 py-0.5 rounded-full font-medium border"
+          [ngClass]="cnDepsHistoryList.length ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800' : 'bg-surface-100 text-surface-600 border-surface-200 dark:bg-surface-800 dark:text-surface-300 dark:border-surface-700'">
+          <i class="pi pi-history mr-1"></i>{{ cnDepsHistoryList.length }} {{ t('label.incidents', 'Incidents') }}
+        </span>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="p-1">
+    <div *ngIf="loadingCnDeps" class="flex justify-center p-6">
+      <i class="pi pi-spin pi-spinner text-3xl text-primary"></i>
+    </div>
+
+    <div *ngIf="!loadingCnDeps" class="flex flex-col gap-3">
+      <!-- Section 1: GHU Label Serials Table -->
+      <div class="bg-surface-0 dark:bg-surface-900 rounded-lg border border-surface-200 dark:border-surface-700 p-2.5 shadow-xs">
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center gap-2">
+            <i class="pi pi-box text-primary text-sm"></i>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 m-0">{{ t('label.ghuList', 'GHU & Label Serials') }}</h4>
+            <span class="text-[11px] font-semibold px-1.5 py-0.2 rounded-full bg-surface-100 text-surface-600 dark:bg-surface-800 dark:text-surface-300">
+              {{ cnGhuSerialList.length }}
+            </span>
+          </div>
+        </div>
+        <app-sortable-filter-table
+          [data]="cnGhuSerialList"
+          [columns]="ghuTableColumns"
+          [actionTemplate]="ghuActionTpl"
+          [actionHeader]="t('label.action', 'Action')"
+          actionColumnWidth="75px"
+          [cellTemplates]="{ seq: seqTpl, serialNo: ghuSerialTpl }"
+          [rowsVisible]="3"
+          [download]="false"
+          [emptyMessage]="t('info.noGhuLabelsAvailable', 'No GHU Labels available.')">
+        </app-sortable-filter-table>
+      </div>
+
+      <!-- Section 2: CN-Wise DEPS History Table -->
+      <div class="bg-surface-0 dark:bg-surface-900 rounded-lg border border-surface-200 dark:border-surface-700 p-2.5 shadow-xs">
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center gap-2">
+            <i class="pi pi-history text-amber-600 text-sm"></i>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 m-0">{{ t('label.cnWiseDepsHistory', 'CN Wise DEPS History') }}</h4>
+            <span class="text-[11px] font-semibold px-1.5 py-0.2 rounded-full bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800">
+              {{ cnDepsHistoryList.length }}
+            </span>
+          </div>
+        </div>
+        <app-sortable-filter-table
+          [data]="cnDepsHistoryList"
+          [columns]="historyTableColumns"
+          [cellTemplates]="{
+          seq: seqTpl,
+          locationEvent: locationEventTpl,
+          incidentDateTime: incidentDateTimeTpl,
+          incidentReportingDateTime: incidentReportingDateTimeTpl,
+          depsType: depsTypeTpl,
+          damageSeverity: damageSeverityTpl,
+          images: imagesTpl
+          }"
+          [rowsVisible]="3"
+          [download]="false"
+          [emptyMessage]="t('empty.history', 'No history records found.')">
+        </app-sortable-filter-table>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end pt-1">
+      <button pButton type="button" [label]="t('buttons.close', 'Close')" icon="pi pi-times" class="p-button-outlined p-button-sm px-4" (click)="showCnDepsPopup = false"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Mark Damage / Pilferage Dialog (DEPS) — matching trip execution -->
+<p-dialog [visible]="showDepsDialog" [modal]="true" [closable]="!isMarkingDamage" [draggable]="true" [resizable]="true" position="top" appendTo="body"
+  [style]="{ width: '88vw', maxWidth: '1150px' }"
+  (visibleChange)="showDepsDialog = $event" (onHide)="closeDamageDialog()">
+
+  <ng-template pTemplate="header">
+    <div class="flex items-center gap-2">
+      <i class="pi pi-exclamation-triangle text-red-500 text-lg"></i>
+      <span class="text-base font-bold text-gray-800 dark:text-gray-100">
+        {{ t('dialogs.markDeps', 'DEPS Incident') }}
+      </span>
+      <span *ngIf="selectedGhuForDamage" class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800">
+        {{ selectedGhuForDamage }}
+      </span>
+    </div>
+  </ng-template>
+
+  <div class="p-1">
+    <!-- Form Card -->
+    <div class="bg-surface-50 dark:bg-surface-800/40 rounded-lg border border-surface-200 dark:border-surface-700 p-2.5 mb-2.5">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div class="form-field">
+          <label class="form-label text-xs font-semibold text-gray-700 dark:text-gray-300">{{ t('label.docNumber', 'Doc Number') }}</label>
+          <input pInputText [value]="selectedCnForDamage" [disabled]="true" class="w-full p-inputtext-sm" />
+        </div>
+
+        <div class="form-field">
+          <label class="form-label text-xs font-semibold text-gray-700 dark:text-gray-300">{{ t('label.ghuNumber', 'GHU Number') }} <span class="text-red-500">*</span></label>
+          <input pInputText [(ngModel)]="selectedGhuForDamage" [disabled]="isGhuFieldDisabled"
+            [placeholder]="t('placeholder.enterGhuNumber', 'Enter GHU Number')"
+            [ngClass]="{ 'ng-invalid ng-dirty': isGhuNumberBlank(selectedGhuForDamage) }"
+            class="w-full p-inputtext-sm font-mono" />
+          <small class="text-red-500 block text-xs mt-0.5" *ngIf="isGhuNumberBlank(selectedGhuForDamage)">
+            {{ t('errorMessages.ghuNumberRequired', 'GHU Number is required to save DEPS case.') }}
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label text-xs font-semibold text-gray-700 dark:text-gray-300">{{ t('label.depsType', 'Type') }} <span class="text-red-500">*</span></label>
+          <p-dropdown [ngModel]="depsType" (ngModelChange)="onDepsTypeChange($event)"
+            [options]="[{label: 'Damage', value: 'Damage'}, {label: 'Pilferage', value: 'Pilferage'}]"
+            optionLabel="label" optionValue="value" [placeholder]="t('placeholder.selectDepsType', 'Select Type')"
+            appendTo="body" styleClass="w-full p-inputtext-sm">
+          </p-dropdown>
+        </div>
+
+        <div class="form-field" (click)="updateMaxDate()">
+          <label class="form-label text-xs font-semibold text-gray-700 dark:text-gray-300">{{ t('label.incidentDate', 'Incident Date') }} <span class="text-red-500">*</span></label>
+          <p-datepicker [(ngModel)]="damageDialogData.incidentDateTime" [showTime]="true"
+            [showIcon]="true" dateFormat="dd-M-yy" [maxDate]="maxDate" [showOnFocus]="false" [hourFormat]="'12'"
+            [placeholder]="t('placeholder.selectDate', 'Select Date & Time')" appendTo="body" class="w-full" styleClass="w-full p-inputtext-sm"
+            (onShow)="updateMaxDate()">
+          </p-datepicker>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label text-xs font-semibold text-gray-700 dark:text-gray-300">{{ t('label.incidentType', 'Incident Type') }} <span class="text-red-500">*</span></label>
+          <app-lazy-dropdown [(ngModel)]="damageDialogData.damageType"
+            [endpoint]="quickCodeUrl" [payload]="depsTypePayload"
+            optionLabel="codeValue" optionValue="codeValue"
+            [placeholder]="t('placeholder.selectType', 'Select Type')">
+          </app-lazy-dropdown>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label text-xs font-semibold text-gray-700 dark:text-gray-300">{{ t('label.severity', 'Severity') }} <span class="text-red-500">*</span></label>
+          <app-lazy-dropdown [(ngModel)]="damageDialogData.damageSeverity"
+            [endpoint]="quickCodeUrl" [payload]="depsSeverityPayload"
+            optionLabel="codeValue" optionValue="codeValue"
+            [placeholder]="t('placeholder.selectSeverity', 'Select Severity')">
+          </app-lazy-dropdown>
+        </div>
+
+        <div class="form-field md:col-span-2">
+          <label class="form-label text-xs font-semibold text-gray-700 dark:text-gray-300">{{ t('label.remarks', 'Remarks') }} <span class="text-red-500">*</span></label>
+          <textarea pTextarea [(ngModel)]="damageDialogData.damageRemark" rows="2"
+            [placeholder]="t('placeholder.enterRemarks', 'Enter remarks...')" class="w-full p-inputtext-sm">
+          </textarea>
+        </div>
+
+        <div class="form-field md:col-span-2 lg:col-span-4">
+          <label class="form-label text-xs font-semibold text-gray-700 dark:text-gray-300">{{ t('label.uploadImages', 'Upload Images') }} <span class="text-red-500">*</span></label>
+          <app-simple-document-upload [config]="imageUploadConfig" [existingFiles]="depsImages" (filesChange)="onDepsImagesChange($event)">
+          </app-simple-document-upload>
+        </div>
+      </div>
+    </div>
+
+    <!-- Serial Wise DEPS History Section -->
+    <div class="bg-surface-0 dark:bg-surface-900 rounded-lg border border-surface-200 dark:border-surface-700 p-2.5 shadow-xs">
+      <div class="flex items-center justify-between mb-1.5">
+        <div class="flex items-center gap-2">
+          <i class="pi pi-history text-amber-600 text-sm"></i>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 m-0">{{ t('label.serialWiseDepsHistory', 'Serial Wise DEPS History') }}</h4>
+          <span class="text-[11px] font-semibold px-1.5 py-0.2 rounded-full bg-surface-100 text-surface-600 dark:bg-surface-800 dark:text-surface-300">
+            {{ ghuHistoryList.length }}
+          </span>
+        </div>
+      </div>
+      <div *ngIf="loadingGhuHistory" class="flex justify-center p-4">
+        <i class="pi pi-spin pi-spinner text-2xl text-primary"></i>
+      </div>
+      <app-sortable-filter-table *ngIf="!loadingGhuHistory"
+        [data]="ghuHistoryList"
+        [columns]="historyTableColumns"
+        [cellTemplates]="{
+        seq: seqTpl,
+        locationEvent: locationEventTpl,
+        incidentDateTime: incidentDateTimeTpl,
+        incidentReportingDateTime: incidentReportingDateTimeTpl,
+        depsType: depsTypeTpl,
+        damageSeverity: damageSeverityTpl,
+        images: imagesTpl
+        }"
+        [rowsVisible]="3"
+        [download]="false"
+        [emptyMessage]="t('empty.history', 'No history records found for this serial.')">
+      </app-sortable-filter-table>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2 pt-1">
+      <p-button [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times" styleClass="p-button-outlined p-button-sm px-4"
+        [disabled]="isMarkingDamage" (onClick)="closeDamageDialog()">
+      </p-button>
+      <p-button [label]="t('buttons.confirm', 'Confirm')" icon="pi pi-check" styleClass="p-button-danger p-button-sm px-4"
+        [loading]="isMarkingDamage"
+        [disabled]="isGhuNumberBlank(selectedGhuForDamage) || !damageDialogData.incidentDateTime || !damageDialogData.damageRemark || !damageDialogData.damageType || !damageDialogData.damageSeverity || isMarkingDamage"
+        (onClick)="confirmDepsSubmit()">
+      </p-button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- DEPS History Image Preview Dialog -->
+<p-dialog [visible]="!!activeHistoryImage" (visibleChange)="activeHistoryImage = null" [modal]="true" appendTo="body"
+  [header]="t('dialogs.imagePreview', 'Image Preview')" [style]="{ width: '50vw', maxWidth: '600px' }">
+  <div class="flex justify-center p-2">
+    <img *ngIf="activeHistoryImage" [src]="activeHistoryImage" class="max-w-full max-h-[60vh] object-contain rounded border" alt="DEPS Preview" />
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" [label]="t('buttons.close', 'Close')" icon="pi pi-times" class="p-button-text" (click)="activeHistoryImage = null"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Trip Planning Popup Dialog -->
+<p-dialog
+  *ngIf="showTripPlanningPopup"
+  [(visible)]="showTripPlanningPopup"
+  [modal]="true"
+  appendTo="body"
+  [header]="t('dialogs.tripPlanning', 'Trip Planning')"
+  [style]="{ width: '95vw', maxWidth: '1680px', maxHeight: '94vh' }"
+  [draggable]="false"
+  [resizable]="true"
+  [maximizable]="true"
+  (onHide)="closeTripPlanningDialog()">
+  <app-transport-job-planning
+    [isDialog]="true"
+    [initialJobs]="tripPlanningJobs"
+    [initialFilters]="tripPlanningFilters"
+    (saveSuccess)="onTripPlanningSaved($event)"
+    (cancel)="closeTripPlanningDialog()">
+  </app-transport-job-planning>
+</p-dialog>
+
+<!-- Add CNs to Existing Trip Dialog -->
+<p-dialog
+  *ngIf="showAddToExistingTripPopup"
+  [(visible)]="showAddToExistingTripPopup"
+  [modal]="true"
+  appendTo="body"
+  [header]="t('dialogs.addToExistingTrip', 'Add CNs to Existing Trip')"
+  [style]="{ width: '720px', maxWidth: '95vw' }"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isAddingToTrip"
+  (onHide)="closeAddToExistingTripPopup()">
+
+  <div class="space-y-4">
+    <!-- Trip Selection Section (Above CN List) -->
+    <div class="bg-surface-50 dark:bg-surface-800/40 p-3.5 rounded-lg border border-surface-200 dark:border-surface-700">
+      <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+        {{ t('label.selectTrip', 'Select Trip') }} <span class="text-red-500">*</span>
+      </label>
+      <app-lazy-dropdown
+        [endpoint]="tripSearchEndpoint"
+        [payload]="tripSearchPayload"
+        [optionLabel]="'tripNumber'"
+        [optionValue]="'id'"
+        [labelField]="'tripNumber'"
+        [placeholder]="t('placeholder.searchOrSelectTrip', 'Search trip by trip number...')"
+        [(ngModel)]="selectedExistingTripId"
+        (optionSelect)="onExistingTripSelected($event)"
+        (valueChange)="onExistingTripValueChange($event)"
+        [responseTransform]="transformTripSearchResponse"
+        class="w-full">
+      </app-lazy-dropdown>
+
+      <!-- Selected Trip Details Card (shown when trip is selected) -->
+      <div *ngIf="selectedExistingTripData" class="mt-3 pt-3 border-t border-surface-200 dark:border-surface-700/60 text-xs grid grid-cols-2 sm:grid-cols-3 gap-2.5 bg-white dark:bg-surface-900 p-2.5 rounded border border-surface-200 dark:border-surface-700">
+        <div>
+          <span class="text-gray-500 dark:text-gray-400 block text-[11px]">{{ t('label.tripNo', 'Trip No.') }}</span>
+          <span class="font-bold text-blue-700 dark:text-blue-400 font-mono">{{ selectedExistingTripData.tripNumber || selectedExistingTripData.tripNo || '-' }}</span>
+        </div>
+        <div>
+          <span class="text-gray-500 dark:text-gray-400 block text-[11px]">{{ t('label.status', 'Status') }}</span>
+          <span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+            {{ selectedExistingTripData.status?.codeValue || '-' }}
+          </span>
+        </div>
+        <div>
+          <span class="text-gray-500 dark:text-gray-400 block text-[11px]">{{ t('label.vehicle', 'Vehicle') }}</span>
+          <span class="font-medium text-gray-800 dark:text-gray-200">{{ selectedExistingTripData.vehicle?.vehicleNumber || selectedExistingTripData.tripSheet?.vehicle?.vehicleNumber || '-' }}</span>
+        </div>
+        <div>
+          <span class="text-gray-500 dark:text-gray-400 block text-[11px]">{{ t('label.driver', 'Driver') }}</span>
+          <span class="font-medium text-gray-800 dark:text-gray-200">{{ selectedExistingTripData.driver?.nameCode || selectedExistingTripData.tripSheet?.driver?.nameCode || '-' }}</span>
+        </div>
+        <div>
+          <span class="text-gray-500 dark:text-gray-400 block text-[11px]">{{ t('label.branch', 'Branch') }}</span>
+          <span class="font-medium text-gray-800 dark:text-gray-200">{{ selectedExistingTripData.branch?.branchName || '-' }}</span>
+        </div>
+        <div>
+          <span class="text-gray-500 dark:text-gray-400 block text-[11px]">{{ t('label.vehicleType', 'Vehicle Type') }}</span>
+          <span class="font-medium text-gray-800 dark:text-gray-200">{{ selectedExistingTripData.vehicleType?.vehicleType || '-' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Selected CNs List Section -->
+    <div>
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">
+          {{ t('label.selectedConsignmentNotes', 'Selected Consignment Notes') }}
+          <span class="inline-flex items-center justify-center bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 text-xs font-bold rounded-full px-2 py-0.5 ml-1">
+            {{ selectedCnsForExistingTrip.length }}
+          </span>
+        </span>
+      </div>
+
+      <p-table
+        [value]="selectedCnsForExistingTrip"
+        styleClass="p-datatable-sm p-datatable-gridlines"
+        [scrollable]="true"
+        scrollHeight="220px">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 3.5rem; text-align: center;">{{ t('label.slNo', 'SL No') }}</th>
+            <th>{{ t('label.cnNo', 'CN No.') }}</th>
+            <th>{{ t('label.status', 'Status') }}</th>
+            <th>{{ t('label.bookingBranch', 'Booking Branch') }}</th>
+            <th>{{ t('label.deliveryBranch', 'Delivery Branch') }}</th>
+            <th style="width: 3.5rem; text-align: center;">{{ t('label.action', 'Action') }}</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-cn let-i="rowIndex">
+          <tr>
+            <td style="text-align: center;" class="text-xs text-gray-500 font-mono">{{ i + 1 }}</td>
+            <td>
+              <span class="font-mono font-semibold text-xs text-gray-900 dark:text-gray-100">
+                {{ cn.gcNumber || cn.docNumber || cn.cnNo || '-' }}
+              </span>
+            </td>
+            <td>
+              <span class="text-xs">
+                {{ cn.gcStatus?.codeValue || '-' }}
+              </span>
+            </td>
+            <td class="text-xs">{{ cn.bookingBranch?.branchName || '-' }}</td>
+            <td class="text-xs">{{ cn.deliveryBranch?.branchName || '-' }}</td>
+            <td style="text-align: center;">
+              <button
+                pButton
+                type="button"
+                icon="pi pi-times"
+                class="p-button-text p-button-danger p-button-sm !p-0 h-6 w-6"
+                [pTooltip]="t('tooltips.remove', 'Remove')"
+                [disabled]="isAddingToTrip"
+                (click)="removeCnFromSelection(i)">
+              </button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="6" style="text-align: center;" class="py-4 text-xs text-gray-500">
+              {{ t('info.noConsignmentNotesSelected', 'No Consignment Notes selected.') }}
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2 pt-2">
+      <p-button
+        [label]="t('buttons.cancel', 'Cancel')"
+        icon="pi pi-times"
+        styleClass="p-button-outlined p-button-sm px-4"
+        [disabled]="isAddingToTrip"
+        (onClick)="closeAddToExistingTripPopup()">
+      </p-button>
+      <p-button
+        [label]="t('buttons.add', 'Add')"
+        icon="pi pi-check"
+        styleClass="p-button-primary p-button-sm px-4"
+        [loading]="isAddingToTrip"
+        [disabled]="!selectedExistingTripId || selectedCnsForExistingTrip.length === 0 || isAddingToTrip"
+        (onClick)="addCnsToExistingTrip()">
+      </p-button>
+    </div>
+  </ng-template>
+</p-dialog>

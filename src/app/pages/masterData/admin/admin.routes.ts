@@ -60,7 +60,7 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('@/shared/master-form.component').then((m) => m.MasterFormComponent),
     canActivate: [FormAccessGuard]
   },
-  {
+    {
     path: 'main-parameter',
     data: { breadcrumb: 'Main Parameter' },
     loadComponent: () => import('./main-parameter/main-parameter.component').then((m) => m.MainParameterComponent)

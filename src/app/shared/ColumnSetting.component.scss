@@ -6,7 +6,7 @@
 
 .column-settings-row {
     display: grid;
-    grid-template-columns: 1.8rem 1.8rem 7rem 9rem;
+    grid-template-columns: 1.8rem 1.8rem 1fr;
     align-items: center;
     column-gap: 0.5rem;
     min-height: 2.3rem;
@@ -41,16 +41,8 @@
   visibility: visible !important;
 }
 
-.column-settings-field {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.85rem;
-}
-
 .column-settings-input {
-    width: 9rem;
-    max-width: 100%;
+    width: 100%;
     height: 2rem;
     font-size: 0.85rem;
 }

@@ -1,0 +1,86 @@
+<app-master-list
+  [tableKey]="'STATIONARY-UNUSED'"
+  [rowData]="rowData"
+  [columnDefs]="columnDefs"
+  [defaultColDef]="defaultColDef"
+  [gridOptions]="gridOptions"
+  [totalItems]="totalItems"
+  [page]="lastPayload.page"
+  [limit]="lastPayload.limit"
+  [showActionToolbar]="true"
+  [exportFn]="exportFn"
+  [showGlobalSearch]="true"
+  [showExportButtons]="true"
+  [showPagination]="true"
+  (payloadChange)="onTablePayload($event)"
+  [showAdd]="false"
+  [showEdit]="false"
+  [showDelete]="false"
+  [showView]="false"
+  [button1Show]="true"
+  [button1Label]="t('buttons.block', 'Block')"
+  button1Icon="pi pi-ban"
+  [button1Tooltip]="t('tooltips.blockStationary', 'Block Selected Stationary')"
+  (button1Function)="onBlockClicked($event)"
+  [moduleName]="moduleName"
+  [componentName]="componentName">
+</app-master-list>
+
+<!-- PrimeNG Modal Dialog for Blocking Unused Stationary -->
+<p-dialog
+  [(visible)]="showBlockDialog"
+  [header]="t('dialogs.blockStationary', 'Block Stationary')"
+  [modal]="true"
+  [closable]="true"
+  [style]="{ width: '440px' }"
+  (onHide)="closeBlockDialog()">
+  <div class="flex flex-col gap-3 pt-1">
+    <p class="text-xs text-slate-600 font-medium">
+      {{ t('dialogs.confirmBlockStationary', 'Are you sure you want to block the selected stationary?') }}
+    </p>
+
+    <div *ngIf="selectedStationary?.leafNumber" class="text-xs text-slate-700 bg-slate-50 p-2.5 rounded border border-slate-200">
+      <span class="font-bold text-slate-800">{{ t('label.leafNumber', 'Leaf Number') }}:</span>
+      <span class="ml-1 text-slate-900 font-semibold">{{ selectedStationary.leafNumber }}</span>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+        {{ t('label.reason', 'Reason') }} <span class="text-red-500">*</span>
+      </label>
+      <textarea
+        pTextarea
+        [(ngModel)]="blockReason"
+        [placeholder]="t('placeholder.enterReason', 'Enter reason for blocking...')"
+        rows="3"
+        class="w-full text-xs p-2 border rounded-md"
+        [class.border-red-500]="blockReasonSubmitted && !blockReason.trim()"></textarea>
+      <small class="text-red-500 text-[11px]" *ngIf="blockReasonSubmitted && !blockReason.trim()">
+        {{ t('errorMessages.reasonRequired', 'Please enter a reason') }}
+      </small>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2">
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.cancel', 'Cancel')"
+        icon="pi pi-times"
+        class="p-button-text p-button-sm"
+        [disabled]="isBlocking"
+        (click)="closeBlockDialog()">
+      </button>
+      <button
+        pButton
+        type="button"
+        [label]="t('buttons.block', 'Block')"
+        icon="pi pi-ban"
+        class="p-button-danger p-button-sm font-bold"
+        [loading]="isBlocking"
+        (click)="submitBlock()">
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>

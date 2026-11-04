@@ -166,7 +166,7 @@
           </label>
           <app-lazy-dropdown formControlName="postalCodeId" [endpoint]="endpoints.postalCode"
             [payload]="postalCodePayload" [responseTransform]="postalCodeResponseTransform" optionLabel="code"
-            optionValue="id" labelField="code"
+            optionValue="id" labelField="area.some.code" [object]="true"
             [placeholder]="!branchForm.get('cityId')?.value ? t('placeholder.selectCityFirst', 'Select city first') : t('placeholder.selectPostalCode', 'Select Postal Code')"
             [selectedOptionData]="selectedPostalCodeOption" [readonly]="isReadOnly || !branchForm.get('cityId')?.value"
             class="w-full"></app-lazy-dropdown>

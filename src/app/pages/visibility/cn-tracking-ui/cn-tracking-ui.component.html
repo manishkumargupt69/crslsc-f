@@ -93,65 +93,6 @@
         </div>
     </div>
 
-    <div class="route-card">
-        <div class="route-points">
-            <div class="route-point origin">
-                <div class="point-icon"><i class="pi pi-map-marker"></i></div>
-                <div class="point-content">
-                    <span class="point-name">{{ trackingData.route.bookingBranch.name }}</span>
-                    <span class="point-type">Booking Branch</span>
-                    <span class="point-date">{{ trackingData.cn.bookingDate }}</span>
-                </div>
-            </div>
-
-            <div class="route-line-wrapper">
-                <div class="route-line">
-                    <div class="completed-line" [style.width.%]="trackingData.route.journeyProgress"></div>
-                    <div class="current-marker" [style.left.%]="trackingData.route.journeyProgress"><i
-                            class="pi pi-truck"></i></div>
-                    <div class="destination-marker"></div>
-                </div>
-                <div class="route-progress" [style.left.%]="trackingData.route.journeyProgress">
-                    <strong>{{ trackingData.route.journeyProgress }}%</strong> of route completed
-                </div>
-            </div>
-
-            <div class="route-point current">
-                <div class="point-icon"><i class="pi pi-map-marker"></i></div>
-                <div class="point-content">
-                    <span class="point-name">{{ trackingData.route.currentLocation.name }}</span>
-                    <span class="point-type current-label">Current Location</span>
-                    <span class="point-date">{{ trackingData.currentMovement.lastUpdated || trackingData.lastUpdated
-                        }}</span>
-                </div>
-            </div>
-
-            <div class="route-point destination">
-                <div class="point-icon"><i class="pi pi-map-marker"></i></div>
-                <div class="point-content">
-                    <span class="point-name">{{ trackingData.route.destinationBranch.name }}</span>
-                    <span class="point-type">Delivery Branch</span>
-                    <span class="point-date">EDD · {{ trackingData.delivery.edd }}</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="route-summary">
-            <div class="route-stat">
-                <i class="pi pi-compass"></i>
-                <span>Distance: <strong>{{ trackingData.route.totalDistance }}</strong></span>
-            </div>
-            <div class="route-stat">
-                <i class="pi pi-map-marker"></i>
-                <span>Location: <strong>{{ trackingData.route.currentLocation.name }}</strong></span>
-            </div>
-            <div class="route-stat">
-                <i class="pi pi-arrow-right"></i>
-                <span>Next: <strong>{{ trackingData.currentMovement.nextDestination }}</strong></span>
-            </div>
-        </div>
-    </div>
-
     @if (activeTab === 'overview') {
     <div class="shipment-summary">
         <div class="summary-card">

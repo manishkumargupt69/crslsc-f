@@ -58,7 +58,7 @@ export const INVENTORY_ROUTES: Routes = [
   {
     path: 'article/article-form',
     data: { breadcrumb: 'Customer Article Master Form' },
-    loadComponent: () => import('@/shared/master-form.component').then((m) => m.MasterFormComponent),
+    loadComponent: () => import('./article/article-form/article-form.component').then((m) => m.ArticleFormComponent),
     canActivate: [FormAccessGuard]
   },
   {

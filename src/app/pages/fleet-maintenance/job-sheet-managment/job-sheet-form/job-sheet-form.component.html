@@ -1,5 +1,5 @@
 <div class="booking-request-create-container">
-  <div class="form-container p-2">
+  <div class="form-container">
     <p-card styleClass="form-card">
       <!-- Stepper Progress -->
       <app-stepper [steps]="steps" [currentStep]="currentStep" [showProgressBar]="true"
@@ -156,7 +156,7 @@
   </div>
 
   <!-- Sticky Actions Navigation Footer -->
-  <div *ngIf="showActions" class="dynamic-form-sticky-actions flex justify-between items-center w-full bg-white">
+  <div *ngIf="showActions" class="dynamic-form-sticky-actions flex justify-between items-center w-full">
     <!-- Left: Cancel Button -->
     <div class="flex-1 flex gap-2">
       <div>
