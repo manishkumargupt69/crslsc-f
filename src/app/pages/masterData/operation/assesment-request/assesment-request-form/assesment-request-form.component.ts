@@ -20,7 +20,11 @@ import {
   SUB_SERVICE_ENDPOINTS,
   SHIPPER_ENDPOINTS,
   LOCATION_ENDPOINTS,
-  PRODUCT_ENDPOINTS
+  MATERIAL_ENDPOINTS,
+  STATE_ENDPOINTS,
+  CITY_ENDPOINTS,
+  COUNTRY_ENDPOINTS,
+  SHIP_POINT_ENDPOINTS
 } from '@/apiEndPoint';
 import { AdminService } from '@/pages/masterData/admin/admin.service';
 
@@ -47,7 +51,7 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly operationService = inject(OperationService);
-  private adminService = inject(AdminService);
+  private readonly adminService = inject(AdminService);
   private readonly utilityService = inject(UtilityService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
@@ -77,13 +81,25 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   isLoadingParameters = false;
 
   // Selected Option Data for Lazy Dropdowns
-  selectedProductData: any = null;
+  selectedMaterialData: any = null;
+  selectedMaterialGroupData: any = null;
   selectedServiceData: any = null;
   selectedSubServiceData: any = null;
   selectedDemandedByData: any = null;
   selectedAssesmentOfData: any = null;
   selectedDomainData: any = null;
   selectedLocationData: any = null;
+  selectedGeoTypeData: any = null;
+  selectedGeoNameData: any = null;
+
+  // Geo Type & Geo Name state
+  readonly geoTypeEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
+  readonly geoTypePayload = { filters: { codeType: 'Geo' }, sortBy: 'codeValue', sortOrder: 'asc' };
+  geoEndpoint: string = '';
+  geoPayload: any = {};
+  geoOptionLabel: string = 'name';
+  geoOptionValue: string = 'name';
+  showGeoDropdown = true;
 
   // Endpoints
   readonly quickCodeEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
@@ -91,13 +107,22 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   readonly subServiceEndpoint = SUB_SERVICE_ENDPOINTS.GET_ALL;
   readonly shipperEndpoint = SHIPPER_ENDPOINTS.GET_ALL;
   readonly locationEndpoint = LOCATION_ENDPOINTS.GET_ALL;
-  readonly productEndpoint = PRODUCT_ENDPOINTS.GET_ALL;
-
-  // Payloads
-  readonly productPayload = {
-    sortBy: 'name',
+  readonly materialGroupPayload = {
+    filters: { codeType: 'MaterialGroup' },
+    sortBy: 'codeValue',
     sortOrder: 'asc'
   };
+  readonly materialEndpoint = MATERIAL_ENDPOINTS.GET_ALL;
+
+  // Payloads
+  get materialPayload(): Record<string, unknown> {
+    const materialGroupId = this.form.get('materialGroupId')?.value;
+    return {
+      filters: materialGroupId ? { materialGroupId } : {},
+      sortBy: 'nameCode',
+      sortOrder: 'asc'
+    };
+  }
 
   readonly domainPayload = {
     filters: { codeType: 'DomainType' },
@@ -132,7 +157,9 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   constructor() {
     const nav = this.router.getCurrentNavigation();
     this.navigationInfo = nav?.extras?.info;
-    this.returnUrl = this.navigationInfo?.returnUrl || '/masterData/operation/assesment-request';
+    if (this.navigationInfo?.returnUrl) {
+      this.returnUrl = this.navigationInfo.returnUrl;
+    }
     this.viewOnly = this.navigationInfo?.viewOnly === true;
   }
 
@@ -140,9 +167,8 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     this.mainParameterColumns = getMainParameterTableColumns(this.t);
     this.buildForm();
 
-    const initialId = this.navigationInfo?.initialValue?.id;
     this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe(params => {
-      const id = params['id'] || initialId;
+      const id = params['id'];
       if (id) {
         this.recordId = id;
         this.isAddMode = false;
@@ -177,14 +203,17 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
 
   private buildForm(): void {
     this.form = this.fb.group({
-      productId: [null, Validators.required],
+      materialGroupId: [null, Validators.required],
+      materialId: [null, Validators.required],
       serviceId: [null, Validators.required],
       subServiceId: [null, Validators.required],
       toBeCompletedBy: [null, Validators.required],
       demandedById: [null, Validators.required],
       assesmentOfId: [null, Validators.required],
       domainId: [null, Validators.required],
-      locationId: [null, Validators.required]
+      locationId: [null, Validators.required],
+      geoTypeId: [null, Validators.required],
+      geoName: [null, Validators.required]
     });
   }
 
@@ -196,13 +225,15 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   getDetails(id: string): void {
     const payload = {
       include: {
-        product: { select: { id: true, name: true } },
+        material: { select: { id: true, nameCode: true } },
+        materialGroup: { select: { id: true, codeValue: true } },
         service: { select: { id: true, nameCode: true } },
         subService: { select: { id: true, name: true } },
         demandedBy: { select: { id: true, companyName: true } },
         assesmentOf: { select: { id: true, companyName: true } },
         domain: { select: { id: true, codeValue: true } },
         location: { select: { id: true, nameCode: true } },
+        geoType: { select: { id: true, codeValue: true } },
         auditors: { include: { auditor: { select: { id: true, nameCode: true } } } },
         parameters: {
           include: {
@@ -236,46 +267,39 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     this.isPopulating = true;
     this.initialLoadedData = data;
 
-    this.selectedProductData = data.product
-      ? { ...data.product, id: data.productId || data.product.id, name: data.product.name }
-      : (data.productId ? { id: data.productId } : null);
+    this.selectedMaterialGroupData = data.materialGroup;
+    this.selectedMaterialData = data.material;
+    this.selectedServiceData = data.service;
+    this.selectedSubServiceData = data.subService;
+    this.selectedDemandedByData = data.demandedBy;
+    this.selectedAssesmentOfData = data.assesmentOf;
+    this.selectedDomainData = data.domain;
+    this.selectedLocationData = data.location;
+    this.selectedGeoTypeData = data.geoType;
 
-    this.selectedServiceData = data.service
-      ? { ...data.service, id: data.serviceId || data.service.id }
-      : (data.serviceId ? { id: data.serviceId } : null);
+    if (data.geoType?.codeValue) {
+      this.setGeoDropdownConfig(data.geoType.codeValue);
+    }
 
-    this.selectedSubServiceData = data.subService
-      ? { ...data.subService, id: data.subServiceId || data.subService.id }
-      : (data.subServiceId ? { id: data.subServiceId } : null);
-
-    this.selectedDemandedByData = data.demandedBy
-      ? { ...data.demandedBy, id: data.demandedById || data.demandedBy.id }
-      : (data.demandedById ? { id: data.demandedById } : null);
-
-    this.selectedAssesmentOfData = data.assesmentOf
-      ? { ...data.assesmentOf, id: data.assesmentOfId || data.assesmentOf.id }
-      : (data.assesmentOfId ? { id: data.assesmentOfId } : null);
-
-    this.selectedDomainData = data.domain
-      ? { ...data.domain, id: data.domainId || data.domain.id }
-      : (data.domainId ? { id: data.domainId } : null);
-
-    this.selectedLocationData = data.location
-      ? { ...data.location, id: data.locationId || data.location.id }
-      : (data.locationId ? { id: data.locationId } : null);
+    if (data.geoName) {
+      this.selectedGeoNameData = { [this.geoOptionValue]: data.geoName, [this.geoOptionLabel]: data.geoName };
+    }
 
     this.form.patchValue({
-      productId: data.productId,
+      materialGroupId: data.materialGroupId,
+      materialId: data.materialId,
       serviceId: data.serviceId,
       subServiceId: data.subServiceId,
       toBeCompletedBy: data.toBeCompletedBy ? new Date(data.toBeCompletedBy) : null,
       demandedById: data.demandedById,
       assesmentOfId: data.assesmentOfId,
       domainId: data.domainId,
-      locationId: data.locationId
+      locationId: data.locationId,
+      geoTypeId: data.geoTypeId ?? data.geoType?.id,
+      geoName: data.geoName
     });
 
-    this.mainParameterList = data.parameters || data.parameter || [];
+    this.mainParameterList = data.parameters ?? [];
 
     if (this.viewOnly) {
       this.form.disable();
@@ -317,8 +341,14 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     });
   }
 
-  onProductSelect(opt: any): void {
-    this.selectedProductData = opt;
+  onMaterialSelect(opt: any): void {
+    this.selectedMaterialData = opt;
+  }
+
+  onMaterialGroupSelect(opt: any): void {
+    this.selectedMaterialGroupData = opt;
+    this.form.patchValue({ materialId: null });
+    this.selectedMaterialData = null;
   }
 
   onServiceSelect(opt: any): void {
@@ -345,6 +375,45 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
 
   onLocationSelect(opt: any): void {
     this.selectedLocationData = opt;
+  }
+
+  onGeoTypeSelect(opt: any): void {
+    this.selectedGeoTypeData = opt;
+    const codeValue = opt?.codeValue;
+    this.setGeoDropdownConfig(codeValue);
+    if (!this.isPopulating) {
+      this.form.controls['geoName'].setValue(null, { emitEvent: false });
+      this.selectedGeoNameData = null;
+    }
+    this.showGeoDropdown = false;
+    this.cdr.detectChanges();
+    setTimeout(() => {
+      this.showGeoDropdown = true;
+      this.cdr.markForCheck();
+    });
+  }
+
+  onGeoNameSelect(opt: any): void {
+    this.selectedGeoNameData = opt;
+  }
+
+  private setGeoDropdownConfig(geoType?: string): void {
+    const endpoints: Record<string, string> = {
+      State: STATE_ENDPOINTS.GET_ALL,
+      City: CITY_ENDPOINTS.GET_ALL,
+      Country: COUNTRY_ENDPOINTS.GET_ALL,
+      ShipPoint: SHIP_POINT_ENDPOINTS.GET_ALL
+    };
+
+    this.geoEndpoint = (geoType && endpoints[geoType]) || '';
+    if (this.geoEndpoint) {
+      const field = geoType === 'City' ? 'name' : 'nameCode';
+      this.geoPayload = { sortBy: field, sortOrder: 'asc' };
+      this.geoOptionLabel = field;
+      this.geoOptionValue = 'name';
+    } else {
+      this.geoPayload = {};
+    }
   }
 
   onSubmit(exit = true): void {
@@ -405,14 +474,18 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
       return;
     }
     this.form.reset();
-    this.selectedProductData = null;
+    this.selectedMaterialGroupData = null;
+    this.selectedMaterialData = null;
     this.selectedServiceData = null;
     this.selectedSubServiceData = null;
     this.selectedDemandedByData = null;
     this.selectedAssesmentOfData = null;
     this.selectedDomainData = null;
     this.selectedLocationData = null;
+    this.selectedGeoTypeData = null;
+    this.selectedGeoNameData = null;
     this.mainParameterList = [];
+    this.setGeoDropdownConfig('');
     this.cdr.markForCheck();
   }
 

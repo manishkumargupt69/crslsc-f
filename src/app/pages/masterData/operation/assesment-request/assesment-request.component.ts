@@ -138,13 +138,14 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
       ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}),
       ...extra,
       include: {
-        product: { select: { id: true, nameCode: true } },
+        material: { select: { id: true, nameCode: true } },
         service: { select: { id: true, nameCode: true } },
         subService: { select: { id: true, name: true } },
         demandedBy: { select: { id: true, companyName: true } },
         assesmentOf: { select: { id: true, companyName: true } },
         domain: { select: { id: true, codeValue: true } },
         location: { select: { id: true, nameCode: true } },
+        geoType: { select: { id: true, codeValue: true } },
         auditors: { include: { auditor: { select: { id: true, nameCode: true } } } },
         parameters: {
           include: {
