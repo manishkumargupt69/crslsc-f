@@ -315,7 +315,7 @@ export class AppConfigurator implements OnInit, OnDestroy {
     ];
 
     menuThemes = [
-        { name: 'jivonex', color: '#BF360C' },
+        { name: 'jivonex', color: '#4A0C16' },
         { name: 'light', color: '#FDFEFF' },
         { name: 'dark', color: '#434B54' },
         { name: 'indigo', color: '#1A237E' },
@@ -331,7 +331,7 @@ export class AppConfigurator implements OnInit, OnDestroy {
     ];
 
     topbarThemes = [
-        { name: 'jivonex', color: '#FB8C00' },
+        { name: 'jivonex', color: '#4A0C16' },
         { name: 'deeppurple', color: '#5D2971' },
         { name: 'darkcyanblue', color: '#27586B' },
         { name: 'olivegreen', color: '#707C15' },
