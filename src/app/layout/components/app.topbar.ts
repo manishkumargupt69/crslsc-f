@@ -984,16 +984,16 @@ export class AppTopbar implements OnInit, OnDestroy {
     loadClientLogo(forceRefresh = false): void {
         this.hasClientLogo = false;
         try {
-            const userDataStr = sessionStorage.getItem('userData') || localStorage.getItem('userData');
+            const userDataStr = sessionStorage.getItem('userData');
 
             let userData: any = null;
             if (userDataStr) {
                 try {
                     userData = JSON.parse(userDataStr);
-                } catch {}
+                } catch (error) {
+                    console.error('[ClientLogo] Failed to parse stored userData:', error);
+                }
             }
-
-            const clientId = userData?.clientId || this.loginInfo?.userData?.clientId;
 
             const fetchLogoForPath = (logoPath: string) => {
                 if (!logoPath) {
@@ -1021,46 +1021,14 @@ export class AppTopbar implements OnInit, OnDestroy {
                 this.cdr.detectChanges();
             };
 
-            // If we already have the logo path in storage, load it immediately
-            const logoPath =
-                userData?.client?.logoPath ||
-                userData?.client?.logo ||
-                userData?.logoPath ||
-                userData?.logo ||
-                this.loginInfo?.userData?.client?.logoPath ||
-                this.loginInfo?.userData?.client?.logo ||
-                this.loginInfo?.userData?.logoPath ||
-                this.loginInfo?.userData?.logo;
-
+            const logoPath = userData?.client?.logo;
             if (logoPath) {
                 fetchLogoForPath(logoPath);
-            } else if (clientId && Number(clientId) !== 1000) {
-                this.globalService.getClientByClientId(clientId).subscribe({
-                    next: (clientRes: any) => {
-                        const clientList = clientRes?.data?.data || clientRes?.data || [];
-                        const clientDetail = Array.isArray(clientList) ? clientList[0] : clientList;
-                        const fetchedPath = clientDetail?.logoPath || clientDetail?.logo;
-                        if (fetchedPath) {
-                            if (userData) {
-                                if (!userData.client) userData.client = clientDetail;
-                                userData.client.logoPath = fetchedPath;
-                                userData.client.logo = fetchedPath;
-                                userData.logoPath = fetchedPath;
-                                userData.logo = fetchedPath;
-                                try {
-                                    sessionStorage.setItem('userData', JSON.stringify(userData));
-                                    localStorage.setItem('userData', JSON.stringify(userData));
-                                } catch {}
-                            }
-                            fetchLogoForPath(fetchedPath);
-                        }
-                    },
-                    error: (err: any) => {
-                        console.error('[ClientLogo] Error fetching client details for logo:', err);
-                    }
-                });
+            } else {
+                console.warn('[ClientLogo] sessionStorage userData.client.logo is empty.');
             }
         } catch (e) {
+            console.error('[ClientLogo] Failed to load client logo:', e);
             this.hasClientLogo = false;
         }
     }
@@ -1578,6 +1546,7 @@ export class AppTopbar implements OnInit, OnDestroy {
     }
 
     onLogoImageError(): void {
+        console.error('[ClientLogo] Logo image failed to load:', this.clientLogoUrl);
         sessionStorage.removeItem('cachedClientLogoUrl');
         sessionStorage.removeItem('cachedClientLogoUrlExpiry');
         sessionStorage.removeItem('cachedClientLogoPath');
