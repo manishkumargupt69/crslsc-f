@@ -55,18 +55,36 @@
         </small>
       </div>
 
-      <!-- Material / Product (Quick Code, codeType: 'MaterialGroup') -->
+      <!-- Material Group -->
       <div class="form-field flex flex-col gap-1 w-full">
-        <label for="productId" class="font-semibold text-sm text-gray-700">
-          {{ t('label.material', 'Material') }}
-          <span *ngIf="isFieldRequired('productId')" class="text-red-500 font-bold ml-0.5">*</span>
+        <label for="materialGroupId" class="font-semibold text-sm text-gray-700">
+          {{ t('label.materialGroup', 'Material Group') }}
+          <span *ngIf="isFieldRequired('materialGroupId')" class="text-red-500 font-bold ml-0.5">*</span>
         </label>
-        <app-lazy-dropdown id="productId" formControlName="productId" [endpoint]="productEndpoint"
-          [payload]="productPayload" optionLabel="name" optionValue="id" labelField="name"
-          [selectedOptionData]="selectedProductData" (optionSelect)="onProductSelect($event)"
-          [placeholder]="t('placeholder.selectMaterial', 'Select Material')" [disabled]="viewOnly" class="w-full">
+        <app-lazy-dropdown id="materialGroupId" formControlName="materialGroupId" [endpoint]="quickCodeEndpoint"
+          [payload]="materialGroupPayload" optionLabel="codeValue" optionValue="id" labelField="codeValue"
+          [selectedOptionData]="selectedMaterialGroupData" (optionSelect)="onMaterialGroupSelect($event)"
+          [placeholder]="t('placeholder.selectMaterialGroup', 'Select Material Group')" [disabled]="viewOnly" class="w-full">
         </app-lazy-dropdown>
-        <small *ngIf="form.get('productId')?.touched && form.get('productId')?.invalid"
+        <small *ngIf="form.get('materialGroupId')?.touched && form.get('materialGroupId')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
+          {{ t('errorMessages.required', 'Required') }}
+        </small>
+      </div>
+
+      <!-- Material -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="materialId" class="font-semibold text-sm text-gray-700">
+          {{ t('label.material', 'Material') }}
+          <span *ngIf="isFieldRequired('materialId')" class="text-red-500 font-bold ml-0.5">*</span>
+        </label>
+        <app-lazy-dropdown id="materialId" formControlName="materialId" [endpoint]="materialEndpoint"
+          [payload]="materialPayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
+          [selectedOptionData]="selectedMaterialData" (optionSelect)="onMaterialSelect($event)"
+          [placeholder]="t('placeholder.selectMaterial', 'Select Material')"
+          [disabled]="viewOnly || !form.get('materialGroupId')?.value" class="w-full">
+        </app-lazy-dropdown>
+        <small *ngIf="form.get('materialId')?.touched && form.get('materialId')?.invalid"
           class="text-red-500 text-xs mt-0.5">
           {{ t('errorMessages.materialRequired', 'Material is required.') }}
         </small>

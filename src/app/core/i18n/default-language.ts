@@ -938,6 +938,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "selectServiceFirst": "Select service first",
         "selectSubService": "Select Sub Service",
         "enterSubServiceName": "Enter Sub Service Name",
+        "selectMaterialGroup": "Select Material Group",
         "selectMaterialType": "Select Material Type",
         "selectVehicleType": "Select Vehicle Type",
         "selectMake": "Select Vehicle Make",

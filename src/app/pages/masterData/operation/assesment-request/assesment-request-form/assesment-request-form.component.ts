@@ -20,7 +20,7 @@ import {
   SUB_SERVICE_ENDPOINTS,
   SHIPPER_ENDPOINTS,
   LOCATION_ENDPOINTS,
-  PRODUCT_ENDPOINTS,
+  MATERIAL_ENDPOINTS,
   STATE_ENDPOINTS,
   CITY_ENDPOINTS,
   COUNTRY_ENDPOINTS,
@@ -81,7 +81,8 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   isLoadingParameters = false;
 
   // Selected Option Data for Lazy Dropdowns
-  selectedProductData: any = null;
+  selectedMaterialData: any = null;
+  selectedMaterialGroupData: any = null;
   selectedServiceData: any = null;
   selectedSubServiceData: any = null;
   selectedDemandedByData: any = null;
@@ -106,13 +107,22 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   readonly subServiceEndpoint = SUB_SERVICE_ENDPOINTS.GET_ALL;
   readonly shipperEndpoint = SHIPPER_ENDPOINTS.GET_ALL;
   readonly locationEndpoint = LOCATION_ENDPOINTS.GET_ALL;
-  readonly productEndpoint = PRODUCT_ENDPOINTS.GET_ALL;
-
-  // Payloads
-  readonly productPayload = {
-    sortBy: 'name',
+  readonly materialGroupPayload = {
+    filters: { codeType: 'MaterialGroup' },
+    sortBy: 'codeValue',
     sortOrder: 'asc'
   };
+  readonly materialEndpoint = MATERIAL_ENDPOINTS.GET_ALL;
+
+  // Payloads
+  get materialPayload(): Record<string, unknown> {
+    const materialGroupId = this.form.get('materialGroupId')?.value;
+    return {
+      filters: materialGroupId ? { materialGroupId } : {},
+      sortBy: 'nameCode',
+      sortOrder: 'asc'
+    };
+  }
 
   readonly domainPayload = {
     filters: { codeType: 'DomainType' },
@@ -193,7 +203,8 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
 
   private buildForm(): void {
     this.form = this.fb.group({
-      productId: [null, Validators.required],
+      materialGroupId: [null, Validators.required],
+      materialId: [null, Validators.required],
       serviceId: [null, Validators.required],
       subServiceId: [null, Validators.required],
       toBeCompletedBy: [null, Validators.required],
@@ -214,7 +225,8 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   getDetails(id: string): void {
     const payload = {
       include: {
-        product: { select: { id: true, name: true } },
+        material: { select: { id: true, nameCode: true } },
+        materialGroup: { select: { id: true, codeValue: true } },
         service: { select: { id: true, nameCode: true } },
         subService: { select: { id: true, name: true } },
         demandedBy: { select: { id: true, companyName: true } },
@@ -255,7 +267,8 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     this.isPopulating = true;
     this.initialLoadedData = data;
 
-    this.selectedProductData = data.product;
+    this.selectedMaterialGroupData = data.materialGroup;
+    this.selectedMaterialData = data.material;
     this.selectedServiceData = data.service;
     this.selectedSubServiceData = data.subService;
     this.selectedDemandedByData = data.demandedBy;
@@ -273,7 +286,8 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     }
 
     this.form.patchValue({
-      productId: data.productId,
+      materialGroupId: data.materialGroupId,
+      materialId: data.materialId,
       serviceId: data.serviceId,
       subServiceId: data.subServiceId,
       toBeCompletedBy: data.toBeCompletedBy ? new Date(data.toBeCompletedBy) : null,
@@ -327,8 +341,14 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     });
   }
 
-  onProductSelect(opt: any): void {
-    this.selectedProductData = opt;
+  onMaterialSelect(opt: any): void {
+    this.selectedMaterialData = opt;
+  }
+
+  onMaterialGroupSelect(opt: any): void {
+    this.selectedMaterialGroupData = opt;
+    this.form.patchValue({ materialId: null });
+    this.selectedMaterialData = null;
   }
 
   onServiceSelect(opt: any): void {
@@ -454,7 +474,8 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
       return;
     }
     this.form.reset();
-    this.selectedProductData = null;
+    this.selectedMaterialGroupData = null;
+    this.selectedMaterialData = null;
     this.selectedServiceData = null;
     this.selectedSubServiceData = null;
     this.selectedDemandedByData = null;
