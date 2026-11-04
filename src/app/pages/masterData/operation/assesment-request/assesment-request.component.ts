@@ -145,6 +145,7 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
         assesmentOf: { select: { id: true, companyName: true } },
         domain: { select: { id: true, codeValue: true } },
         location: { select: { id: true, nameCode: true } },
+        geoType: { select: { id: true, codeValue: true } },
         auditors: { include: { auditor: { select: { id: true, nameCode: true } } } },
         parameters: {
           include: {

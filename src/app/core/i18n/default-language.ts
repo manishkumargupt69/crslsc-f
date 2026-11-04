@@ -1191,6 +1191,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "enterRatingRemarks": "Enter rating remarks"
     },
     "label": {
+        "currentLogo": "Current Logo",
         "viewAssesmentRequest": "View Assessment Request",
         "addAssesmentRequest": "Add Assessment Request",
         "editAssesmentRequest": "Edit Assessment Request",
@@ -3044,6 +3045,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "optionRequired": "At least one option is required.",
         "serviceNameRequired": "Service Name is required",
         "geoTypeRequired": "From geo type is required",
+        "geoNameRequired": "Geo Name is required.",
         "fromGeoNameRequired": "From geo name is required",
         "toGeoNameRequired": "To geo name is required",
         "fromToLocationSame": "From and to location can't be same",

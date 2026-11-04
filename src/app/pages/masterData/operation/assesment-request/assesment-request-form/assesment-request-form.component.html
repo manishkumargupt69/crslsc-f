@@ -63,13 +63,48 @@
         </label>
         <app-lazy-dropdown id="productId" formControlName="productId" [endpoint]="productEndpoint"
           [payload]="productPayload" optionLabel="name" optionValue="id" labelField="name"
-          [selectedOptionData]="selectedProductData" [value]="form.get('productId')?.value"
-          (optionSelect)="onProductSelect($event)" [placeholder]="t('placeholder.selectMaterial', 'Select Material')"
-          [disabled]="viewOnly" class="w-full">
+          [selectedOptionData]="selectedProductData" (optionSelect)="onProductSelect($event)"
+          [placeholder]="t('placeholder.selectMaterial', 'Select Material')" [disabled]="viewOnly" class="w-full">
         </app-lazy-dropdown>
         <small *ngIf="form.get('productId')?.touched && form.get('productId')?.invalid"
           class="text-red-500 text-xs mt-0.5">
           {{ t('errorMessages.materialRequired', 'Material is required.') }}
+        </small>
+      </div>
+
+      <!-- Geo Type (Quick Code, codeType: 'Geo') -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="geoTypeId" class="font-semibold text-sm text-gray-700">
+          {{ t('label.geoType', 'Geo Type') }}
+          <span *ngIf="isFieldRequired('geoTypeId')" class="text-red-500 font-bold ml-0.5">*</span>
+        </label>
+        <app-lazy-dropdown id="geoTypeId" formControlName="geoTypeId" [endpoint]="geoTypeEndpoint"
+          [payload]="geoTypePayload" optionLabel="codeValue" optionValue="id" labelField="codeValue"
+          [selectedOptionData]="selectedGeoTypeData" (optionSelect)="onGeoTypeSelect($event)"
+          [placeholder]="t('placeholder.selectGeoType', 'Select Geo Type')" [disabled]="viewOnly" class="w-full">
+        </app-lazy-dropdown>
+        <small *ngIf="form.get('geoTypeId')?.touched && form.get('geoTypeId')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
+          {{ t('errorMessages.geoTypeRequired', 'Geo Type is required.') }}
+        </small>
+      </div>
+
+      <!-- Geo Name (Dependent on Geo Type) -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="geoName" class="font-semibold text-sm text-gray-700">
+          {{ t('label.geoName', 'Geo Name') }}
+          <span *ngIf="isFieldRequired('geoName')" class="text-red-500 font-bold ml-0.5">*</span>
+        </label>
+        <app-lazy-dropdown *ngIf="showGeoDropdown" id="geoName" formControlName="geoName" [endpoint]="geoEndpoint"
+          [payload]="geoPayload" [optionLabel]="geoOptionLabel" [optionValue]="geoOptionValue"
+          [labelField]="geoOptionLabel" [selectedOptionData]="selectedGeoNameData"
+          (optionSelect)="onGeoNameSelect($event)"
+          [placeholder]="!form.get('geoTypeId')?.value ? t('placeholder.selectGeoTypeFirst', 'Select a Geo Type first') : t('placeholder.selectGeoName', 'Select Geo Name')"
+          [disabled]="viewOnly || !form.get('geoTypeId')?.value" class="w-full">
+        </app-lazy-dropdown>
+        <small *ngIf="form.get('geoName')?.touched && form.get('geoName')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
+          {{ t('errorMessages.geoNameRequired', 'Geo Name is required.') }}
         </small>
       </div>
 

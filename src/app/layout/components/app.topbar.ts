@@ -88,7 +88,7 @@ import { SessionContextService } from '@/core/session/session-context.service';
                     <li>
                         <!-- Client Logo Trigger -->
                         <a #desktopUserTrigger *ngIf="hasClientLogo" (click)="toggleUserMenu($event)" style="width: auto; border-radius: var(--app-radius-md); background-color: var(--topbar-bg); display: flex; align-items: center; justify-content: center;" class="cursor-pointer">
-                            <img [src]="clientLogoUrl" loading="lazy" (error)="onLogoImageError()" alt="client-logo" class="w-fill max-w-[100px] h-full object-contain rounded-md cursor-pointer" />
+                            <img [src]="clientLogoUrl" crossorigin="anonymous" loading="lazy" (load)="onLogoImageLoad()" (error)="onLogoImageError()" alt="client-logo" class="w-fill max-w-[100px] h-full object-contain rounded-md cursor-pointer" />
                         </a>
 
                         <!-- Generic User Icon Trigger (Fallback when no client logo) -->
@@ -904,6 +904,7 @@ export class AppTopbar implements OnInit, OnDestroy {
     currentDate: string = '';
     private timerId!: number;
     private hasTriedProfileImageRefresh = false;
+    private hasRetriedClientLogo = false;
 
     // ─── Default Company / Branch State ───────────────────────────────────────
     defaultCompanyId: string = '';
@@ -970,19 +971,29 @@ export class AppTopbar implements OnInit, OnDestroy {
         this.loadClientLogo();
     }
 
-    loadClientLogo(): void {
+    private resolveLogoUrl(path: string): string {
+        const cleanPath = String(path).trim().replace(/\\/g, '/');
+        if (/^https?:\/\//i.test(cleanPath)) {
+            return cleanPath;
+        }
 
+        const apiBase = environment.baseUrls.api.endsWith('/') ? environment.baseUrls.api : `${environment.baseUrls.api}/`;
+        return new URL(cleanPath.replace(/^\/+/, ''), apiBase).toString();
+    }
+
+    loadClientLogo(forceRefresh = false): void {
         this.hasClientLogo = false;
         try {
             const userDataStr = sessionStorage.getItem('userData') || localStorage.getItem('userData');
 
             let userData: any = null;
             if (userDataStr) {
-                userData = JSON.parse(userDataStr);
+                try {
+                    userData = JSON.parse(userDataStr);
+                } catch {}
             }
 
             const clientId = userData?.clientId || this.loginInfo?.userData?.clientId;
-
 
             const fetchLogoForPath = (logoPath: string) => {
                 if (!logoPath) {
@@ -994,43 +1005,60 @@ export class AppTopbar implements OnInit, OnDestroy {
                 const cachedExpiry = sessionStorage.getItem('cachedClientLogoUrlExpiry');
                 const cachedPath = sessionStorage.getItem('cachedClientLogoPath');
 
-                if (cachedUrl && cachedExpiry && cachedPath === logoPath && Date.now() < Number(cachedExpiry)) {
+                if (!forceRefresh && cachedUrl && cachedPath === logoPath && (!cachedExpiry || Date.now() < Number(cachedExpiry))) {
                     this.clientLogoUrl = cachedUrl;
                     this.hasClientLogo = true;
                     this.cdr.detectChanges();
                     return;
                 }
 
-                this.globalService.getClientLogoSignedUrl(logoPath).subscribe({
-                    next: (res: any) => {
-                        const signedUrl = res?.data?.signedUrl || res?.signedUrl;
-                        if (signedUrl) {
-                            this.clientLogoUrl = signedUrl;
-                            this.hasClientLogo = true;
-
-                            // Cache the signed URL for 15 minutes (900,000 milliseconds)
-                            sessionStorage.setItem('cachedClientLogoUrl', signedUrl);
-                            sessionStorage.setItem('cachedClientLogoUrlExpiry', String(Date.now() + 900000));
-                            sessionStorage.setItem('cachedClientLogoPath', logoPath);
-
-                            this.cdr.detectChanges();
-                        } else {
-                            console.warn('[ClientLogo] API returned success but signedUrl key was missing/falsy.');
-                        }
-                    },
-                    error: (err: any) => {
-                        console.error('[ClientLogo] Error fetching signed URL:', err);
-                        this.hasClientLogo = false;
-                        this.cdr.detectChanges();
-                    }
-                });
+                const logoUrl = this.resolveLogoUrl(logoPath);
+                this.clientLogoUrl = logoUrl;
+                this.hasClientLogo = true;
+                sessionStorage.setItem('cachedClientLogoUrl', logoUrl);
+                sessionStorage.setItem('cachedClientLogoUrlExpiry', String(Date.now() + 900000));
+                sessionStorage.setItem('cachedClientLogoPath', logoPath);
+                this.cdr.detectChanges();
             };
 
             // If we already have the logo path in storage, load it immediately
-            const logoPath = userData?.client?.logoPath || userData?.logoPath;
+            const logoPath =
+                userData?.client?.logoPath ||
+                userData?.client?.logo ||
+                userData?.logoPath ||
+                userData?.logo ||
+                this.loginInfo?.userData?.client?.logoPath ||
+                this.loginInfo?.userData?.client?.logo ||
+                this.loginInfo?.userData?.logoPath ||
+                this.loginInfo?.userData?.logo;
 
             if (logoPath) {
                 fetchLogoForPath(logoPath);
+            } else if (clientId && Number(clientId) !== 1000) {
+                this.globalService.getClientByClientId(clientId).subscribe({
+                    next: (clientRes: any) => {
+                        const clientList = clientRes?.data?.data || clientRes?.data || [];
+                        const clientDetail = Array.isArray(clientList) ? clientList[0] : clientList;
+                        const fetchedPath = clientDetail?.logoPath || clientDetail?.logo;
+                        if (fetchedPath) {
+                            if (userData) {
+                                if (!userData.client) userData.client = clientDetail;
+                                userData.client.logoPath = fetchedPath;
+                                userData.client.logo = fetchedPath;
+                                userData.logoPath = fetchedPath;
+                                userData.logo = fetchedPath;
+                                try {
+                                    sessionStorage.setItem('userData', JSON.stringify(userData));
+                                    localStorage.setItem('userData', JSON.stringify(userData));
+                                } catch {}
+                            }
+                            fetchLogoForPath(fetchedPath);
+                        }
+                    },
+                    error: (err: any) => {
+                        console.error('[ClientLogo] Error fetching client details for logo:', err);
+                    }
+                });
             }
         } catch (e) {
             this.hasClientLogo = false;
@@ -1545,7 +1573,20 @@ export class AppTopbar implements OnInit, OnDestroy {
         });
     }
 
-    onLogoImageError() {
+    onLogoImageLoad(): void {
+        this.hasRetriedClientLogo = false;
+    }
+
+    onLogoImageError(): void {
+        sessionStorage.removeItem('cachedClientLogoUrl');
+        sessionStorage.removeItem('cachedClientLogoUrlExpiry');
+        sessionStorage.removeItem('cachedClientLogoPath');
+        sessionStorage.removeItem('cachedClientLogoData');
+        if (!this.hasRetriedClientLogo) {
+            this.hasRetriedClientLogo = true;
+            this.loadClientLogo(true);
+            return;
+        }
         this.hasClientLogo = false;
         this.cdr.detectChanges();
     }
