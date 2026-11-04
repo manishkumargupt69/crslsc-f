@@ -12,6 +12,7 @@
           [placeholder]="t('placeholder.selectService', 'Select a service')"
           [value]="editForm.get('serviceNameId')?.value"
           [selectedOptionData]="selectedServiceOption"
+          [disabled]="viewOnly"
           (valueChange)="editForm.get('serviceNameId')?.setValue($event); editForm.get('serviceNameId')?.markAsTouched()"
           class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem]">
         </app-lazy-dropdown>
@@ -32,6 +33,7 @@
           [placeholder]="t('placeholder.selectCnType', 'Select CN Type')"
           [value]="editForm.get('cnTypeId')?.value"
           [selectedOptionData]="selectedCnTypeOption"
+          [disabled]="viewOnly"
           (valueChange)="editForm.get('cnTypeId')?.setValue($event)"
           class="w-full border rounded-md focus:ring-1 focus:ring-blue-500 outline-none min-h-[2.5rem]">
         </app-lazy-dropdown>

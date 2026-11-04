@@ -37,6 +37,7 @@ export class ServiceEditComponent implements OnInit {
     };
     private typeaheadTimeout: any;
     addEditType: 'Save' | 'Update' = 'Save';
+    viewOnly = false;
     url = environment.baseUrls.api + this.endpoints.addService;
 
     serviceEndpoint = QUICK_CODE_ENDPOINTS.GET_ALL;
@@ -70,6 +71,7 @@ export class ServiceEditComponent implements OnInit {
         });
 
         const state = window.history.state;
+        this.viewOnly = state?.viewOnly === true;
         if (state?.row) {
             this.addEditType = 'Update';
             const data = state.row;
@@ -83,7 +85,7 @@ export class ServiceEditComponent implements OnInit {
                 description: data.description || '',
                 cnTypeId: data.cnTypeId || null
             });
-            if (state.viewOnly) {
+            if (this.viewOnly) {
                 this.editForm.disable({ emitEvent: false });
             }
         } else {
@@ -92,7 +94,7 @@ export class ServiceEditComponent implements OnInit {
     }
 
     onSubmit() {
-        if (this.editForm.valid) {
+        if (!this.viewOnly && this.editForm.valid) {
             this.onUpdateService();
             // this.router.navigate(['/master/config/service']);
         }
@@ -103,7 +105,7 @@ export class ServiceEditComponent implements OnInit {
     }
 
     onUpdateService() {
-        if (this.editForm.valid) {
+        if (!this.viewOnly && this.editForm.valid) {
             this.loading = true;
             const id = window?.history?.state?.row?.id;
             const data = {
