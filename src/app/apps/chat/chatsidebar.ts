@@ -12,7 +12,7 @@ import {InputTextModule} from 'primeng/inputtext';
     standalone: true,
     imports: [CommonModule, IconFieldModule, InputIconModule, FormsModule, UserCard, InputTextModule],
     template: `<div class="flex flex-col items-center border-b border-surface-200 dark:border-surface-700 p-12">
-            <img src="/images/avatar/circle/avatar-f-1@2x.png" class="w-24 h-24 rounded-full shadow-lg" alt="Asiya Javayant" />
+            <img src="images/avatar/circle/avatar-f-1@2x.png" class="w-24 h-24 rounded-full shadow-lg" alt="Asiya Javayant" />
             <span class="text-surface-900 dark:text-surface-0 text-xl font-semibold mt-6">Asiya Javayant</span>
         </div>
         <div class="w-full flex gap-y-6 flex-col border-surface-200 dark:border-surface-700 p-6">

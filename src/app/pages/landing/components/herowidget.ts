@@ -7,10 +7,10 @@ import { ButtonModule } from 'primeng/button';
     standalone: true,
     imports: [ButtonModule, RippleModule],
     template: `<div class="hidden lg:block absolute top-0 right-0 bottom-0 left-0 parallax__layer__0">
-            <img [attr.draggable]="false" src="/images/landing/layer-0-opt.jpg" class="w-full h-full block absolute bottom-0" />
+            <img [attr.draggable]="false" src="images/landing/layer-0-opt.jpg" class="w-full h-full block absolute bottom-0" />
         </div>
         <div class="hidden lg:block absolute top-0 right-0 bottom-0 left-0 parallax__layer__1">
-            <img [attr.draggable]="false" src="/images/landing/layer-1-opt.png" class="w-full block absolute bottom-0" />
+            <img [attr.draggable]="false" src="images/landing/layer-1-opt.png" class="w-full block absolute bottom-0" />
         </div>
 
         <div class="hidden lg:flex absolute right-0 bottom-0 left-0 parallax__layer__3 justify-center" style="top: 27%">
@@ -23,7 +23,7 @@ import { ButtonModule } from 'primeng/button';
             </div>
         </div>
         <div class="hidden lg:block absolute top-0 right-0 bottom-0 left-0 parallax__layer__2">
-            <img [attr.draggable]="false" src="/images/landing/layer-2-opt.png" class="w-full block absolute bottom-0" />
+            <img [attr.draggable]="false" src="images/landing/layer-2-opt.png" class="w-full block absolute bottom-0" />
         </div>
 
         <div class="absolute flex justify-center items-center w-full h-full parallax__layer__3" style="top: 112px">
@@ -38,7 +38,7 @@ import { ButtonModule } from 'primeng/button';
             ></button>
         </div>
 
-        <div class="block lg:hidden h-[28rem] bg-center bg-no-repeat bg-cover" style="top: 68px; background: url(/images/landing/landing-hero-image.jpg)">
+        <div class="block lg:hidden h-[28rem] bg-center bg-no-repeat bg-cover" style="top: 68px; background: url(images/landing/landing-hero-image.jpg)">
             <div class="flex justify-center items-center h-full">
                 <div class="flex flex-col">
                     <span class="m-0 text-base text-white font-semibold">LET'S</span>

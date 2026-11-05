@@ -53,14 +53,14 @@ import {InputIcon} from 'primeng/inputicon';
                     <td>{{ customer.name }}</td>
                     <td>
                         <div class="flex items-center gap-2">
-                            <img src="/images/flag/flag_placeholder.png" [class]="'flag flag-' + customer.country.code" class="mr-2" />
+                            <img src="images/flag/flag_placeholder.png" [class]="'flag flag-' + customer.country.code" class="mr-2" />
                             <span class="image-text">{{ customer.country.name }}</span>
                         </div>
                     </td>
                     <td>{{ customer.date | date: 'MM/dd/yyyy' }}</td>
                     <td>
                         <div class="inline-flex align-items-center">
-                            <img [alt]="customer.representative.name" src="/images/avatar/{{ customer.representative.image }}" class="w-8 h-8 mr-2" />
+                            <img [alt]="customer.representative.name" src="images/avatar/{{ customer.representative.image }}" class="w-8 h-8 mr-2" />
                             <span>{{ customer.representative.name }}</span>
                         </div>
                     </td>

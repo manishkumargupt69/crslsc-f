@@ -66,19 +66,19 @@ export class ChatWidget {
     chatMessages: any[] = [
         {
             from: 'Ioni Bowcher',
-            url: '/images/avatar/ionibowcher.png',
+            url: 'images/avatar/ionibowcher.png',
             messages: ['Hey M. hope you are well.', 'Our idea is accepted by the board. Now it’s time to execute it']
         },
         { messages: ['We did it! 🤠'] },
         {
             from: 'Ioni Bowcher',
-            url: '/images/avatar/ionibowcher.png',
+            url: 'images/avatar/ionibowcher.png',
             messages: ["That's really good!"]
         },
         { messages: ['But it’s important to ship MVP ASAP'] },
         {
             from: 'Ioni Bowcher',
-            url: '/images/avatar/ionibowcher.png',
+            url: 'images/avatar/ionibowcher.png',
             messages: ['I’ll be looking at the process then, just to be sure 🤓']
         },
         { messages: ['That’s awesome. Thanks!'] }
@@ -185,7 +185,7 @@ export class ChatWidget {
             if (message.match(/primeng|primereact|primefaces|primevue/i)) {
                 this.chatMessages.push({
                     from: 'Ioni Bowcher',
-                    url: '/images/avatar/ionibowcher.png',
+                    url: 'images/avatar/ionibowcher.png',
                     messages: ['Always bet on Prime!']
                 });
             }

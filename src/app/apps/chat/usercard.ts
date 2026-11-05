@@ -15,7 +15,7 @@ import {CommonModule} from '@angular/common';
     >
         <div class="flex items-center">
             <div class="relative md:mr-4">
-                <img src="/images/avatar/{{ user.image }}" alt="user" class="w-12 h-12 rounded-full shadow-lg" />
+                <img src="images/avatar/{{ user.image }}" alt="user" class="w-12 h-12 rounded-full shadow-lg" />
                 <span
                     class="w-4 h-4 rounded-full border-2 border-surface-200 dark:border-surface-700 absolute"
                     [ngClass]="{

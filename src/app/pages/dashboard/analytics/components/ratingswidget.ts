@@ -79,12 +79,12 @@ export class RatingsWidget implements OnInit, OnDestroy {
                 icon: 'pi pi-arrow-up-right',
                 items: [
                     {
-                        image: '/images/product/black-watch.jpg',
+                        image: 'images/product/black-watch.jpg',
                         title: 'Black Watch',
                         description: 'Is the Black Watch product water-resistant?'
                     },
                     {
-                        image: '/images/product/blue-t-shirt.jpg',
+                        image: 'images/product/blue-t-shirt.jpg',
                         title: 'Blue T-Shirt',
                         description: 'Can I return or exchange the blue t-shirt if I am not satisfied with it?'
                     }
@@ -96,12 +96,12 @@ export class RatingsWidget implements OnInit, OnDestroy {
                 icon: 'pi pi-arrow-up-right',
                 items: [
                     {
-                        image: '/images/product/blue-band.jpg',
+                        image: 'images/product/blue-band.jpg',
                         title: 'Blue Band',
                         description: 'Loved the blue band from this e-commerce site!'
                     },
                     {
-                        image: '/images/product/bamboo-watch.jpg',
+                        image: 'images/product/bamboo-watch.jpg',
                         title: 'Bamboo Watch',
                         description: "I purchased the bamboo watch and I'm really happy with it."
                     }
@@ -113,12 +113,12 @@ export class RatingsWidget implements OnInit, OnDestroy {
                 icon: 'pi pi-arrow-up-right',
                 items: [
                     {
-                        image: '/images/product/black-watch.jpg',
+                        image: 'images/product/black-watch.jpg',
                         title: 'Black Watch',
                         description: 'Last Shipping Date'
                     },
                     {
-                        image: '/images/product/bamboo-watch.jpg',
+                        image: 'images/product/bamboo-watch.jpg',
                         title: 'Blue T-Shirt',
                         description: 'Last Shipping Date'
                     }

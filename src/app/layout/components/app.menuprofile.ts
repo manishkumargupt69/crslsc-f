@@ -56,7 +56,7 @@ import { TranslationService } from '@/core/i18n/translation.service';
     }
 })
 export class AppMenuProfile implements OnDestroy {
-    readonly defaultProfileImage = '/images/default-image.png';
+    readonly defaultProfileImage = 'images/default-image.png';
     layoutService = inject(LayoutService);
     renderer = inject(Renderer2);
     auth = inject(AuthService);
