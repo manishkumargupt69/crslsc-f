@@ -27,7 +27,7 @@ import {InputText} from 'primeng/inputtext';
                     <div class="flex flex-col gap-4 mt-12">
                         <div class="flex justify-between items-center">
                             <div class="flex gap-4 items-center">
-                                <p-avatar image="/images/avatar/annafali.png" shape="circle" size="large"> </p-avatar>
+                                <p-avatar image="images/avatar/annafali.png" shape="circle" size="large"> </p-avatar>
                                 <div class="flex flex-col gap-1">
                                     <span class="text-color font-semibold text-lg">Amy Elsner</span>
                                     <span class="text-muted-color text-sm">UX Designer</span>
@@ -50,8 +50,8 @@ import {InputText} from 'primeng/inputtext';
                     </div>
                 </div>
             </div>
-            <div [style]="{ backgroundImage: 'url(/images/pages/accessDenied-bg.jpg)' }" class="hidden lg:flex flex-1 items-center justify-center bg-cover">
-                <img src="/layout/images/logo/vector_logo.png" alt="" />
+            <div [style]="{ backgroundImage: 'url(images/pages/accessDenied-bg.jpg)' }" class="hidden lg:flex flex-1 items-center justify-center bg-cover">
+                <img src="layout/images/logo/vector_logo.png" alt="" />
             </div>
         </div>
 

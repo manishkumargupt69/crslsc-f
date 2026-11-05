@@ -187,14 +187,14 @@ import {primeNgModules} from '@/importPrimeNg';
                             <ng-template let-assignee #selecteditem>
                                 <div class="flex items-center gap-2 border rounded-full dark:!border-gray-600 p-2">
                                     <div class="flex gap-2 items-center">
-                                        <img src="/images/avatar/{{ assignee.image }}" [alt]="assignee.name" class="h-8 w-8 border-2 rounded-full border-surface" />
+                                        <img src="images/avatar/{{ assignee.image }}" [alt]="assignee.name" class="h-8 w-8 border-2 rounded-full border-surface" />
                                         <span class="text-surface-900 dark:text-surface-0">{{ assignee.name }}</span>
                                     </div>
                                 </div>
                             </ng-template>
                             <ng-template let-assignee #item>
                                 <div class="flex items-center gap-2 rounded-border">
-                                    <img src="/images/avatar/{{ assignee.image }}" [alt]="assignee.name" class="h-8 w-8 border-2 rounded-full border-surface" />
+                                    <img src="images/avatar/{{ assignee.image }}" [alt]="assignee.name" class="h-8 w-8 border-2 rounded-full border-surface" />
                                     <span class="text-surface-900 dark:text-surface-0">{{ assignee.name }}</span>
                                 </div>
                             </ng-template>
@@ -212,7 +212,7 @@ import {primeNgModules} from '@/importPrimeNg';
                         </div>
                         <div *ngFor="let comment of formValue.comments" class="flex items-center rounded-border">
                             <span *ngIf="comment.image" class="w-[3.5rem] h-[3.25rem] rounded-full flex items-center justify-center">
-                                <img src="/images/avatar/{{ comment.image }}" />
+                                <img src="images/avatar/{{ comment.image }}" />
                             </span>
                             <span *ngIf="!comment.image" class="w-[3.5rem] h-[3.25rem] rounded-full flex items-center justify-center bg-surface-200 dark:bg-surface-800">
                                 <i class="pi pi-user"></i>
