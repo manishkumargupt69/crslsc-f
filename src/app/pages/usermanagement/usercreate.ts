@@ -42,7 +42,7 @@ import {RippleModule} from 'primeng/ripple';
                         <p-select inputId="country" [options]="countries" optionLabel="name" fluid [filter]="true" filterBy="name" [showClear]="true" placeholder="Select a Country">
                             <ng-template let-country #item>
                                 <div class="flex items-center">
-                                    <img src="/images/flag/flag_placeholder.png" [class]="'mr-2 flag flag-' + country.code.toLowerCase()" style="width:18px" />
+                                    <img src="images/flag/flag_placeholder.png" [class]="'mr-2 flag flag-' + country.code.toLowerCase()" style="width:18px" />
                                     <div>{{ country.name }}</div>
                                 </div>
                             </ng-template>

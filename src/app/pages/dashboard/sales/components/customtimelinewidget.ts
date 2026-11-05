@@ -27,7 +27,7 @@ import {CardModule} from 'primeng/card';
             </ng-template>
             <ng-template #content let-event>
                 <p-card styleClass="mb-4 !shadow-none border border-surface !rounded-xl" [header]="event.status" [subheader]="event.date">
-                    <img *ngIf="event.image" [src]="'/images/product/' + event.image" [alt]="event.name" width="200" class="shadow-2" />
+                    <img *ngIf="event.image" [src]="'images/product/' + event.image" [alt]="event.name" width="200" class="shadow-2" />
                     <p>{{ event.description }}</p>
                 </p-card>
             </ng-template>

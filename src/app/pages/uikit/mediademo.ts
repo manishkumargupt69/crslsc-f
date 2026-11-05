@@ -20,7 +20,7 @@ import {ImageCompareModule} from 'primeng/imagecompare';
                     <div class="border border-surface rounded-border m-2 p-6">
                         <div class="mb-6">
                             <div class="relative mx-auto">
-                                <img src="/images/product/{{ product.image }}" [alt]="product.name" class="w-full rounded-border" />
+                                <img src="images/product/{{ product.image }}" [alt]="product.name" class="w-full rounded-border" />
                                 <div class="absolute bg-black/70 rounded-border" [ngStyle]="{ 'left.px': 5, 'top.px': 5 }">
                                     <p-tag [value]="product.inventoryStatus" [severity]="getSeverity(product.inventoryStatus)" />
                                 </div>

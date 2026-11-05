@@ -11,7 +11,7 @@ import { HttpHeaders } from '@angular/common/http';
   providedIn: 'root'
 })
 export class CommonFunctionService {
-  readonly defaultProfileImage = '/images/default-image.png';
+  readonly defaultProfileImage = 'images/default-image.png';
   /**
    * Checks if the given row clientId matches the current user's clientId.
    * Returns true if allowed to edit, false otherwise.
