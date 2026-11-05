@@ -37,7 +37,7 @@ import {ButtonModule} from 'primeng/button';
                 <div *ngFor="let message of user.messages">
                     <div *ngIf="message.ownerId !== 123" class="grid gap-4 grid-nogutter mb-6">
                         <div class="mr-4 mt-1">
-                            <img src="/images/avatar/{{ user.image }}" alt="user.name" class="w-12 h-12 rounded-full shadow-lg" />
+                            <img src="images/avatar/{{ user.image }}" alt="user.name" class="w-12 h-12 rounded-full shadow-lg" />
                         </div>
                         <div class="col mt-4">
                             <p class="text-surface-900 dark:text-surface-0 font-semibold mb-4">

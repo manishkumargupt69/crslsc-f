@@ -39,31 +39,31 @@ export class BestSellersWidget {
     sellers = [
         {
             name: 'Blue Band',
-            image: '/images/product/blue-band.jpg'
+            image: 'images/product/blue-band.jpg'
         },
         {
             name: 'Bracelet',
-            image: '/images/product/bracelet.jpg'
+            image: 'images/product/bracelet.jpg'
         },
         {
             name: 'Black Watch',
-            image: '/images/product/black-watch.jpg'
+            image: 'images/product/black-watch.jpg'
         },
         {
             name: 'Bamboo Watch',
-            image: '/images/product/bamboo-watch.jpg'
+            image: 'images/product/bamboo-watch.jpg'
         },
         {
             name: 'Blue T-Shirt',
-            image: '/images/product/blue-t-shirt.jpg'
+            image: 'images/product/blue-t-shirt.jpg'
         },
         {
             name: 'Game Controller',
-            image: '/images/product/game-controller.jpg'
+            image: 'images/product/game-controller.jpg'
         },
         {
             name: 'Phone Case',
-            image: '/images/product/gold-phone-case.jpg'
+            image: 'images/product/gold-phone-case.jpg'
         }
     ];
 }

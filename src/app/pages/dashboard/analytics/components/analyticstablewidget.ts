@@ -34,7 +34,7 @@ import { TranslationService } from '@/core/i18n/translation.service';
             <ng-template #body let-product>
                 <tr>
                     <td>
-                        <img [src]="'/images/product/' + product.image" [alt]="product.image" width="50px" class="shadow-4" />
+                        <img [src]="'images/product/' + product.image" [alt]="product.image" width="50px" class="shadow-4" />
                     </td>
                     <td>
                         {{ product.name }}

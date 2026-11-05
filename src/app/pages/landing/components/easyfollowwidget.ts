@@ -4,7 +4,7 @@ import { Component } from '@angular/core';
     selector: 'easy-follow-widget',
     standalone: true,
     template: `<div id="events" style="max-width: 1200px" class="flex flex-col lg:flex-row gap-20 mt-12 py-12 px-6 w-full">
-        <img [draggable]="false" src="/images/landing/easyfollow-image.png" alt="easyfollow" />
+        <img [draggable]="false" src="images/landing/easyfollow-image.png" alt="easyfollow" />
         <div class="flex flex-col items-start justify-center">
             <div class="bg-surface-50 dark:bg-surface-800 text-white text-sm p-2 rounded-lg mb-6">EVENTS</div>
             <div>

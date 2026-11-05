@@ -33,7 +33,7 @@ import { RippleModule } from 'primeng/ripple';
             <ng-template #body let-product>
                 <tr>
                     <td>
-                        <img [src]="'/images/product/' + product.image" [alt]="product.image" width="50px" class="shadow-lg w-12" />
+                        <img [src]="'images/product/' + product.image" [alt]="product.image" width="50px" class="shadow-lg w-12" />
                     </td>
                     <td>
                         {{ product.name }}

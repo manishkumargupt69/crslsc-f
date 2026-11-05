@@ -25,7 +25,7 @@ import {FormsModule} from '@angular/forms';
                     </section>
                 </div>
                 <div class="col-span-12 md:col-span-6 overflow-hidden">
-                    <img src="/images/blocks/hero/hero-1.png" alt="Image" class="md:ml-auto block md:h-full" style="clip-path: polygon(8% 0, 100% 0%, 100% 100%, 0 100%)" />
+                    <img src="images/blocks/hero/hero-1.png" alt="Image" class="md:ml-auto block md:h-full" style="clip-path: polygon(8% 0, 100% 0%, 100% 100%, 0 100%)" />
                 </div>
             </div>
         </block-viewer>
@@ -338,7 +338,7 @@ import {FormsModule} from '@angular/forms';
         <block-viewer header="Sign-In" [code]="block8" containerClass="bg-surface-50 dark:bg-surface-950 px-6 py-20 md:px-12 lg:px-20 flex items-center justify-center" free>
             <div class="bg-surface-0 dark:bg-surface-900 p-6 shadow rounded w-full lg:w-6/12">
                 <div class="text-center mb-8">
-                    <img src="/images/blocks/logos/hyper.svg" alt="Image" height="50" class="mb-4 mx-auto" />
+                    <img src="images/blocks/logos/hyper.svg" alt="Image" height="50" class="mb-4 mx-auto" />
                     <div class="text-surface-900 dark:text-surface-0 text-3xl font-medium mb-4">Welcome Back</div>
                     <span class="text-surface-600 dark:text-surface-200 font-medium leading-normal">Don't have an account?</span>
                     <a class="font-medium no-underline ml-2 text-primary cursor-pointer">Create today!</a>
@@ -437,7 +437,7 @@ export class Blocks {
         </section>
     </div>
     <div class="col-span-12 md:col-span-6 overflow-hidden">
-        <img src="/images/blocks/hero/hero-1.png" alt="Image" class="md:ml-auto block md:h-full" style="clip-path: polygon(8% 0, 100% 0%, 100% 100%, 0 100%)">
+        <img src="images/blocks/hero/hero-1.png" alt="Image" class="md:ml-auto block md:h-full" style="clip-path: polygon(8% 0, 100% 0%, 100% 100%, 0 100%)">
     </div>
  </div>`;
 
@@ -742,7 +742,7 @@ export class Blocks {
     block8: string = `
   <div class="bg-surface-0 dark:bg-surface-900 p-6 shadow rounded w-full lg:w-6/12">
     <div class="text-center mb-8">
-        <img src="/images/blocks/logos/hyper.svg" alt="Image" height="50" class="mb-4">
+        <img src="images/blocks/logos/hyper.svg" alt="Image" height="50" class="mb-4">
         <div class="text-surface-900 dark:text-surface-0 text-3xl font-medium mb-4">Welcome Back</div>
         <span class="text-surface-600 dark:text-surface-200 font-medium leading-normal">Don't have an account?</span>
         <a class="font-medium no-underline ml-2 text-primary cursor-pointer">Create today!</a>

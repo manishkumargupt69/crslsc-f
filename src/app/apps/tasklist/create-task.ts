@@ -62,13 +62,13 @@ import { primeNgModules } from '@/importPrimeNg';
                         >
                             <ng-template let-member pTemplate="selectedItem">
                                 <div class="flex items-center">
-                                    <img src="/images/avatar/{{ member.image }}" [alt]="member.name" class="h-8 w-8 mr-2" />
+                                    <img src="images/avatar/{{ member.image }}" [alt]="member.name" class="h-8 w-8 mr-2" />
                                     <span class="text-surface-900 dark:text-surface-0 font-medium">{{ member.name }}</span>
                                 </div>
                             </ng-template>
                             <ng-template let-member pTemplate="item">
                                 <div class="flex items-center">
-                                    <img src="/images/avatar/{{ member.image }}" [alt]="member.name" class="h-8 w-8 mr-2" />
+                                    <img src="images/avatar/{{ member.image }}" [alt]="member.name" class="h-8 w-8 mr-2" />
                                     <span class="text-surface-900 dark:text-surface-0 font-medium">{{ member.name }}</span>
                                 </div>
                             </ng-template>

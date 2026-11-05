@@ -860,7 +860,7 @@ import { SessionContextService } from '@/core/session/session-context.service';
     `
 })
 export class AppTopbar implements OnInit, OnDestroy {
-    readonly defaultProfileImage = '/images/default-image.png';
+    readonly defaultProfileImage = 'images/default-image.png';
     layoutService = inject(LayoutService);
     auth = inject(AuthService);
 
@@ -936,7 +936,7 @@ export class AppTopbar implements OnInit, OnDestroy {
     }
 
     @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
-    userImage: string = '/images/tmsLogin.png';
+    userImage: string = 'images/tmsLogin.png';
     @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>;
     @ViewChild('menuButton') menuButton!: ElementRef<HTMLButtonElement>;
     @ViewChild('mobileMenuButton') mobileMenuButton?: ElementRef<HTMLButtonElement>;

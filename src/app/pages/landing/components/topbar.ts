@@ -10,7 +10,7 @@ import {RippleModule} from "primeng/ripple";
     imports: [RouterModule, StyleClassModule, ButtonModule, RippleModule],
     template: `<div style="height: 68px; backdrop-filter: blur(17px)" class="flex justify-between items-center z-30 px-8 bg-black/40 top-0 w-full fixed">
         <div>
-            <img [attr.draggable]="false" src="/layout/images/logo/logo.png" alt="logo" />
+            <img [attr.draggable]="false" src="layout/images/logo/logo.png" alt="logo" />
         </div>
 
         <a class="cursor-pointer block lg:hidden text-white" pStyleClass="@next" enterFromClass="hidden" leaveToClass="hidden" [hideOnOutsideClick]="true">

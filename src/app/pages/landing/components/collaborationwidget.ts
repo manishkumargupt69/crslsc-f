@@ -13,7 +13,7 @@ import { Component } from '@angular/core';
                 </p>
             </div>
         </div>
-        <img [attr.draggable]="false" src="/images/landing/collaboration-image.png" alt="collaboration" />
+        <img [attr.draggable]="false" src="images/landing/collaboration-image.png" alt="collaboration" />
     </div>`
 })
 export class CollaborationWidget {}

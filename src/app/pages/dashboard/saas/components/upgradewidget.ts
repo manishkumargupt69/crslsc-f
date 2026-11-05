@@ -16,7 +16,7 @@ import { RippleModule } from 'primeng/ripple';
                 <button pButton pRipple icon="pi pi-database" label="See All Plans" class="!bg-white mt-4 dark:!text-surface-900" outlined></button>
             </div>
         </div>
-        <div><img class="-mr-4" [attr.draggable]="false" src="/images/dashboard/saas-card.png" alt="" /></div>
+        <div><img class="-mr-4" [attr.draggable]="false" src="images/dashboard/saas-card.png" alt="" /></div>
     </div>`
 })
 export class UpgradeWidget {}
