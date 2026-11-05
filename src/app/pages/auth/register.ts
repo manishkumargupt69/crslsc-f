@@ -60,8 +60,8 @@ import {InputNumberModule} from 'primeng/inputnumber';
                     </div>
                 </div>
             </div>
-            <div [style]="{ backgroundImage: 'url(/images/pages/accessDenied-bg.jpg)' }" class="hidden lg:flex flex-1 items-center justify-center bg-cover">
-                <img src="/layout/images/logo/vector_logo.png" alt="" />
+            <div [style]="{ backgroundImage: 'url(images/pages/accessDenied-bg.jpg)' }" class="hidden lg:flex flex-1 items-center justify-center bg-cover">
+                <img src="layout/images/logo/vector_logo.png" alt="" />
             </div>
         </div>
         <app-configurator simple />

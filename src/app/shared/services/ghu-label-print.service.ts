@@ -60,7 +60,7 @@ export class GhuLabelPrintService {
     `;
 
     let companyName = 'COMPANY NAME';
-    let logoSrc = '/images/JIVONEX_ICON.jpeg';
+    let logoSrc = 'images/JIVONEX_ICON.jpeg';
     try {
        const userStr = sessionStorage.getItem('userData') || localStorage.getItem('userData');
        if (userStr) {
@@ -78,7 +78,7 @@ export class GhuLabelPrintService {
            }
        }
        const cachedLogoUrl = sessionStorage.getItem('cachedClientLogoUrl');
-       if (cachedLogoUrl && logoSrc === '/images/APML_Logo.jpg') {
+       if (cachedLogoUrl && logoSrc === 'images/APML_Logo.jpg') {
            logoSrc = cachedLogoUrl;
        }
     } catch(e) {}
@@ -252,7 +252,7 @@ export class GhuLabelPrintService {
     `;
 
     let companyName = 'COMPANY NAME';
-    let logoSrc = '/images/JIVONEX_ICON.jpeg';
+    let logoSrc = 'images/JIVONEX_ICON.jpeg';
     try {
        const userStr = sessionStorage.getItem('userData') || localStorage.getItem('userData');
        if (userStr) {
@@ -270,7 +270,7 @@ export class GhuLabelPrintService {
            }
        }
        const cachedLogoUrl = sessionStorage.getItem('cachedClientLogoUrl');
-       if (cachedLogoUrl && logoSrc === '/images/APML_Logo.jpg') {
+       if (cachedLogoUrl && logoSrc === 'images/APML_Logo.jpg') {
            logoSrc = cachedLogoUrl;
        }
     } catch(e) {}

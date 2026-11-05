@@ -44,31 +44,31 @@ export class ContactWidget {
         {
             name: 'Xuxue Feng',
             email: 'feng@ultima.org',
-            avatar: '/images/avatar/xuxuefeng.png',
+            avatar: 'images/avatar/xuxuefeng.png',
             tags: ['Accounting', 'Sales']
         },
         {
             name: 'Elwin Sharvill',
             email: 'sharvill@ultima.org',
-            avatar: '/images/avatar/elwinsharvill.png',
+            avatar: 'images/avatar/elwinsharvill.png',
             tags: ['Finance', 'Sales']
         },
         {
             name: 'Anna Fali',
             email: 'fali@ultima.org',
-            avatar: '/images/avatar/asiyajavayant.png',
+            avatar: 'images/avatar/asiyajavayant.png',
             tags: ['Management']
         },
         {
             name: 'Jon Stone',
             email: 'stone@ultima.org',
-            avatar: '/images/avatar/ivanmagalhaes.png',
+            avatar: 'images/avatar/ivanmagalhaes.png',
             tags: ['Management', 'Finance']
         },
         {
             name: 'Stephen Shaw',
             email: 'shaw@ultima.org',
-            avatar: '/images/avatar/stephenshaw.png',
+            avatar: 'images/avatar/stephenshaw.png',
             tags: ['Finance']
         }
     ];
