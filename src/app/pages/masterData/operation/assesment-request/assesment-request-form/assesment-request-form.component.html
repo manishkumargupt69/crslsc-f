@@ -72,24 +72,6 @@
         </small>
       </div>
 
-      <!-- Material -->
-      <div class="form-field flex flex-col gap-1 w-full">
-        <label for="materialId" class="font-semibold text-sm text-gray-700">
-          {{ t('label.material', 'Material') }}
-          <span *ngIf="isFieldRequired('materialId')" class="text-red-500 font-bold ml-0.5">*</span>
-        </label>
-        <app-lazy-dropdown id="materialId" formControlName="materialId" [endpoint]="materialEndpoint"
-          [payload]="materialPayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
-          [selectedOptionData]="selectedMaterialData" (optionSelect)="onMaterialSelect($event)"
-          [placeholder]="t('placeholder.selectMaterial', 'Select Material')"
-          [disabled]="viewOnly || !form.get('materialGroupId')?.value" class="w-full">
-        </app-lazy-dropdown>
-        <small *ngIf="form.get('materialId')?.touched && form.get('materialId')?.invalid"
-          class="text-red-500 text-xs mt-0.5">
-          {{ t('errorMessages.materialRequired', 'Material is required.') }}
-        </small>
-      </div>
-
       <!-- Geo Type (Quick Code, codeType: 'Geo') -->
       <div class="form-field flex flex-col gap-1 w-full">
         <label for="geoTypeId" class="font-semibold text-sm text-gray-700">
@@ -123,23 +105,6 @@
         <small *ngIf="form.get('geoName')?.touched && form.get('geoName')?.invalid"
           class="text-red-500 text-xs mt-0.5">
           {{ t('errorMessages.geoNameRequired', 'Geo Name is required.') }}
-        </small>
-      </div>
-
-      <!--  Branch Location (optionLabel: nameCode) -->
-      <div class="form-field flex flex-col gap-1 w-full">
-        <label for="locationId" class="font-semibold text-sm text-gray-700">
-          {{ t('label.location', 'Branch / Location') }}
-          <span *ngIf="isFieldRequired('locationId')" class="text-red-500 font-bold ml-0.5">*</span>
-        </label>
-        <app-lazy-dropdown id="locationId" formControlName="locationId" [endpoint]="locationEndpoint"
-          [payload]="locationPayload" optionLabel="nameCode" optionValue="id" labelField="nameCode"
-          [selectedOptionData]="selectedLocationData" (optionSelect)="onLocationSelect($event)"
-          [placeholder]="t('placeholder.selectLocation', 'Select Location')" [disabled]="viewOnly" class="w-full">
-        </app-lazy-dropdown>
-        <small *ngIf="form.get('locationId')?.touched && form.get('locationId')?.invalid"
-          class="text-red-500 text-xs mt-0.5">
-          {{ t('errorMessages.locationRequired', 'Branch / Location is required.') }}
         </small>
       </div>
 
