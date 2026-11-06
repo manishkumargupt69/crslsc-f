@@ -19,8 +19,6 @@ import {
   SERVICE_ENDPOINTS,
   SUB_SERVICE_ENDPOINTS,
   SHIPPER_ENDPOINTS,
-  LOCATION_ENDPOINTS,
-  MATERIAL_ENDPOINTS,
   STATE_ENDPOINTS,
   CITY_ENDPOINTS,
   COUNTRY_ENDPOINTS,
@@ -81,14 +79,12 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   isLoadingParameters = false;
 
   // Selected Option Data for Lazy Dropdowns
-  selectedMaterialData: any = null;
   selectedMaterialGroupData: any = null;
   selectedServiceData: any = null;
   selectedSubServiceData: any = null;
   selectedDemandedByData: any = null;
   selectedAssesmentOfData: any = null;
   selectedDomainData: any = null;
-  selectedLocationData: any = null;
   selectedGeoTypeData: any = null;
   selectedGeoNameData: any = null;
 
@@ -106,24 +102,11 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   readonly serviceEndpoint = SERVICE_ENDPOINTS.GET_ALL;
   readonly subServiceEndpoint = SUB_SERVICE_ENDPOINTS.GET_ALL;
   readonly shipperEndpoint = SHIPPER_ENDPOINTS.GET_ALL;
-  readonly locationEndpoint = LOCATION_ENDPOINTS.GET_ALL;
   readonly materialGroupPayload = {
     filters: { codeType: 'MaterialGroup' },
     sortBy: 'codeValue',
     sortOrder: 'asc'
   };
-  readonly materialEndpoint = MATERIAL_ENDPOINTS.GET_ALL;
-
-  // Payloads
-  get materialPayload(): Record<string, unknown> {
-    const materialGroupId = this.form.get('materialGroupId')?.value;
-    return {
-      filters: materialGroupId ? { materialGroupId } : {},
-      sortBy: 'nameCode',
-      sortOrder: 'asc'
-    };
-  }
-
   readonly domainPayload = {
     filters: { codeType: 'DomainType' },
     sortBy: 'codeValue',
@@ -146,11 +129,6 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
 
   readonly shipperPayload = {
     sortBy: 'companyName',
-    sortOrder: 'asc'
-  };
-
-  readonly locationPayload = {
-    sortBy: 'nameCode',
     sortOrder: 'asc'
   };
 
@@ -204,14 +182,12 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   private buildForm(): void {
     this.form = this.fb.group({
       materialGroupId: [null],
-      materialId: [null],
       serviceId: [null, Validators.required],
       subServiceId: [null, Validators.required],
       toBeCompletedBy: [null, Validators.required],
       demandedById: [null, Validators.required],
       assesmentOfId: [null, Validators.required],
       domainId: [null, Validators.required],
-      locationId: [null, Validators.required],
       geoTypeId: [null, Validators.required],
       geoName: [null, Validators.required]
     });
@@ -225,14 +201,12 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   getDetails(id: string): void {
     const payload = {
       include: {
-        material: { select: { id: true, nameCode: true } },
         materialGroup: { select: { id: true, codeValue: true } },
         service: { select: { id: true, nameCode: true } },
         subService: { select: { id: true, name: true } },
         demandedBy: { select: { id: true, companyName: true } },
         assesmentOf: { select: { id: true, companyName: true } },
         domain: { select: { id: true, codeValue: true } },
-        location: { select: { id: true, nameCode: true } },
         geoType: { select: { id: true, codeValue: true } },
         auditors: { include: { auditor: { select: { id: true, nameCode: true } } } },
         parameters: {
@@ -268,13 +242,11 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     this.initialLoadedData = data;
 
     this.selectedMaterialGroupData = data.materialGroup;
-    this.selectedMaterialData = data.material;
     this.selectedServiceData = data.service;
     this.selectedSubServiceData = data.subService;
     this.selectedDemandedByData = data.demandedBy;
     this.selectedAssesmentOfData = data.assesmentOf;
     this.selectedDomainData = data.domain;
-    this.selectedLocationData = data.location;
     this.selectedGeoTypeData = data.geoType;
 
     if (data.geoType?.codeValue) {
@@ -287,14 +259,12 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
 
     this.form.patchValue({
       materialGroupId: data.materialGroupId,
-      materialId: data.materialId,
       serviceId: data.serviceId,
       subServiceId: data.subServiceId,
       toBeCompletedBy: data.toBeCompletedBy ? new Date(data.toBeCompletedBy) : null,
       demandedById: data.demandedById,
       assesmentOfId: data.assesmentOfId,
       domainId: data.domainId,
-      locationId: data.locationId,
       geoTypeId: data.geoTypeId ?? data.geoType?.id,
       geoName: data.geoName
     });
@@ -341,14 +311,8 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     });
   }
 
-  onMaterialSelect(opt: any): void {
-    this.selectedMaterialData = opt;
-  }
-
   onMaterialGroupSelect(opt: any): void {
     this.selectedMaterialGroupData = opt;
-    this.form.patchValue({ materialId: null });
-    this.selectedMaterialData = null;
   }
 
   onServiceSelect(opt: any): void {
@@ -371,10 +335,6 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
 
   onDomainSelect(opt: any): void {
     this.selectedDomainData = opt;
-  }
-
-  onLocationSelect(opt: any): void {
-    this.selectedLocationData = opt;
   }
 
   onGeoTypeSelect(opt: any): void {
@@ -475,13 +435,11 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     }
     this.form.reset();
     this.selectedMaterialGroupData = null;
-    this.selectedMaterialData = null;
     this.selectedServiceData = null;
     this.selectedSubServiceData = null;
     this.selectedDemandedByData = null;
     this.selectedAssesmentOfData = null;
     this.selectedDomainData = null;
-    this.selectedLocationData = null;
     this.selectedGeoTypeData = null;
     this.selectedGeoNameData = null;
     this.mainParameterList = [];
