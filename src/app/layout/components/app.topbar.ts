@@ -977,7 +977,11 @@ export class AppTopbar implements OnInit, OnDestroy {
             return cleanPath;
         }
 
-        const apiBase = environment.baseUrls.api.endsWith('/') ? environment.baseUrls.api : `${environment.baseUrls.api}/`;
+        const apiBase = new URL(environment.baseUrls.api, window.location.origin);
+        if (!apiBase.pathname.endsWith('/')) {
+            apiBase.pathname += '/';
+        }
+        console.log(`[ClientLogo] Resolving logo URL for path: "${cleanPath}" with API base: "${apiBase.toString()}"`);
         return new URL(cleanPath.replace(/^\/+/, ''), apiBase).toString();
     }
 
