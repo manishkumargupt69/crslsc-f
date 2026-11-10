@@ -14,7 +14,7 @@ import { ProjectNameService } from '../../shared/services/project-name.service';
             <a href="/" style="cursor:pointer;">
                 <span class="layout-sidebar-logo" style="display:flex; align-items:center; gap:8px;">
                     <span style="width:34px; height:34px; border-radius:50%; overflow:hidden; background:#fff; flex-shrink:0;">
-                        <img src="images/csrlsc-image/favicon.png" alt="CSRLSC Design Logo" style="width:100%; height:100%; object-fit:cover; display:block;" />
+                        <img src="images/csrlsc-image/csrlsc-logo.jpeg" alt="CSRLSC Design Logo" style="width:100%; height:100%; object-fit:cover; display:block;" />
                     </span>
                     <span *ngIf="isExpanded" style="color:var(--topbar-item-text-color); font-weight:600; white-space:nowrap;">{{projectName()}}</span>
                 </span>
