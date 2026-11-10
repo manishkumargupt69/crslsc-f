@@ -79,7 +79,6 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
   activeParamOptions: string[] = [];
   popupRatingError = false;
   activeParamFiles: UploadedFile[] = [];
-  isParamDetailsExpanded = false;
   auditViewMode: 'list' | 'tab' = 'tab';
 
   docUploadConfig: FileUploadConfig = {
@@ -211,10 +210,6 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     if (!val) return '';
     if (typeof val === 'string') return val;
     return val[field] || val.nameCode || val.name || val.code || val.codeValue || '';
-  }
-
-  toggleParamDetails(): void {
-    this.isParamDetailsExpanded = !this.isParamDetailsExpanded;
   }
 
   isMandatory(param: any): boolean {
