@@ -35,7 +35,7 @@ import { SessionContextService } from '@/core/session/session-context.service';
             <div class="topbar-start-left">
                 <a class="flex justify-center align-center" [routerLink]="[dashboardUrl]">
                     <span class="flex justify-center align-center w-[34px] h-[34px] rounded-[50%] overflow-hidden bg-white">
-                        <img src="images/csrlsc-image/favicon.png" alt="CSRLSC Design Logo" class="w-full h-full object-contain scale-75" />
+                        <img src="images/csrlsc-image/csrlsc-logo.jpeg" alt="CSRLSC Design Logo" class="w-full h-full object-contain scale-75" />
                     </span>
  
                 </a>
