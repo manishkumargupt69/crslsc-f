@@ -205,10 +205,10 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
       return;
     }
     const selected = Array.isArray(row) ? row[0] : row;
-    if (!this.commonfunctionservice.canEditByClientId(selected?.clientId)) {
-      this.utilityService.showWarn(this.t('errorMessages.notAllowedToEdit', 'You are not allowed to edit this record.'));
-      return;
-    }
+    // if (!this.commonfunctionservice.canEditByClientId(selected?.clientId)) {
+    //   this.utilityService.showWarn(this.t('errorMessages.notAllowedToEdit', 'You are not allowed to edit this record.'));
+    //   return;
+    // }
     this.router.navigate(['/masterData/operation/assesment-request/assesment-request-form'], {
       queryParams: {
         id: selected.id

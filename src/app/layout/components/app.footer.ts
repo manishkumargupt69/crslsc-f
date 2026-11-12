@@ -12,8 +12,8 @@ import { ChatWidgetComponent } from './chat-widget/chat-widget.component';
   template: ` 
       <span class="app-footer__text font-md text-md text-secondary-color">
         © {{ currentYear }} {{ projectName() }}. All Rights Reserved. &nbsp; &nbsp;&nbsp;  Contact: Mr. Manish Gupta&nbsp;
-        <a href="mailto:manish.gupta@jivonex.com">
-          &nbsp;✉️ manish.gupta&#64;jivonex.com
+        <a href="mailto:manish.gupta@csrlsc.com">
+          &nbsp;✉️ manish.gupta&#64;csrlsc.com
         </a>
       </span>
       <div class="app-footer__actions">

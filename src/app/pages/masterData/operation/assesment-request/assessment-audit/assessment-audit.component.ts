@@ -1,5 +1,5 @@
 import {
-  Component, Input, Output, EventEmitter, OnInit, OnChanges, AfterViewInit, SimpleChanges, ViewChild, TemplateRef, inject,
+  Component, Input, Output, EventEmitter, OnChanges, AfterViewInit, SimpleChanges, ViewChild, TemplateRef, inject,
   ChangeDetectorRef,
   OnDestroy,
   ViewEncapsulation
@@ -14,12 +14,11 @@ import { TextareaModule } from 'primeng/textarea';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
-import { SortableFilterTableComponent, SortableFilterColumn } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
+import { SortableFilterTableComponent } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
 import { SimpleDocumentUploadComponent, FileUploadConfig, UploadedFile } from '@/shared/components/simple-document-upload/simple-document-upload.component';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { UtilityService } from '@/layout/service/utility.service';
 import { OperationService } from '../../operation.service';
-import { getAuditParameterTableColumns } from '../assesment-request-form/main-parameter-columns';
 
 @Component({
   selector: 'app-assessment-audit',
@@ -41,7 +40,7 @@ import { getAuditParameterTableColumns } from '../assesment-request-form/main-pa
   styleUrl: './assessment-audit.component.scss',
   encapsulation: ViewEncapsulation.None
 })
-export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
+export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDestroy {
   private readonly translationService = inject(TranslationService);
   private readonly operationService = inject(OperationService);
   private readonly utilityService = inject(UtilityService);
@@ -61,7 +60,6 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
   isLoading = false;
   isSaving = false;
   parameters: any[] = [];
-  columns: SortableFilterColumn[] = [];
   cellTemplatesMap: { [key: string]: TemplateRef<any> } = {};
 
   // 5 Stars representing 1 to 10 scale (each star has 2 halves)
@@ -90,10 +88,6 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     viewMode: 'grid',
     groupByDocumentType: false
   };
-
-  ngOnInit(): void {
-    this.columns = getAuditParameterTableColumns(this.t);
-  }
 
   ngAfterViewInit(): void {
     this.cellTemplatesMap = {
