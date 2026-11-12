@@ -96,6 +96,7 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "noActiveSessions": "No active sessions found."
     },
     "tooltips": {
+        "columnSettings": "Column settings",
         "openAuditPopup": "Click to rate, answer and attach documents",
         "documentAttached": "Document attached",
         "answerProvided": "Answer provided",

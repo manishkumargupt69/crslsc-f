@@ -1,5 +1,16 @@
 <div class="sft-container">
 
+  <ng-template #columnSettingsButton>
+    <button *ngIf="tableKey"
+      type="button" pButton
+      icon="pi pi-cog"
+      class="p-button-text p-button-sm sft-tool-btn"
+      [pTooltip]="t('tooltips.columnSettings', 'Column settings')"
+      tooltipPosition="top"
+      (click)="openColumnSettings()">
+    </button>
+  </ng-template>
+
   <!-- Action Buttons Template -->
   <ng-template #actionButtons>
     <button *ngIf="canExport"
@@ -27,10 +38,11 @@
       tooltipPosition="top"
       (click)="clearAllSorts()">
     </button>
+    <ng-container *ngTemplateOutlet="columnSettingsButton"></ng-container>
   </ng-template>
 
   <!-- ── Toolbar: excel export & clear all filters / sorts (top-right) ──────────── -->
-  <div class="sft-toolbar" *ngIf="!isPaginator && (canExport || hasActiveFilters || hasActiveSort)">
+  <div class="sft-toolbar" *ngIf="!isPaginator && (canExport || hasActiveFilters || hasActiveSort || tableKey)">
     <ng-container *ngTemplateOutlet="actionButtons"></ng-container>
   </div>
 
@@ -198,6 +210,18 @@
       </p-paginator>
     </div>
   </div>
+
+  <div class="sft-toolbar" *ngIf="isPaginator && tableKey && !processedData.length">
+    <ng-container *ngTemplateOutlet="columnSettingsButton"></ng-container>
+  </div>
+
+  <app-column-settings
+    [visible]="showColumnSettings"
+    [columnSettings]="columnSettings"
+    [tableName]="tableKey"
+    (save)="saveColumnSettings($event)"
+    (close)="onColumnSettingsClose()">
+  </app-column-settings>
 
   <p-popover #filterPopover appendTo="body" styleClass="sft-filter-popover">
     <div class="sft-popup">

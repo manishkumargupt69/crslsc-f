@@ -9,11 +9,10 @@ import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.component';
-import { SortableFilterTableComponent, SortableFilterColumn } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
+import { SortableFilterTableComponent } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
 import { UtilityService } from '@/layout/service/utility.service';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { OperationService } from '../../operation.service';
-import { getMainParameterTableColumns } from './main-parameter-columns';
 import {
   QUICK_CODE_ENDPOINTS,
   SERVICE_ENDPOINTS,
@@ -74,7 +73,6 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
 
   // Main Parameter Table State
   mainParameterList: any[] = [];
-  mainParameterColumns: SortableFilterColumn[] = [];
   cellTemplatesMap: { [key: string]: TemplateRef<any> } = {};
   isLoadingParameters = false;
 
@@ -142,7 +140,6 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
   }
 
   ngOnInit(): void {
-    this.mainParameterColumns = getMainParameterTableColumns(this.t);
     this.buildForm();
 
     this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe(params => {

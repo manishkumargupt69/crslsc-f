@@ -160,10 +160,10 @@ export class ServiceMasterComponent implements OnDestroy {
       return;
     }
     const selected = Array.isArray(row) ? row[0] : row;
-    if (!this.commonfunctionservice.canEditByClientId(selected?.clientId)) {
-      this.utilityService.showWarn(this.t('errorMessages.notAllowedToEdit', 'You are not allowed to edit this record.'));
-      return;
-    }
+    // if (!this.commonfunctionservice.canEditByClientId(selected?.clientId)) {
+    //   this.utilityService.showWarn(this.t('errorMessages.notAllowedToEdit', 'You are not allowed to edit this record.'));
+    //   return;
+    // }
     this.router.navigate(['/master/config/service/service-edit'], {
       state: { row: selected }
     });
