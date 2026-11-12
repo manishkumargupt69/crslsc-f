@@ -1,33 +1,12 @@
 <!-- Main Audit Assessment Dialog -->
-<p-dialog [(visible)]="visible" [header]="dialogTitle" [modal]="true" [style]="{ width: '82vw', maxWidth: '900px' }"
+<p-dialog [(visible)]="visible" [modal]="true" [style]="{ width: '90vw', maxWidth: '1280px' }"
   [breakpoints]="{ '960px': '95vw', '640px': '100vw' }" [closable]="true" [draggable]="false" [resizable]="false"
   [dismissableMask]="false" [maximizable]="true" styleClass="assessment-audit-dialog" (onHide)="closeDialog()">
 
-  <!-- Loading State -->
-  <div *ngIf="isLoading" class="flex justify-center items-center py-12">
-    <i class="pi pi-spin pi-spinner text-3xl text-primary"></i>
-  </div>
-
-  <ng-container *ngIf="!isLoading && parameters.length > 0">
-    <!-- View Switcher Toolbar (Tab / List) -->
-    <div
-      class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-surface-200 dark:border-surface-700">
-      <div class="flex items-center gap-2">
-        <span class="text-xs font-semibold text-surface-600 dark:text-surface-300">
-          {{ t('label.parameters', 'Parameters') }}: {{ parameters.length }}
-        </span>
-        <span *ngIf="auditViewMode === 'tab' && activeParamIndex >= 0"
-          class="text-xs font-medium text-surface-500 bg-surface-100 dark:bg-surface-800 px-2 py-0.5 rounded">
-          {{ activeParamIndex + 1 }} / {{ parameters.length }}
-        </span>
-        <div class="text-xs text-gray-500 flex items-center">
-          <span class="text-red-500 font-bold mr-1">*</span>
-          {{ t('info.mandatoryNotice', 'Rating is mandatory for parameters marked as Yes') }}
-        </div>
-      </div>
-
-      <!-- Segmented View Toggle Buttons: Tab / List -->
-      <div
+  <ng-template pTemplate="header">
+    <div class="assessment-audit-header">
+      <span class="assessment-audit-title">{{ dialogTitle }}</span>
+      <div *ngIf="parameters.length > 0"
         class="inline-flex rounded-lg p-0.5 bg-surface-100 dark:bg-surface-800 border border-surface-200 dark:border-surface-700">
         <button pButton type="button" icon="pi pi-clone" [label]="t('buttons.tab', 'Tab')"
           [class]="auditViewMode === 'tab' ? 'p-button-sm' : 'p-button-sm p-button-text p-button-secondary'"
@@ -39,6 +18,14 @@
         </button>
       </div>
     </div>
+  </ng-template>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="flex justify-center items-center py-12">
+    <i class="pi pi-spin pi-spinner text-3xl text-primary"></i>
+  </div>
+
+  <ng-container *ngIf="!isLoading && parameters.length > 0">
 
     <!-- VIEW 1: LIST MODE (Sortable Filter Table) -->
     <div *ngIf="auditViewMode === 'list'" class="audit-table-wrapper">
@@ -50,66 +37,18 @@
     </div>
 
     <!-- VIEW 2: TAB MODE (Parameter Audit Form loaded with 1st row by default) -->
-    <div *ngIf="auditViewMode === 'tab' && activeParam"
-      class="audit-tab-wrapper max-w-4xl mx-auto w-full flex flex-col gap-2 py-0.5">
-
-      <!-- Parameter Tab Navigation Strip -->
-      <!-- <div class="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-1 parameter-tab-strip">
-        <button *ngFor="let p of parameters; let idx = index" type="button"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all border cursor-pointer select-none"
-          [ngClass]="activeParamIndex === idx 
-            ? 'bg-primary text-white border-primary shadow-xs' 
-            : 'bg-surface-50 dark:bg-surface-800 text-surface-700 dark:text-surface-200 border-surface-200 dark:border-surface-700 hover:bg-surface-100 dark:hover:bg-surface-700'"
-          (click)="switchParamTab(idx)">
-          <span class="font-bold">#{{ idx + 1 }}</span>
-          <span class="max-w-[130px] truncate">{{ getRelationName(p.mainParameter) || p.parameterCode || ('Param ' +
-            (idx + 1)) }}</span>
-          <span *ngIf="p.rating != null" class="inline-flex items-center text-[10px] font-semibold"
-            [class]="activeParamIndex === idx ? 'text-amber-200' : 'text-amber-500'">
-            <i class="pi pi-star-fill text-[9px] mr-0.5"></i>{{ p.rating }}
-          </span>
-          <span *ngIf="isMandatory(p) && p.rating == null" class="text-red-500 font-bold text-xs leading-none"
-            [pTooltip]="t('tooltips.ratingMandatory', 'Rating is mandatory')">*</span>
-        </button>
-      </div> -->
+    <div *ngIf="auditViewMode === 'tab' && activeParam" class="mx-auto w-full flex flex-col gap-2 py-0.5">
 
       <!-- Parameter Information -->
       <section class="audit-parameter-card">
         <div class="audit-card-heading">
-          <!-- <h3>{{ t('label.pawp0rameterInformation', 'Parameter Information') }}</h3> -->
-          <span class="audit-status-badge" [class.audit-status-mandatory]="isMandatory(activeParam)">
-            {{ isMandatory(activeParam) ? t('label.mandatory', 'Mandatory') : t('label.optional', 'Optional') }}
-          </span>
-        </div>
-        <div class="audit-main-parameter" *ngIf="getRelationName(activeParam.mainParameter)">
-          <span class="audit-field-caption">{{ t('label.mainParameter', 'Main Parameter') }}</span>
-          <span class="audit-field-value">{{ getRelationName(activeParam.mainParameter) }}</span>
+          <h3>{{ t('label.parameterInformation', 'Parameter Information') }}</h3>
         </div>
         <div class="audit-parameter-grid">
-          <div class="audit-info-field" *ngIf="activeParam.subParameter">
-            <span class="audit-field-caption">{{ t('label.subParameter', 'Sub Parameter') }}</span>
-            <span class="audit-field-value">{{ activeParam.subParameter }}</span>
+          <div class="audit-info-field" *ngFor="let field of parameterInfoFields; trackBy: trackParameterInfoField">
+            <span class="audit-field-caption">{{ field.label }}</span>
+            <span class="audit-field-value">{{ field.value }}</span>
           </div>
-          <div class="audit-info-field" *ngIf="getRelationName(activeParam.parameterType)">
-            <span class="audit-field-caption">{{ t('label.parameterType', 'Parameter Type') }}</span>
-            <span class="audit-field-value">{{ getRelationName(activeParam.parameterType) }}</span>
-          </div>
-          <div class="audit-info-field" *ngIf="getRelationName(activeParam.domain)">
-            <span class="audit-field-caption">{{ t('label.industryDomain', 'Industry Domain') }}</span>
-            <span class="audit-field-value">{{ getRelationName(activeParam.domain) }}</span>
-          </div>
-          <div class="audit-info-field" *ngIf="activeParam.weightage != null">
-            <span class="audit-field-caption">{{ t('label.weightageLabel', 'Weightage') }}</span>
-            <span class="audit-field-value">{{ activeParam.weightage }}%</span>
-          </div>
-        </div>
-        <div *ngIf="activeParam.parameterAssessment" class="audit-description">
-          <strong>{{ t('label.parameterAssessment', 'Parameter Assessment') }}:</strong>
-          {{ activeParam.parameterAssessment }}
-        </div>
-        <div *ngIf="activeParam.hintForParameter" class="audit-hint">
-          <strong>{{ t('label.hint', 'Hint') }}:</strong>
-          {{ activeParam.hintForParameter }}
         </div>
       </section>
 
@@ -121,9 +60,6 @@
             <i class="pi pi-question-circle text-xs"></i>
             {{ t('label.question', 'Question') }}
           </span>
-          <span *ngIf="activeParam.parameterCode" class="text-[11px] font-medium text-surface-400">
-            #{{ activeParam.parameterCode }}
-          </span>
         </div>
         <p class="text-sm font-medium text-surface-900 dark:text-surface-100 leading-snug">
           {{ activeParam.question }}
@@ -131,119 +67,114 @@
       </div>
 
       <div class="audit-form-card">
-        <!-- Answer -->
-        <section *ngIf="hasAnswerSection(activeParam)" class="audit-form-section audit-answer-section">
-          <div class="audit-section-heading">
-            <h3>1. {{ t('label.answer', 'Answer') }}</h3>
-            <span *ngIf="isSingleChoice(activeParam) && activeParamOptions.length > 0" class="audit-choice-type">
-              {{ t('info.singleChoice', 'Single Choice') }}
-            </span>
-            <span *ngIf="isMultipleChoice(activeParam) && activeParamOptions.length > 0"
-              class="audit-choice-type audit-choice-multiple">
-              {{ t('info.multipleChoice', 'Multiple Choice') }}
-            </span>
-          </div>
+        <div class="audit-form-grid">
+          <section *ngIf="activeParam?.question" class="audit-form-section audit-answer-section">
+            <div class="audit-section-heading">
+              <h3>1. {{ t('label.answer', 'Answer') }}</h3>
+              <span *ngIf="isSingleChoice(activeParam) && activeParamOptions.length > 0" class="audit-choice-type">
+                {{ t('info.singleChoice', 'Single Choice') }}
+              </span>
+              <span *ngIf="isMultipleChoice(activeParam) && activeParamOptions.length > 0"
+                class="audit-choice-type audit-choice-multiple">
+                {{ t('info.multipleChoice', 'Multiple Choice') }}
+              </span>
+            </div>
 
-          <!-- Case 1: Multiple Choice Single Response (Inline Compact Radio Chips) -->
-          <ng-container *ngIf="isSingleChoice(activeParam) && activeParamOptions.length > 0">
-            <div class="flex flex-wrap items-center gap-2">
-              <div *ngFor="let opt of activeParamOptions; let idx = index"
-                class="audit-answer-option inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer select-none transition-all"
-                [ngClass]="popupSingleAnswer === opt
-                  ? 'bg-primary-50 text-primary border-primary shadow-xs dark:bg-primary-950/40 dark:border-primary-700'
-                  : 'bg-white text-surface-700 border-surface-200 hover:bg-surface-50 dark:bg-surface-900 dark:text-surface-200 dark:border-surface-700 dark:hover:bg-surface-800'">
-                <p-radioButton [name]="'single_opt_' + activeParam?.id" [value]="opt" [(ngModel)]="popupSingleAnswer"
-                  [inputId]="'single_opt_' + idx">
-                </p-radioButton>
-                <label [for]="'single_opt_' + idx" class="cursor-pointer mb-0 select-none">
-                  {{ opt }}
-                </label>
+            <ng-container *ngIf="isSingleChoice(activeParam) && activeParamOptions.length > 0">
+              <div class="flex flex-wrap items-center gap-2">
+                <div *ngFor="let opt of activeParamOptions; let idx = index"
+                  class="audit-answer-option inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer select-none transition-all"
+                  [ngClass]="popupSingleAnswer === opt
+                    ? 'bg-primary-50 text-primary border-primary shadow-xs dark:bg-primary-950/40 dark:border-primary-700'
+                    : 'bg-white text-surface-700 border-surface-200 hover:bg-surface-50 dark:bg-surface-900 dark:text-surface-200 dark:border-surface-700 dark:hover:bg-surface-800'">
+                  <p-radioButton [name]="'single_opt_' + activeParam?.id" [value]="opt" [(ngModel)]="popupSingleAnswer"
+                    [inputId]="'single_opt_' + idx">
+                  </p-radioButton>
+                  <label [for]="'single_opt_' + idx" class="cursor-pointer mb-0 select-none">
+                    {{ opt }}
+                  </label>
+                </div>
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="isMultipleChoice(activeParam) && activeParamOptions.length > 0">
+              <div class="flex flex-wrap items-center gap-2">
+                <div *ngFor="let opt of activeParamOptions; let idx = index"
+                  class="audit-answer-option inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer select-none transition-all"
+                  [ngClass]="popupMultipleAnswers.includes(opt)
+                    ? 'bg-primary-50 text-primary border-primary shadow-xs dark:bg-primary-950/40 dark:border-primary-700'
+                    : 'bg-white text-surface-700 border-surface-200 hover:bg-surface-50 dark:bg-surface-900 dark:text-surface-200 dark:border-surface-700 dark:hover:bg-surface-800'">
+                  <p-checkbox [name]="'multi_opt_' + activeParam?.id" [value]="opt" [(ngModel)]="popupMultipleAnswers"
+                    [inputId]="'multi_opt_' + idx">
+                  </p-checkbox>
+                  <label [for]="'multi_opt_' + idx" class="cursor-pointer mb-0 select-none">
+                    {{ opt }}
+                  </label>
+                </div>
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="isDescriptive(activeParam) || activeParamOptions.length === 0">
+              <textarea pTextarea [(ngModel)]="popupAnswer" rows="2" [autoResize]="false"
+                class="audit-answer-input w-full text-xs p-2 rounded-lg border border-surface-300 dark:border-surface-600 focus:border-primary"
+                [placeholder]="t('placeholder.enterAnswer', 'Enter your answer here...')">
+              </textarea>
+            </ng-container>
+          </section>
+
+          <section class="audit-form-section" [class.audit-full-width]="!activeParam?.question">
+            <div class="audit-section-heading">
+              <h3>{{ activeParam?.question ? '2. ' : '1. ' }}{{ t('label.rating', 'Rating') }} (1 - 10)</h3>
+              <span *ngIf="isMandatory(activeParam)" class="audit-required-badge">
+                {{ t('errorMessages.required', 'Required') }}
+              </span>
+            </div>
+            <div class="audit-rating-line">
+              <div class="audit-rating-input">
+                <p-inputNumber [(ngModel)]="popupRating" [min]="1" [max]="10" [step]="1" [minFractionDigits]="0"
+                  [maxFractionDigits]="0" [style]="{ width: '62px' }"
+                  [inputStyle]="{ width: '62px', height: '36px', padding: '4px 6px', textAlign: 'center', fontSize: '14px' }"
+                  [placeholder]="t('placeholder.rating', '1-10')" (ngModelChange)="onPopupRatingChange($event)"
+                  [ngClass]="{ 'ng-invalid ng-dirty': popupRatingError }">
+                </p-inputNumber>
+                <span class="audit-rating-hint">{{ t('placeholder.selectRating', 'Select rating') }}</span>
+              </div>
+              <div class="audit-rating-stars">
+                <div *ngFor="let s of stars"
+                  class="star-interactive relative inline-flex items-center justify-center w-4 h-4 cursor-pointer select-none"
+                  [pTooltip]="(s * 2).toString()" tooltipPosition="top">
+                  <i [class]="getStarIcon(popupRating, s)" class="text-sm transition-colors"></i>
+                  <span class="absolute inset-y-0 left-0 w-1/2 z-10" (click)="setPopupRating(s * 2 - 1)"></span>
+                  <span class="absolute inset-y-0 right-0 w-1/2 z-10" (click)="setPopupRating(s * 2)"></span>
+                </div>
               </div>
             </div>
-          </ng-container>
+            <small *ngIf="popupRatingError" class="text-red-500 text-[11px] font-medium leading-none">
+              {{ t('errorMessages.ratingRequired', 'Rating is required') }}
+            </small>
+          </section>
+        </div>
 
-          <!-- Case 2: Multiple Choice Multiple Response (Inline Compact Checkbox Chips) -->
-          <ng-container *ngIf="isMultipleChoice(activeParam) && activeParamOptions.length > 0">
-            <div class="flex flex-wrap items-center gap-2">
-              <div *ngFor="let opt of activeParamOptions; let idx = index"
-                class="audit-answer-option inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer select-none transition-all"
-                [ngClass]="popupMultipleAnswers.includes(opt)
-                  ? 'bg-primary-50 text-primary border-primary shadow-xs dark:bg-primary-950/40 dark:border-primary-700'
-                  : 'bg-white text-surface-700 border-surface-200 hover:bg-surface-50 dark:bg-surface-900 dark:text-surface-200 dark:border-surface-700 dark:hover:bg-surface-800'">
-                <p-checkbox [name]="'multi_opt_' + activeParam?.id" [value]="opt" [(ngModel)]="popupMultipleAnswers"
-                  [inputId]="'multi_opt_' + idx">
-                </p-checkbox>
-                <label [for]="'multi_opt_' + idx" class="cursor-pointer mb-0 select-none">
-                  {{ opt }}
-                </label>
-              </div>
+        <div class="audit-form-grid">
+          <section class="audit-form-section audit-rating-remarks">
+            <div class="audit-section-heading">
+              <h3>{{ activeParam?.question ? '3. ' : '2. ' }}{{ t('label.ratingRemarks', 'Rating Remarks') }}</h3>
             </div>
-          </ng-container>
-
-          <!-- Case 3: Descriptive / Fallback (Textarea) -->
-          <ng-container *ngIf="isDescriptive(activeParam) || activeParamOptions.length === 0">
-            <textarea pTextarea [(ngModel)]="popupAnswer" rows="2" [autoResize]="false"
-              class="audit-answer-input w-full text-xs p-2 rounded-lg border border-surface-300 dark:border-surface-600 focus:border-primary"
-              [placeholder]="t('placeholder.enterAnswer', 'Enter your answer here...')">
+            <textarea pTextarea [(ngModel)]="popupRatingRemarks" rows="2" [autoResize]="false"
+              class="w-full text-xs px-3 py-2 rounded-lg border border-surface-300 dark:border-surface-600 focus:border-primary"
+              [placeholder]="t('placeholder.enterRatingRemarks', 'Enter rating remarks...')">
             </textarea>
-          </ng-container>
-        </section>
+          </section>
 
-        <div *ngIf="hasAnswerSection(activeParam)" class="audit-section-divider"></div>
-        <section class="audit-form-section">
-          <div class="audit-section-heading">
-            <h3>2. {{ t('label.rating', 'Rating') }} (1 - 10)</h3>
-            <span *ngIf="isMandatory(activeParam)" class="audit-required-badge">
-              {{ t('errorMessages.required', 'Required') }}
-            </span>
-          </div>
-          <div class="audit-rating-line">
-            <div class="audit-rating-input">
-              <p-inputNumber [(ngModel)]="popupRating" [min]="1" [max]="10" [step]="1" [minFractionDigits]="0"
-                [maxFractionDigits]="0" [style]="{ width: '62px' }"
-                [inputStyle]="{ width: '62px', height: '40px', padding: '4px 6px', textAlign: 'center', fontSize: '14px' }"
-                [placeholder]="t('placeholder.rating', '1-10')" (ngModelChange)="popupRatingError = false"
-                [ngClass]="{ 'ng-invalid ng-dirty': popupRatingError }">
-              </p-inputNumber>
-              <span class="audit-rating-hint">{{ t('placeholder.selectRating', 'Select rating') }}</span>
+          <section class="audit-form-section audit-upload">
+            <div class="audit-section-heading">
+              <h3>{{ activeParam?.question ? '4. ' : '3. ' }}{{ t('label.documentUpload', 'Supporting Documents') }}</h3>
             </div>
-            <div class="audit-rating-stars">
-              <div *ngFor="let s of stars"
-                class="star-interactive relative inline-flex items-center justify-center w-4 h-4 cursor-pointer select-none"
-                [pTooltip]="(s * 2).toString()" tooltipPosition="top">
-                <i [class]="getStarIcon(popupRating, s)" class="text-sm transition-colors"></i>
-                <!-- Left half: sets s * 2 - 1 -->
-                <span class="absolute inset-y-0 left-0 w-1/2 z-10" (click)="setPopupRating(s * 2 - 1)"></span>
-                <!-- Right half: sets s * 2 -->
-                <span class="absolute inset-y-0 right-0 w-1/2 z-10" (click)="setPopupRating(s * 2)"></span>
-              </div>
-            </div>
-          </div>
-          <small *ngIf="popupRatingError" class="text-red-500 text-[11px] font-medium leading-none">
-            {{ t('errorMessages.ratingRequired', 'Rating is required') }}
-          </small>
-        </section>
-
-        <div class="audit-section-divider"></div>
-        <section class="audit-form-section audit-rating-remarks">
-          <div class="audit-section-heading">
-            <h3>3. {{ t('label.ratingRemarks', 'Rating Remarks') }}</h3>
-          </div>
-          <textarea pTextarea [(ngModel)]="popupRatingRemarks" rows="1" [autoResize]="false"
-            class="w-full text-xs px-3 py-2.5 rounded-lg border border-surface-300 dark:border-surface-600 focus:border-primary"
-            [placeholder]="t('placeholder.enterRatingRemarks', 'Enter rating remarks...')">
-          </textarea>
-        </section>
-
-        <div class="audit-section-divider"></div>
-        <section class="audit-form-section audit-upload">
-          <div class="audit-section-heading">
-            <h3>4. {{ t('label.documentUpload', 'Supporting Documents') }}</h3>
-          </div>
-          <app-simple-document-upload *ngIf="activeParam" [config]="docUploadConfig" [existingFiles]="activeParamFiles"
-            [isReadOnly]="false" (filesChange)="onPopupFilesChange($event)">
-          </app-simple-document-upload>
-        </section>
+            <app-simple-document-upload *ngIf="activeParam" [config]="docUploadConfig" [existingFiles]="activeParamFiles"
+              [isReadOnly]="false" (filesChange)="onPopupFilesChange($event)">
+            </app-simple-document-upload>
+          </section>
+        </div>
       </div>
     </div>
   </ng-container>

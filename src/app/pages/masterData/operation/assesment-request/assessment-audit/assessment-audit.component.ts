@@ -68,7 +68,6 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
   readonly stars = [1, 2, 3, 4, 5];
 
   // Parameter Audit Modal State (takes Rating, Answer, and Document)
-  auditParamDialogVisible = false;
   activeParam: any = null;
   activeParamIndex = -1;
   popupRating: number | null = null;
@@ -117,6 +116,57 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     return no ? `${baseTitle} - ${no}` : baseTitle;
   }
 
+  get parameterInfoFields(): Array<{ label: string; value: string }> {
+    const param = this.activeParam;
+    if (!param) return [];
+
+    const fields: Array<{ label: string; value: unknown }> = [
+      { label: this.t('label.parameterCode', 'Parameter Code'), value: param.parameterCode },
+      { label: this.t('label.mainParameter', 'Main Parameter'), value: this.getRelationName(param.mainParameter) },
+      { label: this.t('label.subParameter', 'Sub Parameter'), value: param.subParameter },
+      { label: this.t('label.weightageLabel', 'Weightage'), value: param.weightage == null ? null : `${param.weightage}%` },
+      { label: this.t('label.parameterType', 'Parameter Type'), value: this.getRelationName(param.parameterType) },
+      { label: this.t('label.parameterAssessment', 'Parameter Assessment'), value: param.parameterAssessment },
+      { label: this.t('label.lastDateAmendment', 'Last Date Amendment'), value: param.lastDateAmendment },
+      { label: this.t('label.hint', 'Hint'), value: param.hintForParameter },
+      { label: this.t('label.domains', 'Domain'), value: this.getRelationName(param.domain) },
+      { label: this.t('label.country', 'Country'), value: this.getRelationName(param.country, 'nameCode') },
+      { label: this.t('label.state', 'State'), value: this.getRelationName(param.state, 'nameCode') },
+      { label: this.t('label.mandatory', 'Mandatory'), value: param.mandatory },
+      { label: this.t('label.apiSource', 'API Source'), value: this.getRelationName(param.apiSource) },
+      { label: this.t('label.apiUrl', 'API URL'), value: param.apiUrl },
+      { label: this.t('label.responseType', 'Response Type'), value: this.getRelationName(param.responseType) },
+      { label: this.t('label.responseOptions', 'Response Options'), value: this.parseStringList(param.responseOptions).join(', ') },
+      { label: this.t('label.service', 'Service'), value: this.getRelationName(param.service, 'nameCode') },
+      { label: this.t('label.subService', 'Sub Service'), value: this.getRelationName(param.subService, 'name') },
+      { label: this.t('label.auditTaskApplicable', 'Audit Task Applicable'), value: param.auditTaskApplicable },
+      { label: this.t('label.dataAnalysisApplicable', 'Data Analysis Applicable'), value: param.dataAnalysisApplicable },
+      { label: this.t('label.complianceAmendments', 'Compliance Amendments'), value: param.complianceAmendments },
+      { label: this.t('label.source', 'Source'), value: this.getRelationName(param.source) },
+      { label: this.t('label.overallGroupingValue', 'Overall Grouping Value'), value: this.getRelationName(param.overallGroupingValue) },
+      { label: this.t('label.transport', 'Transport'), value: param.transport },
+      { label: this.t('label.warehouse', 'Warehouse'), value: param.warehouse },
+      { label: this.t('label.accessDataFromApi', 'Access Data From API'), value: param.accessDataFromApi },
+      { label: this.t('label.standardMandatory', 'Standard Mandatory'), value: param.standardMandatory },
+      { label: this.t('label.specialCommodityValue', 'Special Commodity Value'), value: this.getRelationName(param.specialCommodityValue) },
+      { label: this.t('label.productCategory', 'Product Category'), value: this.getRelationName(param.productCategory) }
+    ];
+
+    return fields.flatMap(({ label, value }) => {
+      if (value == null) return [];
+
+      const displayValue = typeof value === 'boolean'
+        ? this.t(value ? 'buttons.yes' : 'buttons.no', value ? 'Yes' : 'No')
+        : String(value).trim();
+
+      return displayValue ? [{ label, value: displayValue }] : [];
+    });
+  }
+
+  trackParameterInfoField(index: number): number {
+    return index;
+  }
+
   loadParameters(): void {
     if (!this.assessment?.id) return;
 
@@ -138,7 +188,8 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
             subService: { select: { name: true } },
             overallGroupingValue: { select: { codeValue: true } },
             specialCommodityValue: { select: { codeValue: true } },
-            productCategory: { select: { codeValue: true } }
+            productCategory: { select: { codeValue: true } },
+            source: { select: { codeValue: true } }
           }
         }
       }
@@ -259,25 +310,6 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     return this.parseStringList(param?.responseOptions ?? param?.mainParameter?.responseOptions);
   }
 
-  parseMultipleAnswer(answer: any): string[] {
-    return this.parseStringList(answer);
-  }
-
-  hasAnswerSection(param: any): boolean {
-    if (!param) return false;
-    return Boolean(param.questions || this.getResponseType(param) || this.getResponseOptions(param).length > 0);
-  }
-
-  get paramDialogHeader(): string {
-    const title = this.t('dialogs.parameterAudit', 'Parameter Assessment');
-    if (!this.activeParam) return title;
-    const code = this.activeParam.parameterCode ? ` - ${this.activeParam.parameterCode}` : '';
-    const counter = this.activeParamIndex >= 0 && this.parameters.length > 0
-      ? ` (${this.activeParamIndex + 1} / ${this.parameters.length})`
-      : '';
-    return `${title}${code}${counter}`;
-  }
-
   get hasPreviousParam(): boolean {
     return this.activeParamIndex > 0;
   }
@@ -323,12 +355,11 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     if (this.isSingleChoice(param)) {
       this.popupSingleAnswer = typeof param.answer === 'string' ? param.answer : '';
     } else if (this.isMultipleChoice(param)) {
-      this.popupMultipleAnswers = this.parseMultipleAnswer(param.answer);
+      this.popupMultipleAnswers = this.parseStringList(param.answer);
     }
 
     this.activeParamFiles = param.uploadedFiles ? [...param.uploadedFiles] : [];
     this.popupRatingError = false;
-    this.auditParamDialogVisible = true;
     this.cdr.markForCheck();
   }
 
@@ -342,12 +373,6 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     if (!this.hasNextParam) return;
     this.saveActiveParamValues();
     this.openParamByIndex(this.activeParamIndex + 1);
-  }
-
-  switchParamTab(index: number): void {
-    if (index === this.activeParamIndex) return;
-    this.saveActiveParamValues();
-    this.openParamByIndex(index);
   }
 
   private saveActiveParamValues(): void {
@@ -369,19 +394,6 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     this.activeParam.ratingError = false;
   }
 
-  closeAuditParamDialog(): void {
-    this.auditParamDialogVisible = false;
-    this.activeParam = null;
-    this.activeParamIndex = -1;
-    this.popupRating = null;
-    this.popupAnswer = '';
-    this.popupRatingRemarks = '';
-    this.popupSingleAnswer = '';
-    this.popupMultipleAnswers = [];
-    this.activeParamOptions = [];
-    this.cdr.markForCheck();
-  }
-
   onPopupFilesChange(files: UploadedFile[]): void {
     this.activeParamFiles = files;
   }
@@ -390,21 +402,6 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     if (!mandatory) return false;
     const num = Number(rating);
     return rating == null || isNaN(num) || num < 1 || num > 10;
-  }
-
-  applyParamAudit(): void {
-    if (!this.activeParam) return;
-
-    if (this.isRatingInvalid(this.popupRating, this.isMandatory(this.activeParam))) {
-      this.popupRatingError = true;
-      this.utilityService.showWarn(
-        this.t('errorMessages.ratingRequiredForMandatory', 'Rating is mandatory for this parameter.')
-      );
-      return;
-    }
-
-    this.saveActiveParamValues();
-    this.closeAuditParamDialog();
   }
 
   getStarIcon(rating: number | null | undefined, starIndex: number): string {
@@ -424,6 +421,13 @@ export class AssessmentAuditComponent implements OnInit, OnChanges, AfterViewIni
     if (this.popupRating != null) {
       this.popupRatingError = false;
     }
+  }
+
+  onPopupRatingChange(value: number | null): void {
+    this.popupRating = value == null
+      ? null
+      : Math.round(Math.min(10, Math.max(1, value)));
+    this.popupRatingError = false;
   }
 
   saveAudit(): void {
