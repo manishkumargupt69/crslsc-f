@@ -14,6 +14,10 @@ import { InputTextModule } from 'primeng/inputtext';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { PaginatorModule } from 'primeng/paginator';
 import { CheckboxModule } from 'primeng/checkbox';
+import { ConfigService } from '@/pages/master/config/config.service';
+import { IndexedDbStoreService } from '@/core/i18n/indexeddb-store.service';
+import { ColumnSettingsComponent, ColumnSetting } from '@/shared/ColumnSetting.component';
+import { TmsDatePipe } from '@/shared/pipe/tms-date.pipe';
 
 /** Column definition — pass an array to [columns]. */
 export interface SortableFilterColumn {
@@ -34,6 +38,40 @@ export interface SortableFilterColumn {
   wrap?: boolean;
   type?: 'text' | 'checkbox';
   showHeaderCheckbox?: boolean;
+}
+
+interface TableSettingColumn extends Record<string, unknown> {
+  field: string;
+  headerName?: string | null;
+  hide?: boolean | null;
+  sortable?: boolean | null;
+  filter?: boolean | string | null;
+  order?: number | null;
+  width?: number | null;
+  textAlign?: string | null;
+  isDate?: boolean | null;
+  isDateTime?: boolean | null;
+  masked?: boolean | null;
+}
+
+interface TableSetting extends Record<string, unknown> {
+  id?: string;
+  settings: TableSettingColumn[];
+}
+
+function isTableSettingColumn(value: unknown): value is TableSettingColumn {
+  return typeof value === 'object'
+    && value !== null
+    && 'field' in value
+    && typeof value.field === 'string';
+}
+
+function isTableSetting(value: unknown): value is TableSetting {
+  return typeof value === 'object'
+    && value !== null
+    && 'settings' in value
+    && Array.isArray(value.settings)
+    && value.settings.every(isTableSettingColumn);
 }
 
 interface SortLevel {
@@ -64,19 +102,26 @@ export interface ProcessedRow {
   selector: 'app-sortable-filter-table',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, TooltipModule, ButtonModule, InputTextModule, PopoverModule, PaginatorModule, CheckboxModule],
+  imports: [
+    CommonModule, FormsModule, TooltipModule, ButtonModule, InputTextModule, PopoverModule,
+    PaginatorModule, CheckboxModule, ColumnSettingsComponent
+  ],
   templateUrl: './sortable-filter-table.component.html',
   styleUrl: './sortable-filter-table.component.scss'
 })
 export class SortableFilterTableComponent implements OnChanges, OnInit, AfterViewInit, DoCheck {
   private readonly translationService = inject(TranslationService);
+  private readonly configService = inject(ConfigService);
+  private readonly indexedDbStoreService = inject(IndexedDbStoreService);
+  private readonly tmsDatePipe = inject(TmsDatePipe);
   private readonly destroyRef = inject(DestroyRef);
   private readonly ngZone = inject(NgZone);
   private readonly cdr = inject(ChangeDetectorRef);
   readonly t = this.translationService.translate.bind(this.translationService);
 
   @Input({ required: true }) data: any[] = [];
-  @Input({ required: true }) columns: SortableFilterColumn[] = [];
+  @Input() columns: SortableFilterColumn[] = [];
+  @Input() tableKey = '';
   @Input() actionTemplate: TemplateRef<{ $implicit: any; origIdx: number; isLast?: boolean; isFirst?: boolean; rowIndex?: number }> | null = null;
   @Input() actionHeader: string = '';
   @Input() cellTemplates: { [key: string]: TemplateRef<any> } = {};
@@ -160,6 +205,11 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
   // ── Private signals ─────────────────────────────────────────────────────────
   private readonly _data = signal<any[]>([]);
   private readonly _columns = signal<SortableFilterColumn[]>([]);
+  private codeColumns: SortableFilterColumn[] = [];
+  private tableSetting: TableSetting | null = null;
+  columnSettings: ColumnSetting[] = [];
+  showColumnSettings = false;
+  private tableSettingsRequestId = 0;
   /**
    * Pre-computed display matrix: [rowIndex][columnIndex] = display string.
    * Built once in ngOnChanges. Filter/sort/render all use O(1) array lookups.
@@ -338,13 +388,239 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['columns']) {
+      this.codeColumns = [...(this.columns ?? [])];
+      if (this.tableKey && this.tableSetting) {
+        this.applyTableSetting(this.tableSetting);
+      }
+    }
+    if (changes['tableKey']) {
+      this.tableSetting = null;
+      this.columnSettings = [];
+      this.columns = [...this.codeColumns];
+      if (this.tableKey) {
+        this.loadTableSetting();
+      }
+    }
     if (changes['rows'] && changes['rows'].currentValue) {
       this._pageSize.set(changes['rows'].currentValue);
     }
-    if (changes['data'] || changes['columns'] || changes['editingRowIndex']) {
+    if (changes['data'] || changes['columns'] || changes['tableKey'] || changes['editingRowIndex']) {
       this._firstRowIndex.set(0);
       this.recomputeData();
     }
+  }
+
+  private loadTableSetting(): void {
+    const requestId = ++this.tableSettingsRequestId;
+    const language = (this.translationService.languageCode() || 'en').trim().toLowerCase();
+    const cacheKey = `${language}::${this.tableKey}`;
+
+    this.indexedDbStoreService.getTableSetting(cacheKey)
+      .then((cachedSetting) => {
+        if (requestId !== this.tableSettingsRequestId) return;
+        if (cachedSetting) {
+          this.applyTableSetting(cachedSetting);
+          return;
+        }
+        this.fetchTableSetting(cacheKey, requestId);
+      })
+      .catch((error: unknown) => {
+        console.error('[SortableFilterTable] Failed to read cached table settings', error);
+        this.fetchTableSetting(cacheKey, requestId);
+      });
+  }
+
+  private fetchTableSetting(cacheKey: string, requestId: number): void {
+    this.configService.getEffectiveSettingByTableName({ tableName: this.tableKey })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          if (requestId !== this.tableSettingsRequestId) return;
+          const setting = response?.data ?? null;
+          this.applyTableSetting(setting);
+          this.indexedDbStoreService.saveTableSetting(cacheKey, setting)
+            .catch((error: unknown) => console.error('[SortableFilterTable] Failed to cache table settings', error));
+        },
+        error: (error: unknown) => {
+          if (requestId !== this.tableSettingsRequestId) return;
+          console.error('[SortableFilterTable] Failed to load table settings', error);
+          this.tableSetting = null;
+          this.columnSettings = [];
+          this.columns = [];
+          this.recomputeData();
+        }
+      });
+  }
+
+  private applyTableSetting(value: unknown): void {
+    this.tableSetting = isTableSetting(value) ? value : null;
+    if (!this.tableKey) {
+      this.columnSettings = [];
+      this.columns = [...this.codeColumns];
+      this.recomputeData();
+      return;
+    }
+
+    const settingColumns = this.tableSetting?.settings ?? [];
+    const orderedSettings = settingColumns
+      .map((setting, index) => ({ setting, index }))
+      .sort((first, second) =>
+        (first.setting.order ?? first.index) - (second.setting.order ?? second.index)
+      )
+      .map(({ setting }, order) => ({ ...setting, order }));
+    this.tableSetting = this.tableSetting
+      ? { ...this.tableSetting, settings: orderedSettings }
+      : null;
+    const codeColumnsByKey = new Map(this.codeColumns.map((column) => [column.key, column]));
+
+    this.columnSettings = orderedSettings.map((setting, index) => ({
+      field: setting.field,
+      headerName: setting.headerName?.trim() || setting.field,
+      visible: setting.hide !== true,
+      order: setting.order ?? index,
+      sortable: setting.sortable ?? true,
+      filter: typeof setting.filter === 'boolean' ? setting.filter : true,
+      width: setting.width ?? null,
+      textAlign: setting.textAlign ?? 'Left',
+      isDate: setting.isDate ?? false,
+      isDateTime: setting.isDateTime ?? false,
+      masked: setting.masked === true
+    }));
+
+    this.columns = orderedSettings
+      .filter((setting) => setting.hide !== true)
+      .map((setting) => {
+        const codeColumn = codeColumnsByKey.get(setting.field);
+        const width = typeof setting.width === 'number' && Number.isFinite(setting.width) && setting.width > 0
+          ? `${setting.width}px`
+          : undefined;
+        const textAlign = setting.textAlign?.trim().toLowerCase();
+        const align = textAlign === 'center' || textAlign === 'middle'
+          ? 'center'
+          : textAlign === 'right'
+            ? 'right'
+            : 'left';
+
+        return {
+          ...codeColumn,
+          key: setting.field,
+          header: setting.headerName?.trim() || codeColumn?.header || setting.field,
+          sortable: setting.sortable ?? codeColumn?.sortable ?? true,
+          filterable: typeof setting.filter === 'boolean'
+            ? setting.filter
+            : codeColumn?.filterable ?? true,
+          width,
+          minWidth: width,
+          maxWidth: width,
+          align,
+          getValue: codeColumn?.getValue ?? ((row: any) => this.getSettingDisplayValue(row, setting))
+        };
+      });
+
+    this.recomputeData();
+  }
+
+  private getSettingDisplayValue(row: any, setting: TableSettingColumn): string {
+    const value = this.getNestedValue(row, setting.field);
+    if (value == null) return '';
+    if (value === true || value === 'true' || value === 1 || value === '1') {
+      return this.t('buttons.yes', 'Yes');
+    }
+    if (value === false || value === 'false' || value === 0 || value === '0') {
+      return this.t('buttons.no', 'No');
+    }
+    let displayValue: string;
+    if (typeof value === 'object') {
+      const relationValue = value.codeValue ?? value.nameCode ?? value.name ?? value.code;
+      if (relationValue != null) {
+        displayValue = String(relationValue);
+      } else if (Array.isArray(value)) {
+        displayValue = value.map((item) => String(item)).join(', ');
+      } else {
+        return '';
+      }
+    } else if (setting.isDate || setting.isDateTime) {
+      displayValue = this.tmsDatePipe.transform(value, setting.isDateTime ? 'datetime' : 'date');
+    } else {
+      displayValue = String(value);
+    }
+    if (!setting.masked) return displayValue;
+    const lastFour = displayValue.length > 4 ? displayValue.slice(-4) : displayValue;
+    return `******${lastFour}`;
+  }
+
+  openColumnSettings(): void {
+    if (this.tableKey) {
+      this.showColumnSettings = true;
+    }
+  }
+
+  onColumnSettingsClose(): void {
+    this.showColumnSettings = false;
+  }
+
+  saveColumnSettings(updatedSettings: ColumnSetting[]): void {
+    this.showColumnSettings = false;
+    if (!this.tableKey || !this.tableSetting) return;
+
+    const existingSettings = new Map(this.tableSetting.settings.map((setting) => [setting.field, setting]));
+    const updatedColumns = updatedSettings.map((column, index) => {
+      const existing = existingSettings.get(column.field);
+      const visibleColumn = this.columns.find((item) => item.key === column.field);
+      const width = this.toPixelWidth(visibleColumn?.width) ?? column.width ?? existing?.width ?? null;
+
+      return {
+        ...existing,
+        field: column.field,
+        headerName: column.headerName,
+        hide: !column.visible,
+        order: index,
+        sortable: column.sortable ?? existing?.sortable ?? true,
+        filter: typeof column.filter === 'boolean' ? column.filter : existing?.filter ?? true,
+        width,
+        textAlign: column.textAlign ?? existing?.textAlign ?? 'Left'
+      } as TableSettingColumn;
+    });
+
+    this.persistTableSetting({ ...this.tableSetting, settings: updatedColumns });
+  }
+
+  private persistColumnWidths(): void {
+    if (!this.tableKey || !this.tableSetting) return;
+    const updatedSettings = this.tableSetting.settings.map((setting, index) => {
+      const column = this.columns.find((item) => item.key === setting.field);
+      const width = column ? this.toPixelWidth(column.width) : setting.width ?? null;
+      return { ...setting, order: index, width };
+    });
+    this.persistTableSetting({ ...this.tableSetting, settings: updatedSettings });
+  }
+
+  private persistTableSetting(setting: TableSetting): void {
+    this.applyTableSetting(setting);
+    this.configService.saveTableSetting({
+      tableName: this.tableKey,
+      settings: setting.settings
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          const savedSetting = isTableSetting(response?.data) ? response.data : setting;
+          this.applyTableSetting(savedSetting);
+          const language = (this.translationService.languageCode() || 'en').trim().toLowerCase();
+          void this.indexedDbStoreService.saveTableSetting(`${language}::${this.tableKey}`, savedSetting)
+            .catch((error: unknown) => console.error('[SortableFilterTable] Failed to cache saved table settings', error));
+        },
+        error: (error: unknown) => {
+          console.error('[SortableFilterTable] Failed to save table settings', error);
+        }
+      });
+  }
+
+  private toPixelWidth(width: string | undefined): number | null {
+    if (!width) return null;
+    const match = width.trim().match(/^(\d+(?:\.\d+)?)px$/);
+    return match ? Math.round(Number(match[1])) : null;
   }
 
   ngDoCheck(): void {
@@ -711,6 +987,9 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
     };
 
     const onMouseUp = () => {
+      if (this.tableKey) {
+        this.persistColumnWidths();
+      }
       this.resizingColumn = null;
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
@@ -730,5 +1009,8 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
     delete column.maxWidth;
     this._columns.set([...this.columns]);
     this.cdr.markForCheck();
+    if (this.tableKey) {
+      this.persistColumnWidths();
+    }
   }
 }

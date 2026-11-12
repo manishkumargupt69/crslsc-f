@@ -178,7 +178,7 @@
     </div>
 
     <ng-container *ngIf="!isLoadingParameters">
-      <app-sortable-filter-table [data]="mainParameterList" [columns]="mainParameterColumns"
+      <app-sortable-filter-table [data]="mainParameterList" tableKey="MAIN-PARAMETER"
         [cellTemplates]="cellTemplatesMap" [paginator]="mainParameterList.length > 10" [rows]="10"
         [rowsPerPageOptions]="[10, 20, 50, 100]"
         [emptyMessage]="t('errorMessages.noDataFound', 'No parameters found.')">
