@@ -29,7 +29,7 @@
 
     <!-- VIEW 1: LIST MODE (Sortable Filter Table) -->
     <div *ngIf="auditViewMode === 'list'" class="audit-table-wrapper">
-      <app-sortable-filter-table [data]="parameters" [columns]="columns" [cellTemplates]="cellTemplatesMap"
+      <app-sortable-filter-table tableKey="MAIN-PARAMETER" [data]="parameters" [cellTemplates]="cellTemplatesMap"
         [actionTemplate]="auditActionTpl" [actionHeader]="t('label.rating', 'Rating')" [frozenActionColumn]="true"
         [paginator]="parameters.length > 10" [rows]="10" [rowsPerPageOptions]="[10, 20, 50, 100]"
         [emptyMessage]="t('info.noParametersFound', 'No parameters found for this assessment request.')">
