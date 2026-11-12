@@ -163,10 +163,10 @@ export class ShipperComponent implements OnDestroy {
     // Before navigating, resolve your options:
     const selected = Array.isArray(row) ? row[0] : row;
 
-    if (!this.commonFunctionService.canEditByClientId(selected?.clientId)) {
-      this.utilityService.showWarn(this.t('errorMessages.notAllowedToEditRecord', 'You are not allowed to edit this record.'));
-      return;
-    }
+    // if (!this.commonFunctionService.canEditByClientId(selected?.clientId)) {
+    //   this.utilityService.showWarn(this.t('errorMessages.notAllowedToEditRecord', 'You are not allowed to edit this record.'));
+    //   return;
+    // }
     this.router.navigate(['/masterData/global/shipper/shipper-form'], {
       queryParams: {
         id: selected.id
