@@ -180,13 +180,13 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     this.form = this.fb.group({
       materialGroupId: [null],
       serviceId: [null, Validators.required],
-      subServiceId: [null, Validators.required],
-      toBeCompletedBy: [null, Validators.required],
+      subServiceId: [null],
+      toBeCompletedBy: [null],
       demandedById: [null, Validators.required],
       assesmentOfId: [null, Validators.required],
       domainId: [null, Validators.required],
-      geoTypeId: [null, Validators.required],
-      geoName: [null, Validators.required]
+      geoTypeId: [null],
+      geoName: [null]
     });
   }
 
