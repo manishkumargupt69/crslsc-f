@@ -2,6 +2,40 @@
   <div class="card w-full mt-1 p-4">
     <div class=" grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
 
+      <!-- Assessment Of (Shipper, optionLabel: companyName) -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="assesmentOfId" class="font-semibold text-sm text-gray-700">
+          {{ t('label.assesmentOf', 'Assessment Of') }}
+          <span *ngIf="isFieldRequired('assesmentOfId')" class="text-red-500 font-bold ml-0.5">*</span>
+        </label>
+        <app-lazy-dropdown id="assesmentOfId" formControlName="assesmentOfId" [endpoint]="shipperEndpoint"
+          [payload]="shipperPayload" optionLabel="companyName" optionValue="id" labelField="companyName"
+          [selectedOptionData]="selectedAssesmentOfData" (optionSelect)="onAssesmentOfSelect($event)"
+          [placeholder]="t('placeholder.selectAssesmentOf', 'Select Assessment Of')" [disabled]="viewOnly"
+          class="w-full">
+        </app-lazy-dropdown>
+        <small *ngIf="form.get('assesmentOfId')?.touched && form.get('assesmentOfId')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
+          {{ t('errorMessages.assesmentOfRequired', 'Assessment Of is required.') }}
+        </small>
+      </div>
+
+      <!-- Demanded By (Shipper, optionLabel: companyName) -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="demandedById" class="font-semibold text-sm text-gray-700">
+          {{ t('label.demandedBy', 'Demanded By') }}
+          <span *ngIf="isFieldRequired('demandedById')" class="text-red-500 font-bold ml-0.5">*</span>
+        </label>
+        <app-lazy-dropdown id="demandedById" formControlName="demandedById" [endpoint]="shipperEndpoint"
+          [payload]="shipperPayload" optionLabel="companyName" optionValue="id" labelField="companyName"
+          [selectedOptionData]="selectedDemandedByData" (optionSelect)="onDemandedBySelect($event)"
+          [placeholder]="t('placeholder.selectDemandedBy', 'Select Demanded By')" [disabled]="viewOnly" class="w-full">
+        </app-lazy-dropdown>
+        <small *ngIf="form.get('demandedById')?.touched && form.get('demandedById')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
+          {{ t('errorMessages.demandedByRequired', 'Demanded By is required.') }}
+        </small>
+      </div>
 
       <!-- Service -->
       <div class="form-field flex flex-col gap-1 w-full">
@@ -64,11 +98,28 @@
         <app-lazy-dropdown id="materialGroupId" formControlName="materialGroupId" [endpoint]="quickCodeEndpoint"
           [payload]="materialGroupPayload" optionLabel="codeValue" optionValue="id" labelField="codeValue"
           [selectedOptionData]="selectedMaterialGroupData" (optionSelect)="onMaterialGroupSelect($event)"
-          [placeholder]="t('placeholder.selectMaterialGroup', 'Select Material Group')" [disabled]="viewOnly" class="w-full">
+          [placeholder]="t('placeholder.selectMaterialGroup', 'Select Material Group')" [disabled]="viewOnly"
+          class="w-full">
         </app-lazy-dropdown>
         <small *ngIf="form.get('materialGroupId')?.touched && form.get('materialGroupId')?.invalid"
           class="text-red-500 text-xs mt-0.5">
           {{ t('errorMessages.required', 'Required') }}
+        </small>
+      </div>
+
+      <!-- To Be Completed By (Date) -->
+      <div class="form-field flex flex-col gap-1 w-full">
+        <label for="toBeCompletedBy" class="font-semibold text-sm text-gray-700">
+          {{ t('label.toBeCompletedBy', 'To Be Completed By') }}
+          <span *ngIf="isFieldRequired('toBeCompletedBy')" class="text-red-500 font-bold ml-0.5">*</span>
+        </label>
+        <p-datepicker id="toBeCompletedBy" formControlName="toBeCompletedBy" dateFormat="dd-mm-yy" [showIcon]="true"
+          [minDate]="minDate" [placeholder]="t('placeholder.selectDate', 'Select Date')" [disabled]="viewOnly"
+          class="w-full" styleClass="w-full" appendTo="body">
+        </p-datepicker>
+        <small *ngIf="form.get('toBeCompletedBy')?.touched && form.get('toBeCompletedBy')?.invalid"
+          class="text-red-500 text-xs mt-0.5">
+          {{ t('errorMessages.toBeCompletedByRequired', 'Completion Date is required.') }}
         </small>
       </div>
 
@@ -102,60 +153,8 @@
           [placeholder]="!form.get('geoTypeId')?.value ? t('placeholder.selectGeoTypeFirst', 'Select a Geo Type first') : t('placeholder.selectGeoName', 'Select Geo Name')"
           [disabled]="viewOnly || !form.get('geoTypeId')?.value" class="w-full">
         </app-lazy-dropdown>
-        <small *ngIf="form.get('geoName')?.touched && form.get('geoName')?.invalid"
-          class="text-red-500 text-xs mt-0.5">
+        <small *ngIf="form.get('geoName')?.touched && form.get('geoName')?.invalid" class="text-red-500 text-xs mt-0.5">
           {{ t('errorMessages.geoNameRequired', 'Geo Name is required.') }}
-        </small>
-      </div>
-
-      <!-- Demanded By (Shipper, optionLabel: companyName) -->
-      <div class="form-field flex flex-col gap-1 w-full">
-        <label for="demandedById" class="font-semibold text-sm text-gray-700">
-          {{ t('label.demandedBy', 'Demanded By') }}
-          <span *ngIf="isFieldRequired('demandedById')" class="text-red-500 font-bold ml-0.5">*</span>
-        </label>
-        <app-lazy-dropdown id="demandedById" formControlName="demandedById" [endpoint]="shipperEndpoint"
-          [payload]="shipperPayload" optionLabel="companyName" optionValue="id" labelField="companyName"
-          [selectedOptionData]="selectedDemandedByData" (optionSelect)="onDemandedBySelect($event)"
-          [placeholder]="t('placeholder.selectDemandedBy', 'Select Demanded By')" [disabled]="viewOnly" class="w-full">
-        </app-lazy-dropdown>
-        <small *ngIf="form.get('demandedById')?.touched && form.get('demandedById')?.invalid"
-          class="text-red-500 text-xs mt-0.5">
-          {{ t('errorMessages.demandedByRequired', 'Demanded By is required.') }}
-        </small>
-      </div>
-
-      <!-- Assessment Of (Shipper, optionLabel: companyName) -->
-      <div class="form-field flex flex-col gap-1 w-full">
-        <label for="assesmentOfId" class="font-semibold text-sm text-gray-700">
-          {{ t('label.assesmentOf', 'Assessment Of') }}
-          <span *ngIf="isFieldRequired('assesmentOfId')" class="text-red-500 font-bold ml-0.5">*</span>
-        </label>
-        <app-lazy-dropdown id="assesmentOfId" formControlName="assesmentOfId" [endpoint]="shipperEndpoint"
-          [payload]="shipperPayload" optionLabel="companyName" optionValue="id" labelField="companyName"
-          [selectedOptionData]="selectedAssesmentOfData" (optionSelect)="onAssesmentOfSelect($event)"
-          [placeholder]="t('placeholder.selectAssesmentOf', 'Select Assessment Of')" [disabled]="viewOnly"
-          class="w-full">
-        </app-lazy-dropdown>
-        <small *ngIf="form.get('assesmentOfId')?.touched && form.get('assesmentOfId')?.invalid"
-          class="text-red-500 text-xs mt-0.5">
-          {{ t('errorMessages.assesmentOfRequired', 'Assessment Of is required.') }}
-        </small>
-      </div>
-
-      <!-- To Be Completed By (Date) -->
-      <div class="form-field flex flex-col gap-1 w-full">
-        <label for="toBeCompletedBy" class="font-semibold text-sm text-gray-700">
-          {{ t('label.toBeCompletedBy', 'To Be Completed By') }}
-          <span *ngIf="isFieldRequired('toBeCompletedBy')" class="text-red-500 font-bold ml-0.5">*</span>
-        </label>
-        <p-datepicker id="toBeCompletedBy" formControlName="toBeCompletedBy" dateFormat="dd-mm-yy" [showIcon]="true"
-          [minDate]="minDate" [placeholder]="t('placeholder.selectDate', 'Select Date')" [disabled]="viewOnly"
-          class="w-full" styleClass="w-full" appendTo="body">
-        </p-datepicker>
-        <small *ngIf="form.get('toBeCompletedBy')?.touched && form.get('toBeCompletedBy')?.invalid"
-          class="text-red-500 text-xs mt-0.5">
-          {{ t('errorMessages.toBeCompletedByRequired', 'Completion Date is required.') }}
         </small>
       </div>
 
@@ -178,9 +177,8 @@
     </div>
 
     <ng-container *ngIf="!isLoadingParameters">
-      <app-sortable-filter-table [data]="mainParameterList" tableKey="MAIN-PARAMETER"
-        [cellTemplates]="cellTemplatesMap" [paginator]="mainParameterList.length > 10" [rows]="10"
-        [rowsPerPageOptions]="[10, 20, 50, 100]"
+      <app-sortable-filter-table [data]="mainParameterList" tableKey="MAIN-PARAMETER" [cellTemplates]="cellTemplatesMap"
+        [paginator]="mainParameterList.length > 10" [rows]="10" [rowsPerPageOptions]="[10, 20, 50, 100]"
         [emptyMessage]="t('errorMessages.noDataFound', 'No parameters found.')">
       </app-sortable-filter-table>
     </ng-container>
