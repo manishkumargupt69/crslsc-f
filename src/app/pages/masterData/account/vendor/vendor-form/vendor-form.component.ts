@@ -105,8 +105,9 @@ export class VendorFormComponent implements OnInit, OnDestroy {
   isEditMode = false;
   isViewMode = false;
   isSubmitting = false;
+  showSubmitButton = true;
   editId: string | null = null;
-  returnUrl = '/masterData/account/vendor';
+  readonly returnUrl = '/masterData/account/vendor';
 
   // Bank details & Vendor branches state
   bankDetailsList: VendorBankDetail[] = [];
@@ -260,7 +261,10 @@ export class VendorFormComponent implements OnInit, OnDestroy {
   private determineModeAndId(): void {
     const info = this.navigationInfo || {};
     this.isViewMode = !!info.viewOnly;
-    this.returnUrl = info.returnUrl || '/masterData/account/vendor';
+    this.showSubmitButton = info.options?.showSubmitButton !== undefined
+      ? !!info.options.showSubmitButton
+      : true;
+
 
     const paramId = this.activatedRoute.snapshot.paramMap.get('id');
     const queryMode = this.activatedRoute.snapshot.queryParamMap.get('mode');
@@ -861,7 +865,7 @@ export class VendorFormComponent implements OnInit, OnDestroy {
   }
 
   // ------------------------------------------------------------------ Submission
-  onSubmit(saveAndStay = false): void {
+  onSubmit(isSubmit = false, saveAndStay = false): void {
     if (this.isSubmitting || this.isViewMode) return;
 
     if (this.form.invalid) {
@@ -937,35 +941,44 @@ export class VendorFormComponent implements OnInit, OnDestroy {
       payload.teamPassword = formVal.teamPassword;
     }
 
+    if (isSubmit) {
+      payload.submit = true;
+    }
+
     this.isSubmitting = true;
     this.cdr.markForCheck();
 
     if (this.editId) {
       payload.id = this.editId;
       this.accountService.updateVendor(this.editId, payload).subscribe({
-        next: () => {
+        next: (res: any) => {
           this.isSubmitting = false;
-          this.utilityService.showSuccess(
-            this.t('successMessages.vendorUpdated', 'Vendor updated successfully')
-          );
+          const msg = res?.message || (isSubmit
+            ? this.t('info.vendorSubmitted', 'Vendor submitted successfully')
+            : this.t('info.vendorUpdated', 'Vendor updated successfully'));
+          this.utilityService.showSuccess(msg);
           this.router.navigate([this.returnUrl]);
         },
         error: (err: any) => {
           this.isSubmitting = false;
+          const defaultError = isSubmit
+            ? this.t('errorMessages.failedToSubmitVendor', 'Failed to submit vendor')
+            : this.t('errorMessages.failedToUpdateVendor', 'Failed to update vendor');
           const apiMessage = Array.isArray(err?.error?.message)
             ? err.error.message.join(', ')
-            : err?.error?.message || this.t('errorMessages.failedToUpdateVendor', 'Failed to update vendor');
+            : err?.error?.message || defaultError;
           this.utilityService.showError(apiMessage);
           this.cdr.markForCheck();
         }
       });
     } else {
       this.accountService.addVendor(payload).subscribe({
-        next: () => {
+        next: (res: any) => {
           this.isSubmitting = false;
-          this.utilityService.showSuccess(
-            this.t('successMessages.vendorAdded', 'Vendor added successfully')
-          );
+          const msg = res?.message || (isSubmit
+            ? this.t('info.vendorSubmitted', 'Vendor submitted successfully')
+            : this.t('info.vendorAdded', 'Vendor added successfully'));
+          this.utilityService.showSuccess(msg);
           if (saveAndStay) {
             this.form.reset({ autoCodeGenerated: true });
             this.bankDetailsList = [];
@@ -987,9 +1000,12 @@ export class VendorFormComponent implements OnInit, OnDestroy {
         },
         error: (err: any) => {
           this.isSubmitting = false;
+          const defaultError = isSubmit
+            ? this.t('errorMessages.failedToSubmitVendor', 'Failed to submit vendor')
+            : this.t('errorMessages.failedToAddVendor', 'Failed to add vendor');
           const apiMessage = Array.isArray(err?.error?.message)
             ? err.error.message.join(', ')
-            : err?.error?.message || this.t('errorMessages.failedToAddVendor', 'Failed to add vendor');
+            : err?.error?.message || defaultError;
           this.utilityService.showError(apiMessage);
           this.cdr.markForCheck();
         }
