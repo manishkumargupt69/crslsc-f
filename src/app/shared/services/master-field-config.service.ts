@@ -15951,7 +15951,7 @@ export class MasterFieldConfigService {
                   type: 'number',
                   editable: true,
                   validations: {
-                    required: true,
+                    required: false,
                     min: 0,
                   },
                   errorMessages: {
@@ -15969,7 +15969,7 @@ export class MasterFieldConfigService {
                   type: 'number',
                   editable: true,
                   validations: {
-                    required: true,
+                    required: false,
                     min: 0,
                   },
                   errorMessages: {
@@ -16005,7 +16005,7 @@ export class MasterFieldConfigService {
                   step: 'any',
                   editable: true,
                   validations: {
-                    required: true,
+                    required: false,
                     min: 0,
                     pattern: '^\\d*(\\.\\d+)?$'
                   },
@@ -16023,7 +16023,7 @@ export class MasterFieldConfigService {
                 colClass: 'col-span-3',
                 config: {
                   type: 'text',
-                  editable: true,
+                  editable: false,
                   validations: { required: true },
                   errorMessages: {
                     required: 'Size is required',
@@ -18869,6 +18869,16 @@ export class MasterFieldConfigService {
                     sortOrder: 'asc'
                   }
                 }
+              },
+              {
+                name: 'complianceAmendments',
+                label: 'label.complianceAmendments',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'checkbox',
+                  editable: true,
+                  defaultValue: false
+                }
               }
             ]
           },
@@ -18983,12 +18993,65 @@ export class MasterFieldConfigService {
                   optionLabel: 'codeValue',
                   optionValue: 'id'
                 }
+              },
+
+              {
+                name: 'transport',
+                label: 'label.transportMaster',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'checkbox',
+                  editable: true,
+                  defaultValue: true
+                }
+              },
+              {
+                name: 'warehouse',
+                label: 'label.warehouse',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'checkbox',
+                  editable: true,
+                  defaultValue: true
+                }
               }
             ]
           },
           {
             group: 'group.additionalInformation',
             fields: [
+              {
+                name: 'apiSourceId',
+                label: 'label.apiSource',
+                colClass: 'col-span-3',
+                linkedField: 'apiSource.id',
+                config: {
+                  type: 'select',
+                  editable: true
+                },
+                placeholder: 'placeholder.selectApiSource',
+                options: {
+                  type: 'dynamic',
+                  endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
+                  payload: {
+                    filters: { codeType: 'APISource' },
+                    sortBy: 'codeValue',
+                    sortOrder: 'asc'
+                  },
+                  optionLabel: 'codeValue',
+                  optionValue: 'id'
+                }
+              },
+              {
+                name: 'apiUrl',
+                label: 'label.apiUrl',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'text',
+                  editable: true
+                },
+                placeholder: 'placeholder.enterApiUrl'
+              },
               {
                 name: 'responseTypeId',
                 label: 'label.responseType',
@@ -19027,38 +19090,6 @@ export class MasterFieldConfigService {
                 }
               },
               {
-                name: 'apiSourceId',
-                label: 'label.apiSource',
-                colClass: 'col-span-3',
-                linkedField: 'apiSource.id',
-                config: {
-                  type: 'select',
-                  editable: true
-                },
-                placeholder: 'placeholder.selectApiSource',
-                options: {
-                  type: 'dynamic',
-                  endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
-                  payload: {
-                    filters: { codeType: 'APISource' },
-                    sortBy: 'codeValue',
-                    sortOrder: 'asc'
-                  },
-                  optionLabel: 'codeValue',
-                  optionValue: 'id'
-                }
-              },
-              {
-                name: 'apiUrl',
-                label: 'label.apiUrl',
-                colClass: 'col-span-3',
-                config: {
-                  type: 'text',
-                  editable: true
-                },
-                placeholder: 'placeholder.enterApiUrl'
-              },
-              {
                 name: 'questions',
                 label: 'label.questions',
                 colClass: 'col-span-6',
@@ -19087,6 +19118,16 @@ export class MasterFieldConfigService {
                   editable: true
                 },
                 placeholder: 'placeholder.enterHintForParameter'
+              },
+              {
+                name: 'accessDataFromApi',
+                label: 'label.accessDataFromApi',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'checkbox',
+                  editable: true,
+                  defaultValue: false
+                }
               }
             ]
           },
@@ -19132,51 +19173,13 @@ export class MasterFieldConfigService {
                   editable: true,
                   defaultValue: false
                 }
-              },
-              {
-                name: 'complianceAmendments',
-                label: 'label.complianceAmendments',
-                colClass: 'col-span-3',
-                config: {
-                  type: 'checkbox',
-                  editable: true,
-                  defaultValue: false
-                }
-              },
-              {
-                name: 'transport',
-                label: 'label.transportMaster',
-                colClass: 'col-span-3',
-                config: {
-                  type: 'checkbox',
-                  editable: true,
-                  defaultValue: true
-                }
-              },
-              {
-                name: 'warehouse',
-                label: 'label.warehouse',
-                colClass: 'col-span-3',
-                config: {
-                  type: 'checkbox',
-                  editable: true,
-                  defaultValue: true
-                }
-              },
-              {
-                name: 'accessDataFromApi',
-                label: 'label.accessDataFromApi',
-                colClass: 'col-span-3',
-                config: {
-                  type: 'checkbox',
-                  editable: true,
-                  defaultValue: false
-                }
               }
             ]
           }
         ];
       }
+
+
 
       case 'product': {
         return [
