@@ -35,6 +35,7 @@ export interface FileUploadConfig {
   showDelete?: boolean;
   viewMode?: 'grid' | 'list' | 'both';
   groupByDocumentType?: boolean;
+  crossOrigin?: 'anonymous';
 }
 
 export interface UploadedFile {

@@ -41,6 +41,7 @@
             <div class="file-preview">
               <ng-container *ngIf="file.signedUrl || file.objectURL; else noPreviewUrlList">
                 <img *ngIf="isImageFile(file)" [src]="file.signedUrl || file.objectURL" [alt]="file.name"
+                  [attr.crossorigin]="config.crossOrigin || null"
                   class="preview-image">
                 <div *ngIf="isPdfFile(file)" class="pdf-preview">
                   <i class="pi pi-file-pdf text-3xl text-red-500"></i>
@@ -108,6 +109,7 @@
           <div *ngIf="isImageFile(currentPreviewFile)"
             style="margin-bottom: 16px; display: flex; justify-content: center; align-items: center; width: 100%;">
             <img [src]="currentPreviewFile.signedUrl || currentPreviewFile.objectURL || currentPreviewFile.attachmentUrl" [alt]="currentPreviewFile.name"
+              [attr.crossorigin]="config.crossOrigin || null"
               style="max-width: 100%; max-height: 60vh; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
           </div>
           <!-- PDF Preview -->

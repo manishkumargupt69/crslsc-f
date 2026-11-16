@@ -19,6 +19,7 @@ import { SimpleDocumentUploadComponent, FileUploadConfig, UploadedFile } from '@
 import { TranslationService } from '@/core/i18n/translation.service';
 import { UtilityService } from '@/layout/service/utility.service';
 import { OperationService } from '../../operation.service';
+import { environment } from 'src/environment/environment';
 
 @Component({
   selector: 'app-assessment-audit',
@@ -86,7 +87,8 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
     showDownload: true,
     showDelete: true,
     viewMode: 'grid',
-    groupByDocumentType: false
+    groupByDocumentType: false,
+    crossOrigin: 'anonymous'
   };
 
   ngAfterViewInit(): void {
@@ -218,23 +220,37 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
 
   private mapRawParameters(rawParams: any[]): any[] {
     return rawParams.map((p: any) => {
-      const docStr = p.document || '';
-      const initialFiles: UploadedFile[] = [];
+      const documentPaths: string[] = Array.isArray(p.documents) && p.documents.length > 0
+        ? p.documents
+        : p.document
+          ? [p.document]
+          : [];
+      const initialFiles: UploadedFile[] = documentPaths
+        .filter((path: unknown): path is string => typeof path === 'string' && path.trim().length > 0)
+        .map((path: string, index: number) => {
+          const fileUrl = this.resolveDocumentUrl(path);
+          const fileName = fileUrl.split('/').pop() || 'Document';
+          const extension = fileName.split('.').pop()?.toLowerCase();
+          const imageTypes: Record<string, string> = {
+            jpg: 'image/jpeg',
+            jpeg: 'image/jpeg',
+            png: 'image/png',
+            webp: 'image/webp',
+            gif: 'image/gif'
+          };
 
-      if (docStr) {
-        const fileName = docStr.split('/').pop() || 'Document';
-        initialFiles.push({
-          id: `doc-${p.id}`,
-          name: fileName,
-          size: 1024,
-          type: fileName.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg',
-          lastModified: Date.now(),
-          objectURL: docStr,
-          attachmentUrl: docStr,
-          signedUrl: docStr,
-          originalFile: null
+          return {
+            id: `doc-${p.id}-${index}`,
+            name: fileName,
+            size: 0,
+            type: extension === 'pdf' ? 'application/pdf' : imageTypes[extension || ''] || '',
+            lastModified: 0,
+            objectURL: fileUrl,
+            attachmentUrl: fileUrl,
+            signedUrl: fileUrl,
+            originalFile: null
+          };
         });
-      }
 
       const q = p.questions || p.question || '';
       return {
@@ -245,10 +261,23 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
         rating: p.rating != null ? Math.round(Number(p.rating)) : null,
         ratingRemarks: p.ratingRemarks || p.remarks || '',
         ratingError: false,
-        document: docStr || null,
+        document: p.document || documentPaths[0] || null,
         uploadedFiles: initialFiles
       };
     });
+  }
+
+  private resolveDocumentUrl(path: string): string {
+    const cleanPath = path.trim().replace(/\\/g, '/');
+    if (/^https?:\/\//i.test(cleanPath)) {
+      return cleanPath;
+    }
+
+    const apiBase = new URL(environment.baseUrls.api, window.location.origin);
+    if (!apiBase.pathname.endsWith('/')) {
+      apiBase.pathname += '/';
+    }
+    return new URL(cleanPath.replace(/^\/+/, ''), apiBase).toString();
   }
 
   getRelationName(val: any, field = 'codeValue'): string {
