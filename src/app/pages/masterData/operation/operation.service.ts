@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService } from '@/core/api/api-client.service';
-import { ACTIVITY_MASTER_ENDPOINTS, ASSESMENT_REQUEST_ENDPOINTS, CITY_ENDPOINTS, COUNTRY_ENDPOINTS, INSTRUCTION_ENDPOINTS, PROCESS_MASTER_ENDPOINTS, SERVICE_NETWORK_ENDPOINTS, SHIP_POINT_ENDPOINTS, STATE_ENDPOINTS, TRANSPORT_ROUTE_ENDPOINTS } from '@/apiEndPoint';
+import { ACTIVITY_MASTER_ENDPOINTS, ASSESMENT_REQUEST_ENDPOINTS, CITY_ENDPOINTS, COUNTRY_ENDPOINTS, INSTRUCTION_ENDPOINTS, PROCESS_MASTER_ENDPOINTS, SERVICE_NETWORK_ENDPOINTS, SHIP_POINT_ENDPOINTS, STATE_ENDPOINTS, SUB_SERVICE_ENDPOINTS, TRANSPORT_ROUTE_ENDPOINTS } from '@/apiEndPoint';
 
 @Injectable({
   providedIn: 'root'
@@ -35,6 +35,10 @@ export class OperationService {
 
   getServiceNetwork(payload: any): Observable<any> {
     return this.apiClient.post(SERVICE_NETWORK_ENDPOINTS.GET_ALL, payload);
+  }
+
+  getSubService(payload: any): Observable<any> {
+    return this.apiClient.post(SUB_SERVICE_ENDPOINTS.GET_ALL, payload);
   }
 
   deleteServiceNetwork(ids: string[]): Observable<any> {
@@ -85,7 +89,7 @@ export class OperationService {
   }
 
   // assignment request
-    getAssesmentRequest(payload: any): Observable<any> {
+  getAssesmentRequest(payload: any): Observable<any> {
     return this.apiClient.post(ASSESMENT_REQUEST_ENDPOINTS.GET_ALL, payload);
   }
 
