@@ -1,6 +1,6 @@
 import { TranslationService } from '@/core/i18n/translation.service';
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import {
   FormArray,
   FormBuilder,
@@ -16,6 +16,22 @@ import { ConfigService } from '@/pages/master/config/config.service';
 import { AccountService } from '@/pages/masterData/account/account.service';
 import { ProcurementService } from '@/pages/procurement/procurement.service';
 import { MobileCountryInputComponent } from '@/shared/components/mobile-country-input/mobile-country-input.component';
+import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.component';
+import { LazyMultiselectDropdownComponent } from '@/shared/lazy-multiselect-dropdown/lazy-multiselect-dropdown.component';
+import {
+  LOCATION_ENDPOINTS,
+  ROLE_ENDPOINTS,
+  EMPLOYEE_ENDPOINTS,
+  VENDOR_ENDPOINTS,
+  VENDOR_TEAMS_ENDPOINTS,
+  DRIVER_MASTER_ENDPOINTS,
+  CUSTOMER_ENDPOINTS,
+  DEPARTMENT_ENDPOINTS,
+  COMPANY_ENDPOINTS,
+  STATE_ENDPOINTS,
+  CITY_ENDPOINTS,
+  POSTALCODE_ENDPOINTS
+} from '@/apiEndPoint';
 import { HttpHeaders } from '@angular/common/http';
 import { CreditControlService } from '@/pages/masterData/creditControl/credit-control.service';
 import { FleetService } from '@/pages/masterData/fleet/fleet.service';
@@ -37,7 +53,7 @@ type UserType = 'VENDOR' | 'CUSTOMER' | 'EMPLOYEE' | 'DRIVER' | 'VENDORTEAM';
 @Component({
   selector: 'app-user-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, primeNgModules, MobileCountryInputComponent],
+  imports: [CommonModule, ReactiveFormsModule, primeNgModules, MobileCountryInputComponent, LazyDropdownComponent, LazyMultiselectDropdownComponent],
   templateUrl: './user-form.component.html',
   styleUrl: './user-form.component.scss'
 })
@@ -56,6 +72,7 @@ export class UserFormComponent implements OnInit {
   private operationService = inject(OperationService);
   private geoService = inject(GeoService);
   private utilityService = inject(UtilityService);
+  private cdr = inject(ChangeDetectorRef);
   readonly translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
 
@@ -72,9 +89,74 @@ export class UserFormComponent implements OnInit {
     { label: this.t('label.no', 'No'), value: false }
   ];
 
+  readonly branchEndpoint = LOCATION_ENDPOINTS.GET_ALL;
+  readonly roleEndpoint = ROLE_ENDPOINTS.GET_ALL;
   userForm!: FormGroup;
-  branchOptionsByRow: SelectOption[][] = [];
-  roleOptionsByRow: SelectOption[][] = [];
+  branchPayloadByRow: any[] = [];
+  branchHeadersByRow: any[] = [];
+  branchSelectedOptionsByRow: any[][] = [];
+  rolePayloadByRow: any[] = [];
+  roleHeadersByRow: any[] = [];
+  roleSelectedOptionsByRow: any[][] = [];
+
+  readonly employeeEndpoint = EMPLOYEE_ENDPOINTS.GET_ALL;
+  readonly employeePayload = { sortBy: 'nameCode', sortOrder: 'asc' };
+  employeeSelectedOption: any = null;
+
+  readonly vendorEndpoint = VENDOR_ENDPOINTS.GET_ALL;
+  readonly vendorPayload = {
+    sortBy: 'nameCode',
+    sortOrder: 'asc',
+    include: { status: { select: { codeValue: true } } },
+    filters: { status: { codeValue: 'Approved' } }
+  };
+  vendorSelectedOption: any = null;
+  activeSingleVendorId: string | null = null;
+
+  readonly vendorTeamEndpoint = VENDOR_TEAMS_ENDPOINTS.GET_ALL;
+  vendorTeamPayload: any = { sortBy: 'nameCode', sortOrder: 'asc' };
+  vendorTeamSelectedOption: any = null;
+
+  readonly driverEndpoint = DRIVER_MASTER_ENDPOINTS.GET_ALL;
+  readonly driverPayload = { sortBy: 'nameCode', sortOrder: 'asc' };
+  driverSelectedOption: any = null;
+
+  readonly customerEndpoint = CUSTOMER_ENDPOINTS.GET_ALL;
+  readonly customerPayload = { sortBy: 'nameCode', sortOrder: 'asc' };
+  customerSelectedOption: any = null;
+  activeSingleCustomerId: string | null = null;
+
+  readonly departmentEndpoint = DEPARTMENT_ENDPOINTS.GET_ALL;
+  readonly departmentPayload = { sortBy: 'nameCode', sortOrder: 'asc' };
+  departmentSelectedOption: any = null;
+
+  readonly companyEndpoint = COMPANY_ENDPOINTS.GET_ALL;
+  readonly companyPayload = { sortBy: 'nameCode', sortOrder: 'asc' };
+  companySelectedOptionByRow: any[] = [];
+
+  readonly stateEndpoint = STATE_ENDPOINTS.GET_ALL;
+  statePayload: any = { sortBy: 'nameCode', sortOrder: 'asc' };
+  stateSelectedOption: any = null;
+
+  readonly cityEndpoint = CITY_ENDPOINTS.GET_ALL;
+  cityPayload: any = { sortBy: 'name', sortOrder: 'asc' };
+  citySelectedOption: any = null;
+
+  readonly postalCodeEndpoint = POSTALCODE_ENDPOINTS.GET_ALL;
+  postalCodePayload: any = { include: { area: { orderBy: { code: 'asc' } } } };
+  readonly postalCodeResponseTransform = (res: any) => (res?.data?.data || []).flatMap((item: any) => item?.area || []);
+  postalCodeSelectedOption: any = null;
+
+  readonly userVendorPayload = {
+    sortBy: 'nameCode',
+    sortOrder: 'asc',
+    include: { status: { select: { codeValue: true } } },
+    filters: { status: { codeValue: 'Approved' } }
+  };
+  userVendorSelectedOptions: any[] = [];
+
+  readonly userCustomerPayload = { page: 1, limit: 50, sortBy: 'nameCode', sortOrder: 'asc' };
+  userCustomerSelectedOptions: any[] = [];
 
   departmentOptions: SelectOption[] = [];
   stateOptions: SelectOption[] = [];
@@ -114,7 +196,6 @@ export class UserFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.buildForm();
-    this.loadStaticOptions();
     this.setupFormSubscriptions();
     this.hydrateFromNavigation();
   }
@@ -153,13 +234,6 @@ export class UserFormComponent implements OnInit {
     });
   }
 
-  private loadStaticOptions(): void {
-    this.loadDepartments();
-    this.loadCompanies();
-    this.loadUserVendorOptions();
-    this.loadUserCustomerOptions();
-  }
-
   private setupFormSubscriptions(): void {
     this.userForm.get('userType')?.valueChanges.subscribe((userType: UserType | null) => {
       this.applyUserTypeValidators(userType);
@@ -172,30 +246,45 @@ export class UserFormComponent implements OnInit {
       this.clearAutofillFields();
     });
 
-    this.userForm.get('countryId')?.valueChanges.subscribe(() => {
+    this.userForm.get('countryId')?.valueChanges.subscribe((countryId: string | null) => {
       this.userForm.get('stateId')?.setValue(null, { emitEvent: false });
       this.userForm.get('cityId')?.setValue(null, { emitEvent: false });
       this.userForm.get('postalCodeId')?.setValue(null, { emitEvent: false });
-      this.cityOptions = [];
-      this.postalCodeOptions = [];
-      this.loadStates();
+      this.stateSelectedOption = null;
+      this.citySelectedOption = null;
+      this.postalCodeSelectedOption = null;
+      this.statePayload = countryId
+        ? { filters: { countryId: { equals: countryId } }, sortBy: 'nameCode', sortOrder: 'asc' }
+        : { sortBy: 'nameCode', sortOrder: 'asc' };
+      this.cdr.markForCheck();
     });
 
     this.userForm.get('stateId')?.valueChanges.subscribe((stateId: string | null) => {
       this.userForm.get('cityId')?.setValue(null, { emitEvent: false });
       this.userForm.get('postalCodeId')?.setValue(null, { emitEvent: false });
-      this.cityOptions = [];
-      this.postalCodeOptions = [];
-      if (stateId) {
-        this.loadCities(stateId);
-      }
+      this.citySelectedOption = null;
+      this.postalCodeSelectedOption = null;
+      this.cityPayload = stateId
+        ? { filters: { stateId: { equals: stateId } }, sortBy: 'name', sortOrder: 'asc' }
+        : { sortBy: 'name', sortOrder: 'asc' };
+      this.cdr.markForCheck();
     });
 
     this.userForm.get('cityId')?.valueChanges.subscribe((cityId: string | null) => {
       this.userForm.get('postalCodeId')?.setValue(null, { emitEvent: false });
-      this.postalCodeOptions = [];
-      if (cityId) {
-        this.loadPostalCodes(cityId);
+      this.postalCodeSelectedOption = null;
+      this.postalCodePayload = cityId
+        ? { filters: { cityId: { equals: cityId } }, include: { area: { orderBy: { code: 'asc' } } } }
+        : { include: { area: { orderBy: { code: 'asc' } } } };
+      this.cdr.markForCheck();
+    });
+
+    this.userForm.get('vendorId')?.valueChanges.subscribe((vendorId: string | null) => {
+      if (this.selectedUserType === 'VENDORTEAM') {
+        this.vendorTeamPayload = vendorId
+          ? { filters: { vendorId: { equals: vendorId } }, sortBy: 'nameCode', sortOrder: 'asc' }
+          : { sortBy: 'nameCode', sortOrder: 'asc' };
+        this.cdr.markForCheck();
       }
     });
 
@@ -247,6 +336,10 @@ export class UserFormComponent implements OnInit {
       this.userForm.disable({ emitEvent: false });
     }
 
+    if (initialValue && Object.keys(initialValue).length > 0 && initialValue.userCompany) {
+      this.patchForm(initialValue);
+    }
+
     this.loadUserDetail(this.userId as string, initialValue);
   }
 
@@ -266,7 +359,7 @@ export class UserFormComponent implements OnInit {
         city: { select: { name: true } },
         department: { select: { nameCode: true } },
         country: true,
-        employee: { select: { id: true, nameCode: true, fullName: true } },
+        employee: { select: { id: true, employeeCode: true, nameCode: true, fullName: true } },
         vendor: { select: { id: true, nameCode: true } },
         driver: { select: { id: true, nameCode: true, name: true } },
         customer: { select: { id: true, nameCode: true } },
@@ -295,6 +388,8 @@ export class UserFormComponent implements OnInit {
 
   private patchForm(data: any): void {
     const normalized = this.normalizeInitialData(data);
+    this.activeSingleVendorId = normalized.vendorId || null;
+    this.activeSingleCustomerId = normalized.customerId || null;
     const isExistingRecord = !!this.userId;
 
     this.initialUserId = (normalized.userId || '').trim();
@@ -316,26 +411,27 @@ export class UserFormComponent implements OnInit {
     this.applyUserTypeValidators(normalized.userType);
     this.patchUserCompanies(normalized.userCompany || []);
     this.ensureSelectedOptions(data, normalized);
+    this.extractSelectedOptionData(data, normalized);
 
-    if (normalized?.userType === 'VENDORTEAM' && data?.vendorTeam) {
-      this.vendorTeamOptions = [{
-        label: data.vendorTeam.nameCode || data.vendorTeam.teamMember || data.vendorTeam.id,
-        value: data.vendorTeam.id,
-        data: data.vendorTeam
-      }];
-      if (normalized.vendorTeamId) {
-        this.userForm.get('vendorTeamId')?.setValue(normalized.vendorTeamId, { emitEvent: false });
-      }
+    if (normalized?.userVendor?.length) {
+      this.ensureUserVendorSelectedOptions(normalized.userVendor);
+    }
+    if (normalized?.userCustomer?.length) {
+      this.ensureUserCustomerSelectedOptions(normalized.userCustomer);
     }
 
     if (!isExistingRecord) {
       this.loadSelectedEntityContext(normalized);
-    } else if (!this.isReadOnly && normalized.stateId) {
-      if (normalized.countryId) {
-        this.loadStates();
+    } else {
+      if (normalized?.userType === 'EMPLOYEE' && normalized?.employeeId && (!this.employeeSelectedOption?.nameCode || this.employeeSelectedOption.nameCode === normalized.employeeId)) {
+        this.loadEmployeeDetail(normalized.employeeId, true);
+      } else if ((normalized?.userType === 'VENDOR' || normalized?.userType === 'VENDORTEAM') && normalized?.vendorId && (!this.vendorSelectedOption?.nameCode || this.vendorSelectedOption.nameCode === normalized.vendorId)) {
+        this.loadVendorDetail(normalized.vendorId, true);
+      } else if (normalized?.userType === 'DRIVER' && normalized?.driverId && (!this.driverSelectedOption?.nameCode || this.driverSelectedOption.nameCode === normalized.driverId)) {
+        this.loadDriverDetail(normalized.driverId, true);
+      } else if (normalized?.userType === 'CUSTOMER' && normalized?.customerId && (!this.customerSelectedOption?.nameCode || this.customerSelectedOption.nameCode === normalized.customerId)) {
+        this.loadCustomerDetail(normalized.customerId, true);
       }
-      // In edit mode we only need location option lists once for dropdown editing.
-      this.loadCities(normalized.stateId, normalized.cityId, normalized.postalCodeId);
     }
 
     if (this.isReadOnly) {
@@ -344,12 +440,105 @@ export class UserFormComponent implements OnInit {
   }
 
   private normalizeInitialData(data: any): any {
+    const userCompanyRows: any[] = [];
+    if (Array.isArray(data?.userCompany)) {
+      const companyMap = new Map<string, any>();
+      data.userCompany.forEach((item: any) => {
+        const compId = item?.companyId || null;
+        const branchIds = Array.isArray(item?.userBranch)
+          ? item.userBranch.map((branch: any) => (typeof branch === 'object' ? branch?.branchId || branch?.branch?.id || branch?.id : branch)).filter(Boolean)
+          : (item?.userBranch ? [typeof item.userBranch === 'object' ? item.userBranch?.branchId || item.userBranch?.id : item.userBranch] : []);
+        const branchDataList = Array.isArray(item?.userBranch)
+          ? item.userBranch
+            .map((branch: any) => {
+              const id = branch?.branchId || branch?.branch?.id || branch?.id || (typeof branch === 'string' ? branch : null);
+              const nameCode = branch?.branch?.nameCode || branch?.nameCode || branch?.branch?.branchName || branch?.branchName || id;
+              const branchName = branch?.branch?.branchName || branch?.branchName || nameCode;
+              return id ? { id, nameCode, branchName } : null;
+            })
+            .filter(Boolean)
+          : [];
+        const roleIds = Array.isArray(item?.userRole)
+          ? item.userRole.map((role: any) => (typeof role === 'object' ? role?.roleId || role?.role?.id || role?.id : role)).filter(Boolean)
+          : (item?.userRole ? [typeof item.userRole === 'object' ? item.userRole?.roleId || item.userRole?.id : item.userRole] : []);
+        const roleDataList = Array.isArray(item?.userRole)
+          ? item.userRole
+            .map((role: any) => {
+              const id = role?.roleId || role?.role?.id || role?.id || (typeof role === 'string' ? role : null);
+              const nameCode = role?.role?.nameCode || role?.nameCode || role?.role?.roleName || role?.roleName || id;
+              const roleName = role?.role?.roleName || role?.roleName || nameCode;
+              return id ? { id, nameCode, roleName } : null;
+            })
+            .filter(Boolean)
+          : [];
+
+        if (compId) {
+          if (companyMap.has(compId)) {
+            const existing = companyMap.get(compId);
+            branchIds.forEach((b: any) => {
+              if (!existing.userBranch.includes(b)) existing.userBranch.push(b);
+            });
+            branchDataList.forEach((bd: any) => {
+              if (!existing.userBranchData.some((m: any) => m.id === bd.id)) existing.userBranchData.push(bd);
+            });
+            roleIds.forEach((r: any) => {
+              if (!existing.userRole.includes(r)) existing.userRole.push(r);
+            });
+            roleDataList.forEach((rd: any) => {
+              if (!existing.userRoleData.some((m: any) => m.id === rd.id)) existing.userRoleData.push(rd);
+            });
+            if (!existing.company && item?.company) {
+              existing.company = item.company;
+            }
+          } else {
+            const newEntry = {
+              companyId: compId,
+              company: item?.company || null,
+              userBranch: [...new Set(branchIds)],
+              userBranchData: branchDataList,
+              userRole: [...new Set(roleIds)],
+              userRoleData: roleDataList
+            };
+            companyMap.set(compId, newEntry);
+            userCompanyRows.push(newEntry);
+          }
+        } else {
+          userCompanyRows.push({
+            companyId: null,
+            company: null,
+            userBranch: branchIds,
+            userBranchData: branchDataList,
+            userRole: roleIds,
+            userRoleData: roleDataList
+          });
+        }
+      });
+    }
+
+    const userVendorIds = Array.isArray(data?.userVendor)
+      ? data.userVendor.map((item: any) => (typeof item === 'object' ? item?.vendorId || item?.id : item)).filter(Boolean)
+      : [];
+    const directVendorId = data?.vendorId || data?.vendor?.id || null;
+    const resolvedVendorId = directVendorId || userVendorIds[0] || null;
+    if (resolvedVendorId && !userVendorIds.includes(resolvedVendorId)) {
+      userVendorIds.unshift(resolvedVendorId);
+    }
+
+    const userCustomerIds = Array.isArray(data?.userCustomer)
+      ? data.userCustomer.map((item: any) => (typeof item === 'object' ? item?.customerId || item?.id : item)).filter(Boolean)
+      : [];
+    const directCustomerId = data?.customerId || data?.customer?.id || null;
+    const resolvedCustomerId = directCustomerId || userCustomerIds[0] || null;
+    if (resolvedCustomerId && !userCustomerIds.includes(resolvedCustomerId)) {
+      userCustomerIds.unshift(resolvedCustomerId);
+    }
+
     return {
       userType: data?.userType || null,
       employeeId: data?.employeeId || data?.employee?.id || null,
-      vendorId: data?.vendorId || data?.vendor?.id || data?.userVendor?.[0]?.vendorId || null,
+      vendorId: resolvedVendorId,
       driverId: data?.driverId || data?.driver?.id || null,
-      customerId: data?.customerId || data?.customer?.id || data?.userCustomer?.[0]?.customerId || null,
+      customerId: resolvedCustomerId,
       vendorTeamId: data?.vendorTeamId || null,
       name: data?.name || '',
       countryId: data?.countryId || null,
@@ -363,50 +552,639 @@ export class UserFormComponent implements OnInit {
       stateId: data?.stateId || null,
       cityId: data?.cityId || null,
       postalCodeId: data?.postalCodeId || null,
-      userVendor: Array.isArray(data?.userVendor) ? data.userVendor.map((item: any) => item?.vendorId || item).filter(Boolean) : [],
-      userCustomer: Array.isArray(data?.userCustomer) ? data.userCustomer.map((item: any) => item?.customerId || item).filter(Boolean) : [],
-      userCompany: Array.isArray(data?.userCompany)
-        ? data.userCompany.map((item: any) => ({
-          companyId: item?.companyId || null,
-          userBranch: Array.isArray(item?.userBranch) ? item.userBranch.map((branch: any) => branch?.branchId || branch).filter(Boolean) : [],
-          userRole: Array.isArray(item?.userRole) ? item.userRole.map((role: any) => role?.roleId || role).filter(Boolean) : []
-        }))
-        : []
+      userVendor: userVendorIds,
+      userCustomer: userCustomerIds,
+      userCompany: userCompanyRows
     };
   }
 
+  buildBranchPayload(companyId?: string | null): any {
+    return {
+      ...(companyId ? { filters: { companyId: { equals: companyId } } } : {}),
+      sortBy: 'nameCode',
+      sortOrder: 'asc'
+    };
+  }
+
+  buildBranchHeaders(companyId?: string | null): Record<string, string> {
+    return companyId ? { company: companyId } : {};
+  }
+
+  private isClient1001(): boolean {
+    try {
+      const userData = JSON.parse(localStorage.getItem('userData') || '{}');
+      return Number(userData?.clientId) === 1001;
+    } catch {
+      return false;
+    }
+  }
+
+  buildRolePayload(companyId?: string | null): any {
+    return {
+      ...(companyId && !this.isClient1001() ? { filters: { companyId: { equals: companyId } } } : {}),
+      sortBy: 'nameCode',
+      sortOrder: 'asc'
+    };
+  }
+
+  buildRoleHeaders(companyId?: string | null): Record<string, string> {
+    return companyId ? { company: companyId } : {};
+  }
+
+  private extractBranchSelectedOptions(data?: any): any[] {
+    if (!data) return [];
+    if (Array.isArray(data.userBranchData) && data.userBranchData.length) {
+      return data.userBranchData;
+    }
+    if (Array.isArray(data.userBranch)) {
+      return data.userBranch
+        .map((branch: any) => {
+          if (typeof branch === 'string') {
+            return { id: branch, nameCode: branch };
+          }
+          const id = branch?.branchId || branch?.branch?.id || branch?.id;
+          const nameCode = branch?.branch?.nameCode || branch?.nameCode || branch?.branch?.branchName || branch?.branchName || id;
+          const branchName = branch?.branch?.branchName || branch?.branchName || nameCode;
+          return id ? { id, nameCode, branchName } : null;
+        })
+        .filter(Boolean);
+    }
+    return [];
+  }
+
+  private extractRoleSelectedOptions(data?: any): any[] {
+    if (!data) return [];
+    if (Array.isArray(data.userRoleData) && data.userRoleData.length) {
+      return data.userRoleData;
+    }
+    if (Array.isArray(data.userRole)) {
+      return data.userRole
+        .map((role: any) => {
+          if (typeof role === 'string') {
+            return { id: role, nameCode: role };
+          }
+          const id = role?.roleId || role?.role?.id || role?.id;
+          const nameCode = role?.role?.nameCode || role?.nameCode || role?.role?.roleName || role?.roleName || id;
+          const roleName = role?.role?.roleName || role?.roleName || nameCode;
+          return id ? { id, nameCode, roleName } : null;
+        })
+        .filter(Boolean);
+    }
+    return [];
+  }
+
+  private ensureBranchSelectedOptions(rowIndex: number, companyId?: string | null, selectedBranches: any[] = []): void {
+    if (!companyId || !selectedBranches.length) return;
+    const branchIds = selectedBranches
+      .map((b: any) => (typeof b === 'string' ? b : b?.branchId || b?.branch?.id || b?.id))
+      .filter(Boolean);
+    if (!branchIds.length) return;
+
+    const current = this.branchSelectedOptionsByRow[rowIndex] || [];
+    const needsFetch = branchIds.some(id => {
+      const match = current.find((m: any) => m?.id === id);
+      return !match || !match.nameCode || match.nameCode === id;
+    });
+    if (!needsFetch) return;
+
+    const headers = new HttpHeaders({ company: companyId });
+    this.adminService.getLocationWithCompany({
+      filters: {
+        companyId: { equals: companyId }
+      },
+      sortBy: 'nameCode',
+      sortOrder: 'asc'
+    }, headers).subscribe({
+      next: (res: any) => {
+        const allBranches = (res?.data?.data || []).map((item: any) => ({
+          id: item?.id,
+          nameCode: item?.nameCode || item?.branchName || item?.id,
+          branchName: item?.branchName || item?.nameCode
+        }));
+        const matching = allBranches.filter((item: any) => branchIds.includes(item.id));
+        if (matching.length) {
+          const merged = [...(this.branchSelectedOptionsByRow[rowIndex] || [])];
+          matching.forEach((f: any) => {
+            const idx = merged.findIndex((m: any) => m?.id === f.id);
+            if (idx >= 0) {
+              merged[idx] = f;
+            } else {
+              merged.push(f);
+            }
+          });
+          this.branchSelectedOptionsByRow[rowIndex] = merged;
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => { }
+    });
+  }
+
+  private ensureRoleSelectedOptions(rowIndex: number, companyId?: string | null, selectedRoles: any[] = []): void {
+    if (!companyId || !selectedRoles.length) return;
+    const roleIds = selectedRoles
+      .map((r: any) => (typeof r === 'string' ? r : r?.roleId || r?.role?.id || r?.id))
+      .filter(Boolean);
+    if (!roleIds.length) return;
+
+    const current = this.roleSelectedOptionsByRow[rowIndex] || [];
+    const needsFetch = roleIds.some(id => {
+      const match = current.find((m: any) => m?.id === id);
+      return !match || !match.nameCode || match.nameCode === id;
+    });
+    if (!needsFetch) return;
+
+    const headers = new HttpHeaders({ company: companyId });
+    this.userService.getRoleWithCompany({
+      filters: {
+        companyId: { equals: companyId }
+      },
+      sortBy: 'nameCode',
+      sortOrder: 'asc'
+    }, headers).subscribe({
+      next: (res: any) => {
+        const allRoles = (res?.data?.data || []).map((item: any) => ({
+          id: item?.id,
+          nameCode: item?.nameCode || item?.roleName || item?.id,
+          roleName: item?.roleName || item?.nameCode
+        }));
+        const matching = allRoles.filter((item: any) => roleIds.includes(item.id));
+        if (matching.length) {
+          const merged = [...(this.roleSelectedOptionsByRow[rowIndex] || [])];
+          matching.forEach((f: any) => {
+            const idx = merged.findIndex((m: any) => m?.id === f.id);
+            if (idx >= 0) {
+              merged[idx] = f;
+            } else {
+              merged.push(f);
+            }
+          });
+          this.roleSelectedOptionsByRow[rowIndex] = merged;
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => { }
+    });
+  }
+
   private createUserCompanyGroup(data?: any): FormGroup {
+    const rawCompId = data?.companyId ?? (data?.company?.id || null);
+    const companyId = typeof rawCompId === 'object' ? (rawCompId?.id || rawCompId?.companyId || null) : rawCompId;
     return this.fb.group({
-      companyId: [data?.companyId || null, Validators.required],
+      companyId: [companyId || null, Validators.required],
       userBranch: [data?.userBranch || []],
       userRole: [data?.userRole || []]
     });
   }
 
   addCompanyRow(data?: any): void {
-    this.userCompanies.push(this.createUserCompanyGroup(data));
-    this.branchOptionsByRow.push([]);
-    this.roleOptionsByRow.push([]);
+    const rowGroup = this.createUserCompanyGroup(data);
+    this.userCompanies.push(rowGroup);
     const rowIndex = this.userCompanies.length - 1;
-    this.watchCompanyRow(rowIndex);
+    const comp = data?.company;
+    const rawCompId = data?.companyId ?? (data?.company?.id || null);
+    const companyId = typeof rawCompId === 'object' ? (rawCompId?.id || rawCompId?.companyId || null) : rawCompId;
+    const compOption = companyId
+      ? {
+        id: companyId,
+        nameCode: comp?.nameCode || comp?.name || companyId,
+        name: comp?.name || comp?.nameCode || ''
+      }
+      : null;
+    this.companySelectedOptionByRow.push(compOption);
+    this.companySelectedOptionByRow = [...this.companySelectedOptionByRow];
 
-    if (data?.companyId) {
-      this.loadBranchOptions(rowIndex, data.userBranch, data.companyId || []);
-      this.loadRoleOptions(rowIndex, data.userRole, data.companyId || []);
-      this.ensureOption(this.companyOptions, data.companyId, null);
+    this.branchPayloadByRow.push(this.buildBranchPayload(companyId));
+    this.branchHeadersByRow.push(this.buildBranchHeaders(companyId));
+    const selectedBranches = this.extractBranchSelectedOptions(data);
+    this.branchSelectedOptionsByRow.push(selectedBranches);
+
+    this.rolePayloadByRow.push(this.buildRolePayload(companyId));
+    this.roleHeadersByRow.push(this.buildRoleHeaders(companyId));
+    const selectedRoles = this.extractRoleSelectedOptions(data);
+    this.roleSelectedOptionsByRow.push(selectedRoles);
+
+    this.watchCompanyRow(rowGroup);
+
+    if (companyId) {
+      this.ensureOption(this.companyOptions, companyId, compOption?.nameCode);
+      this.ensureCompanySelectedOption(rowIndex, companyId);
+      if (data?.userBranch?.length) {
+        this.ensureBranchSelectedOptions(rowIndex, companyId, data.userBranch);
+      }
+      if (data?.userRole?.length) {
+        this.ensureRoleSelectedOptions(rowIndex, companyId, data.userRole);
+      }
     }
+  }
+
+  private ensureCompanySelectedOption(rowIndex: number, companyId?: string | null): void {
+    if (!companyId) return;
+    const current = this.companySelectedOptionByRow[rowIndex];
+    if (current && current.nameCode && current.nameCode !== companyId) {
+      return;
+    }
+    this.adminService.getCompany({
+      filters: { id: { equals: companyId } },
+      limit: 1
+    }).subscribe({
+      next: (res: any) => {
+        const item = res?.data?.data?.[0];
+        if (item) {
+          const compData = {
+            id: item.id,
+            nameCode: item.nameCode || item.name || item.id,
+            name: item.name
+          };
+          this.companySelectedOptionByRow[rowIndex] = compData;
+          this.ensureOption(this.companyOptions, item.id, compData.nameCode);
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => { }
+    });
+  }
+
+  private ensureUserVendorSelectedOptions(vendorIds: string[]): void {
+    if (!vendorIds?.length) return;
+    const current = this.userVendorSelectedOptions || [];
+    const missingIds = vendorIds.filter(id => {
+      const match = current.find((m: any) => m?.id === id);
+      return !match || !match.nameCode || match.nameCode === id;
+    });
+    if (!missingIds.length) return;
+
+    this.accountService.getVendor({
+      filters: { id: { in: missingIds } },
+      limit: missingIds.length
+    }).subscribe({
+      next: (res: any) => {
+        const items = res?.data?.data || [];
+        if (items.length) {
+          const merged = [...(this.userVendorSelectedOptions || [])];
+          items.forEach((item: any) => {
+            const opt = { id: item.id, nameCode: item.nameCode || item.name || item.id };
+            const idx = merged.findIndex((m: any) => m?.id === item.id);
+            if (idx >= 0) {
+              merged[idx] = opt;
+            } else {
+              merged.push(opt);
+            }
+          });
+          this.userVendorSelectedOptions = merged;
+          if (this.vendorSelectedOption && missingIds.includes(this.vendorSelectedOption.id)) {
+            const match = items.find((item: any) => item.id === this.vendorSelectedOption.id);
+            if (match) {
+              this.vendorSelectedOption = { id: match.id, nameCode: match.nameCode || match.name || match.id };
+            }
+          }
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => { }
+    });
+  }
+
+  private ensureUserCustomerSelectedOptions(customerIds: string[]): void {
+    if (!customerIds?.length) return;
+    const current = this.userCustomerSelectedOptions || [];
+    const missingIds = customerIds.filter(id => {
+      const match = current.find((m: any) => m?.id === id);
+      return !match || !match.nameCode || match.nameCode === id;
+    });
+    if (!missingIds.length) return;
+
+    this.creditControlService.getCustomer({
+      filters: { id: { in: missingIds } },
+      limit: missingIds.length
+    }).subscribe({
+      next: (res: any) => {
+        const items = res?.data?.data || [];
+        if (items.length) {
+          const merged = [...(this.userCustomerSelectedOptions || [])];
+          items.forEach((item: any) => {
+            const opt = { id: item.id, nameCode: item.nameCode || item.name || item.id };
+            const idx = merged.findIndex((m: any) => m?.id === item.id);
+            if (idx >= 0) {
+              merged[idx] = opt;
+            } else {
+              merged.push(opt);
+            }
+          });
+          this.userCustomerSelectedOptions = merged;
+          if (this.customerSelectedOption && missingIds.includes(this.customerSelectedOption.id)) {
+            const match = items.find((item: any) => item.id === this.customerSelectedOption.id);
+            if (match) {
+              this.customerSelectedOption = { id: match.id, nameCode: match.nameCode || match.name || match.id };
+            }
+          }
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => { }
+    });
+  }
+
+  private extractCompanyId(valueOrOption: any): string | null {
+    if (!valueOrOption) return null;
+    if (typeof valueOrOption === 'string') return valueOrOption;
+    if (typeof valueOrOption === 'object') {
+      return valueOrOption.id || valueOrOption.companyId || valueOrOption.value || null;
+    }
+    return String(valueOrOption);
+  }
+
+  onCompanyChange(index: number, value: any): void {
+    const row = this.userCompanies.at(index);
+    const compId = this.extractCompanyId(value);
+    if (row) {
+      if (row.get('companyId')?.value !== compId) {
+        row.get('companyId')?.setValue(compId);
+      }
+      row.get('companyId')?.markAsDirty();
+      row.get('companyId')?.markAsTouched();
+      row.get('companyId')?.updateValueAndValidity();
+    }
+    if (!compId) {
+      this.companySelectedOptionByRow[index] = null;
+      this.companySelectedOptionByRow = [...this.companySelectedOptionByRow];
+    }
+    this.cdr.markForCheck();
+  }
+
+  onCompanySelect(index: number, option: any): void {
+    const row = this.userCompanies.at(index);
+    const compId = this.extractCompanyId(option);
+    if (row) {
+      if (row.get('companyId')?.value !== compId) {
+        row.get('companyId')?.setValue(compId);
+      }
+      row.get('companyId')?.markAsDirty();
+      row.get('companyId')?.markAsTouched();
+      row.get('companyId')?.updateValueAndValidity();
+    }
+    this.companySelectedOptionByRow[index] = option ? {
+      id: compId,
+      nameCode: option.nameCode || option.name || compId,
+      name: option.name || option.nameCode || ''
+    } : null;
+    this.companySelectedOptionByRow = [...this.companySelectedOptionByRow];
+    this.cdr.markForCheck();
+  }
+
+  onBranchChange(index: number, values: any[]): void {
+    const row = this.userCompanies.at(index);
+    if (row) {
+      const normalizedValues = Array.isArray(values)
+        ? values.map((b: any) => (typeof b === 'object' ? b?.branchId || b?.branch?.id || b?.id : b)).filter(Boolean)
+        : [];
+      row.get('userBranch')?.setValue(normalizedValues);
+      row.get('userBranch')?.markAsDirty();
+      this.cdr.markForCheck();
+    }
+  }
+
+  onBranchSelect(index: number, options: any[]): void {
+    this.branchSelectedOptionsByRow[index] = Array.isArray(options) ? options : [];
+    this.cdr.markForCheck();
+  }
+
+  onRoleChange(index: number, values: any[]): void {
+    const row = this.userCompanies.at(index);
+    if (row) {
+      const normalizedValues = Array.isArray(values)
+        ? values.map((r: any) => (typeof r === 'object' ? r?.roleId || r?.role?.id || r?.id : r)).filter(Boolean)
+        : [];
+      row.get('userRole')?.setValue(normalizedValues);
+      row.get('userRole')?.markAsDirty();
+      this.cdr.markForCheck();
+    }
+  }
+
+  onRoleSelect(index: number, options: any[]): void {
+    this.roleSelectedOptionsByRow[index] = Array.isArray(options) ? options : [];
+    this.cdr.markForCheck();
+  }
+
+  onUserVendorChange(values: any[]): void {
+    const normalizedValues = Array.isArray(values)
+      ? values.map((v: any) => (typeof v === 'object' ? v?.vendorId || v?.id : v)).filter(Boolean)
+      : [];
+    this.userForm.get('userVendor')?.setValue(normalizedValues);
+    this.userForm.get('userVendor')?.markAsDirty();
+
+    if (this.selectedUserType === 'VENDOR' || this.selectedUserType === 'VENDORTEAM') {
+      const currentVendorId = this.userForm.get('vendorId')?.value;
+      if (normalizedValues.length > 0) {
+        if (!currentVendorId || !normalizedValues.includes(currentVendorId)) {
+          const newPrimaryId = normalizedValues[0];
+          this.activeSingleVendorId = newPrimaryId;
+          this.userForm.get('vendorId')?.setValue(newPrimaryId);
+          this.userForm.get('vendorId')?.markAsDirty();
+          this.loadVendorDetail(newPrimaryId, false);
+        }
+      } else {
+        this.activeSingleVendorId = null;
+        this.userForm.get('vendorId')?.setValue(null);
+        this.vendorSelectedOption = null;
+      }
+    }
+
+    this.cdr.markForCheck();
+  }
+
+  onUserVendorSelect(options: any[]): void {
+    this.userVendorSelectedOptions = Array.isArray(options) ? options : [];
+    if (this.selectedUserType === 'VENDOR' || this.selectedUserType === 'VENDORTEAM') {
+      const currentVendorId = this.userForm.get('vendorId')?.value;
+      if (currentVendorId) {
+        const match = this.userVendorSelectedOptions.find((o: any) => o.id === currentVendorId);
+        if (match) {
+          this.vendorSelectedOption = match;
+        }
+      } else if (this.userVendorSelectedOptions.length > 0) {
+        this.vendorSelectedOption = this.userVendorSelectedOptions[0];
+      }
+    }
+    this.cdr.markForCheck();
+  }
+
+  onSingleVendorSelect(option: any): void {
+    const previousId = this.activeSingleVendorId || this.vendorSelectedOption?.id || this.userForm.get('vendorId')?.value || null;
+    const newId = option?.id || null;
+    const vendorOpt = option?.id ? { id: option.id, nameCode: option.nameCode || option.name || option.id } : null;
+
+    this.activeSingleVendorId = newId;
+    this.vendorSelectedOption = vendorOpt;
+
+    this.replaceSingleVendorInMulti(previousId, newId, vendorOpt);
+  }
+
+  private replaceSingleVendorInMulti(previousId: string | null, newId: string | null, vendorOpt: any): void {
+    let currentVendors = Array.isArray(this.userForm.get('userVendor')?.value)
+      ? [...this.userForm.get('userVendor')?.value]
+      : [];
+    let currentSelected = [...(this.userVendorSelectedOptions || [])];
+
+    if (!newId) {
+      if (previousId) {
+        currentVendors = currentVendors.filter(id => id !== previousId);
+        currentSelected = currentSelected.filter((opt: any) => opt?.id !== previousId);
+      }
+    } else {
+      const opt = vendorOpt || { id: newId, nameCode: newId };
+      if (previousId && currentVendors.includes(previousId)) {
+        const prevIdx = currentVendors.indexOf(previousId);
+        currentVendors[prevIdx] = newId;
+        currentVendors = currentVendors.filter((id, idx) => currentVendors.indexOf(id) === idx);
+      } else if (!currentVendors.includes(newId)) {
+        currentVendors.push(newId);
+      }
+
+      if (previousId && currentSelected.some((o: any) => o?.id === previousId)) {
+        const prevOptIdx = currentSelected.findIndex((o: any) => o?.id === previousId);
+        currentSelected[prevOptIdx] = opt;
+        currentSelected = currentSelected.filter((o, idx) => currentSelected.findIndex(item => item.id === o.id) === idx);
+      } else {
+        const optIdx = currentSelected.findIndex((o: any) => o?.id === newId);
+        if (optIdx >= 0) {
+          currentSelected[optIdx] = opt;
+        } else {
+          currentSelected.push(opt);
+        }
+      }
+    }
+
+    this.userForm.get('userVendor')?.setValue(currentVendors);
+    this.userForm.get('userVendor')?.markAsDirty();
+    this.userVendorSelectedOptions = currentSelected;
+    this.cdr.markForCheck();
+  }
+
+  onUserCustomerChange(values: any[]): void {
+    const normalizedValues = Array.isArray(values)
+      ? values.map((c: any) => (typeof c === 'object' ? c?.customerId || c?.id : c)).filter(Boolean)
+      : [];
+    this.userForm.get('userCustomer')?.setValue(normalizedValues);
+    this.userForm.get('userCustomer')?.markAsDirty();
+
+    if (this.selectedUserType === 'CUSTOMER') {
+      const currentCustomerId = this.userForm.get('customerId')?.value;
+      if (normalizedValues.length > 0) {
+        if (!currentCustomerId || !normalizedValues.includes(currentCustomerId)) {
+          const newPrimaryId = normalizedValues[0];
+          this.activeSingleCustomerId = newPrimaryId;
+          this.userForm.get('customerId')?.setValue(newPrimaryId);
+          this.userForm.get('customerId')?.markAsDirty();
+          this.loadCustomerDetail(newPrimaryId, false);
+        }
+      } else {
+        this.activeSingleCustomerId = null;
+        this.userForm.get('customerId')?.setValue(null);
+        this.customerSelectedOption = null;
+      }
+    }
+
+    this.cdr.markForCheck();
+  }
+
+  onUserCustomerSelect(options: any[]): void {
+    this.userCustomerSelectedOptions = Array.isArray(options) ? options : [];
+    if (this.selectedUserType === 'CUSTOMER') {
+      const currentCustomerId = this.userForm.get('customerId')?.value;
+      if (currentCustomerId) {
+        const match = this.userCustomerSelectedOptions.find((o: any) => o.id === currentCustomerId);
+        if (match) {
+          this.customerSelectedOption = match;
+        }
+      } else if (this.userCustomerSelectedOptions.length > 0) {
+        this.customerSelectedOption = this.userCustomerSelectedOptions[0];
+      }
+    }
+    this.cdr.markForCheck();
+  }
+
+  onSingleCustomerSelect(option: any): void {
+    const previousId = this.activeSingleCustomerId || this.customerSelectedOption?.id || this.userForm.get('customerId')?.value || null;
+    const newId = option?.id || null;
+    const customerOpt = option?.id ? { id: option.id, nameCode: option.nameCode || option.name || option.id } : null;
+
+    this.activeSingleCustomerId = newId;
+    this.customerSelectedOption = customerOpt;
+
+    this.replaceSingleCustomerInMulti(previousId, newId, customerOpt);
+  }
+
+  private replaceSingleCustomerInMulti(previousId: string | null, newId: string | null, customerOpt: any): void {
+    let currentCustomers = Array.isArray(this.userForm.get('userCustomer')?.value)
+      ? [...this.userForm.get('userCustomer')?.value]
+      : [];
+    let currentSelected = [...(this.userCustomerSelectedOptions || [])];
+
+    if (!newId) {
+      if (previousId) {
+        currentCustomers = currentCustomers.filter(id => id !== previousId);
+        currentSelected = currentSelected.filter((opt: any) => opt?.id !== previousId);
+      }
+    } else {
+      const opt = customerOpt || { id: newId, nameCode: newId };
+      if (previousId && currentCustomers.includes(previousId)) {
+        const prevIdx = currentCustomers.indexOf(previousId);
+        currentCustomers[prevIdx] = newId;
+        currentCustomers = currentCustomers.filter((id, idx) => currentCustomers.indexOf(id) === idx);
+      } else if (!currentCustomers.includes(newId)) {
+        currentCustomers.push(newId);
+      }
+
+      if (previousId && currentSelected.some((o: any) => o?.id === previousId)) {
+        const prevOptIdx = currentSelected.findIndex((o: any) => o?.id === previousId);
+        currentSelected[prevOptIdx] = opt;
+        currentSelected = currentSelected.filter((o, idx) => currentSelected.findIndex(item => item.id === o.id) === idx);
+      } else {
+        const optIdx = currentSelected.findIndex((o: any) => o?.id === newId);
+        if (optIdx >= 0) {
+          currentSelected[optIdx] = opt;
+        } else {
+          currentSelected.push(opt);
+        }
+      }
+    }
+
+    this.userForm.get('userCustomer')?.setValue(currentCustomers);
+    this.userForm.get('userCustomer')?.markAsDirty();
+    this.userCustomerSelectedOptions = currentSelected;
+    this.cdr.markForCheck();
   }
 
   removeCompanyRow(index: number): void {
     this.userCompanies.removeAt(index);
-    this.branchOptionsByRow.splice(index, 1);
-    this.roleOptionsByRow.splice(index, 1);
+    this.companySelectedOptionByRow.splice(index, 1);
+    this.branchPayloadByRow.splice(index, 1);
+    this.branchHeadersByRow.splice(index, 1);
+    this.branchSelectedOptionsByRow.splice(index, 1);
+    this.rolePayloadByRow.splice(index, 1);
+    this.roleHeadersByRow.splice(index, 1);
+    this.roleSelectedOptionsByRow.splice(index, 1);
+
+    this.companySelectedOptionByRow = [...this.companySelectedOptionByRow];
+    this.branchPayloadByRow = [...this.branchPayloadByRow];
+    this.branchHeadersByRow = [...this.branchHeadersByRow];
+    this.branchSelectedOptionsByRow = [...this.branchSelectedOptionsByRow];
+    this.rolePayloadByRow = [...this.rolePayloadByRow];
+    this.roleHeadersByRow = [...this.roleHeadersByRow];
+    this.roleSelectedOptionsByRow = [...this.roleSelectedOptionsByRow];
+    this.cdr.markForCheck();
   }
 
   private patchUserCompanies(rows: any[]): void {
     this.userCompanies.clear();
-    this.branchOptionsByRow = [];
-    this.roleOptionsByRow = [];
+    this.companySelectedOptionByRow = [];
+    this.branchPayloadByRow = [];
+    this.branchHeadersByRow = [];
+    this.branchSelectedOptionsByRow = [];
+    this.rolePayloadByRow = [];
+    this.roleHeadersByRow = [];
+    this.roleSelectedOptionsByRow = [];
     if (!rows.length) {
       this.addCompanyRow();
       return;
@@ -414,17 +1192,29 @@ export class UserFormComponent implements OnInit {
     rows.forEach(row => this.addCompanyRow(row));
   }
 
-  private watchCompanyRow(index: number): void {
-    const row = this.userCompanies.at(index);
+  private watchCompanyRow(row: FormGroup): void {
     row.get('companyId')?.valueChanges.subscribe((companyId: string | null) => {
+      const index = this.userCompanies.controls.indexOf(row);
+      if (index === -1) return;
+      if (!companyId) {
+        this.companySelectedOptionByRow[index] = null;
+        this.companySelectedOptionByRow = [...this.companySelectedOptionByRow];
+      }
       row.get('userBranch')?.setValue([], { emitEvent: false });
       row.get('userRole')?.setValue([], { emitEvent: false });
-      this.branchOptionsByRow[index] = [];
-      this.roleOptionsByRow[index] = [];
-      if (companyId) {
-        this.loadBranchOptions(index, [], companyId);
-        this.loadRoleOptions(index, [], companyId);
-      }
+      this.branchSelectedOptionsByRow[index] = [];
+      this.branchSelectedOptionsByRow = [...this.branchSelectedOptionsByRow];
+      this.branchPayloadByRow[index] = this.buildBranchPayload(companyId);
+      this.branchPayloadByRow = [...this.branchPayloadByRow];
+      this.branchHeadersByRow[index] = this.buildBranchHeaders(companyId);
+      this.branchHeadersByRow = [...this.branchHeadersByRow];
+      this.roleSelectedOptionsByRow[index] = [];
+      this.roleSelectedOptionsByRow = [...this.roleSelectedOptionsByRow];
+      this.rolePayloadByRow[index] = this.buildRolePayload(companyId);
+      this.rolePayloadByRow = [...this.rolePayloadByRow];
+      this.roleHeadersByRow[index] = this.buildRoleHeaders(companyId);
+      this.roleHeadersByRow = [...this.roleHeadersByRow];
+      this.cdr.markForCheck();
     });
   }
 
@@ -432,6 +1222,25 @@ export class UserFormComponent implements OnInit {
     const userType = this.selectedUserType;
     if (userType === 'VENDOR' || userType === 'VENDORTEAM') {
       this.loadVendorOptions();
+      const currentVendorId = this.userForm.get('vendorId')?.value;
+      const userVendorList = this.userForm.get('userVendor')?.value;
+      if (!currentVendorId && Array.isArray(userVendorList) && userVendorList.length > 0) {
+        const firstVendorId = userVendorList[0];
+        this.activeSingleVendorId = firstVendorId;
+        this.userForm.get('vendorId')?.setValue(firstVendorId);
+        const match = this.userVendorSelectedOptions?.find((o: any) => o.id === firstVendorId);
+        if (match) {
+          this.vendorSelectedOption = match;
+        }
+        this.loadVendorDetail(firstVendorId, false);
+      } else if (currentVendorId) {
+        this.activeSingleVendorId = currentVendorId;
+        const currentVendors = Array.isArray(userVendorList) ? [...userVendorList] : [];
+        if (!currentVendors.includes(currentVendorId)) {
+          currentVendors.push(currentVendorId);
+          this.userForm.get('userVendor')?.setValue(currentVendors);
+        }
+      }
       if (userType === 'VENDORTEAM' && this.userForm.get('vendorId')?.value) {
         this.loadVendorTeamOptions(this.userForm.get('vendorId')?.value, this.userForm.get('vendorTeamId')?.value);
       }
@@ -441,6 +1250,25 @@ export class UserFormComponent implements OnInit {
       this.loadDriverOptions();
     } else if (userType === 'CUSTOMER') {
       this.loadCustomerOptions();
+      const currentCustomerId = this.userForm.get('customerId')?.value;
+      const userCustomerList = this.userForm.get('userCustomer')?.value;
+      if (!currentCustomerId && Array.isArray(userCustomerList) && userCustomerList.length > 0) {
+        const firstCustomerId = userCustomerList[0];
+        this.activeSingleCustomerId = firstCustomerId;
+        this.userForm.get('customerId')?.setValue(firstCustomerId);
+        const match = this.userCustomerSelectedOptions?.find((o: any) => o.id === firstCustomerId);
+        if (match) {
+          this.customerSelectedOption = match;
+        }
+        this.loadCustomerDetail(firstCustomerId, false);
+      } else if (currentCustomerId) {
+        this.activeSingleCustomerId = currentCustomerId;
+        const currentCustomers = Array.isArray(userCustomerList) ? [...userCustomerList] : [];
+        if (!currentCustomers.includes(currentCustomerId)) {
+          currentCustomers.push(currentCustomerId);
+          this.userForm.get('userCustomer')?.setValue(currentCustomers);
+        }
+      }
     }
   }
 
@@ -452,7 +1280,6 @@ export class UserFormComponent implements OnInit {
 
     if (controlName === 'vendorId') {
       this.loadVendorDetail(selectedId, false);
-      this.userForm.patchValue({ userVendor: [selectedId] }, { emitEvent: false });
       if (this.selectedUserType === 'VENDORTEAM') {
         this.userForm.get('vendorTeamId')?.setValue(null, { emitEvent: false });
         this.vendorTeamOptions = [];
@@ -463,7 +1290,6 @@ export class UserFormComponent implements OnInit {
     } else if (controlName === 'driverId') {
       this.loadDriverDetail(selectedId, false);
     } else {
-      this.userForm.patchValue({ userCustomer: [selectedId] }, { emitEvent: false });
       this.loadCustomerDetail(selectedId, false);
     }
   }
@@ -532,7 +1358,15 @@ export class UserFormComponent implements OnInit {
     ['employeeId', 'vendorId', 'vendorTeamId', 'driverId', 'customerId'].forEach(name => {
       this.userForm.get(name)?.setValue(null, { emitEvent: false });
     });
+    this.employeeSelectedOption = null;
+    this.vendorSelectedOption = null;
+    this.activeSingleVendorId = null;
+    this.vendorTeamSelectedOption = null;
+    this.driverSelectedOption = null;
+    this.customerSelectedOption = null;
+    this.activeSingleCustomerId = null;
     this.vendorTeamOptions = [];
+    this.cdr.markForCheck();
   }
 
   private clearAutofillFields(): void {
@@ -547,9 +1381,148 @@ export class UserFormComponent implements OnInit {
       cityId: null,
       postalCodeId: null
     }, { emitEvent: false });
+    this.departmentSelectedOption = null;
+    this.stateSelectedOption = null;
+    this.citySelectedOption = null;
+    this.postalCodeSelectedOption = null;
     this.cityOptions = [];
     this.postalCodeOptions = [];
     this.resetUserIdSuggestions();
+    this.cdr.markForCheck();
+  }
+
+  private extractSelectedOptionData(source: any, normalized: any): void {
+    if (normalized?.employeeId) {
+      const label = this.resolveEmployeeLabel(source?.employee, source?.name);
+      this.employeeSelectedOption = { id: normalized.employeeId, nameCode: label || normalized.employeeId };
+    } else {
+      this.employeeSelectedOption = null;
+    }
+
+    if (normalized?.vendorId) {
+      const v = source?.vendor;
+      const label = v?.nameCode || v?.name || (normalized.userType === 'VENDOR' ? source?.name : null);
+      this.vendorSelectedOption = { id: normalized.vendorId, nameCode: label || normalized.vendorId };
+      this.activeSingleVendorId = normalized.vendorId;
+      this.vendorTeamPayload = {
+        filters: { vendorId: { equals: normalized.vendorId } },
+        sortBy: 'nameCode',
+        sortOrder: 'asc'
+      };
+    } else {
+      this.vendorSelectedOption = null;
+      this.activeSingleVendorId = null;
+      this.vendorTeamPayload = { sortBy: 'nameCode', sortOrder: 'asc' };
+    }
+
+    if (normalized?.vendorTeamId) {
+      const vt = source?.vendorTeam;
+      const label = vt?.nameCode || vt?.teamMember || (normalized.userType === 'VENDORTEAM' ? source?.name : null);
+      this.vendorTeamSelectedOption = { id: normalized.vendorTeamId, nameCode: label || normalized.vendorTeamId };
+    } else {
+      this.vendorTeamSelectedOption = null;
+    }
+
+    if (normalized?.driverId) {
+      const d = source?.driver;
+      const label = d?.nameCode || d?.name || (normalized.userType === 'DRIVER' ? source?.name : null);
+      this.driverSelectedOption = { id: normalized.driverId, nameCode: label || normalized.driverId };
+    } else {
+      this.driverSelectedOption = null;
+    }
+
+    if (normalized?.customerId) {
+      const c = source?.customer;
+      const label = c?.nameCode || c?.name || (normalized.userType === 'CUSTOMER' ? source?.name : null);
+      this.customerSelectedOption = { id: normalized.customerId, nameCode: label || normalized.customerId };
+      this.activeSingleCustomerId = normalized.customerId;
+    } else {
+      this.customerSelectedOption = null;
+      this.activeSingleCustomerId = null;
+    }
+
+    if (normalized?.departmentId) {
+      const dept = source?.department;
+      this.departmentSelectedOption = { id: normalized.departmentId, nameCode: dept?.nameCode || normalized.departmentId };
+    } else {
+      this.departmentSelectedOption = null;
+    }
+
+    if (normalized?.stateId) {
+      const st = source?.state;
+      this.stateSelectedOption = { id: normalized.stateId, nameCode: st?.nameCode || normalized.stateId };
+      if (normalized.countryId) {
+        this.statePayload = { filters: { countryId: { equals: normalized.countryId } }, sortBy: 'nameCode', sortOrder: 'asc' };
+      }
+    } else {
+      this.stateSelectedOption = null;
+    }
+
+    if (normalized?.cityId) {
+      const ct = source?.city;
+      this.citySelectedOption = { id: normalized.cityId, name: ct?.name || ct?.nameCode || normalized.cityId };
+      if (normalized.stateId) {
+        this.cityPayload = { filters: { stateId: { equals: normalized.stateId } }, sortBy: 'name', sortOrder: 'asc' };
+      }
+    } else {
+      this.citySelectedOption = null;
+    }
+
+    if (normalized?.postalCodeId) {
+      const pc = source?.postalCode;
+      this.postalCodeSelectedOption = { id: normalized.postalCodeId, code: pc?.code || normalized.postalCodeId };
+      if (normalized.cityId) {
+        this.postalCodePayload = { filters: { cityId: { equals: normalized.cityId } }, include: { area: { orderBy: { code: 'asc' } } } };
+      }
+    } else {
+      this.postalCodeSelectedOption = null;
+    }
+
+    const userVendorList: any[] = [];
+    if (Array.isArray(source?.userVendor) && source.userVendor.length) {
+      source.userVendor.forEach((uv: any) => {
+        const v = uv.vendor || uv;
+        const id = uv.vendorId || v.id || (typeof uv === 'string' ? uv : null);
+        const nameCode = v.nameCode || v.name || id;
+        if (id && !userVendorList.some((o: any) => o.id === id)) {
+          userVendorList.push({ id, nameCode });
+        }
+      });
+    }
+    if (normalized?.vendorId && !userVendorList.some((o: any) => o.id === normalized.vendorId)) {
+      userVendorList.unshift(this.vendorSelectedOption || { id: normalized.vendorId, nameCode: normalized.vendorId });
+    }
+    this.userVendorSelectedOptions = userVendorList;
+    if (normalized?.vendorId) {
+      const match = userVendorList.find((o: any) => o.id === normalized.vendorId);
+      if (match && (!this.vendorSelectedOption || !this.vendorSelectedOption.nameCode || this.vendorSelectedOption.nameCode === normalized.vendorId)) {
+        this.vendorSelectedOption = match;
+      }
+    }
+
+    const userCustomerList: any[] = [];
+    if (Array.isArray(source?.userCustomer) && source.userCustomer.length) {
+      source.userCustomer.forEach((uc: any) => {
+        const c = uc.customer || uc;
+        const id = uc.customerId || c.id || (typeof uc === 'string' ? uc : null);
+        const nameCode = c.nameCode || c.name || id;
+        if (id && !userCustomerList.some((o: any) => o.id === id)) {
+          userCustomerList.push({ id, nameCode });
+        }
+      });
+    }
+    if (normalized?.customerId && !userCustomerList.some((o: any) => o.id === normalized.customerId)) {
+      userCustomerList.unshift(this.customerSelectedOption || { id: normalized.customerId, nameCode: normalized.customerId });
+    }
+    this.userCustomerSelectedOptions = userCustomerList;
+    if (normalized?.customerId) {
+      const match = userCustomerList.find((o: any) => o.id === normalized.customerId);
+      if (match && (!this.customerSelectedOption || !this.customerSelectedOption.nameCode || this.customerSelectedOption.nameCode === normalized.customerId)) {
+        this.customerSelectedOption = match;
+      }
+    }
+
+    this.cdr.markForCheck();
   }
 
   private ensureSelectedOptions(source: any, normalized: any): void {
@@ -557,19 +1530,75 @@ export class UserFormComponent implements OnInit {
     this.ensureOption(this.stateOptions, normalized.stateId, source?.state?.nameCode);
     this.ensureOption(this.cityOptions, normalized.cityId, source?.city?.name);
     this.ensureOption(this.postalCodeOptions, normalized.postalCodeId, source?.postalCode?.code);
-    this.ensureOption(this.vendorOptions, normalized.vendorId, source?.vendor?.nameCode);
-    this.ensureOption(this.employeeOptions, normalized.employeeId, source?.employee?.nameCode || source?.employee?.fullName);
+    this.ensureOption(this.vendorOptions, normalized.vendorId, source?.vendor?.nameCode || source?.vendor?.name);
+    this.ensureOption(this.employeeOptions, normalized.employeeId, this.resolveEmployeeLabel(source?.employee, source?.name));
     this.ensureOption(this.driverOptions, normalized.driverId, source?.driver?.nameCode || source?.driver?.name);
-    this.ensureOption(this.customerOptions, normalized.customerId, source?.customer?.nameCode);
+    this.ensureOption(this.customerOptions, normalized.customerId, source?.customer?.nameCode || source?.customer?.name);
     this.ensureMultiOptions(this.userVendorOptions, source?.userVendor, 'vendorId', 'vendor', 'nameCode');
     this.ensureMultiOptions(this.userCustomerOptions, source?.userCustomer, 'customerId', 'customer', 'nameCode');
   }
 
+  private resolveEmployeeLabel(emp: any, fallbackName?: string): string | null {
+    if (!emp) {
+      return fallbackName || null;
+    }
+    if (typeof emp === 'string') {
+      return emp;
+    }
+    if (emp.nameCode) {
+      return emp.nameCode;
+    }
+    const fullName = [emp.firstName, emp.middleName, emp.lastName].filter(Boolean).join(' ').trim();
+    const name = fullName || emp.fullName || emp.name || fallbackName || '';
+    if (emp.employeeCode && name) {
+      return `${name} (${emp.employeeCode})`;
+    }
+    if (emp.employeeCode) {
+      return emp.employeeCode;
+    }
+    if (name) {
+      return name;
+    }
+    return null;
+  }
+
   private ensureOption(target: SelectOption[], id: string | null, label: string | null): void {
-    if (!id || target.some(option => option.value === id)) {
+    if (!id) {
+      return;
+    }
+    const existingIndex = target.findIndex(option => option.value === id);
+    if (existingIndex > -1) {
+      if (label && label !== id && target[existingIndex].label !== label) {
+        target[existingIndex] = { ...target[existingIndex], label };
+        this.refreshOptionTarget(target);
+      }
       return;
     }
     target.push({ label: label || id, value: id });
+    this.refreshOptionTarget(target);
+  }
+
+  private refreshOptionTarget(target: SelectOption[]): void {
+    if (target === this.employeeOptions) {
+      this.employeeOptions = [...this.employeeOptions];
+    } else if (target === this.vendorOptions) {
+      this.vendorOptions = [...this.vendorOptions];
+    } else if (target === this.driverOptions) {
+      this.driverOptions = [...this.driverOptions];
+    } else if (target === this.customerOptions) {
+      this.customerOptions = [...this.customerOptions];
+    } else if (target === this.departmentOptions) {
+      this.departmentOptions = [...this.departmentOptions];
+    } else if (target === this.stateOptions) {
+      this.stateOptions = [...this.stateOptions];
+    } else if (target === this.cityOptions) {
+      this.cityOptions = [...this.cityOptions];
+    } else if (target === this.postalCodeOptions) {
+      this.postalCodeOptions = [...this.postalCodeOptions];
+    } else if (target === this.companyOptions) {
+      this.companyOptions = [...this.companyOptions];
+    }
+    this.cdr.markForCheck();
   }
 
   private ensureMultiOptions(target: SelectOption[], rows: any[], idKey: string, nestedKey: string, labelKey: string): void {
@@ -598,6 +1627,23 @@ export class UserFormComponent implements OnInit {
       }
     }).subscribe((res: any) => {
       const vendor = this.extractApiData(res);
+      if (vendor) {
+        const vendorOpt = { id: vendor.id || id, nameCode: vendor.nameCode || vendor.name || vendor.id };
+        this.vendorSelectedOption = vendorOpt;
+        const currentVendorIds = Array.isArray(this.userForm.get('userVendor')?.value)
+          ? this.userForm.get('userVendor')?.value
+          : [];
+        if (currentVendorIds.includes(vendorOpt.id)) {
+          const currentOpts = [...(this.userVendorSelectedOptions || [])];
+          const idx = currentOpts.findIndex((o: any) => o?.id === vendorOpt.id);
+          if (idx >= 0) {
+            currentOpts[idx] = vendorOpt;
+          } else {
+            currentOpts.push(vendorOpt);
+          }
+          this.userVendorSelectedOptions = currentOpts;
+        }
+      }
       this.ensureOption(this.vendorOptions, vendor?.id || id, vendor?.nameCode || vendor?.name);
       this.autofillBasicDetails({
         name: vendor?.name || vendor?.nameCode || '',
@@ -605,9 +1651,13 @@ export class UserFormComponent implements OnInit {
         mobile: vendor?.mobile || '',
         email: vendor?.email || '',
         stateId: vendor?.stateId || null,
+        state: vendor?.state,
         cityId: vendor?.cityId || null,
-        postalCodeId: vendor?.postalCodeId || null
+        city: vendor?.city,
+        postalCodeId: vendor?.postalCodeId || null,
+        postalCode: vendor?.postalCode
       }, preserveExisting);
+      this.cdr.markForCheck();
     });
   }
 
@@ -618,7 +1668,11 @@ export class UserFormComponent implements OnInit {
       }
     }).subscribe((res: any) => {
       const employee = this.extractApiData(res);
-      this.ensureOption(this.employeeOptions, employee?.id || id, employee?.nameCode || employee?.fullName || employee?.firstName);
+      const employeeLabel = this.resolveEmployeeLabel(employee);
+      if (employee) {
+        this.employeeSelectedOption = { id: employee.id || id, nameCode: employeeLabel || employee.id };
+      }
+      this.ensureOption(this.employeeOptions, employee?.id || id, employeeLabel);
       const fullName = [employee?.firstName, employee?.middleName, employee?.lastName].filter(Boolean).join(' ').trim();
       this.autofillBasicDetails({
         name: fullName || employee?.fullName || employee?.nameCode || '',
@@ -627,16 +1681,21 @@ export class UserFormComponent implements OnInit {
         email: employee?.email || '',
         dob: employee?.dob || null,
         departmentId: employee?.departmentId || null,
+        department: employee?.department,
         stateId: employee?.stateId || null,
         cityId: employee?.cityId || null,
         postalCodeId: employee?.postalCodeId || null
       }, preserveExisting);
+      this.cdr.markForCheck();
     });
   }
 
   private loadDriverDetail(id: string, preserveExisting: boolean): void {
     this.driverService.detailDriver(id, {}).subscribe((res: any) => {
       const driver = this.extractApiData(res);
+      if (driver) {
+        this.driverSelectedOption = { id: driver.id || id, nameCode: driver.nameCode || driver.name };
+      }
       this.ensureOption(this.driverOptions, driver?.id || id, driver?.nameCode || driver?.name);
       this.autofillBasicDetails({
         name: driver?.name || driver?.nameCode || '',
@@ -644,6 +1703,7 @@ export class UserFormComponent implements OnInit {
         mobile: driver?.mobile || '',
         dob: driver?.dateOfBirth || null
       }, preserveExisting);
+      this.cdr.markForCheck();
     });
   }
 
@@ -656,6 +1716,23 @@ export class UserFormComponent implements OnInit {
       }
     }).subscribe((res: any) => {
       const customer = this.extractApiData(res);
+      if (customer) {
+        const customerOpt = { id: customer.id || id, nameCode: customer.nameCode || customer.name || customer.id };
+        this.customerSelectedOption = customerOpt;
+        const currentCustomerIds = Array.isArray(this.userForm.get('userCustomer')?.value)
+          ? this.userForm.get('userCustomer')?.value
+          : [];
+        if (currentCustomerIds.includes(customerOpt.id)) {
+          const currentOpts = [...(this.userCustomerSelectedOptions || [])];
+          const idx = currentOpts.findIndex((o: any) => o?.id === customerOpt.id);
+          if (idx >= 0) {
+            currentOpts[idx] = customerOpt;
+          } else {
+            currentOpts.push(customerOpt);
+          }
+          this.userCustomerSelectedOptions = currentOpts;
+        }
+      }
       this.ensureOption(this.customerOptions, customer?.id || id, customer?.nameCode || customer?.name);
       this.autofillBasicDetails({
         name: customer?.name || customer?.nameCode || '',
@@ -663,9 +1740,13 @@ export class UserFormComponent implements OnInit {
         mobile: customer?.mobile || '',
         email: customer?.email || '',
         stateId: customer?.stateId || null,
+        state: customer?.state,
         cityId: customer?.cityId || null,
-        postalCodeId: customer?.postalCodeId || null
+        city: customer?.city,
+        postalCodeId: customer?.postalCodeId || null,
+        postalCode: customer?.postalCode
       }, preserveExisting);
+      this.cdr.markForCheck();
     });
   }
 
@@ -751,20 +1832,38 @@ export class UserFormComponent implements OnInit {
 
     this.userForm.patchValue(patchValue, { emitEvent: false });
 
+    if (patchValue.countryId) {
+      this.statePayload = { filters: { countryId: { equals: patchValue.countryId } }, sortBy: 'nameCode', sortOrder: 'asc' };
+    }
     if (patchValue.departmentId) {
       this.ensureOption(this.departmentOptions, patchValue.departmentId, null);
+      if (value?.department) {
+        this.departmentSelectedOption = { id: patchValue.departmentId, nameCode: value.department.nameCode || patchValue.departmentId };
+      }
     }
     if (patchValue.stateId) {
       this.ensureOption(this.stateOptions, patchValue.stateId, null);
+      this.cityPayload = { filters: { stateId: { equals: patchValue.stateId } }, sortBy: 'name', sortOrder: 'asc' };
+      if (value?.state) {
+        this.stateSelectedOption = { id: patchValue.stateId, nameCode: value.state.nameCode || patchValue.stateId };
+      }
       this.loadCities(patchValue.stateId, patchValue.cityId, patchValue.postalCodeId);
     }
     if (patchValue.cityId) {
+      this.postalCodePayload = { filters: { cityId: { equals: patchValue.cityId } }, include: { area: { orderBy: { code: 'asc' } } } };
+      if (value?.city) {
+        this.citySelectedOption = { id: patchValue.cityId, name: value.city.name || value.city.nameCode || patchValue.cityId };
+      }
       this.loadPostalCodes(patchValue.cityId, patchValue.postalCodeId);
     }
+    if (patchValue.postalCodeId && value?.postalCode) {
+      this.postalCodeSelectedOption = { id: patchValue.postalCodeId, code: value.postalCode.code || patchValue.postalCodeId };
+    }
+    this.cdr.markForCheck();
   }
 
   private extractApiData(response: any, fallback: any = {}): any {
-    return response?.data?.data;
+    return response?.data?.data ?? response?.data ?? fallback;
   }
 
   async onUserIdFocus(): Promise<void> {
@@ -1050,13 +2149,32 @@ export class UserFormComponent implements OnInit {
       userCustomer: []
     });
     this.userCompanies.clear();
-    this.branchOptionsByRow = [];
-    this.roleOptionsByRow = [];
+    this.branchPayloadByRow = [];
+    this.branchHeadersByRow = [];
+    this.branchSelectedOptionsByRow = [];
+    this.rolePayloadByRow = [];
+    this.roleHeadersByRow = [];
+    this.roleSelectedOptionsByRow = [];
     this.addCompanyRow();
   }
 
   private buildPayload(): any {
     const raw = this.userForm.getRawValue();
+
+    const userVendorPayload = Array.isArray(raw.userVendor)
+      ? raw.userVendor.map((v: any) => (typeof v === 'object' ? v?.vendorId || v?.id : v)).filter(Boolean)
+      : (raw.userVendor ? [typeof raw.userVendor === 'object' ? raw.userVendor?.vendorId || raw.userVendor?.id : raw.userVendor] : []);
+    if (raw.vendorId && !userVendorPayload.includes(raw.vendorId)) {
+      userVendorPayload.unshift(raw.vendorId);
+    }
+
+    const userCustomerPayload = Array.isArray(raw.userCustomer)
+      ? raw.userCustomer.map((c: any) => (typeof c === 'object' ? c?.customerId || c?.id : c)).filter(Boolean)
+      : (raw.userCustomer ? [typeof raw.userCustomer === 'object' ? raw.userCustomer?.customerId || raw.userCustomer?.id : raw.userCustomer] : []);
+    if (raw.customerId && !userCustomerPayload.includes(raw.customerId)) {
+      userCustomerPayload.unshift(raw.customerId);
+    }
+
     const payload: any = {
       userType: raw.userType,
       name: raw.name?.trim(),
@@ -1069,20 +2187,26 @@ export class UserFormComponent implements OnInit {
       cityId: raw.cityId,
       postalCodeId: raw.postalCodeId,
       allowedLogin: typeof raw.allowedLogin === 'boolean' ? raw.allowedLogin : (raw.allowedLogin !== null && raw.allowedLogin !== undefined ? Boolean(raw.allowedLogin) : true),
-      userVendor: Array.isArray(raw.userVendor) ? raw.userVendor.filter(Boolean) : [],
-      userCustomer: Array.isArray(raw.userCustomer) ? raw.userCustomer.filter(Boolean) : [],
+      userVendor: userVendorPayload,
+      userCustomer: userCustomerPayload,
       userCompany: (raw.userCompany || []).map((row: any) => ({
-        companyId: row.companyId,
-        userBranch: Array.isArray(row.userBranch) ? row.userBranch.filter(Boolean) : [],
-        userRole: Array.isArray(row.userRole) ? row.userRole.filter(Boolean) : []
+        companyId: typeof row.companyId === 'object' ? (row.companyId?.id || row.companyId?.companyId || null) : row.companyId,
+        userBranch: Array.isArray(row.userBranch)
+          ? row.userBranch.map((b: any) => (typeof b === 'object' ? b?.branchId || b?.branch?.id || b?.id : b)).filter(Boolean)
+          : (row.userBranch ? [typeof row.userBranch === 'object' ? row.userBranch?.branchId || row.userBranch?.id : row.userBranch] : []),
+        userRole: Array.isArray(row.userRole)
+          ? row.userRole.map((r: any) => (typeof r === 'object' ? r?.roleId || r?.role?.id || r?.id : r)).filter(Boolean)
+          : (row.userRole ? [typeof row.userRole === 'object' ? row.userRole?.roleId || row.userRole?.id : row.userRole] : [])
       }))
     };
 
-    if (raw.vendorId) payload.vendorId = raw.vendorId;
+    const resolvedVendorId = raw.vendorId || ((raw.userType === 'VENDOR' || raw.userType === 'VENDORTEAM') ? userVendorPayload[0] : null);
+    if (resolvedVendorId) payload.vendorId = resolvedVendorId;
     if (raw.vendorTeamId) payload.vendorTeamId = raw.vendorTeamId;
     if (raw.employeeId) payload.employeeId = raw.employeeId;
     if (raw.driverId) payload.driverId = raw.driverId;
-    if (raw.customerId) payload.customerId = raw.customerId;
+    const resolvedCustomerId = raw.customerId || (raw.userType === 'CUSTOMER' ? userCustomerPayload[0] : null);
+    if (resolvedCustomerId) payload.customerId = resolvedCustomerId;
     if (raw.dob) payload.dob = new Date(raw.dob).toISOString();
     if (!this.userId && raw.pwdHash) payload.pwdHash = raw.pwdHash;
 
@@ -1174,38 +2298,90 @@ export class UserFormComponent implements OnInit {
   }
 
   private loadVendorOptions(searchTerm = ''): void {
+    const currentVendorId = this.userForm.get('vendorId')?.value;
+    const currentOption = this.vendorOptions.find(opt => opt.value === currentVendorId);
+
     this.mapOptions(
       this.accountService.getVendor(this.buildTypeaheadPayload(searchTerm, 'nameCode', {
         sortBy: 'nameCode', sortOrder: 'asc', include: { status: { select: { codeValue: true } } },
         filters: { 'status': { 'codeValue': 'Approved' } }
       })),
-      (item) => item?.nameCode || ''
+      (item) => item?.nameCode || item?.name || ''
     )
-      .subscribe(options => this.vendorOptions = options);
+      .subscribe(options => {
+        this.vendorOptions = options;
+        if (currentVendorId && !this.vendorOptions.some(opt => opt.value === currentVendorId)) {
+          if (currentOption) {
+            this.vendorOptions = [currentOption, ...this.vendorOptions];
+          } else {
+            this.ensureOption(this.vendorOptions, currentVendorId, null);
+          }
+        }
+        this.cdr.markForCheck();
+      });
   }
 
   private loadEmployeeOptions(searchTerm = ''): void {
+    const currentEmployeeId = this.userForm.get('employeeId')?.value;
+    const currentOption = this.employeeOptions.find(opt => opt.value === currentEmployeeId);
+
     this.mapOptions(
       this.configService.getEmployee(this.buildTypeaheadPayload(searchTerm, 'nameCode', { sortBy: 'nameCode', sortOrder: 'asc' })),
-      (item) => item?.nameCode || item?.fullName || ''
+      (item) => this.resolveEmployeeLabel(item) || item?.nameCode || item?.fullName || item?.employeeCode || ''
     )
-      .subscribe(options => this.employeeOptions = options);
+      .subscribe(options => {
+        this.employeeOptions = options;
+        if (currentEmployeeId && !this.employeeOptions.some(opt => opt.value === currentEmployeeId)) {
+          if (currentOption) {
+            this.employeeOptions = [currentOption, ...this.employeeOptions];
+          } else {
+            this.ensureOption(this.employeeOptions, currentEmployeeId, null);
+          }
+        }
+        this.cdr.markForCheck();
+      });
   }
 
   private loadDriverOptions(searchTerm = ''): void {
+    const currentDriverId = this.userForm.get('driverId')?.value;
+    const currentOption = this.driverOptions.find(opt => opt.value === currentDriverId);
+
     this.mapOptions(
       this.fleetService.getDriver(this.buildTypeaheadPayload(searchTerm, 'nameCode', { sortBy: 'nameCode', sortOrder: 'asc' })),
       (item) => item?.nameCode || item?.name || ''
     )
-      .subscribe(options => this.driverOptions = options);
+      .subscribe(options => {
+        this.driverOptions = options;
+        if (currentDriverId && !this.driverOptions.some(opt => opt.value === currentDriverId)) {
+          if (currentOption) {
+            this.driverOptions = [currentOption, ...this.driverOptions];
+          } else {
+            this.ensureOption(this.driverOptions, currentDriverId, null);
+          }
+        }
+        this.cdr.markForCheck();
+      });
   }
 
   private loadCustomerOptions(searchTerm = ''): void {
+    const currentCustomerId = this.userForm.get('customerId')?.value;
+    const currentOption = this.customerOptions.find(opt => opt.value === currentCustomerId);
+
     this.mapOptions(
       this.creditControlService.getCustomer(this.buildTypeaheadPayload(searchTerm, 'nameCode', { sortBy: 'nameCode', sortOrder: 'asc' })),
       (item) => item?.nameCode || item?.name || ''
     )
-      .subscribe(options => this.customerOptions = options);
+      .subscribe(options => {
+        this.customerOptions = options;
+        if (currentCustomerId && !this.customerOptions.some(opt => opt.value === currentCustomerId)) {
+          if (currentOption) {
+            this.customerOptions = [currentOption, ...this.customerOptions];
+          } else {
+            this.ensureOption(this.customerOptions, currentCustomerId, null);
+          }
+        }
+        this.cdr.markForCheck();
+      });
   }
 
   private loadCompanies(searchTerm = ''): void {
@@ -1235,40 +2411,6 @@ export class UserFormComponent implements OnInit {
       .subscribe(options => this.userCustomerOptions = options);
   }
 
-  private loadBranchOptions(rowIndex: number, selectedValues: string[] = [], companyId?: string): void {
-    const headers = companyId ? new HttpHeaders({ 'company': companyId }) : undefined;
-    this.adminService.getLocationWithCompany({
-      sortBy: 'nameCode',
-      sortOrder: 'asc'
-    }, headers).subscribe((res: any) => {
-      this.branchOptionsByRow[rowIndex] = (res?.data?.data || []).map((item: any) => ({
-        label: item?.nameCode || item?.branchName || '',
-        value: item?.id,
-        data: item
-      }));
-      if (selectedValues.length) {
-        this.userCompanies.at(rowIndex).get('userBranch')?.setValue(selectedValues, { emitEvent: false });
-      }
-    });
-  }
-
-  private loadRoleOptions(rowIndex: number, selectedValues: string[] = [], companyId?: string): void {
-    const headers = companyId ? new HttpHeaders({ 'company': companyId }) : undefined;
-    this.userService.getRoleWithCompany({
-      sortBy: 'nameCode',
-      sortOrder: 'asc'
-    }, headers).subscribe((res: any) => {
-      this.roleOptionsByRow[rowIndex] = (res?.data?.data || []).map((item: any) => ({
-        label: item?.nameCode || item?.roleName || '',
-        value: item?.id,
-        data: item
-      }));
-      if (selectedValues.length) {
-        this.userCompanies.at(rowIndex).get('userRole')?.setValue(selectedValues, { emitEvent: false });
-      }
-    });
-  }
-
   onVendorTypeahead(event: any): void { this.loadVendorOptions(event?.filter ?? ''); }
   onEmployeeTypeahead(event: any): void { this.loadEmployeeOptions(event?.filter ?? ''); }
   onDriverTypeahead(event: any): void { this.loadDriverOptions(event?.filter ?? ''); }
@@ -1280,49 +2422,6 @@ export class UserFormComponent implements OnInit {
   onCompanyTypeahead(event: any): void { this.loadCompanies(event?.filter ?? ''); }
   onVendorTeamTypeahead(event: any): void { this.loadVendorTeamOptions(this.userForm.get('vendorId')?.value, null, event?.filter ?? ''); }
 
-  onBranchTypeahead(index: number, event: any): void {
-    const companyId = this.userCompanies.at(index).get('companyId')?.value;
-    if (!companyId) return;
-
-    const headers = new HttpHeaders({ 'company': companyId });
-
-    this.adminService.getLocationWithCompany({
-      filters: {
-        companyId: { equals: companyId },
-        ...(event?.filter && event.filter.length >= 2 ? { nameCode: { contains: event.filter } } : {})
-      },
-      sortBy: 'nameCode',
-      sortOrder: 'asc'
-    }, headers).subscribe((res: any) => {
-      this.branchOptionsByRow[index] = (res?.data?.data || []).map((item: any) => ({
-        label: item?.nameCode || item?.branchName || '',
-        value: item?.id,
-        data: item
-      }));
-    });
-  }
-
-  onRoleTypeahead(index: number, event: any): void {
-    const companyId = this.userCompanies.at(index).get('companyId')?.value;
-    if (!companyId) return;
-
-    const headers = new HttpHeaders({ 'company': companyId });
-
-    this.userService.getRoleWithCompany({
-      filters: {
-        companyId: { equals: companyId },
-        ...(event?.filter && event.filter.length >= 2 ? { nameCode: { contains: event.filter } } : {})
-      },
-      sortBy: 'nameCode',
-      sortOrder: 'asc'
-    }, headers).subscribe((res: any) => {
-      this.roleOptionsByRow[index] = (res?.data?.data || []).map((item: any) => ({
-        label: item?.nameCode || item?.roleName || '',
-        value: item?.id,
-        data: item
-      }));
-    });
-  }
   private toDateValue(value: any): Date | null {
     if (!value) return null;
     const date = value instanceof Date ? value : new Date(value);
@@ -1336,7 +2435,7 @@ export class UserFormComponent implements OnInit {
   }
 
   rowHasError(index: number, controlName: string): boolean {
-    const control = this.userCompanies.at(index).get(controlName);
+    const control = this.userCompanies.at(index)?.get(controlName);
     return !!control && control.invalid && (control.touched || control.dirty);
   }
 

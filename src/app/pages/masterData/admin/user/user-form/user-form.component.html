@@ -6,24 +6,24 @@
           {{ t('label.userType', 'User Type') }} <span class="text-red-500">*</span>
         </label>
         <p-dropdown id="userType" formControlName="userType" [options]="userTypeOptions" optionLabel="label"
-          optionValue="value" [appendTo]="'body'"
-          [placeholder]="t('placeholder.selectUserType', 'Select user type')" (onChange)="onUserTypeChange()"
-          [disabled]="isReadOnly" class="w-full">
+          optionValue="value" [appendTo]="'body'" [placeholder]="t('placeholder.selectUserType', 'Select user type')"
+          (onChange)="onUserTypeChange()" [disabled]="isReadOnly" class="w-full">
         </p-dropdown>
         <div *ngIf="hasError('userType', 'required')" class="form-error">
           {{ t('errorMessages.userTypeRequired', 'Please select a user type.') }}
         </div>
       </div>
 
-      <div *ngIf="selectedUserType === 'VENDOR' || selectedUserType === 'VENDORTEAM'" class="form-field col-span-12 md:col-span-3">
+      <div *ngIf="selectedUserType === 'VENDOR' || selectedUserType === 'VENDORTEAM'"
+        class="form-field col-span-12 md:col-span-3">
         <label for="vendorId" class="form-label">
           {{ t('label.vendor', 'Vendor') }} <span class="text-red-500">*</span>
         </label>
-        <p-dropdown id="vendorId" formControlName="vendorId" [options]="vendorOptions" optionLabel="label"
-          optionValue="value" [filter]="true" [appendTo]="'body'"
-          [placeholder]="t('placeholder.selectVendor', 'Select vendor')" (onFilter)="onVendorTypeahead($event)"
+        <app-lazy-dropdown id="vendorId" formControlName="vendorId" [endpoint]="vendorEndpoint"
+          [payload]="vendorPayload" optionLabel="nameCode" optionValue="id" [selectedOptionData]="vendorSelectedOption"
+          [placeholder]="t('placeholder.selectVendor', 'Select vendor')" (optionSelect)="onSingleVendorSelect($event)"
           (onChange)="onPartySelectionChange('vendorId')" [disabled]="isReadOnly" class="w-full">
-        </p-dropdown>
+        </app-lazy-dropdown>
         <div *ngIf="hasError('vendorId', 'required')" class="form-error">
           {{ t('errorMessages.vendorRequired', 'Please select a vendor.') }}
         </div>
@@ -33,13 +33,13 @@
         <label for="vendorTeamId" class="form-label">
           {{ t('label.vendorTeam', 'Vendor Team') }} <span class="text-red-500">*</span>
         </label>
-        <p-dropdown id="vendorTeamId" formControlName="vendorTeamId" [options]="vendorTeamOptions" optionLabel="label"
-          optionValue="value" [filter]="true" [appendTo]="'body'"
+        <app-lazy-dropdown id="vendorTeamId" formControlName="vendorTeamId" [endpoint]="vendorTeamEndpoint"
+          [payload]="vendorTeamPayload" optionLabel="nameCode" optionValue="id"
+          [selectedOptionData]="vendorTeamSelectedOption"
           [placeholder]="t('placeholder.selectVendorTeam', 'Select vendor team member')"
-          (onFilter)="onVendorTeamTypeahead($event)"
-          (onChange)="onVendorTeamSelectionChange()"
-          [disabled]="isReadOnly || !userForm.get('vendorId')?.value" class="w-full">
-        </p-dropdown>
+          (onChange)="onVendorTeamSelectionChange()" [disabled]="isReadOnly || !userForm.get('vendorId')?.value"
+          class="w-full">
+        </app-lazy-dropdown>
         <div *ngIf="hasError('vendorTeamId', 'required')" class="form-error">
           {{ t('errorMessages.vendorTeamRequired', 'Please select a vendor team member.') }}
         </div>
@@ -49,12 +49,12 @@
         <label for="employeeId" class="form-label">
           {{ t('label.employee', 'Employee') }} <span class="text-red-500">*</span>
         </label>
-        <p-dropdown id="employeeId" formControlName="employeeId" [options]="employeeOptions" optionLabel="label"
-          optionValue="value" [filter]="true" [appendTo]="'body'"
+        <app-lazy-dropdown id="employeeId" formControlName="employeeId" [endpoint]="employeeEndpoint"
+          [payload]="employeePayload" optionLabel="nameCode" optionValue="id"
+          [selectedOptionData]="employeeSelectedOption"
           [placeholder]="t('placeholder.selectEmployee', 'Select employee')"
-          (onFilter)="onEmployeeTypeahead($event)" (onChange)="onPartySelectionChange('employeeId')"
-          [disabled]="isReadOnly" class="w-full">
-        </p-dropdown>
+          (onChange)="onPartySelectionChange('employeeId')" [disabled]="isReadOnly" class="w-full">
+        </app-lazy-dropdown>
         <div *ngIf="hasError('employeeId', 'required')" class="form-error">
           {{ t('errorMessages.employeeRequired', 'Please select an employee.') }}
         </div>
@@ -64,11 +64,11 @@
         <label for="driverId" class="form-label">
           {{ t('label.driver', 'Driver') }} <span class="text-red-500">*</span>
         </label>
-        <p-dropdown id="driverId" formControlName="driverId" [options]="driverOptions" optionLabel="label"
-          optionValue="value" [filter]="true" [appendTo]="'body'"
-          [placeholder]="t('placeholder.selectDriver', 'Select driver')" (onFilter)="onDriverTypeahead($event)"
-          (onChange)="onPartySelectionChange('driverId')" [disabled]="isReadOnly" class="w-full">
-        </p-dropdown>
+        <app-lazy-dropdown id="driverId" formControlName="driverId" [endpoint]="driverEndpoint"
+          [payload]="driverPayload" optionLabel="nameCode" optionValue="id" [selectedOptionData]="driverSelectedOption"
+          [placeholder]="t('placeholder.selectDriver', 'Select driver')" (onChange)="onPartySelectionChange('driverId')"
+          [disabled]="isReadOnly" class="w-full">
+        </app-lazy-dropdown>
         <div *ngIf="hasError('driverId', 'required')" class="form-error">
           {{ t('errorMessages.driverRequired', 'Please select a driver.') }}
         </div>
@@ -78,12 +78,13 @@
         <label for="customerId" class="form-label">
           {{ t('label.customer', 'Customer') }} <span class="text-red-500">*</span>
         </label>
-        <p-dropdown id="customerId" formControlName="customerId" [options]="customerOptions" optionLabel="label"
-          optionValue="value" [filter]="true" [appendTo]="'body'"
+        <app-lazy-dropdown id="customerId" formControlName="customerId" [endpoint]="customerEndpoint"
+          [payload]="customerPayload" optionLabel="nameCode" optionValue="id"
+          [selectedOptionData]="customerSelectedOption"
           [placeholder]="t('placeholder.selectCustomer', 'Select customer')"
-          (onFilter)="onCustomerTypeahead($event)" (onChange)="onPartySelectionChange('customerId')"
+          (optionSelect)="onSingleCustomerSelect($event)" (onChange)="onPartySelectionChange('customerId')"
           [disabled]="isReadOnly" class="w-full">
-        </p-dropdown>
+        </app-lazy-dropdown>
         <div *ngIf="hasError('customerId', 'required')" class="form-error">
           {{ t('errorMessages.customerRequired', 'Please select a customer.') }}
         </div>
@@ -101,11 +102,8 @@
       </div>
 
       <div class="col-span-12 md:col-span-3">
-        <app-mobile-country-input
-          [formGroup]="userForm"
-          [mobileControlName]="'mobile'"
-          [countryControlName]="'countryId'"
-          [required]="true">
+        <app-mobile-country-input [formGroup]="userForm" [mobileControlName]="'mobile'"
+          [countryControlName]="'countryId'" [required]="true">
         </app-mobile-country-input>
       </div>
 
@@ -156,7 +154,8 @@
         </label>
         <p-datepicker id="dob" formControlName="dob" dateFormat="dd-M-yy" [appendTo]="'body'" [showIcon]="true"
           [showOnFocus]="false" [readonlyInput]="isReadOnly" [disabled]="isReadOnly"
-          [placeholder]="t('placeholder.selectDob', 'Select date of birth')" appendTo="body" class="w-full" [style]="{'width':'100%'}">
+          [placeholder]="t('placeholder.selectDob', 'Select date of birth')" appendTo="body" class="w-full"
+          [style]="{'width':'100%'}">
         </p-datepicker>
       </div>
 
@@ -179,8 +178,8 @@
         </label>
         <p-dropdown id="allowedLogin" formControlName="allowedLogin" [options]="allowedLoginOptions" optionLabel="label"
           optionValue="value" [appendTo]="'body'"
-          [placeholder]="t('placeholder.selectAllowedLogin', 'Select allowed login')"
-          [disabled]="isReadOnly" class="w-full">
+          [placeholder]="t('placeholder.selectAllowedLogin', 'Select allowed login')" [disabled]="isReadOnly"
+          class="w-full">
         </p-dropdown>
         <div *ngIf="hasError('allowedLogin', 'required')" class="form-error">
           {{ t('errorMessages.allowedLoginRequired', 'Please select whether login is allowed.') }}
@@ -191,11 +190,11 @@
         <label for="departmentId" class="form-label">
           {{ t('label.department', 'Department') }} <span class="text-red-500">*</span>
         </label>
-        <p-dropdown id="departmentId" formControlName="departmentId" [options]="departmentOptions" optionLabel="label"
-          optionValue="value" [filter]="true" [appendTo]="'body'"
-          [placeholder]="t('placeholder.selectDepartment', 'Select department')"
-          (onFilter)="onDepartmentTypeahead($event)" [disabled]="isReadOnly" class="w-full">
-        </p-dropdown>
+        <app-lazy-dropdown id="departmentId" formControlName="departmentId" [endpoint]="departmentEndpoint"
+          [payload]="departmentPayload" optionLabel="nameCode" optionValue="id"
+          [selectedOptionData]="departmentSelectedOption"
+          [placeholder]="t('placeholder.selectDepartment', 'Select department')" [disabled]="isReadOnly" class="w-full">
+        </app-lazy-dropdown>
         <div *ngIf="hasError('departmentId', 'required')" class="form-error">
           {{ t('errorMessages.departmentRequired', 'Please select a department.') }}
         </div>
@@ -205,12 +204,11 @@
         <label for="stateId" class="form-label">
           {{ t('label.stateName', 'State') }} <span class="text-red-500">*</span>
         </label>
-        <p-dropdown id="stateId" formControlName="stateId" [options]="stateOptions" optionLabel="label"
-          optionValue="value" [filter]="true" [appendTo]="'body'"
-          [placeholder]="t('placeholder.selectState', 'Select state')" (onFilter)="onStateTypeahead($event)"
-          (onShow)="loadStates()"
+        <app-lazy-dropdown id="stateId" formControlName="stateId" [endpoint]="stateEndpoint" [payload]="statePayload"
+          optionLabel="nameCode" optionValue="id" [selectedOptionData]="stateSelectedOption"
+          [placeholder]="t('placeholder.selectState', 'Select state')"
           [disabled]="isReadOnly || !userForm.get('countryId')?.value" class="w-full">
-        </p-dropdown>
+        </app-lazy-dropdown>
         <div *ngIf="hasError('stateId', 'required')" class="form-error">
           {{ t('errorMessages.stateRequired', 'Please select a state.') }}
         </div>
@@ -220,10 +218,11 @@
         <label for="cityId" class="form-label">
           {{ t('label.cityName', 'City') }} <span class="text-red-500">*</span>
         </label>
-        <p-dropdown id="cityId" formControlName="cityId" [options]="cityOptions" optionLabel="label" optionValue="value"
-          [filter]="true" [appendTo]="'body'" [placeholder]="t('placeholder.selectCity', 'Select city')"
+        <app-lazy-dropdown id="cityId" formControlName="cityId" [endpoint]="cityEndpoint" [payload]="cityPayload"
+          optionLabel="name" optionValue="id" [selectedOptionData]="citySelectedOption"
+          [placeholder]="t('placeholder.selectCity', 'Select city')"
           [disabled]="isReadOnly || !userForm.get('stateId')?.value" class="w-full">
-        </p-dropdown>
+        </app-lazy-dropdown>
         <div *ngIf="hasError('cityId', 'required')" class="form-error">
           {{ t('errorMessages.cityRequired', 'Please select a city.') }}
         </div>
@@ -233,11 +232,12 @@
         <label for="postalCodeId" class="form-label">
           {{ t('label.postalCode', 'Postal Code') }} <span class="text-red-500">*</span>
         </label>
-        <p-dropdown id="postalCodeId" formControlName="postalCodeId" [options]="postalCodeOptions" optionLabel="label"
-          optionValue="value" [filter]="true" [appendTo]="'body'"
+        <app-lazy-dropdown id="postalCodeId" formControlName="postalCodeId" [endpoint]="postalCodeEndpoint"
+          [payload]="postalCodePayload" [responseTransform]="postalCodeResponseTransform" optionLabel="code"
+          optionValue="id" [selectedOptionData]="postalCodeSelectedOption"
           [placeholder]="t('placeholder.selectPostalCode', 'Select postal code')"
           [disabled]="isReadOnly || !userForm.get('cityId')?.value" class="w-full">
-        </p-dropdown>
+        </app-lazy-dropdown>
         <div *ngIf="hasError('postalCodeId', 'required')" class="form-error">
           {{ t('errorMessages.postalCodeRequired', 'Please select a postal code.') }}
         </div>
@@ -247,22 +247,24 @@
         <label for="userVendor" class="form-label">
           {{ t('label.vendor', 'Vendor Mapping') }}
         </label>
-        <p-multiSelect id="userVendor" formControlName="userVendor" [options]="userVendorOptions" optionLabel="label"
-          optionValue="value" [filter]="true" [appendTo]="'body'"
-          [placeholder]="t('placeholder.selectVendor', 'Select vendor')"
-          (onFilter)="onUserVendorTypeahead($event)" [disabled]="isReadOnly" display="chip" class="w-full">
-        </p-multiSelect>
+        <app-lazy-multiselect-dropdown id="userVendor" formControlName="userVendor" [endpoint]="vendorEndpoint"
+          [payload]="userVendorPayload" optionLabel="nameCode" optionValue="id"
+          [selectedOptionsData]="userVendorSelectedOptions" (valueChange)="onUserVendorChange($event)"
+          (optionSelect)="onUserVendorSelect($event)" [placeholder]="t('placeholder.selectVendor', 'Select vendor')"
+          [disabled]="isReadOnly" class="w-full">
+        </app-lazy-multiselect-dropdown>
       </div>
 
       <div class="form-field col-span-12 md:col-span-6">
         <label for="userCustomer" class="form-label">
           {{ t('label.customer', 'Customer Mapping') }}
         </label>
-        <p-multiSelect id="userCustomer" formControlName="userCustomer" [options]="userCustomerOptions"
-          optionLabel="label" optionValue="value" [filter]="true" [appendTo]="'body'"
-          [placeholder]="t('placeholder.selectCustomer', 'Select customers')"
-          (onFilter)="onUserCustomerTypeahead($event)" [disabled]="isReadOnly" display="chip" class="w-full">
-        </p-multiSelect>
+        <app-lazy-multiselect-dropdown id="userCustomer" formControlName="userCustomer" [endpoint]="customerEndpoint"
+          [payload]="userCustomerPayload" optionLabel="nameCode" optionValue="id"
+          [selectedOptionsData]="userCustomerSelectedOptions" (valueChange)="onUserCustomerChange($event)"
+          (optionSelect)="onUserCustomerSelect($event)"
+          [placeholder]="t('placeholder.selectCustomer', 'Select customers')" [disabled]="isReadOnly" class="w-full">
+        </app-lazy-multiselect-dropdown>
       </div>
     </div>
   </div>
@@ -291,30 +293,33 @@
           <tr *ngFor="let row of userCompanies.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i">
             <td>{{ i + 1 }}</td>
             <td>
-              <p-dropdown formControlName="companyId" [options]="companyOptions" optionLabel="label" optionValue="value"
-                [filter]="true" [appendTo]="'body'"
-                [placeholder]="t('placeholder.selectCompany', 'Select company')"
-                (onFilter)="onCompanyTypeahead($event)" [disabled]="isReadOnly" class="w-full">
-              </p-dropdown>
+              <app-lazy-dropdown formControlName="companyId" [endpoint]="companyEndpoint" [payload]="companyPayload"
+                optionLabel="nameCode" optionValue="id" labelField="nameCode" [value]="row.get('companyId')?.value"
+                [selectedOptionData]="companySelectedOptionByRow[i]" (valueChange)="onCompanyChange(i, $event)"
+                (optionSelect)="onCompanySelect(i, $event)"
+                [placeholder]="t('placeholder.selectCompany', 'Select company')" [disabled]="isReadOnly" class="w-full">
+              </app-lazy-dropdown>
               <div *ngIf="rowHasError(i, 'companyId')" class="form-error">
                 {{ t('errorMessages.companyRequired', 'Company is required.') }}
               </div>
             </td>
             <td>
-              <p-multiSelect formControlName="userBranch" [options]="branchOptionsByRow[i] || []" optionLabel="label"
-                optionValue="value" [filter]="true" [appendTo]="'body'"
-                [placeholder]="t('placeholder.selectBranch', 'Select branches')"
-                (onFilter)="onBranchTypeahead(i, $event)" [disabled]="isReadOnly || !row.get('companyId')?.value"
-                display="chip" class="w-full">
-              </p-multiSelect>
+              <app-lazy-multiselect-dropdown formControlName="userBranch" [endpoint]="branchEndpoint"
+                [payload]="branchPayloadByRow[i]" [headers]="branchHeadersByRow[i]" optionLabel="nameCode"
+                optionValue="id" labelField="nameCode" [placeholder]="t('placeholder.selectBranch', 'Select branches')"
+                [disabled]="isReadOnly || !row.get('companyId')?.value" [readonly]="isReadOnly"
+                [selectedOptionsData]="branchSelectedOptionsByRow[i] || []" (valueChange)="onBranchChange(i, $event)"
+                (optionSelect)="onBranchSelect(i, $event)" class="w-full">
+              </app-lazy-multiselect-dropdown>
             </td>
             <td>
-              <p-multiSelect formControlName="userRole" [options]="roleOptionsByRow[i] || []" optionLabel="label"
-                optionValue="value" [filter]="true" [appendTo]="'body'"
-                [placeholder]="t('placeholder.selectRole', 'Select roles')"
-                (onFilter)="onRoleTypeahead(i, $event)" [disabled]="isReadOnly || !row.get('companyId')?.value"
-                display="chip" class="w-full">
-              </p-multiSelect>
+              <app-lazy-multiselect-dropdown formControlName="userRole" [endpoint]="roleEndpoint"
+                [payload]="rolePayloadByRow[i]" [headers]="roleHeadersByRow[i]" optionLabel="nameCode" optionValue="id"
+                labelField="nameCode" [placeholder]="t('placeholder.selectRole', 'Select roles')"
+                [disabled]="isReadOnly || !row.get('companyId')?.value" [readonly]="isReadOnly"
+                [selectedOptionsData]="roleSelectedOptionsByRow[i] || []" (valueChange)="onRoleChange(i, $event)"
+                (optionSelect)="onRoleSelect(i, $event)" class="w-full">
+              </app-lazy-multiselect-dropdown>
             </td>
             <td *ngIf="!isReadOnly" class="user-form__action-cell">
               <button pButton type="button" icon="pi pi-trash" class="p-button-danger p-button-text"
@@ -333,7 +338,8 @@
   </div>
 </form>
 
-<div *ngIf="!isReadOnly" class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
+<div *ngIf="!isReadOnly"
+  class="dynamic-form-sticky-actions transport-route-form-sticky-actions split-actions mt-8 flex justify-between items-center gap-4">
   <div class="sticky-actions-left flex gap-2">
     <button pButton type="button" (click)="onCancel()" [label]="t('buttons.cancel', 'Cancel')" icon="pi pi-times"
       class="p-button-primary"></button>
@@ -342,9 +348,7 @@
   </div>
   <div class="sticky-actions-right flex gap-2">
     <button pButton type="button" (click)="onSubmit()"
-      [label]="addEditType === 'Save' ? (t('buttons.save', 'Save')) : (t('buttons.update', 'Update'))"
-      icon="pi pi-save" class="p-button-primary" [disabled]="loading"></button>
+      [label]="addEditType === 'Save' ? (t('buttons.save', 'Save')) : (t('buttons.update', 'Update'))" icon="pi pi-save"
+      class="p-button-primary" [disabled]="loading"></button>
   </div>
 </div>
-
-

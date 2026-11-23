@@ -1,29 +1,21 @@
 <div class="lms-wrapper" (clickOutside)="closeDropdown()">
 
   <!-- Trigger -->
-  <div
-    #triggerRef
-    class="lms-trigger"
-    [class.disabled]="disabled"
-    [class.readonly]="readonly"
-    [class.open]="isOpen"
-    (click)="toggleDropdown()">
+  <div #triggerRef class="lms-trigger" [class.disabled]="disabled" [class.readonly]="readonly" [class.open]="isOpen"
+    (click)="toggleDropdown()" (wheel)="onChipsWheel($event, chipsArea)">
 
     <!-- Chips + placeholder -->
-    <div class="lms-chips-area">
-      <ng-container *ngIf="selectedOptions.length; else placeholderTpl">
-        <span
-          *ngFor="let chip of visibleChips"
-          class="lms-chip"
-          (click)="$event.stopPropagation()">
-          <span class="lms-chip-label">{{ getLabel(chip) || getValueByPath(chip, optionValue) }}</span>
-          <i
-            *ngIf="!disabled && !readonly"
-            class="pi pi-times lms-chip-remove"
-            (click)="removeChip(getValueByPath(chip, optionValue), $event)">
-          </i>
-        </span>
-        <span *ngIf="hiddenChipsCount > 0" class="lms-chip lms-chip-more">
+    <div #chipsArea class="lms-chips-area">
+      <ng-container *ngIf="visibleChips.length; else placeholderTpl">
+        <ng-container *ngFor="let chip of visibleChips">
+          <span *ngIf="getLabel(chip)" class="lms-chip">
+            <span class="lms-chip-label">{{ getLabel(chip) }}</span>
+            <i *ngIf="!disabled && !readonly" class="pi pi-times lms-chip-remove"
+              (click)="removeChip(getValueByPath(chip, optionValue), $event)">
+            </i>
+          </span>
+        </ng-container>
+        <span *ngIf="maxVisibleChips > 0 && hiddenChipsCount > 0" class="lms-chip lms-chip-more">
           +{{ hiddenChipsCount }} more
         </span>
       </ng-container>
@@ -34,40 +26,24 @@
 
     <!-- Icons -->
     <div class="lms-icons">
-      <i
-        *ngIf="selectedOptions.length && showClear && !disabled && !readonly"
-        class="pi pi-times lms-clear-icon"
+      <i *ngIf="selectedOptions.length && showClear && !disabled && !readonly" class="pi pi-times lms-clear-icon"
         (click)="clearAll($event)">
       </i>
-      <i
-        *ngIf="!readonly"
-        class="pi pi-chevron-down lms-arrow-icon"
-        [class.rotated]="isOpen && !openAbove"
+      <i *ngIf="!readonly" class="pi pi-chevron-down lms-arrow-icon" [class.rotated]="isOpen && !openAbove"
         [class.rotated-up]="isOpen && openAbove">
       </i>
     </div>
   </div>
 
   <!-- Panel -->
-  <div
-    *ngIf="isOpen"
-    #panelRef
-    class="lms-panel"
-    [class.open-above]="openAbove"
+  <div *ngIf="isOpen" #panelRef class="lms-panel lazy-dropdown-panel" [class.open-above]="openAbove"
     [ngStyle]="appendToBody ? panelPosition : {}">
 
     <!-- Search -->
     <div class="lms-search">
       <i class="pi pi-search lms-search-icon"></i>
-      <input
-        #searchInput
-        type="text"
-        [(ngModel)]="searchText"
-        (input)="onSearch($event)"
-        (paste)="onPaste($event)"
-        placeholder="Search..."
-        class="lms-search-input"
-        (click)="$event.stopPropagation()">
+      <input #searchInput type="text" (input)="onSearch($event)" (paste)="onPaste($event)" placeholder="Search..."
+        class="lms-search-input" (click)="$event.stopPropagation()">
     </div>
 
     <!-- Select All / Clear row -->
@@ -81,10 +57,7 @@
     <!-- Options list -->
     <div class="lms-list" (scroll)="onScroll($event)">
 
-      <div
-        *ngFor="let option of options"
-        class="lms-item"
-        [class.selected]="isSelected(option)"
+      <div *ngFor="let option of options" class="lms-item" [class.selected]="isSelected(option)"
         (click)="toggleOption(option)">
         <span class="lms-checkbox">
           <i class="pi" [class.pi-check-square]="isSelected(option)" [class.pi-stop]="!isSelected(option)"></i>
