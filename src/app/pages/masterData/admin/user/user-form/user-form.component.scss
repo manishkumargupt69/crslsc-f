@@ -95,7 +95,14 @@
   text-align: center;
 }
 
+app-lazy-dropdown,
+app-lazy-multiselect-dropdown {
+  display: block;
+  width: 100%;
+}
+
 @media (max-width: 767px) {
+
   .user-form__header,
   .user-form__section-header {
     flex-direction: column;
@@ -107,6 +114,7 @@
     box-shadow: none;
   }
 }
+
 .dynamic-form-sticky-actions {
   position: sticky;
   bottom: 0;

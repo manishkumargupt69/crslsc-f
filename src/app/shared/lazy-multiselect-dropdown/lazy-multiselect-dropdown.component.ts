@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { HttpHeaders } from '@angular/common/http';
 import { ApiClientService } from '@/core/api/api-client.service';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { ClickOutsideDirective } from '../directives/click-outside.directive';
@@ -36,11 +37,11 @@ import { getEffectiveBoundaries } from '@/core/services/dropdown-auto-position.s
   ],
 })
 export class LazyMultiselectDropdownComponent
-  implements OnInit, OnChanges, OnDestroy, ControlValueAccessor
-{
+  implements OnInit, OnChanges, OnDestroy, ControlValueAccessor {
   // ------------------------------------------------------------------ inputs
   @Input() endpoint: string = '';
   @Input() payload: any = {};
+  @Input() headers?: HttpHeaders | Record<string, string | string[]>;
   @Input() optionLabel: string = 'label';
   @Input() optionValue: string = 'value';
   @Input() placeholder: string = 'Select';
@@ -76,23 +77,31 @@ export class LazyMultiselectDropdownComponent
   @Input() clientFilterFn?: (option: any, searchTerm: string) => boolean;
   @Input() appendToBody: boolean = true;
   @Input() showClear: boolean = true;
+  @Input() maxSelectedLabels: number = 1;
+  @Input() selectedItemsLabel: string = '{0} selected';
   /** Maximum chips shown in the trigger before "+N more" badge. 0 = unlimited. */
-  @Input() maxVisibleChips: number = 3;
+  @Input() maxVisibleChips: number = 7;
 
   // --------------------------------------------------------------- view refs
   @ViewChild('triggerRef') triggerRef!: ElementRef;
   @ViewChild('searchInput') searchInput!: ElementRef;
+  @ViewChild('chipsArea') chipsAreaRef!: ElementRef<HTMLElement>;
 
   @ViewChild('panelRef') set panelRef(element: ElementRef | undefined) {
     if (element && this.appendToBody) {
+      if (this.teleportedPanel === element.nativeElement && element.nativeElement.parentNode === document.body) {
+        return;
+      }
       this.teleportedPanel = element.nativeElement;
-      document.body.appendChild(element.nativeElement);
+      if (element.nativeElement.parentNode !== document.body) {
+        document.body.appendChild(element.nativeElement);
+      }
     }
   }
 
   // --------------------------------------------------------- CVA callbacks
-  onChangeCallback: any = () => {};
-  onTouchedCallback: any = () => {};
+  onChangeCallback: any = () => { };
+  onTouchedCallback: any = () => { };
 
   // --------------------------------------------------------- private state
   private teleportedPanel: HTMLElement | null = null;
@@ -122,14 +131,21 @@ export class LazyMultiselectDropdownComponent
   constructor(
     private apiClient: ApiClientService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { }
 
   // ===========================================================
   // ControlValueAccessor
   // ===========================================================
 
+  private normalizeIncomingValues(value: any): any[] {
+    const rawArr = Array.isArray(value) ? value : value != null ? [value] : [];
+    return rawArr
+      .map((v) => (v && typeof v === 'object' ? this.getValueByPath(v, this.optionValue) ?? v : v))
+      .filter((v) => v !== null && v !== undefined && v !== '');
+  }
+
   writeValue(value: any): void {
-    this.value = Array.isArray(value) ? value : value != null ? [value] : [];
+    this.value = this.normalizeIncomingValues(value);
     this.seedSelectedOptionsData();
     this.syncSelectedOptions();
     this.applyClientFilter();
@@ -193,12 +209,17 @@ export class LazyMultiselectDropdownComponent
     }
 
     if (changes['value']) {
-      const incoming = Array.isArray(this.value)
-        ? this.value
-        : this.value != null
-        ? [this.value]
-        : [];
-      this.value = incoming;
+      this.value = this.normalizeIncomingValues(this.value);
+      this.seedSelectedOptionsData();
+      this.syncSelectedOptions();
+      this.applyClientFilter();
+    }
+
+    if (changes['headers']) {
+      this.options = [];
+      this.allLoadedOptions = [];
+      this.page = 1;
+      this.hasMore = true;
       this.seedSelectedOptionsData();
       this.syncSelectedOptions();
       this.applyClientFilter();
@@ -209,6 +230,8 @@ export class LazyMultiselectDropdownComponent
       this.syncSelectedOptions();
       this.applyClientFilter();
     }
+
+    this.cdr.markForCheck();
   }
 
   // ===========================================================
@@ -388,7 +411,12 @@ export class LazyMultiselectDropdownComponent
         this.applyClientFilter();
         this.cdr.markForCheck();
       }
-      setTimeout(() => this.searchInput?.nativeElement?.focus(), 0);
+      setTimeout(() => {
+        if (this.searchInput?.nativeElement) {
+          this.searchInput.nativeElement.value = this.searchText || '';
+          this.searchInput.nativeElement.focus();
+        }
+      }, 0);
     } else {
       this.cleanupTeleport();
     }
@@ -397,6 +425,10 @@ export class LazyMultiselectDropdownComponent
   closeDropdown(): void {
     this.cleanupTeleport();
     this.isOpen = false;
+    this.searchText = '';
+    if (this.searchInput?.nativeElement) {
+      this.searchInput.nativeElement.value = '';
+    }
   }
 
   // ===========================================================
@@ -404,7 +436,8 @@ export class LazyMultiselectDropdownComponent
   // ===========================================================
 
   onSearch(event: any): void {
-    this.searchText = event.target.value;
+    const input = event.target as HTMLInputElement;
+    this.searchText = input ? input.value : (event?.target?.value || '');
     this.applyClientFilter();
     this.cdr.markForCheck();
     this.searchSubject.next(this.searchText);
@@ -469,7 +502,8 @@ export class LazyMultiselectDropdownComponent
       ...(Object.keys(filters).length ? { filters } : {}),
     };
 
-    this.apiClient.post<any>(this.endpoint, requestPayload).subscribe({
+    const httpOptions = this.headers ? { headers: this.headers } : undefined;
+    this.apiClient.post<any>(this.endpoint, requestPayload, 'api', httpOptions).subscribe({
       next: (res: any) => {
         if (activeVersion !== this.requestVersion) return;
 
@@ -485,9 +519,18 @@ export class LazyMultiselectDropdownComponent
         this.page++;
         this.isLoading = false;
 
+        const inputEl = this.searchInput?.nativeElement as HTMLInputElement | undefined;
+        const isFocused = !!(inputEl && document.activeElement === inputEl);
+        const selStart = isFocused ? inputEl.selectionStart : null;
+        const selEnd = isFocused ? inputEl.selectionEnd : null;
+
         this.applyClientFilter();
         this.syncSelectedOptions();
         this.cdr.detectChanges();
+
+        if (isFocused && inputEl && document.activeElement === inputEl && selStart !== null && selEnd !== null) {
+          inputEl.setSelectionRange(selStart, selEnd);
+        }
       },
       error: () => {
         if (activeVersion !== this.requestVersion) return;
@@ -506,19 +549,36 @@ export class LazyMultiselectDropdownComponent
     this.cdr.markForCheck();
   }
 
+  onChipsWheel(event: WheelEvent, el?: HTMLElement): void {
+    const target = el || this.chipsAreaRef?.nativeElement;
+    if (target && target.scrollWidth > target.clientWidth) {
+      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+      target.scrollLeft += delta;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
   // ===========================================================
   // Selection
   // ===========================================================
 
   isSelected(option: any): boolean {
     const val = this.getValueByPath(option, this.optionValue);
-    return this.value?.some((v) => String(v) === String(val)) ?? false;
+    const strVal = String(val);
+    return this.value?.some((v) => {
+      const vVal = v && typeof v === 'object' ? this.getValueByPath(v, this.optionValue) ?? v : v;
+      return String(vVal) === strVal;
+    }) ?? false;
   }
 
   toggleOption(option: any): void {
     const val = this.getValueByPath(option, this.optionValue);
     const strVal = String(val);
-    const idx = this.value.findIndex((v) => String(v) === strVal);
+    const idx = this.value.findIndex((v) => {
+      const vVal = v && typeof v === 'object' ? this.getValueByPath(v, this.optionValue) ?? v : v;
+      return String(vVal) === strVal;
+    });
 
     if (idx === -1) {
       this.value = [...this.value, val];
@@ -531,11 +591,21 @@ export class LazyMultiselectDropdownComponent
     this.applyClientFilter();
     this.emitChange();
     this.cdr.markForCheck();
+
+    setTimeout(() => {
+      if (this.chipsAreaRef?.nativeElement) {
+        this.chipsAreaRef.nativeElement.scrollLeft = 0;
+      }
+    }, 0);
   }
 
   removeChip(chipValue: any, event: Event): void {
     event.stopPropagation();
-    this.value = this.value.filter((v) => String(v) !== String(chipValue));
+    const strVal = String(chipValue);
+    this.value = this.value.filter((v) => {
+      const vVal = v && typeof v === 'object' ? this.getValueByPath(v, this.optionValue) ?? v : v;
+      return String(vVal) !== strVal;
+    });
     this.syncSelectedOptions();
     this.applyClientFilter();
     this.emitChange();
@@ -555,17 +625,68 @@ export class LazyMultiselectDropdownComponent
   // Template helpers
   // ===========================================================
 
+  getDisplayLabel(): string {
+    if (!this.selectedOptions.length) {
+      return this.placeholder;
+    }
+    if (this.selectedOptions.length <= this.maxSelectedLabels) {
+      const labels = this.selectedOptions
+        .map((o) => this.getLabel(o))
+        .filter(Boolean);
+      if (labels.length) {
+        return labels.join(', ');
+      }
+      return this.placeholder;
+    }
+    return (this.selectedItemsLabel || '{0} selected').replace(
+      '{0}',
+      String(this.selectedOptions.length)
+    );
+  }
+
+  getDisplayTitle(): string {
+    if (!this.selectedOptions.length) return '';
+    return this.selectedOptions
+      .map((o) => this.getLabel(o))
+      .filter(Boolean)
+      .join(', ');
+  }
+
+
   getLabel(option: any): string {
-    return this.getValueByPath(option, this.optionLabel) || '';
+    if (!option) return '';
+    const label = this.getValueByPath(option, this.optionLabel);
+    if (label !== null && label !== undefined && String(label).trim().length > 0) {
+      return String(label);
+    }
+    if (this.optionLabel && this.optionLabel.includes('.')) {
+      const parts = this.optionLabel.split('.');
+      const lastKey = parts[parts.length - 1];
+      const leafVal = option?.[lastKey];
+      if (leafVal !== null && leafVal !== undefined && String(leafVal).trim().length > 0) {
+        return String(leafVal);
+      }
+    }
+    if (option?.nameCode) return String(option.nameCode);
+    if (option?.name) return String(option.name);
+    if (option?.label) return String(option.label);
+    if (option?.code) return String(option.code);
+    const val = this.getValueByPath(option, this.optionValue);
+    if (val !== null && val !== undefined && String(val).trim().length > 0 && String(val) !== '0') {
+      return String(val);
+    }
+    return '';
   }
 
   get visibleChips(): any[] {
-    if (!this.maxVisibleChips) return this.selectedOptions;
-    return this.selectedOptions.slice(0, this.maxVisibleChips);
+    const valid = this.selectedOptions.filter((o) => !!this.getLabel(o));
+    if (!this.maxVisibleChips) return valid;
+    return valid.slice(0, this.maxVisibleChips);
   }
 
   get hiddenChipsCount(): number {
+    const valid = this.selectedOptions.filter((o) => !!this.getLabel(o));
     if (!this.maxVisibleChips) return 0;
-    return Math.max(0, this.selectedOptions.length - this.maxVisibleChips);
+    return Math.max(0, valid.length - this.maxVisibleChips);
   }
 }
