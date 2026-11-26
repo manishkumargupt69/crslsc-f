@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "defaultOutputFormat": "xlsx",
+  "outputFormats": [
+    {
+      "id": "pdf",
+      "label": "PDF",
+      "extension": "pdf",
+      "mimeType": "application/pdf",
+      "enabled": true,
+      "icon": "file-pdf"
+    },
+    {
+      "id": "xlsx",
+      "label": "Excel",
+      "extension": "xlsx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "enabled": true,
+      "icon": "file-spreadsheet"
+    },
+    {
+      "id": "csv",
+      "label": "CSV",
+      "extension": "csv",
+      "mimeType": "text/csv",
+      "enabled": true,
+      "icon": "file-spreadsheet"
+    }
+  ],
+  "formatMapping": {
+    "xlsx": {
+      "Excel": true
+    },
+    "excel": {
+      "Excel": true
+    },
+    "pdf": {
+      "Pdf": true
+    },
+    "csv": {
+      "Csv": true
+    }
+  }
+}
