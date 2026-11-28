@@ -1,0 +1,256 @@
+{
+  "version": "1.0",
+  "module": "reports",
+  "formatsConfigUrl": "assets/config/report-formats.config.json",
+  "filtersConfigUrl": "assets/config/report-filters.config.json",
+  "page": {
+    "title": "Reports",
+    "description": "Select, configure and generate reports",
+    "layout": "two-panel",
+    "searchEnabled": true,
+    "showReportDescription": true
+  },
+  "categories": [
+    {
+      "id": "booking",
+      "label": "Booking Reports",
+      "labelKey": "label.bookingReports",
+      "icon": "calendar-check",
+      "order": 1,
+      "enabled": true,
+      "reports": [
+        {
+          "id": "booking-register",
+          "name": "Booking Register",
+          "nameKey": "label.bookingRegister",
+          "icon": "file-text",
+          "enabled": true,
+          "order": 1,
+          "filterGroups": [
+            {
+              "id": "general",
+              "label": "General Filters",
+              "labelKey": "label.generalFilters",
+              "order": 1,
+              "columns": 2,
+              "collapsible": false,
+              "filters": [
+                {
+                  "key": "customerId",
+                  "order": 1
+                },
+                {
+                  "key": "billingPartyId",
+                  "order": 2
+                },
+                {
+                  "key": "dateFrom",
+                  "order": 3,
+                  "required": false
+                },
+                {
+                  "key": "dateTo",
+                  "order": 4,
+                  "required": false
+                }
+              ]
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "endpoint": "BOOKING_ENDPOINTS.GET_ALL",
+            "responseType": "json",
+            "requestMapping": "filters",
+            "defaultPayload": {
+              "page": 1,
+              "limit": 25
+            },
+            "include": {
+              "customer": {
+                "select": {
+                  "nameCode": true
+                }
+              },
+              "billingParty": {
+                "select": {
+                  "nameCode": true
+                }
+              },
+              "serviceNetwork": {
+                "select": {
+                  "name": true
+                }
+              },
+              "vehicleType": {
+                "select": {
+                  "vehicleType": true
+                }
+              },
+              "shipmentDetails": {
+                "select": {
+                  "ghuName": true,
+                  "ghuDescription": true,
+                  "quantity": true,
+                  "goodsValue": true,
+                  "weight": true
+                }
+              },
+              "invoice": {
+                "select": {
+                  "invoiceNumber": true,
+                  "invoiceDate": true,
+                  "value": true,
+                  "eWaybill": true
+                }
+              },
+              "Charge": {
+                "select": {
+                  "chargeName": true,
+                  "isAutoPopulated": true,
+                  "chargeRate": true,
+                  "chargeValue": true,
+                  "taxRate": true,
+                  "taxValue": true,
+                  "totalAmount": true
+                }
+              },
+              "instructions": {
+                "select": {
+                  "instructionName": true,
+                  "isAutoPopulated": true,
+                  "instructionType": true,
+                  "description": true
+                }
+              },
+              "articles": {
+                "select": {
+                  "articleName": true,
+                  "quantity": true,
+                  "unitPrice": true,
+                  "totalPrice": true
+                }
+              },
+              "brStatus": {
+                "select": {
+                  "codeValue": true
+                }
+              },
+              "riskCover": {
+                "select": {
+                  "codeValue": true
+                }
+              },
+              "bookingBranch": {
+                "select": {
+                  "branchName": true
+                }
+              },
+              "servingBranch": {
+                "select": {
+                  "branchName": true
+                }
+              },
+              "deliveryBranch": {
+                "select": {
+                  "branchName": true
+                }
+              },
+              "customerContract": {
+                "select": {
+                  "contractName": true
+                }
+              },
+              "transportServiceType": {
+                "select": {
+                  "serviceName": {
+                    "select": {
+                      "nameCode": true
+                    }
+                  }
+                }
+              },
+              "transportSubService": {
+                "select": {
+                  "subService": {
+                    "select": {
+                      "name": true,
+                      "id": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "result": {
+            "action": "download",
+            "filename": "booking-register",
+            "showPreview": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "cn",
+      "label": "CN Reports",
+      "labelKey": "label.cnReports",
+      "icon": "package",
+      "order": 2,
+      "enabled": true,
+      "reports": []
+    },
+    {
+      "id": "trip",
+      "label": "Trip Reports",
+      "labelKey": "label.tripReports",
+      "icon": "route",
+      "order": 3,
+      "enabled": true,
+      "reports": []
+    },
+    {
+      "id": "vehicle",
+      "label": "Vehicle Reports",
+      "labelKey": "label.vehicleReports",
+      "icon": "truck",
+      "order": 4,
+      "enabled": true,
+      "reports": []
+    },
+    {
+      "id": "driver",
+      "label": "Driver Reports",
+      "labelKey": "label.driverReports",
+      "icon": "users",
+      "order": 5,
+      "enabled": true,
+      "reports": []
+    },
+    {
+      "id": "warehouse",
+      "label": "Warehouse Reports",
+      "labelKey": "label.warehouseReports",
+      "icon": "warehouse",
+      "order": 6,
+      "enabled": true,
+      "reports": []
+    },
+    {
+      "id": "tracking",
+      "label": "Tracking Reports",
+      "labelKey": "label.trackingReports",
+      "icon": "map-pin",
+      "order": 7,
+      "enabled": true,
+      "reports": []
+    },
+    {
+      "id": "accounting",
+      "label": "Accounting Reports",
+      "labelKey": "label.accountingReports",
+      "icon": "calculator",
+      "order": 8,
+      "enabled": true,
+      "reports": []
+    }
+  ]
+}
