@@ -855,6 +855,7 @@ export class MasterFieldConfigService {
                       country: { select: { id: true, name: true, nameCode: true, code: true } },
                       state: { select: { id: true, name: true, nameCode: true } },
                       city: { select: { id: true, name: true } },
+                      shipperType: { select: { codeValue: true, id: true } },
                       contacts: {
                         include: {
                           role: { select: { id: true, name: true, nameCode: true } }
@@ -922,6 +923,36 @@ export class MasterFieldConfigService {
                   }
                 },
                 placeholder: 'e.g. example@email.com',
+              },
+              {
+                name: 'shipperTypeId',
+                label: 'label.shipperType',
+                linkedTo: 'shipper',
+                linkedField: 'shipperTypeId',
+                colClass: 'col-span-3',
+                config: {
+                  type: 'select',
+                  editable: true,
+                  validations: {
+                    required: true
+                  },
+                  errorMessages: {
+                    required: 'Please select a shipper type'
+                  }
+                },
+                placeholder: 'Select a shipper type',
+                options: {
+                  type: 'dynamic',
+                  endpoint: QUICK_CODE_ENDPOINTS.GET_ALL,
+                  optionLabel: 'codeValue',
+                  optionValue: 'id',
+                  payload: {
+                    sortBy: 'codeValue',
+                    sortOrder: 'asc',
+                    select: { id: true, codeValue: true },
+                    filters: { codeType: 'ShipperType' }
+                  }
+                }
               },
               {
                 name: 'employeeCount',
