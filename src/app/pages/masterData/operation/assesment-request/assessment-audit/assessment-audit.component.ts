@@ -387,15 +387,18 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
   }
 
   prevParam(): void {
-    if (!this.hasPreviousParam) return;
-    this.saveActiveParamValues();
+    if (!this.hasPreviousParam || this.isSaving) return;
+    if (this.auditViewMode === 'tab') {
+      this.saveActiveParamValues();
+    }
     this.openParamByIndex(this.activeParamIndex - 1);
   }
 
   nextParam(): void {
-    if (!this.hasNextParam) return;
-    this.saveActiveParamValues();
-    this.openParamByIndex(this.activeParamIndex + 1);
+    if (!this.hasNextParam || !this.activeParam) return;
+    this.saveParameters([this.activeParam], () => {
+      this.openParamByIndex(this.activeParamIndex + 1);
+    });
   }
 
   private saveActiveParamValues(): void {
@@ -454,38 +457,67 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
   }
 
   saveAudit(): void {
-    if (!this.assessment?.id) return;
+    const paramsToSave = this.auditViewMode === 'tab' && this.activeParam
+      ? [this.activeParam]
+      : this.parameters;
+    this.saveParameters(paramsToSave);
+  }
+
+  private saveParameters(paramsToSave: any[], onSuccess?: () => void): void {
+    if (!this.assessment?.id || paramsToSave.length === 0 || this.isSaving) return;
 
     if (this.auditViewMode === 'tab') {
       this.saveActiveParamValues();
     }
 
     let hasMandatoryError = false;
-    let firstErrorIndex = -1;
-    for (let i = 0; i < this.parameters.length; i++) {
-      const p = this.parameters[i];
+    for (const p of paramsToSave) {
       p.ratingError = this.isRatingInvalid(p.rating, this.isMandatory(p));
-      if (p.ratingError && !hasMandatoryError) {
+      if (p.ratingError) {
         hasMandatoryError = true;
-        firstErrorIndex = i;
       }
     }
 
     if (hasMandatoryError) {
-      if (this.auditViewMode === 'tab' && firstErrorIndex >= 0) {
-        this.openParamByIndex(firstErrorIndex);
-      }
-      this.utilityService.showWarn(
-        this.t('errorMessages.ratingRequiredForMandatory', 'Rating is mandatory for all parameters marked as mandatory.')
-      );
+      this.popupRatingError = Boolean(this.activeParam?.ratingError);
+      const message = paramsToSave.length === 1
+        ? this.t('errorMessages.ratingRequired', 'Rating is required')
+        : this.t('errorMessages.ratingRequiredForMandatory', 'Rating is mandatory for all parameters marked as mandatory.');
+      this.utilityService.showWarn(message);
       this.cdr.markForCheck();
       return;
     }
 
     this.isSaving = true;
+    this.cdr.markForCheck();
 
-    // Parameters payload array arranged with question, answer, rating, ratingRemarks, and document
-    const parametersPayload = this.parameters.map((p: any) => ({
+    const payload = this.buildAuditPayload(paramsToSave);
+
+    this.operationService
+      .auditAssessmentParameters(this.assessment.id, payload)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          this.isSaving = false;
+          this.utilityService.showSuccess(
+            res?.message || this.t('info.auditSavedSuccess', 'Audit details saved successfully.')
+          );
+          this.saved.emit(res);
+          onSuccess?.();
+          this.cdr.markForCheck();
+        },
+        error: (err: any) => {
+          this.isSaving = false;
+          this.utilityService.showError(
+            err?.error?.message || this.t('errorMessages.failedToSaveAudit', 'Failed to save audit details.')
+          );
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
+  private buildAuditPayload(paramsToSave: any[]): any {
+    const parametersPayload = paramsToSave.map((p: any) => ({
       id: p.id,
       question: p.question,
       answer: p.answer || null,
@@ -494,9 +526,8 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
       document: p.document
     }));
 
-    // Collect all new files across parameters for standard FormData submission
     const newFiles: Array<{ file: File; meta: any }> = [];
-    this.parameters.forEach((param: any) => {
+    paramsToSave.forEach((param: any) => {
       (param.uploadedFiles || []).forEach((f: UploadedFile) => {
         const originalFile = f.originalFile instanceof File ? f.originalFile : null;
         if (originalFile) {
@@ -518,7 +549,6 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
       });
     });
 
-    let payload: any;
     if (newFiles.length > 0) {
       const formData = new FormData();
       formData.append('data', JSON.stringify({ parameters: parametersPayload }));
@@ -527,31 +557,10 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
         formData.append('files', file, meta.name);
         formData.append('filesMeta', JSON.stringify(meta));
       });
-      payload = formData;
-    } else {
-      payload = { parameters: parametersPayload };
+      return formData;
     }
 
-    this.operationService
-      .auditAssessmentParameters(this.assessment.id, payload)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res: any) => {
-          this.isSaving = false;
-          this.utilityService.showSuccess(
-            res?.message || this.t('info.auditSavedSuccess', 'Audit details saved successfully.')
-          );
-          this.saved.emit(res);
-          this.closeDialog();
-        },
-        error: (err: any) => {
-          this.isSaving = false;
-          this.utilityService.showError(
-            err?.error?.message || this.t('errorMessages.failedToSaveAudit', 'Failed to save audit details.')
-          );
-          this.cdr.markForCheck();
-        }
-      });
+    return { parameters: parametersPayload };
   }
 
   closeDialog(): void {

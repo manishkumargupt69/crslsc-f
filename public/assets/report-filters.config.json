@@ -1,0 +1,261 @@
+{
+  "version": "1.0",
+  "filters": {
+    "customerId": {
+      "key": "customerId",
+      "label": "Customer",
+      "labelKey": "label.customer",
+      "type": "lazy-dropdown",
+      "placeholder": "Select Customer",
+      "placeholderKey": "placeholder.selectCustomer",
+      "required": false,
+      "multiple": false,
+      "searchable": true,
+      "clearable": true,
+      "order": 1,
+      "endpoint": "customer/search-customer",
+      "optionLabel": "nameCode",
+      "optionValue": "id",
+      "labelField": "nameCode",
+      "payload": {
+        "page": 1,
+        "limit": 50,
+        "sortBy": "nameCode",
+        "sortOrder": "asc",
+        "select": {
+          "id": true,
+          "name": true,
+          "nameCode": true,
+          "customerCode": true
+        }
+      },
+      "apiParameter": "customerId"
+    },
+    "billingPartyId": {
+      "key": "billingPartyId",
+      "label": "Billing Party",
+      "labelKey": "label.billingParty",
+      "type": "lazy-dropdown",
+      "placeholder": "Select Billing Party",
+      "placeholderKey": "placeholder.selectBillingParty",
+      "required": false,
+      "multiple": false,
+      "searchable": true,
+      "clearable": true,
+      "order": 2,
+      "endpoint": "billingParty/search-billingParty",
+      "optionLabel": "nameCode",
+      "optionValue": "id",
+      "labelField": "nameCode",
+      "dependsOn": "customerId",
+      "payload": {
+        "page": 1,
+        "limit": 100,
+        "sortBy": "nameCode",
+        "sortOrder": "asc",
+        "select": {
+          "id": true,
+          "name": true,
+          "nameCode": true
+        }
+      },
+      "apiParameter": "billingPartyId"
+    },
+    "dateFrom": {
+      "key": "dateFrom",
+      "label": "Date From",
+      "labelKey": "label.dateFrom",
+      "type": "date",
+      "placeholder": "Select start date",
+      "placeholderKey": "placeholder.selectStartDate",
+      "required": false,
+      "order": 3,
+      "defaultValue": null,
+      "apiParameter": "dateFrom"
+    },
+    "dateTo": {
+      "key": "dateTo",
+      "label": "Date To",
+      "labelKey": "label.dateTo",
+      "type": "date",
+      "placeholder": "Select end date",
+      "placeholderKey": "placeholder.selectEndDate",
+      "required": false,
+      "order": 4,
+      "defaultValue": null,
+      "validation": {
+        "greaterThanOrEqual": "dateFrom"
+      },
+      "apiParameter": "dateTo"
+    },
+    "vehicleTypeId": {
+      "key": "vehicleTypeId",
+      "label": "Vehicle Type",
+      "labelKey": "label.vehicleType",
+      "type": "lazy-dropdown",
+      "placeholder": "Select Vehicle Type",
+      "placeholderKey": "placeholder.selectVehicleType",
+      "required": false,
+      "multiple": false,
+      "searchable": true,
+      "clearable": true,
+      "order": 5,
+      "endpoint": "vehicleType/search-vehicleType",
+      "optionLabel": "vehicleType",
+      "optionValue": "id",
+      "labelField": "vehicleType",
+      "payload": {
+        "page": 1,
+        "limit": 50,
+        "sortBy": "vehicleType",
+        "sortOrder": "asc",
+        "select": {
+          "id": true,
+          "vehicleType": true
+        }
+      },
+      "apiParameter": "vehicleTypeId"
+    },
+    "serviceNetworkId": {
+      "key": "serviceNetworkId",
+      "label": "Service Network",
+      "labelKey": "label.serviceNetwork",
+      "type": "lazy-dropdown",
+      "placeholder": "Select Service Network",
+      "placeholderKey": "placeholder.selectServiceNetwork",
+      "required": false,
+      "multiple": false,
+      "searchable": true,
+      "clearable": true,
+      "order": 6,
+      "endpoint": "serviceNetwork/search-serviceNetwork",
+      "optionLabel": "name",
+      "optionValue": "id",
+      "labelField": "name",
+      "payload": {
+        "page": 1,
+        "limit": 50,
+        "sortBy": "name",
+        "sortOrder": "asc",
+        "select": {
+          "id": true,
+          "name": true
+        }
+      },
+      "apiParameter": "serviceNetworkId"
+    },
+    "branchId": {
+      "key": "branchId",
+      "label": "Branch",
+      "labelKey": "label.branch",
+      "type": "lazy-dropdown",
+      "placeholder": "Select Branch",
+      "placeholderKey": "placeholder.selectBranch",
+      "required": false,
+      "multiple": false,
+      "searchable": true,
+      "clearable": true,
+      "order": 7,
+      "endpoint": "branch/search-branch",
+      "optionLabel": "branchName",
+      "optionValue": "id",
+      "labelField": "branchName",
+      "payload": {
+        "page": 1,
+        "limit": 50,
+        "sortBy": "branchName",
+        "sortOrder": "asc",
+        "select": {
+          "id": true,
+          "branchName": true
+        }
+      },
+      "apiParameter": "branchId"
+    },
+    "servingBranchId": {
+      "key": "servingBranchId",
+      "label": "Serving Branch",
+      "labelKey": "label.servingBranch",
+      "type": "lazy-dropdown",
+      "placeholder": "Select Serving Branch",
+      "placeholderKey": "placeholder.selectServingBranch",
+      "required": false,
+      "multiple": false,
+      "searchable": true,
+      "clearable": true,
+      "order": 8,
+      "endpoint": "branch/search-branch",
+      "optionLabel": "branchName",
+      "optionValue": "id",
+      "labelField": "branchName",
+      "payload": {
+        "page": 1,
+        "limit": 50,
+        "sortBy": "branchName",
+        "sortOrder": "asc",
+        "select": {
+          "id": true,
+          "branchName": true
+        }
+      },
+      "apiParameter": "servingBranchId"
+    },
+    "deliveryBranchId": {
+      "key": "deliveryBranchId",
+      "label": "Delivery Branch",
+      "labelKey": "label.deliveryBranch",
+      "type": "lazy-dropdown",
+      "placeholder": "Select Delivery Branch",
+      "placeholderKey": "placeholder.selectDeliveryBranch",
+      "required": false,
+      "multiple": false,
+      "searchable": true,
+      "clearable": true,
+      "order": 9,
+      "endpoint": "branch/search-branch",
+      "optionLabel": "branchName",
+      "optionValue": "id",
+      "labelField": "branchName",
+      "payload": {
+        "page": 1,
+        "limit": 50,
+        "sortBy": "branchName",
+        "sortOrder": "asc",
+        "select": {
+          "id": true,
+          "branchName": true
+        }
+      },
+      "apiParameter": "deliveryBranchId"
+    },
+    "brStatus": {
+      "key": "brStatus",
+      "label": "Status",
+      "labelKey": "label.status",
+      "type": "lazy-dropdown",
+      "placeholder": "Select Status",
+      "placeholderKey": "placeholder.selectStatus",
+      "required": false,
+      "multiple": false,
+      "searchable": true,
+      "clearable": true,
+      "order": 10,
+      "endpoint": "quick-code/search-quick-code",
+      "optionLabel": "codeValue",
+      "optionValue": "id",
+      "labelField": "codeValue",
+      "payload": {
+        "page": 1,
+        "limit": 50,
+        "filters": {
+          "codeType": "BR_STATUS"
+        },
+        "select": {
+          "id": true,
+          "codeValue": true
+        }
+      },
+      "apiParameter": "statusId"
+    }
+  }
+}

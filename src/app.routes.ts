@@ -92,6 +92,12 @@ export const appRoutes: Routes = [
                 canMatch: [authCanMatch]
             },
             {
+                path: 'report',
+                data: { breadcrumb: 'Report' },
+                loadChildren: () => import('@/pages/reports/reports.routes').then(m => m.REPORTS_ROUTES),
+                canMatch: [authCanMatch]
+            },
+            {
                 path: 'mobile-app',
                 data: { breadcrumb: 'Mobile App' },
                 loadChildren: () => import('@/pages/mobileApp/mobileApp.routes').then(m => m.MOBILE_APP_ROUTES),
