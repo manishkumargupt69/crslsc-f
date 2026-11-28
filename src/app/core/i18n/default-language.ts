@@ -1191,7 +1191,13 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "selectDemandedBy": "Select Demanded By",
         "selectAssesmentOf": "Select Assessment Of",
         "selectAuditors": "Select Auditors",
-        "enterRatingRemarks": "Enter rating remarks"
+        "enterRatingRemarks": "Enter rating remarks",
+        "enterDisplayName": "Enter Display Name",
+        "enterEmployeeCount": "e.g. 4",
+        "enterAddress1": "e.g. 123 Main St, Apt 4B",
+        "enterAddress2": "e.g. 12 Main St, Apt 4C",
+        "enterGstNo": "e.g. 22AAAAA0000A1Z5",
+        "enterTanNo": "e.g. ABCD12345E"
     },
     "label": {
         "currentLogo": "Current Logo",
@@ -3765,7 +3771,18 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "failedToLoadDetails": "Failed to load details.",
         "failedToSave": "Failed to save record.",
         "failedToUpdate": "Failed to update record.",
-        "clickStarToRate": "Click star to rate"
+        "clickStarToRate": "Click star to rate",
+        "clientNameRequired": "Client name is required.",
+        "displayNameRequired": "Display name is required.",
+        "address1Required": "Address line 1 is required.",
+        "panRequired": "PAN number is required.",
+        "gstRequired": "GST number is required.",
+        "gstInvalidFormat": "GST must be in format: 22AAAAA0000A1Z5",
+        "tanInvalidFormat": "TAN number must be in format: ABCD12345E",
+        "employeeCountInvalid": "Employee count must be a positive number.",
+        "clientSavedSuccess": "Client saved successfully.",
+        "clientUpdatedSuccess": "Client updated successfully.",
+        "failedToLoadClient": "Failed to load client details."
     },
     "meta": {
         "lang": "en",
