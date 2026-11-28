@@ -168,10 +168,11 @@
 
           <section class="audit-form-section audit-upload">
             <div class="audit-section-heading">
-              <h3>{{ activeParam?.question ? '4. ' : '3. ' }}{{ t('label.documentUpload', 'Supporting Documents') }}</h3>
+              <h3>{{ activeParam?.question ? '4. ' : '3. ' }}{{ t('label.documentUpload', 'Supporting Documents') }}
+              </h3>
             </div>
-            <app-simple-document-upload *ngIf="activeParam" [config]="docUploadConfig" [existingFiles]="activeParamFiles"
-              [isReadOnly]="false" (filesChange)="onPopupFilesChange($event)">
+            <app-simple-document-upload *ngIf="activeParam" [config]="docUploadConfig"
+              [existingFiles]="activeParamFiles" [isReadOnly]="false" (filesChange)="onPopupFilesChange($event)">
             </app-simple-document-upload>
           </section>
         </div>
@@ -246,10 +247,12 @@
       <!-- Parameter Navigation Bar -->
       <div class="flex items-center gap-2">
         <button pButton type="button" [label]="t('buttons.previous', 'Previous')" icon="pi pi-chevron-left"
-          class="p-button-outlined p-button-secondary p-button-sm" [disabled]="!hasPreviousParam" (click)="prevParam()">
+          class="p-button-outlined p-button-secondary p-button-sm" [disabled]="!hasPreviousParam || isSaving ||
+          isLoading" (click)="prevParam()">
         </button>
         <button pButton type="button" [label]="t('buttons.next', 'Next')" icon="pi pi-chevron-right" iconPos="right"
-          class="p-button-outlined p-button-secondary p-button-sm" [disabled]="!hasNextParam" (click)="nextParam()">
+          class="p-button-outlined p-button-secondary p-button-sm" [disabled]="!hasNextParam || isSaving || isLoading"
+          (click)="nextParam()">
         </button>
         <span class="text-xs text-surface-500 dark:text-surface-400 font-medium ml-1" *ngIf="parameters.length > 0">
           {{ activeParamIndex + 1 }} / {{ parameters.length }}
