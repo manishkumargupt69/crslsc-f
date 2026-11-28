@@ -10,7 +10,7 @@ export const GLOBAL_ROUTES: Routes = [
   {
     path: 'client/client-form',
     data: { breadcrumb: 'Client Master Form' },
-    loadComponent: () => import('@/shared/master-form.component').then((m) => m.MasterFormComponent),
+    loadComponent: () => import('./client/client-form/client-form.component').then((m) => m.ClientFormComponent),
     canActivate: [FormAccessGuard]
   },
   {

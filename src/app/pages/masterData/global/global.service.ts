@@ -29,6 +29,14 @@ export class GlobalService {
     return this.apiClient.post(CLIENT_ENDPOINTS.GET_ALL, payload);
   }
 
+  addClient(payload: any): Observable<any> {
+    return this.apiClient.post(CLIENT_ENDPOINTS.ADD, payload);
+  }
+
+  getClientDetail(id: string, payload: any = {}): Observable<any> {
+    return this.apiClient.post(`${CLIENT_ENDPOINTS.GET_DETAIL}/${id}`, payload);
+  }
+
   updateClient(id: string, payload: any): Observable<any> {
     return this.apiClient.put(`${CLIENT_ENDPOINTS.UPDATE}/${id}`, payload);
   }

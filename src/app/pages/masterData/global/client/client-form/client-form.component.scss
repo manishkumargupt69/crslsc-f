@@ -1,0 +1,41 @@
+:host {
+  display: block;
+}
+
+.client-form {
+  padding: 0.25rem;
+  padding-bottom: 4.5rem;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.form-error {
+  display: block;
+  margin-top: 0.25rem;
+  color: #dc2626;
+  font-size: 0.785rem;
+}
+
+.dynamic-form-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--topbar-bg);
+  border-top: 1px solid #e5e7eb;
+}
+
+.sticky-actions-left,
+.sticky-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
