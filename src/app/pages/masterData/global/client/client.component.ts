@@ -174,9 +174,11 @@ export class ClientComponent implements OnDestroy {
 
   async addData() {
     this.router.navigate(['/masterData/global/client/client-form'], {
+      queryParams: {
+        moduleName: this.moduleName,
+        componentName: this.componentName
+      },
       info: {
-        master: 'client',
-        initialValue: {},
         returnUrl: this.router.url
       }
     });
@@ -187,21 +189,19 @@ export class ClientComponent implements OnDestroy {
       this.utilityService.showWarn(this.t('errorMessages.selectRowToEdit', 'Please select a row to edit.'));
       return;
     }
-    // Before navigating, resolve your options:
     const selected = Array.isArray(row) ? row[0] : row;
-    const userClientId = this.commonfunctionservice.getCurrentUserClientId();
-    // if (!this.commonfunctionservice.canEditByClientId(selected?.clientId)) {
-    //   this.utilityService.showWarn('You are not allowed to edit this record.');
-    //   return;
-    // }
     this.router.navigate(['/masterData/global/client/client-form'], {
+      queryParams: {
+        id: selected.id,
+        moduleName: this.moduleName,
+        componentName: this.componentName
+      },
       info: {
-        master: 'client',
-        initialValue: selected,
         returnUrl: this.router.url
       }
     });
   }
+
   viewData(row: any) {
     if (!row) {
       this.globalService.getClient(this.buildPayload()).subscribe(response => {
@@ -212,9 +212,13 @@ export class ClientComponent implements OnDestroy {
     }
     const selected = Array.isArray(row) ? row[0] : row;
     this.router.navigate(['/masterData/global/client/client-form'], {
+      queryParams: {
+        id: selected.id,
+        viewOnly: true,
+        moduleName: this.moduleName,
+        componentName: this.componentName
+      },
       info: {
-        master: 'client',
-        initialValue: selected,
         returnUrl: this.router.url,
         viewOnly: true
       }
