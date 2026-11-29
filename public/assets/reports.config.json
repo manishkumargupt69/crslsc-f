@@ -12,17 +12,17 @@
   },
   "categories": [
     {
-      "id": "booking",
-      "label": "Booking Reports",
-      "labelKey": "label.bookingReports",
-      "icon": "calendar-check",
+      "id": "assessment",
+      "label": "Assessment Reports",
+      "labelKey": "label.assessmentReports",
+      "icon": "chart-bar",
       "order": 1,
       "enabled": true,
       "reports": [
         {
-          "id": "booking-register",
-          "name": "Booking Register",
-          "nameKey": "label.bookingRegister",
+          "id": "lsp-assessment",
+          "name": "LSP Assessment Report",
+          "nameKey": "label.lspAssessmentReport",
           "icon": "file-text",
           "enabled": true,
           "order": 1,
@@ -36,221 +36,46 @@
               "collapsible": false,
               "filters": [
                 {
-                  "key": "customerId",
-                  "order": 1
-                },
-                {
-                  "key": "billingPartyId",
-                  "order": 2
-                },
-                {
                   "key": "dateFrom",
-                  "order": 3,
-                  "required": false
+                  "order": 1,
+                  "required": false,
+                  "apiParameter": "fromDate"
                 },
                 {
                   "key": "dateTo",
-                  "order": 4,
-                  "required": false
+                  "order": 2,
+                  "required": false,
+                  "apiParameter": "toDate"
                 }
               ]
             }
           ],
           "api": {
             "method": "POST",
-            "endpoint": "BOOKING_ENDPOINTS.GET_ALL",
+            "endpoint": "ASSESSMENT_ENDPOINTS.LSP_REPORT",
             "responseType": "json",
-            "requestMapping": "filters",
-            "defaultPayload": {
-              "page": 1,
-              "limit": 25
-            },
-            "include": {
-              "customer": {
-                "select": {
-                  "nameCode": true
-                }
+            "formatMapping": {
+              "xlsx": {
+                "format": "Excel"
               },
-              "billingParty": {
-                "select": {
-                  "nameCode": true
-                }
+              "excel": {
+                "format": "Essxcel"
               },
-              "serviceNetwork": {
-                "select": {
-                  "name": true
-                }
+              "pdf": {
+                "format": "pdf"
               },
-              "vehicleType": {
-                "select": {
-                  "vehicleType": true
-                }
-              },
-              "shipmentDetails": {
-                "select": {
-                  "ghuName": true,
-                  "ghuDescription": true,
-                  "quantity": true,
-                  "goodsValue": true,
-                  "weight": true
-                }
-              },
-              "invoice": {
-                "select": {
-                  "invoiceNumber": true,
-                  "invoiceDate": true,
-                  "value": true,
-                  "eWaybill": true
-                }
-              },
-              "Charge": {
-                "select": {
-                  "chargeName": true,
-                  "isAutoPopulated": true,
-                  "chargeRate": true,
-                  "chargeValue": true,
-                  "taxRate": true,
-                  "taxValue": true,
-                  "totalAmount": true
-                }
-              },
-              "instructions": {
-                "select": {
-                  "instructionName": true,
-                  "isAutoPopulated": true,
-                  "instructionType": true,
-                  "description": true
-                }
-              },
-              "articles": {
-                "select": {
-                  "articleName": true,
-                  "quantity": true,
-                  "unitPrice": true,
-                  "totalPrice": true
-                }
-              },
-              "brStatus": {
-                "select": {
-                  "codeValue": true
-                }
-              },
-              "riskCover": {
-                "select": {
-                  "codeValue": true
-                }
-              },
-              "bookingBranch": {
-                "select": {
-                  "branchName": true
-                }
-              },
-              "servingBranch": {
-                "select": {
-                  "branchName": true
-                }
-              },
-              "deliveryBranch": {
-                "select": {
-                  "branchName": true
-                }
-              },
-              "customerContract": {
-                "select": {
-                  "contractName": true
-                }
-              },
-              "transportServiceType": {
-                "select": {
-                  "serviceName": {
-                    "select": {
-                      "nameCode": true
-                    }
-                  }
-                }
-              },
-              "transportSubService": {
-                "select": {
-                  "subService": {
-                    "select": {
-                      "name": true,
-                      "id": true
-                    }
-                  }
-                }
+              "csv": {
+                "format": "csv"
               }
             }
           },
           "result": {
             "action": "download",
-            "filename": "booking-register",
+            "filename": "lsp-assessment-report",
             "showPreview": true
           }
         }
       ]
-    },
-    {
-      "id": "cn",
-      "label": "CN Reports",
-      "labelKey": "label.cnReports",
-      "icon": "package",
-      "order": 2,
-      "enabled": true,
-      "reports": []
-    },
-    {
-      "id": "trip",
-      "label": "Trip Reports",
-      "labelKey": "label.tripReports",
-      "icon": "route",
-      "order": 3,
-      "enabled": true,
-      "reports": []
-    },
-    {
-      "id": "vehicle",
-      "label": "Vehicle Reports",
-      "labelKey": "label.vehicleReports",
-      "icon": "truck",
-      "order": 4,
-      "enabled": true,
-      "reports": []
-    },
-    {
-      "id": "driver",
-      "label": "Driver Reports",
-      "labelKey": "label.driverReports",
-      "icon": "users",
-      "order": 5,
-      "enabled": true,
-      "reports": []
-    },
-    {
-      "id": "warehouse",
-      "label": "Warehouse Reports",
-      "labelKey": "label.warehouseReports",
-      "icon": "warehouse",
-      "order": 6,
-      "enabled": true,
-      "reports": []
-    },
-    {
-      "id": "tracking",
-      "label": "Tracking Reports",
-      "labelKey": "label.trackingReports",
-      "icon": "map-pin",
-      "order": 7,
-      "enabled": true,
-      "reports": []
-    },
-    {
-      "id": "accounting",
-      "label": "Accounting Reports",
-      "labelKey": "label.accountingReports",
-      "icon": "calculator",
-      "order": 8,
-      "enabled": true,
-      "reports": []
     }
   ]
 }
