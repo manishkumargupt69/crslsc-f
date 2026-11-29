@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 import { ApiClientService } from '@/core/api/api-client.service';
-import { BOOKING_ENDPOINTS } from '@/apiEndPoint';
+import { ASSESMENT_REQUEST_ENDPOINTS, BOOKING_ENDPOINTS } from '@/apiEndPoint';
 import { ReportDef } from '../models/reports.models';
 import { flattenFilters, isSafeEndpoint, isUnresolvedEndpoint, toYmd } from '../models/reports.util';
 
@@ -15,8 +15,7 @@ export interface GeneratedReport {
 }
 
 const REPORT_ENDPOINTS: Record<string, string> = {
-  'BOOKING_ENDPOINTS.GET_ALL': BOOKING_ENDPOINTS.GET_ALL,
-  'booking/search-booking': BOOKING_ENDPOINTS.GET_ALL,
+  'ASSESSMENT_ENDPOINTS.LSP_REPORT': ASSESMENT_REQUEST_ENDPOINTS.LSP_REPORT,
 };
 
 function resolveEndpoint(endpoint: string): string {
@@ -107,15 +106,15 @@ export class ReportExecutionService {
           return of({ blob: res, filename });
         }
 
-        // JSON response with data.url
-        if (res.status === 'success' || res.data?.url || res.url) {
-          const fileUrl = res.data?.url ?? res.url;
+        // JSON response with data.fileUrl / data.url
+        const fileUrl = res.data?.fileUrl ?? res.data?.url ?? res.fileUrl ?? res.url;
+        if (res.status === 'success' || fileUrl) {
           if (!fileUrl) {
             return throwError(() => new Error(res.message || 'Report generated but no download URL returned.'));
           }
           return of({
             url: fileUrl,
-            filename,
+            filename: res.data?.fileName ?? res.fileName ?? filename,
             message: res.message,
             totalRecords: res.data?.totalRecords,
           });

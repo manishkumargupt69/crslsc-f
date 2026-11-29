@@ -1530,7 +1530,8 @@ export const ASSESMENT_REQUEST_ENDPOINTS = {
     DELETE: 'assessment/delete-assessment',
     GET_ALL: 'assessment/search-assessment',
     ASSIGN_AUDITOR: 'assessment/assign-auditor',
-    AUDIT_PARAMETERS: 'assessment/audit-parameters'
+    AUDIT_PARAMETERS: 'assessment/audit-parameters',
+    LSP_REPORT: 'assessment/reports/lsp-assessment'
 };
 export const PRODUCT_ENDPOINTS = {
     ADD: 'product/add-product',
