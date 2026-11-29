@@ -1688,6 +1688,8 @@ export const DEFAULT_LANGUAGE: LanguageDictionary =
         "legBehaviour": "Leg Behaviour",
         "createdBy": "Created By",
         "createdAt": "Created At",
+        "assessmentReports": "Assessment Reports",
+        "lspAssessmentReport": "LSP Assessment Report",
         "allocatedBy": "Allocated By",
         "allocatedAt": "Allocated At",
         "allocationDetails": "Allocation Details",
