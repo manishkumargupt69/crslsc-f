@@ -158,6 +158,25 @@
         </small>
       </div>
 
+      <!-- Created By (Read-only in Edit & View mode) -->
+      <div *ngIf="!isAddMode" class="form-field flex flex-col gap-1 w-full">
+        <label for="createdBy" class="font-semibold text-sm text-gray-700">
+          {{ t('label.createdBy', 'Created By') }}
+        </label>
+        <input id="createdBy" pInputText [value]="initialLoadedData?.createdBy || '—'" [readonly]="true"
+          [disabled]="true" class="w-full" />
+      </div>
+
+      <!-- Created At (Read-only in Edit & View mode) -->
+      <div *ngIf="!isAddMode" class="form-field flex flex-col gap-1 w-full">
+        <label for="createdAt" class="font-semibold text-sm text-gray-700">
+          {{ t('label.createdAt', 'Created At') }}
+        </label>
+        <input id="createdAt" pInputText
+          [value]="initialLoadedData?.createdAt ? (initialLoadedData.createdAt | date:'dd-MM-yyyy, hh:mm a') : '—'"
+          [readonly]="true" [disabled]="true" class="w-full" />
+      </div>
+
     </div>
   </div>
 
