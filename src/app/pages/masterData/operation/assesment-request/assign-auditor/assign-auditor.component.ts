@@ -49,7 +49,7 @@ export class AssignAuditorComponent implements OnChanges, OnDestroy {
     "filters": {
       "isActive": true,
       "userCompany.userRole.role.roleName": {
-        "in": ["Audit"]
+        "in": ["LSP Assessor"]
       }
     }
   };
