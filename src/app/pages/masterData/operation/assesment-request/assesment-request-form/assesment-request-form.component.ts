@@ -6,6 +6,7 @@ import { Subject, takeUntil, combineLatest, forkJoin, of, Observable } from 'rxj
 import { map, catchError, tap } from 'rxjs/operators';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
+import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
@@ -34,6 +35,7 @@ import { AdminService } from '@/pages/masterData/admin/admin.service';
     CommonModule,
     ReactiveFormsModule,
     DatePickerModule,
+    InputTextModule,
     ButtonModule,
     TooltipModule,
     ConfirmDialogModule,
