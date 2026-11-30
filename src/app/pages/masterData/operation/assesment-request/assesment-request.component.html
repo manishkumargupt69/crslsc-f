@@ -8,7 +8,9 @@
   [button1Label]="t('buttons.assignAuditor', 'Assign Auditor')" [button1Icon]="'pi pi-user-plus'"
   [button1Tooltip]="t('tooltips.assignAuditor', 'Assign Auditor')" (button1Function)="assignAuditor($event)"
   [button2Show]="true" [button2Label]="t('buttons.audit', 'Audit')" [button2Icon]="'pi pi-clipboard'"
-  [button2Tooltip]="t('tooltips.audit', 'Audit')" (button2Function)="openAuditDialog($event)">
+  [button2Tooltip]="t('tooltips.audit', 'Audit')" (button2Function)="openAuditDialog($event)"
+  [button3Show]="true" [button3Label]="t('buttons.summary', 'Summary')" [button3Icon]="'pi pi-chart-bar'"
+  [button3Tooltip]="t('tooltips.viewAssessmentSummary', 'View Assessment Summary')" (button3Function)="openSummary($event)">
 </app-master-list>
 
 <p-confirmDialog></p-confirmDialog>
@@ -27,3 +29,9 @@
   [assessment]="selectedAssessment"
   (saved)="onAuditSaved()">
 </app-assessment-audit>
+
+<!-- Standalone Assessment Summary Dialog Component -->
+<app-assessment-summary
+  [(visible)]="summaryDialogVisible"
+  [assessmentId]="selectedAssessmentIdForSummary">
+</app-assessment-summary>

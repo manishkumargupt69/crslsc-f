@@ -1,0 +1,292 @@
+<p-dialog [visible]="visible()" (visibleChange)="visible.set($event)" [modal]="true"
+  [style]="{ width: '92vw', maxWidth: '1320px' }" [breakpoints]="{ '960px': '96vw', '640px': '100vw' }"
+  [closable]="true" [draggable]="false" [resizable]="false" [dismissableMask]="true" [maximizable]="true"
+  styleClass="assessment-summary-dialog" (onHide)="closeDialog()">
+
+  <ng-template pTemplate="header">
+    <div class="summary-header__title-row">
+      <h2 class="summary-title">{{ t('label.assessmentSummary', 'Assessment Summary') }}</h2>
+      @if (assessment()?.assessmentNo; as assessmentNo) {
+      <span class="assessment-no-pill">{{ assessmentNo }}</span>
+      }
+      @if (assessment()?.status; as status) {
+      <p-tag [value]="status" [severity]="getStatusSeverity(status)"></p-tag>
+      }
+    </div>
+  </ng-template>
+
+  <div class="assessment-summary">
+    @if (loading()) {
+    <div class="summary-card summary-state" role="status">
+      <p-progressSpinner styleClass="w-8 h-8" strokeWidth="4"></p-progressSpinner>
+      <span class="summary-state__text">{{ t('common.loading', 'Loading...') }}</span>
+    </div>
+    } @else if (loadFailed()) {
+    <div class="summary-card summary-state summary-state--error" role="alert">
+      <i class="pi pi-exclamation-circle summary-state__error-icon"></i>
+      <p class="summary-state__text">{{ t('errorMessages.failedToLoadDetails', 'Failed to load details.') }}</p>
+    </div>
+    } @else {
+    @if (assessment(); as data) {
+    <!-- First Card: Compact KPI Strip -->
+    <div class="summary-card summary-hero-card">
+      <div class="summary-kpi-grid">
+        <div class="kpi-tile">
+          <span class="kpi-tile__icon kpi-tile__icon--slate"><i class="pi pi-list"></i></span>
+          <div class="kpi-tile__content">
+            <span class="kpi-tile__label">{{ t('label.totalParameters', 'Total Parameters') }}</span>
+            <span class="kpi-tile__value">{{ totalParameters() }}</span>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <span class="kpi-tile__icon kpi-tile__icon--green"><i class="pi pi-check-circle"></i></span>
+          <div class="kpi-tile__content">
+            <span class="kpi-tile__label">{{ t('label.auditedParameters', 'Audited') }}</span>
+            <span class="kpi-tile__value kpi-tile__value--green">{{ auditedCount() }}</span>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <span class="kpi-tile__icon kpi-tile__icon--amber"><i class="pi pi-clock"></i></span>
+          <div class="kpi-tile__content">
+            <span class="kpi-tile__label">{{ t('label.pendingParameters', 'Pending') }}</span>
+            <span class="kpi-tile__value kpi-tile__value--amber">{{ pendingCount() }}</span>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <span class="kpi-tile__icon kpi-tile__icon--blue"><i class="pi pi-star-fill"></i></span>
+          <div class="kpi-tile__content">
+            <span class="kpi-tile__label">{{ t('label.averageRating', 'Average Rating') }}</span>
+            <div class="kpi-tile__value-row">
+              <span class="kpi-tile__value kpi-tile__value--blue">
+                {{ averageRating() !== null ? (averageRating() + ' / 10') : '—' }}
+              </span>
+              <span class="kpi-tile__sub">({{ ratedParameters().length }}/{{ totalParameters() }})</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-tile kpi-tile--progress">
+          <div class="kpi-tile__progress-head">
+            <span class="kpi-tile__label">{{ t('label.completionRate', 'Completion') }}</span>
+            <span class="kpi-tile__percent">{{ completionPercent() }}%</span>
+          </div>
+          <div class="kpi-progress-track">
+            <div class="kpi-progress-fill" [style.width.%]="completionPercent()"></div>
+          </div>
+          <div class="summary-header__docs">
+            <i class="pi pi-paperclip"></i>
+            <span>{{ t('label.documents', 'Documents') }}: <strong>{{ totalDocuments() }}</strong></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Second Card: Compact Overview + Assigned Auditors -->
+    <div class="summary-second-row">
+      <div class="summary-card">
+        <div class="summary-section-header">
+          <i class="pi pi-info-circle"></i>
+          <h3>{{ t('label.assessmentOverview', 'Assessment Overview') }}</h3>
+        </div>
+
+        <div class="overview-grid">
+          <div class="overview-item">
+            <span class="overview-item__label">{{ t('label.assesmentOf', 'Assessment Of') }}</span>
+            <span class="overview-item__value">{{ data.assesmentOf?.companyName || '—' }}</span>
+          </div>
+          <div class="overview-item">
+            <span class="overview-item__label">{{ t('label.demandedBy', 'Demanded By') }}</span>
+            <span class="overview-item__value">{{ data.demandedBy?.companyName || '—' }}</span>
+          </div>
+          <div class="overview-item">
+            <span class="overview-item__label">{{ t('label.service', 'Service') }}</span>
+            <span class="overview-item__value">
+              {{ data.service?.nameCode || '—' }}
+              @if (data.subService?.name; as subServiceName) {
+              <span class="overview-item__sub">({{ subServiceName }})</span>
+              }
+            </span>
+          </div>
+          <div class="overview-item">
+            <span class="overview-item__label">{{ t('label.domains', 'Domain') }}</span>
+            <span class="overview-item__value">{{ data.domain?.codeValue || '—' }}</span>
+          </div>
+          <div class="overview-item">
+            <span class="overview-item__label">{{ t('label.geoType', 'Geo Type') }} / {{ t('label.geoName', 'Geo Name')
+              }}</span>
+            <span class="overview-item__value">
+              {{ data.geoType?.codeValue || '—' }}@if (data.geoName) {<span> - {{ data.geoName }}</span>}
+            </span>
+          </div>
+          <div class="overview-item">
+            <span class="overview-item__label">{{ t('label.toBeCompletedBy', 'To Be Completed By') }}</span>
+            <span class="overview-item__value">
+              {{ data.toBeCompletedBy ? (toDateValue(data.toBeCompletedBy) | date:'dd-MM-yyyy') : '—' }}
+            </span>
+          </div>
+          <div class="overview-item">
+            <span class="overview-item__label">{{ t('label.createdBy', 'Created By') }}</span>
+            <span class="overview-item__value">
+              {{ data.createdBy || '—' }}
+              @if (data.createdByRole) {
+              <span class="overview-item__sub">({{ data.createdByRole }})</span>
+              }
+            </span>
+          </div>
+          <div class="overview-item">
+            <span class="overview-item__label">{{ t('label.createdAt', 'Created At') }}</span>
+            <span class="overview-item__value">
+              {{ data.createdAt ? (toDateValue(data.createdAt) | date:'dd-MM-yyyy, hh:mm a') : '—' }}
+            </span>
+          </div>
+        </div>
+
+        @if (data.remarks) {
+        <div class="overview-remarks">
+          <span class="overview-item__label">{{ t('label.remarks', 'Remarks') }}:</span>
+          <span class="overview-remarks__text">{{ data.remarks }}</span>
+        </div>
+        }
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-section-header">
+          <i class="pi pi-users"></i>
+          <h3>{{ t('label.auditors', 'Auditors') }} ({{ auditors().length }})</h3>
+        </div>
+        @if (auditors().length) {
+        <div class="auditor-list">
+          @for (item of auditors(); track $index) {
+          <div class="auditor-item">
+            <div class="auditor-avatar" aria-hidden="true">{{ item.initials }}</div>
+            <div class="auditor-body">
+              <div class="auditor-top">
+                <span class="auditor-name">{{ item.name || '—' }}</span>
+                @if (item.role) {
+                <p-tag [value]="item.role" severity="info"></p-tag>
+                }
+              </div>
+              @if (item.email || item.mobile) {
+              <div class="auditor-meta">
+                {{ item.email }}
+                @if (item.mobile) {
+                <span>@if (item.email) {• }{{ item.mobile }}</span>
+                }
+              </div>
+              }
+              @if (item.assignedAt) {
+              <div class="auditor-date">
+                {{ t('label.assignedAt', 'Assigned At') }}: {{ item.assignedAt | date:'dd-MM-yyyy, hh:mm a' }}
+              </div>
+              }
+            </div>
+          </div>
+          }
+        </div>
+        } @else {
+        <p class="empty-note">{{ t('common.noDataFound', 'No data found') }}</p>
+        }
+      </div>
+    </div>
+
+    <!-- Parameter-wise Detailed Results -->
+    <div class="summary-card">
+      <div class="parameter-toolbar">
+        <div class="summary-section-header summary-section-header--compact">
+          <i class="pi pi-list-check"></i>
+          <h3>{{ t('label.parameterDetails', 'Parameter-wise Results') }} ({{ filteredParameters().length }})</h3>
+        </div>
+        <div class="parameter-toolbar__controls">
+          <div class="filter-pills">
+            @for (btn of filterButtons(); track btn.key) {
+            <button pButton type="button" size="small" [severity]="btn.severity" [outlined]="statusFilter() !== btn.key"
+              [attr.aria-pressed]="statusFilter() === btn.key" [label]="btn.label" (click)="setStatusFilter(btn.key)">
+            </button>
+            }
+          </div>
+          <input pInputText type="text" class="p-inputtext-sm search-input" [ngModel]="searchText()"
+            (ngModelChange)="setSearchText($event)" [placeholder]="t('placeholder.search', 'Search...')"
+            [attr.aria-label]="t('placeholder.search', 'Search...')" />
+        </div>
+      </div>
+
+      <p-table [value]="filteredParameters()" [paginator]="filteredParameters().length > 10" [rows]="10"
+        [first]="firstRow()" (onPage)="firstRow.set($event.first)" [rowsPerPageOptions]="[10, 25, 50]"
+        styleClass="p-datatable-sm p-datatable-gridlines summary-results-table" [scrollable]="true" scrollHeight="340px"
+        [tableStyle]="{ 'min-width': '1200px' }">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 3rem">#</th>
+            <th>{{ t('label.parameterCode', 'Parameter Code') }}</th>
+            <th>{{ t('label.mainParameter', 'Main Parameter') }}</th>
+            <th>{{ t('label.subParameter', 'Sub Parameter') }}</th>
+            <th>{{ t('label.question', 'Question') }}</th>
+            <th class="text-center">{{ t('label.status', 'Status') }}</th>
+            <th class="text-center">{{ t('label.rating', 'Rating') }}</th>
+            <th>{{ t('label.answer', 'Answer') }}</th>
+            <th>{{ t('label.remarks', 'Remarks') }}</th>
+            <th>{{ t('label.documents', 'Documents') }}</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-param let-rowIndex="rowIndex">
+          <tr>
+            <td class="text-center">{{ rowIndex + 1 }}</td>
+            <td><span class="param-code-badge">{{ param.parameterCode || '—' }}</span></td>
+            <td><ng-container
+                *ngTemplateOutlet="scrollCellTpl; context: { $implicit: param.mainParameter?.codeValue }"></ng-container>
+            </td>
+            <td><ng-container
+                *ngTemplateOutlet="scrollCellTpl; context: { $implicit: param.subParameter }"></ng-container></td>
+            <td><ng-container *ngTemplateOutlet="scrollCellTpl; context: { $implicit: param.questions }"></ng-container>
+            </td>
+            <td class="text-center">
+              <p-tag [value]="param.statusLabel" [severity]="getStatusSeverity(param.statusLabel)"></p-tag>
+            </td>
+            <td class="text-center">
+              <span class="rating-pill" [ngClass]="param.ratingClass">
+                {{ param.ratingValue !== null ? (param.ratingValue + ' / 10') : '—' }}
+              </span>
+            </td>
+            <td><ng-container *ngTemplateOutlet="scrollCellTpl; context: { $implicit: param.answer }"></ng-container>
+            </td>
+            <td><ng-container *ngTemplateOutlet="scrollCellTpl; context: { $implicit: param.remarks }"></ng-container>
+            </td>
+            <td>
+              @if (param.documentLinks.length) {
+              <div class="doc-list-inline">
+                @for (doc of param.documentLinks; track $index) {
+                <a [href]="doc.url" target="_blank" rel="noopener noreferrer" class="doc-link" [pTooltip]="doc.name"
+                  tooltipPosition="top">
+                  <i class="pi pi-paperclip"></i>
+                  <span class="doc-link__name">{{ doc.name }}</span>
+                </a>
+                }
+              </div>
+              } @else {
+              <span class="muted-dash">—</span>
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="10" class="text-center empty-row">
+              {{ t('common.noDataFound', 'No data found') }}
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <ng-template #scrollCellTpl let-text>
+        <div class="scroll-cell" (wheel)="onCellWheel($event)" [pTooltip]="text || ''" tooltipPosition="top">
+          {{ text || '—' }}
+        </div>
+      </ng-template>
+    </div>
+    }
+    }
+  </div>
+</p-dialog>
