@@ -360,7 +360,7 @@ export class HtmlTooltipComponent {
                         [button3Enable]="button3Enable"
                         (button3Function)="button3Function.emit(selectedRow)"
                         [button4Show]="(tableKey === 'SUPPORT-TICKET' || tableKey === 'TRIP' || tableKey === 'TRIP-ADVANCE-DISBURSE' || tableKey === 'MECHANIC-WORK' || tableKey === 'CLIENT' || tableKey === 'TRIPSHEET' || tableKey === 'CONSIGNMENT-NOTE' || 
-                        tableKey === 'BOOKING-REQUEST' || tableKey === 'ASSESSMENT-REQUEST') && button4Show"
+                        tableKey === 'BOOKING-REQUEST') && button4Show"
                         [button4Label]="button4Label"
                         [button4Icon]="button4Icon"
                         [button4Tooltip]="button4Tooltip"
