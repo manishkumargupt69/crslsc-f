@@ -9,7 +9,7 @@
           <span *ngIf="isFieldRequired('assesmentOfId')" class="text-red-500 font-bold ml-0.5">*</span>
         </label>
         <app-lazy-dropdown id="assesmentOfId" formControlName="assesmentOfId" [endpoint]="shipperEndpoint"
-          [payload]="shipperPayload" optionLabel="companyName" optionValue="id" labelField="companyName"
+          [payload]="assessmenmtOfPayload" optionLabel="companyName" optionValue="id" labelField="companyName"
           [selectedOptionData]="selectedAssesmentOfData" (optionSelect)="onAssesmentOfSelect($event)"
           [placeholder]="t('placeholder.selectAssesmentOf', 'Select Assessment Of')" [disabled]="viewOnly"
           class="w-full">
@@ -27,7 +27,7 @@
           <span *ngIf="isFieldRequired('demandedById')" class="text-red-500 font-bold ml-0.5">*</span>
         </label>
         <app-lazy-dropdown id="demandedById" formControlName="demandedById" [endpoint]="shipperEndpoint"
-          [payload]="shipperPayload" optionLabel="companyName" optionValue="id" labelField="companyName"
+          [payload]="demandedByPayload" optionLabel="companyName" optionValue="id" labelField="companyName"
           [selectedOptionData]="selectedDemandedByData" (optionSelect)="onDemandedBySelect($event)"
           [placeholder]="t('placeholder.selectDemandedBy', 'Select Demanded By')" [disabled]="viewOnly" class="w-full">
         </app-lazy-dropdown>

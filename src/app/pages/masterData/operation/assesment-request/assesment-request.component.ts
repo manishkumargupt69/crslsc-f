@@ -14,6 +14,7 @@ import { TranslationService } from '@/core/i18n/translation.service';
 import { OperationService } from '../operation.service';
 import { AssessmentAuditComponent } from './assessment-audit/assessment-audit.component';
 import { AssignAuditorComponent } from './assign-auditor/assign-auditor.component';
+import { AssessmentSummaryComponent } from './assessment-summary/assessment-summary.component';
 
 @Component({
   selector: 'app-assesment-request',
@@ -24,7 +25,8 @@ import { AssignAuditorComponent } from './assign-auditor/assign-auditor.componen
     MasterListComponent,
     ConfirmDialogModule,
     AssessmentAuditComponent,
-    AssignAuditorComponent
+    AssignAuditorComponent,
+    AssessmentSummaryComponent
   ],
   templateUrl: './assesment-request.component.html',
   styleUrl: './assesment-request.component.scss',
@@ -46,6 +48,8 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
   selectedAssessment: any = null;
   assignAuditorDialogVisible = false;
   selectedAssessmentForAssign: any = null;
+  summaryDialogVisible = false;
+  selectedAssessmentIdForSummary: string | null = null;
 
   rowData: any[] = [];
   totalItems: number = 0;
@@ -288,6 +292,20 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
 
   onAuditSaved(): void {
     this.getData(this.lastPayload);
+  }
+
+  openSummary(row?: any): void {
+    const target = row || (this.lastSelectedRows.length > 0 ? this.lastSelectedRows[0] : null);
+    const selected = Array.isArray(target) ? target[0] : target;
+    if (!selected?.id) {
+      this.utilityService.showWarn(
+        this.t('errorMessages.selectRowToViewSummary', 'Please select a row to view summary.')
+      );
+      return;
+    }
+
+    this.selectedAssessmentIdForSummary = selected.id;
+    this.summaryDialogVisible = true;
   }
 
   ngOnDestroy(): void {
