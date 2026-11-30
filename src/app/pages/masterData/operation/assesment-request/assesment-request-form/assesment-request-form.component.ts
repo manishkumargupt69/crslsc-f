@@ -133,7 +133,17 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     };
   }
 
-  readonly shipperPayload = {
+  readonly assessmenmtOfPayload = {
+    sortBy: 'companyName',
+    sortOrder: 'asc',
+    filters: {
+      shipperType: {
+        codeValue: { not: 'Shipper' }
+      }
+    }
+  };
+
+  readonly demandedByPayload = {
     sortBy: 'companyName',
     sortOrder: 'asc'
   };
@@ -289,41 +299,41 @@ export class AssesmentRequestFormComponent implements OnInit, AfterViewInit, OnD
     const subServiceReq = cachedSubServiceId
       ? of(cachedSubServiceId)
       : this.operationService.getSubService({
-          filters: {
-            name: 'All',
-            ...(serviceId ? { serviceMasterId: serviceId } : {})
-          },
-          select: { id: true, name: true }
-        }).pipe(
-          map((res: any) => {
-            const list = res?.data?.data || res?.data || [];
-            return (Array.isArray(list) && list.length ? list[0]?.id : null) || null;
-          }),
-          tap((id: string | null) => {
-            if (id && serviceId) {
-              this.allSubServiceIdByService.set(serviceId, id);
-            }
-          }),
-          catchError(() => of(null))
-        );
+        filters: {
+          name: 'All',
+          ...(serviceId ? { serviceMasterId: serviceId } : {})
+        },
+        select: { id: true, name: true }
+      }).pipe(
+        map((res: any) => {
+          const list = res?.data?.data || res?.data || [];
+          return (Array.isArray(list) && list.length ? list[0]?.id : null) || null;
+        }),
+        tap((id: string | null) => {
+          if (id && serviceId) {
+            this.allSubServiceIdByService.set(serviceId, id);
+          }
+        }),
+        catchError(() => of(null))
+      );
 
     const domainReq = this.allDomainId
       ? of(this.allDomainId)
       : this.globalService.getQuickCode({
-          filters: { codeType: 'DomainType', codeValue: 'All' },
-          select: { id: true, codeValue: true }
-        }).pipe(
-          map((res: any) => {
-            const list = res?.data?.data || res?.data || [];
-            return (Array.isArray(list) && list.length ? list[0]?.id : null) || null;
-          }),
-          tap((id: string | null) => {
-            if (id) {
-              this.allDomainId = id;
-            }
-          }),
-          catchError(() => of(null))
-        );
+        filters: { codeType: 'DomainType', codeValue: 'All' },
+        select: { id: true, codeValue: true }
+      }).pipe(
+        map((res: any) => {
+          const list = res?.data?.data || res?.data || [];
+          return (Array.isArray(list) && list.length ? list[0]?.id : null) || null;
+        }),
+        tap((id: string | null) => {
+          if (id) {
+            this.allDomainId = id;
+          }
+        }),
+        catchError(() => of(null))
+      );
 
     return forkJoin({ allSubServiceId: subServiceReq, allDomainId: domainReq });
   }
