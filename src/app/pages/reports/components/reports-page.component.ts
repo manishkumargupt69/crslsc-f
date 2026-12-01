@@ -12,6 +12,7 @@ import { ReportsStore } from '../services/reports.store';
 import { DynamicFilterFormComponent } from './dynamic-filter-form.component';
 import { ReportCategoryNavComponent } from './report-category-nav.component';
 import { ReportListComponent } from './report-list.component';
+import { ShipperReportPanelComponent } from './shipper-report-panel.component';
 
 @Component({
   selector: 'rpt-reports-page',
@@ -27,6 +28,7 @@ import { ReportListComponent } from './report-list.component';
     ReportCategoryNavComponent,
     ReportListComponent,
     DynamicFilterFormComponent,
+    ShipperReportPanelComponent,
   ],
   providers: [ReportsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -160,7 +162,11 @@ import { ReportListComponent } from './report-list.component';
                     <!-- Dynamic Filter Form -->
                     @if (store.form(); as form) {
                       <div class="bg-white p-2.5 rounded-md border border-slate-200 shadow-2xs">
-                        <rpt-filter-form [report]="report" [form]="form" [hidden]="store.hiddenKeys()" [isDynamic]="isFullPage()" />
+                        @if (report.id === 'shipper-report') {
+                          <rpt-shipper-report-panel [report]="report" [form]="form" />
+                        } @else {
+                          <rpt-filter-form [report]="report" [form]="form" [hidden]="store.hiddenKeys()" [isDynamic]="isFullPage()" />
+                        }
                       </div>
                     }
                   } @else {

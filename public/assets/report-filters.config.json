@@ -114,7 +114,7 @@
       "placeholderKey": "placeholder.enterWeightage",
       "required": false,
       "order": 1,
-      "defaultValue": 0,
+      "defaultValue": 40,
       "min": 0,
       "max": 100,
       "apiParameter": "weightages.statutoryBharat"
@@ -128,7 +128,7 @@
       "placeholderKey": "placeholder.enterWeightage",
       "required": false,
       "order": 2,
-      "defaultValue": 0,
+      "defaultValue": 25,
       "min": 0,
       "max": 100,
       "apiParameter": "weightages.sectorMandatory"
@@ -156,7 +156,7 @@
       "placeholderKey": "placeholder.enterWeightage",
       "required": false,
       "order": 4,
-      "defaultValue": 0,
+      "defaultValue": 20,
       "min": 0,
       "max": 100,
       "apiParameter": "weightages.sectorPreferred"
@@ -170,7 +170,7 @@
       "placeholderKey": "placeholder.enterWeightage",
       "required": false,
       "order": 5,
-      "defaultValue": 0,
+      "defaultValue": 15,
       "min": 0,
       "max": 100,
       "apiParameter": "weightages.clientSpecific"
