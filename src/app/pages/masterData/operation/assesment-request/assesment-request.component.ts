@@ -150,23 +150,7 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
         domain: { select: { id: true, codeValue: true } },
         location: { select: { id: true, nameCode: true } },
         geoType: { select: { id: true, codeValue: true } },
-        auditors: { include: { auditor: { select: { id: true, nameCode: true } } } },
-        parameters: {
-          include: {
-            mainParameter: { select: { codeValue: true } },
-            parameterType: { select: { codeValue: true } },
-            domain: { select: { codeValue: true } },
-            apiSource: { select: { codeValue: true } },
-            country: { select: { nameCode: true } },
-            state: { select: { nameCode: true } },
-            responseType: { select: { codeValue: true } },
-            service: { select: { nameCode: true } },
-            subService: { select: { name: true } },
-            overallGroupingValue: { select: { codeValue: true } },
-            specialCommodityValue: { select: { codeValue: true } },
-            productCategory: { select: { codeValue: true } }
-          }
-        }
+        auditors: { include: { auditor: { select: { id: true, nameCode: true } } } }
       }
     };
   }
