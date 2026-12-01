@@ -131,8 +131,6 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
       { label: this.t('label.mandatory', 'Mandatory'), value: param.mandatory },
       { label: this.t('label.apiSource', 'API Source'), value: this.getRelationName(param.apiSource) },
       { label: this.t('label.apiUrl', 'API URL'), value: param.apiUrl },
-      { label: this.t('label.responseType', 'Response Type'), value: this.getRelationName(param.responseType) },
-      { label: this.t('label.responseOptions', 'Response Options'), value: this.parseStringList(param.responseOptions).join(', ') },
       { label: this.t('label.service', 'Service'), value: this.getRelationName(param.service, 'nameCode') },
       { label: this.t('label.subService', 'Sub Service'), value: this.getRelationName(param.subService, 'name') },
       { label: this.t('label.auditTaskApplicable', 'Audit Task Applicable'), value: param.auditTaskApplicable },
