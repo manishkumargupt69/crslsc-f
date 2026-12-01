@@ -1,15 +1,16 @@
 import { Component, ViewEncapsulation, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UtilityService } from '../../../../layout/service/utility.service';
 import { MasterListComponent } from '@/shared/master-list.component';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DialogModule } from 'primeng/dialog';
+import { ButtonModule } from 'primeng/button';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { ConfirmationService } from 'primeng/api';
-import { MasterFormEventsService } from '@/shared/services/master-form-events.service';
-import { MasterFieldConfigService } from '@/shared/services/master-field-config.service';
 import { Subject, takeUntil } from 'rxjs';
 import { RoleManagementService } from '@/shared/services/role-management.service';
-import { CommonFunctionService } from '@/shared/services/common-function.service';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { OperationService } from '../operation.service';
 import { AssessmentAuditComponent } from './assessment-audit/assessment-audit.component';
@@ -22,8 +23,12 @@ import { AssessmentSummaryComponent } from './assessment-summary/assessment-summ
   providers: [ConfirmationService],
   imports: [
     CommonModule,
+    FormsModule,
     MasterListComponent,
     ConfirmDialogModule,
+    DialogModule,
+    ButtonModule,
+    MultiSelectModule,
     AssessmentAuditComponent,
     AssignAuditorComponent,
     AssessmentSummaryComponent
@@ -37,11 +42,8 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
   private confirmationService = inject(ConfirmationService);
   private utilityService = inject(UtilityService);
   private operationService = inject(OperationService);
-  private formEvents = inject(MasterFormEventsService);
-  private configService = inject(MasterFieldConfigService);
   private roleManagementService = inject(RoleManagementService);
   private destroy$ = new Subject<void>();
-  private commonfunctionservice = inject(CommonFunctionService);
   private translationService = inject(TranslationService);
   readonly t = this.translationService.translate.bind(this.translationService);
   auditDialogVisible = false;
@@ -50,6 +52,23 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
   selectedAssessmentForAssign: any = null;
   summaryDialogVisible = false;
   selectedAssessmentIdForSummary: string | null = null;
+  assignedClientsDialogVisible = false;
+  selectedAssignedClientIds: number[] = [];
+  draftAssignedClientIds: number[] = [];
+  assignedClients: Array<{ id: number; label: string }> = [];
+  loadingAssignedClients = false;
+
+  get isLspAssessor(): boolean {
+    try {
+      const raw = localStorage.getItem('selectedRole');
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      const role = typeof parsed === 'string' ? parsed : parsed?.role;
+      return String(role || '').trim().toLowerCase() === 'lsp assessor';
+    } catch {
+      return String(localStorage.getItem('selectedRole') || '').trim().toLowerCase() === 'lsp assessor';
+    }
+  }
 
   rowData: any[] = [];
   totalItems: number = 0;
@@ -133,13 +152,17 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
   }
 
   buildPayload(extra = {}) {
+    const mergedFilters = {
+      ...(this.lastPayload.filters || {}),
+      ...(this.selectedAssignedClientIds.length > 0 ? { clientId: { in: this.selectedAssignedClientIds } } : {})
+    };
     return {
       page: this.lastPayload.page,
       limit: this.lastPayload.limit,
       ...(this.lastPayload.search ? { search: { name: this.lastPayload.search } } : {}),
       sortBy: this.lastPayload.sortBy || 'createdAt',
       sortOrder: this.lastPayload.sortOrder || 'desc',
-      ...(this.lastPayload.filters ? { filters: this.lastPayload.filters } : {}),
+      ...(Object.keys(mergedFilters).length > 0 ? { filters: mergedFilters } : {}),
       ...extra,
       include: {
         material: { select: { id: true, nameCode: true } },
@@ -290,6 +313,64 @@ export class AssesmentRequestComponent implements OnInit, OnDestroy {
 
     this.selectedAssessmentIdForSummary = selected.id;
     this.summaryDialogVisible = true;
+  }
+
+  openAssignedClients(): void {
+    this.draftAssignedClientIds = [...this.selectedAssignedClientIds];
+    this.assignedClientsDialogVisible = true;
+    this.loadingAssignedClients = true;
+    this.operationService
+      .getAssignedClients()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          this.loadingAssignedClients = false;
+          const raw = res?.data?.data ?? res?.data ?? res;
+          this.assignedClients = Array.isArray(raw)
+            ? raw
+              .map((item: any) => {
+                const source = item?.client ?? item;
+                const rawId = source?.clientId ?? item?.clientId;
+                const id = rawId == null ? NaN : Number(rawId);
+                if (Number.isNaN(id)) return null;
+                const label =
+                  source?.companyName ||
+                  source?.nameCode ||
+                  source?.name ||
+                  item?.clientName ||
+                  String(id);
+                return { id, label: String(label) };
+              })
+              .filter((opt): opt is { id: number; label: string } => opt !== null)
+            : [];
+        },
+        error: (err: any) => {
+          this.loadingAssignedClients = false;
+          this.utilityService.showError(
+            err?.error?.message || this.t('errorMessages.failedToLoadDetails', 'Failed to load details.')
+          );
+        }
+      });
+  }
+
+  applyAssignedClientFilter(): void {
+    this.reloadWithAssignedClients([...this.draftAssignedClientIds]);
+  }
+
+  clearAssignedClientFilter(): void {
+    this.draftAssignedClientIds = [];
+    this.reloadWithAssignedClients([]);
+  }
+
+  closeAssignedClientsDialog(): void {
+    this.assignedClientsDialogVisible = false;
+  }
+
+  private reloadWithAssignedClients(clientIds: number[]): void {
+    this.selectedAssignedClientIds = clientIds;
+    this.assignedClientsDialogVisible = false;
+    this.lastPayload = { ...this.lastPayload, page: 1 };
+    this.getData(this.lastPayload);
   }
 
   ngOnDestroy(): void {
