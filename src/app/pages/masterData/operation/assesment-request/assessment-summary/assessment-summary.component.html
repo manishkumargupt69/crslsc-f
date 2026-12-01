@@ -213,80 +213,32 @@
         </div>
       </div>
 
-      <p-table [value]="filteredParameters()" [paginator]="filteredParameters().length > 10" [rows]="10"
-        [first]="firstRow()" (onPage)="firstRow.set($event.first)" [rowsPerPageOptions]="[10, 25, 50]"
-        styleClass="p-datatable-sm p-datatable-gridlines summary-results-table" [scrollable]="true" scrollHeight="340px"
-        [tableStyle]="{ 'min-width': '1200px' }">
-        <ng-template pTemplate="header">
-          <tr>
-            <th style="width: 3rem">#</th>
-            <th>{{ t('label.parameterCode', 'Parameter Code') }}</th>
-            <th>{{ t('label.mainParameter', 'Main Parameter') }}</th>
-            <th>{{ t('label.subParameter', 'Sub Parameter') }}</th>
-            <th>{{ t('label.question', 'Question') }}</th>
-            <th class="text-center">{{ t('label.status', 'Status') }}</th>
-            <th class="text-center">{{ t('label.rating', 'Rating') }}</th>
-            <th>{{ t('label.answer', 'Answer') }}</th>
-            <th>{{ t('label.remarks', 'Remarks') }}</th>
-            <th>{{ t('label.documents', 'Documents') }}</th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-param let-rowIndex="rowIndex">
-          <tr>
-            <td class="text-center">{{ rowIndex + 1 }}</td>
-            <td><span class="param-code-badge">{{ param.parameterCode || '—' }}</span></td>
-            <td><ng-container
-                *ngTemplateOutlet="scrollCellTpl; context: { $implicit: param.mainParameter?.codeValue }"></ng-container>
-            </td>
-            <td><ng-container
-                *ngTemplateOutlet="scrollCellTpl; context: { $implicit: param.subParameter }"></ng-container></td>
-            <td><ng-container *ngTemplateOutlet="scrollCellTpl; context: { $implicit: param.questions }"></ng-container>
-            </td>
-            <td class="text-center">
-              <p-tag [value]="param.statusLabel" [severity]="getStatusSeverity(param.statusLabel)"></p-tag>
-            </td>
-            <td class="text-center">
-              <span class="rating-pill" [ngClass]="param.ratingClass">
-                {{ param.ratingValue !== null ? (param.ratingValue + ' / 10') : '—' }}
-              </span>
-            </td>
-            <td><ng-container *ngTemplateOutlet="scrollCellTpl; context: { $implicit: param.answer }"></ng-container>
-            </td>
-            <td><ng-container *ngTemplateOutlet="scrollCellTpl; context: { $implicit: param.remarks }"></ng-container>
-            </td>
-            <td>
-              @if (param.documentLinks.length) {
-              <div class="doc-list-inline">
-                @for (doc of param.documentLinks; track $index) {
-                <a [href]="doc.url" target="_blank" rel="noopener noreferrer" class="doc-link" [pTooltip]="doc.name"
-                  tooltipPosition="top">
-                  <i class="pi pi-paperclip"></i>
-                  <span class="doc-link__name">{{ doc.name }}</span>
-                </a>
-                }
-              </div>
-              } @else {
-              <span class="muted-dash">—</span>
-              }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td colspan="10" class="text-center empty-row">
-              {{ t('common.noDataFound', 'No data found') }}
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-
-      <ng-template #scrollCellTpl let-text>
-        <div class="scroll-cell" (wheel)="onCellWheel($event)" [pTooltip]="text || ''" tooltipPosition="top">
-          {{ text || '—' }}
-        </div>
-      </ng-template>
+      <app-sortable-filter-table tableKey="ASSESSMENT-SUMMARY" [data]="filteredParameters()"
+        [cellTemplates]="cellTemplatesMap()" [paginator]="filteredParameters().length > 10" [rows]="10"
+        [rowsPerPageOptions]="[10, 20, 50, 100]" [emptyMessage]="t('common.noDataFound', 'No data found')">
+      </app-sortable-filter-table>
     </div>
     }
     }
   </div>
+
+  <ng-template #lineNoTpl let-origIdx="origIdx" let-rowIndex="rowIndex">
+    <span class="text-center font-medium text-gray-500">{{ (origIdx !== undefined ? origIdx : rowIndex) + 1 }}</span>
+  </ng-template>
+
+  <ng-template #documentsTpl let-param>
+    @if (param.documentLinks.length) {
+    <div class="doc-list-inline">
+      @for (doc of param.documentLinks; track $index) {
+      <a [href]="doc.url" target="_blank" rel="noopener noreferrer" class="doc-link" [pTooltip]="doc.name"
+        tooltipPosition="top">
+        <i class="pi pi-paperclip"></i>
+        <span class="doc-link__name">{{ doc.name }}</span>
+      </a>
+      }
+    </div>
+    } @else {
+    <span class="muted-dash">—</span>
+    }
+  </ng-template>
 </p-dialog>
