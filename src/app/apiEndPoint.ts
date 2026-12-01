@@ -1531,7 +1531,8 @@ export const ASSESMENT_REQUEST_ENDPOINTS = {
     GET_ALL: 'assessment/search-assessment',
     ASSIGN_AUDITOR: 'assessment/assign-auditor',
     AUDIT_PARAMETERS: 'assessment/audit-parameters',
-    LSP_REPORT: 'assessment/reports/lsp-assessment'
+    LSP_REPORT: 'assessment/reports/lsp-assessment',
+    DASHBOARD: 'assessment/dashboard'
 };
 export const PRODUCT_ENDPOINTS = {
     ADD: 'product/add-product',

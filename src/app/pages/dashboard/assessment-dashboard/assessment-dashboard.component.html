@@ -1,0 +1,123 @@
+<div class="assessment-dashboard">
+
+  @if (loading()) {
+  <div class="dash-card dash-state" role="status">
+    <p-progressSpinner styleClass="w-8 h-8" strokeWidth="4"></p-progressSpinner>
+    <span>{{ t('common.loading', 'Loading...') }}</span>
+  </div>
+  } @else if (loadFailed()) {
+  <div class="dash-card dash-state dash-state--error" role="alert">
+    <i class="pi pi-exclamation-circle dash-state__icon"></i>
+    <span>{{ t('errorMessages.failedToLoadDetails', 'Failed to load details.') }}</span>
+  </div>
+  } @else {
+  @if (dashboard(); as data) {
+  <!-- KPI Scorecards (shared DashboardKpiCardComponent) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    @for (card of kpiCards(); track card.title) {
+    <app-dashboard-kpi-card [card]="card"></app-dashboard-kpi-card>
+    }
+  </div>
+
+  <!-- Primary Analytics Row (8 / 4 asymmetric split) -->
+  <div class="dash-grid-12">
+    <div class="dash-card col-span-8">
+      <div class="dash-card__head">
+        <div class="dash-card__title-group">
+          <i class="pi pi-chart-line dash-card__icon"></i>
+          <h3 class="dash-section-title">{{ t('label.monthlyTrend', 'Monthly Trend') }}</h3>
+        </div>
+      </div>
+      <div class="chart-wrap chart-wrap--tall">
+        <p-chart type="line" [data]="monthlyTrendChartData()" [options]="lineChartOptions" height="250px"></p-chart>
+      </div>
+    </div>
+
+    <div class="dash-card col-span-4">
+      <div class="dash-card__head">
+        <div class="dash-card__title-group">
+          <i class="pi pi-chart-pie dash-card__icon"></i>
+          <h3 class="dash-section-title">{{ t('label.statusBreakdown', 'Status Breakdown') }}</h3>
+        </div>
+      </div>
+      <div class="doughnut-wrap">
+        <div class="doughnut-canvas">
+          <p-chart type="doughnut" [data]="statusChartData()" [options]="doughnutOptions" height="190px"></p-chart>
+          <div class="doughnut-center">
+            <span class="doughnut-center__value">{{ data.kpis.totalAssessments }}</span>
+            <span class="doughnut-center__label">{{ t('label.all', 'All') }}</span>
+          </div>
+        </div>
+        <div class="status-legend">
+          @for (item of data.statusBreakdown; track item.status) {
+          <div class="status-legend__item">
+            <span class="status-legend__left">
+              <span class="status-dot" [class]="getStatusDotClass(item.status)"></span>
+              <span>{{ item.status }}</span>
+            </span>
+            <strong>{{ item.count }}</strong>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Secondary Analytics Row (5 / 4 / 3 split) -->
+  <div class="dash-grid-12">
+    <div class="dash-card col-span-5">
+      <div class="dash-card__head">
+        <div class="dash-card__title-group">
+          <i class="pi pi-sitemap dash-card__icon"></i>
+          <h3 class="dash-section-title">{{ t('label.domainPerformance', 'Domain Performance') }}</h3>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <p-chart type="bar" [data]="domainChartData()" [options]="barChartOptions" height="220px"></p-chart>
+      </div>
+    </div>
+
+    <div class="dash-card col-span-4">
+      <div class="dash-card__head">
+        <div class="dash-card__title-group">
+          <i class="pi pi-star dash-card__icon"></i>
+          <h3 class="dash-section-title">{{ t('label.ratingDistribution', 'Rating Distribution') }}</h3>
+        </div>
+        <span class="dash-chip">{{ data.kpis.avgRating }} / 10</span>
+      </div>
+      <div class="chart-wrap">
+        <p-chart type="bar" [data]="ratingChartData()" [options]="ratingBarOptions" height="220px"></p-chart>
+      </div>
+    </div>
+
+    <div class="dash-card col-span-3">
+      <div class="dash-card__head">
+        <div class="dash-card__title-group">
+          <i class="pi pi-briefcase dash-card__icon"></i>
+          <h3 class="dash-section-title">{{ t('label.service', 'Service') }}</h3>
+        </div>
+      </div>
+      <div class="service-list">
+        @for (srv of data.byService; track srv.service) {
+        <div class="service-item">
+          <div class="service-item__head">
+            <span class="service-item__name">{{ srv.service }}</span>
+            <span class="service-item__stats">
+              <strong>{{ srv.count }}</strong>
+              <span class="service-item__rating">★ {{ srv.avgRating }}</span>
+            </span>
+          </div>
+          <div class="kpi-mini-bar">
+            <div class="kpi-mini-bar__fill kpi-mini-bar__fill--blue"
+              [style.width.%]="getSharePercent(srv.count, maxServiceCount())">
+            </div>
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  }
+  }
+</div>
