@@ -40,7 +40,7 @@ export interface AssessmentDetail {
     parameters?: AssessmentParameter[];
 }
 
-export type StatusFilter = 'ALL' | 'AUDITED' | 'PENDING';
+export type StatusFilter = string;
 export type TagSeverity = 'success' | 'warn' | 'info' | 'secondary';
 
 /** Row and card models, prepared once so the template stays free of lookups. */

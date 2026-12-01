@@ -41,6 +41,7 @@
       <app-sortable-filter-table tableKey="MAIN-PARAMETER" [data]="filteredParameters"
         [cellTemplates]="cellTemplatesMap" [actionTemplate]="auditActionTpl"
         [actionHeader]="t('label.rating', 'Rating')" [frozenActionColumn]="true"
+        [download]="true" exportFileName="assessment-audit-parameters"
         [paginator]="filteredParameters.length > 10" [rows]="10" [rowsPerPageOptions]="[10, 20, 50, 100]"
         [emptyMessage]="t('info.noParametersFound', 'No parameters found for this assessment request.')">
       </app-sortable-filter-table>
