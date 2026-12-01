@@ -119,6 +119,10 @@ export class OperationService {
     return this.apiClient.put(`${ASSESMENT_REQUEST_ENDPOINTS.AUDIT_PARAMETERS}/${id}`, payload);
   }
 
+  getAssignedClients(): Observable<any> {
+    return this.apiClient.get(ASSESMENT_REQUEST_ENDPOINTS.ASSIGNED_CLIENTS);
+  }
+
   getAssessmentDashboard(payload: AssessmentDashboardFilterPayload = {}): Observable<{ data: AssessmentDashboardData }> {
     return of({ data: filterMockAssessmentDashboard(payload) });
   }
