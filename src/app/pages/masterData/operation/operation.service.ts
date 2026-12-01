@@ -1,7 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { ApiClientService } from '@/core/api/api-client.service';
 import { ACTIVITY_MASTER_ENDPOINTS, ASSESMENT_REQUEST_ENDPOINTS, CITY_ENDPOINTS, COUNTRY_ENDPOINTS, INSTRUCTION_ENDPOINTS, PROCESS_MASTER_ENDPOINTS, SERVICE_NETWORK_ENDPOINTS, SHIP_POINT_ENDPOINTS, STATE_ENDPOINTS, SUB_SERVICE_ENDPOINTS, TRANSPORT_ROUTE_ENDPOINTS } from '@/apiEndPoint';
+import { AssessmentDashboardData, AssessmentDashboardFilterPayload } from '@/pages/dashboard/assessment-dashboard/assessment-dashboard.model';
+import { filterMockAssessmentDashboard } from '@/pages/dashboard/assessment-dashboard/assessment-dashboard.mock';
 
 @Injectable({
   providedIn: 'root'
@@ -115,5 +117,9 @@ export class OperationService {
 
   auditAssessmentParameters(id: string, payload: FormData | any): Observable<any> {
     return this.apiClient.put(`${ASSESMENT_REQUEST_ENDPOINTS.AUDIT_PARAMETERS}/${id}`, payload);
+  }
+
+  getAssessmentDashboard(payload: AssessmentDashboardFilterPayload = {}): Observable<{ data: AssessmentDashboardData }> {
+    return of({ data: filterMockAssessmentDashboard(payload) });
   }
 }
