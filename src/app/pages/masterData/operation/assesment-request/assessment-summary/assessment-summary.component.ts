@@ -1,5 +1,5 @@
-import { DatePipe, NgClass, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, model, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, TemplateRef, computed, inject, input, model, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { EMPTY, Observable, catchError, map, of, switchMap, tap } from 'rxjs';
@@ -7,9 +7,9 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
+import { SortableFilterTableComponent } from '@/shared/components/sortable-filter-table/sortable-filter-table.component';
 import { TranslationService } from '@/core/i18n/translation.service';
 import { UtilityService } from '@/layout/service/utility.service';
 import { environment } from 'src/environment/environment';
@@ -47,16 +47,14 @@ const DETAIL_QUERY = {
   standalone: true,
   imports: [
     DatePipe,
-    NgClass,
-    NgTemplateOutlet,
     FormsModule,
     ButtonModule,
     DialogModule,
     InputTextModule,
     ProgressSpinnerModule,
-    TableModule,
     TagModule,
-    TooltipModule
+    TooltipModule,
+    SortableFilterTableComponent
   ],
   templateUrl: './assessment-summary.component.html',
   styleUrl: './assessment-summary.component.scss',
@@ -72,13 +70,27 @@ export class AssessmentSummaryComponent {
   readonly visible = model<boolean>(false);
   readonly assessmentId = input<string | null>(null);
 
+  readonly lineNoTpl = viewChild<TemplateRef<any>>('lineNoTpl');
+  readonly documentsTpl = viewChild<TemplateRef<any>>('documentsTpl');
+
+  readonly cellTemplatesMap = computed<{ [key: string]: TemplateRef<any> }>(() => {
+    const map: { [key: string]: TemplateRef<any> } = {};
+    const lineNo = this.lineNoTpl();
+    const documents = this.documentsTpl();
+
+    if (lineNo) map['lineNo'] = lineNo;
+    if (documents) {
+      map['documents'] = documents;
+      map['documentLinks'] = documents;
+    }
+    return map;
+  });
+
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
   readonly assessment = signal<AssessmentDetail | null>(null);
   readonly statusFilter = signal<StatusFilter>('ALL');
   readonly searchText = signal('');
-  /** Index of the first row on the current table page. */
-  readonly firstRow = signal(0);
 
   readonly parameters = computed<ParameterRow[]>(() => {
     const list = this.assessment()?.parameters;
@@ -164,12 +176,10 @@ export class AssessmentSummaryComponent {
 
   setStatusFilter(filter: StatusFilter): void {
     this.statusFilter.set(filter);
-    this.firstRow.set(0);
   }
 
   setSearchText(text: string): void {
     this.searchText.set(text);
-    this.firstRow.set(0);
   }
 
   getStatusSeverity(status?: string): TagSeverity {
@@ -194,19 +204,6 @@ export class AssessmentSummaryComponent {
     return val.includes(' ') && !val.includes('T') ? val.replace(' ', 'T') : val;
   }
 
-  /** Scrolls a long cell sideways, and lets the page scroll once the cell reaches either end. */
-  onCellWheel(event: WheelEvent): void {
-    const el = event.currentTarget as HTMLElement;
-    const maxScroll = el.scrollWidth - el.clientWidth;
-    const canScroll =
-      (event.deltaY > 0 && el.scrollLeft < maxScroll - 1) || (event.deltaY < 0 && el.scrollLeft > 0);
-
-    if (canScroll) {
-      el.scrollLeft += event.deltaY;
-      event.preventDefault();
-    }
-  }
-
   private loadAssessment(id: string): Observable<AssessmentDetail | null> {
     return of(id).pipe(
       tap(() => this.resetState()),
@@ -229,7 +226,6 @@ export class AssessmentSummaryComponent {
     this.loadFailed.set(false);
     this.statusFilter.set('ALL');
     this.searchText.set('');
-    this.firstRow.set(0);
   }
 
   private toParameterRow(p: AssessmentParameter): ParameterRow {
