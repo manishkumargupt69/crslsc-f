@@ -8,30 +8,61 @@
   [button1Label]="t('buttons.assignAuditor', 'Assign Auditor')" [button1Icon]="'pi pi-user-plus'"
   [button1Tooltip]="t('tooltips.assignAuditor', 'Assign Auditor')" (button1Function)="assignAuditor($event)"
   [button2Show]="true" [button2Label]="t('buttons.audit', 'Audit')" [button2Icon]="'pi pi-clipboard'"
-  [button2Tooltip]="t('tooltips.audit', 'Audit')" (button2Function)="openAuditDialog($event)"
-  [button3Show]="true" [button3Label]="t('buttons.summary', 'Summary')" [button3Icon]="'pi pi-chart-bar'"
-  [button3Tooltip]="t('tooltips.viewAssessmentSummary', 'View Assessment Summary')" (button3Function)="openSummary($event)">
+  [button2Tooltip]="t('tooltips.audit', 'Audit')" (button2Function)="openAuditDialog($event)" [button3Show]="true"
+  [button3Label]="t('buttons.summary', 'Summary')" [button3Icon]="'pi pi-chart-bar'"
+  [button3Tooltip]="t('tooltips.viewAssessmentSummary', 'View Assessment Summary')"
+  (button3Function)="openSummary($event)" [button4Show]="isLspAssessor" [button4Enable]="true"
+  [button4Label]="t('buttons.assignedClients', 'Assigned Clients')" [button4Icon]="'pi pi-building'"
+  [button4Tooltip]="t('tooltips.assignedClients', 'View Assigned Clients Assessments')"
+  (button4Function)="openAssignedClients()">
 </app-master-list>
 
 <p-confirmDialog></p-confirmDialog>
 
 <!-- Standalone Assign Auditor Dialog Component -->
-<app-assign-auditor
-  [(visible)]="assignAuditorDialogVisible"
-  [assessment]="selectedAssessmentForAssign"
-  [assessmentId]="selectedAssessmentForAssign?.id"
-  (saved)="onAuditorAssigned()">
+<app-assign-auditor [(visible)]="assignAuditorDialogVisible" [assessment]="selectedAssessmentForAssign"
+  [assessmentId]="selectedAssessmentForAssign?.id" (saved)="onAuditorAssigned()">
 </app-assign-auditor>
 
 <!-- Standalone Assessment Audit Dialog Component -->
-<app-assessment-audit
-  [(visible)]="auditDialogVisible"
-  [assessment]="selectedAssessment"
-  (saved)="onAuditSaved()">
+<app-assessment-audit [(visible)]="auditDialogVisible" [assessment]="selectedAssessment" (saved)="onAuditSaved()">
 </app-assessment-audit>
 
 <!-- Standalone Assessment Summary Dialog Component -->
-<app-assessment-summary
-  [(visible)]="summaryDialogVisible"
-  [assessmentId]="selectedAssessmentIdForSummary">
+<app-assessment-summary [(visible)]="summaryDialogVisible" [assessmentId]="selectedAssessmentIdForSummary">
 </app-assessment-summary>
+
+<!-- Assigned Clients Filter Dialog -->
+<p-dialog [(visible)]="assignedClientsDialogVisible" [header]="t('dialogs.assignedClients', 'Assigned Clients')"
+  [modal]="true" [draggable]="false" [resizable]="false" [style]="{ width: '460px', maxWidth: '95vw' }" appendTo="body"
+  (onHide)="closeAssignedClientsDialog()">
+
+  <div class="flex flex-col gap-2 pt-2">
+    <label for="assignedClientSelect" class="font-semibold text-sm text-surface-700 dark:text-surface-200">
+      {{ t('label.client', 'Client') }}
+    </label>
+    <p-multiSelect inputId="assignedClientSelect" [options]="assignedClients" optionLabel="label" optionValue="id"
+      [(ngModel)]="draftAssignedClientIds" [filter]="true" filterBy="label" display="chip" [showClear]="true"
+      [loading]="loadingAssignedClients" appendTo="body" [placeholder]="t('placeholder.selectClient', 'Select Client')"
+      class="w-full">
+    </p-multiSelect>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-between items-center w-full pt-2">
+      <button pButton type="button" class="p-button-text p-button-secondary p-button-sm" icon="pi pi-filter-slash"
+        [label]="t('buttons.clear', 'Clear')"
+        [disabled]="draftAssignedClientIds.length === 0 && selectedAssignedClientIds.length === 0"
+        (click)="clearAssignedClientFilter()">
+      </button>
+      <div class="flex gap-2">
+        <button pButton type="button" class="p-button-outlined p-button-secondary p-button-sm" icon="pi pi-times"
+          [label]="t('buttons.cancel', 'Cancel')" (click)="closeAssignedClientsDialog()">
+        </button>
+        <button pButton type="button" class="p-button-sm" icon="pi pi-check" [label]="t('buttons.apply', 'Apply')"
+          [disabled]="loadingAssignedClients" (click)="applyAssignedClientFilter()">
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>
