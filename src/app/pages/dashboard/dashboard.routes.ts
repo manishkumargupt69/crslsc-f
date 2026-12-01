@@ -21,6 +21,7 @@ export default [
 
     { path: 'sales', data: { breadcrumb: 'Sales Dashboard' }, loadComponent: () => import('./sales/dashboardsales').then((c) => c.DashboardSales) },
     { path: 'saas', data: { breadcrumb: 'Saas Dashboard' }, loadComponent: () => import('./saas/dashboardsaas').then((c) => c.DashboardSaas) },
-    { path: 'fleet-operation', data: { breadcrumb: 'Fleet Operation Dashboard' }, loadComponent: () => import('../operations/Fleet-operations/fleet-operations-dashboard/fleet-operations-dashboard.component').then((c) => c.FleetOperationsDashboardComponent) }
+    { path: 'fleet-operation', data: { breadcrumb: 'Fleet Operation Dashboard' }, loadComponent: () => import('../operations/Fleet-operations/fleet-operations-dashboard/fleet-operations-dashboard.component').then((c) => c.FleetOperationsDashboardComponent) },
+    { path: 'assessment-dashboard', data: { breadcrumb: 'Assessment Dashboard' }, loadComponent: () => import('./assessment-dashboard/assessment-dashboard.component').then((c) => c.AssessmentDashboardComponent) }
 
 ] as Routes;

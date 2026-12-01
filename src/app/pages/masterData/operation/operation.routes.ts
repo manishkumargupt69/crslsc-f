@@ -129,5 +129,10 @@ export const OPERATION_ROUTES: Routes = [
         path: 'assesment-request/assesment-request-form',
         data: { breadcrumb: 'Assessment Request Form' },
         loadComponent: () => import('./assesment-request/assesment-request-form/assesment-request-form.component').then((m) => m.AssesmentRequestFormComponent)
+    },
+    {
+        path: 'assesment-request/dashboard',
+        data: { breadcrumb: 'Assessment Dashboard' },
+        loadComponent: () => import('@/pages/dashboard/assessment-dashboard/assessment-dashboard.component').then((m) => m.AssessmentDashboardComponent)
     }
 ];
