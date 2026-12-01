@@ -54,6 +54,9 @@ export interface FilterDef {
   optionValue?: string;
   labelField?: string;
   dependsOn?: string;
+  dependsOnParam?: string;
+  min?: number;
+  max?: number;
   colSpan?: number | 'full';
   ref?: string;
 }

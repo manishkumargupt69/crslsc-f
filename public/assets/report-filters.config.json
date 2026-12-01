@@ -1,66 +1,6 @@
 {
   "version": "1.0",
   "filters": {
-    "customerId": {
-      "key": "customerId",
-      "label": "Customer",
-      "labelKey": "label.customer",
-      "type": "lazy-dropdown",
-      "placeholder": "Select Customer",
-      "placeholderKey": "placeholder.selectCustomer",
-      "required": false,
-      "multiple": false,
-      "searchable": true,
-      "clearable": true,
-      "order": 1,
-      "endpoint": "customer/search-customer",
-      "optionLabel": "nameCode",
-      "optionValue": "id",
-      "labelField": "nameCode",
-      "payload": {
-        "page": 1,
-        "limit": 50,
-        "sortBy": "nameCode",
-        "sortOrder": "asc",
-        "select": {
-          "id": true,
-          "name": true,
-          "nameCode": true,
-          "customerCode": true
-        }
-      },
-      "apiParameter": "customerId"
-    },
-    "billingPartyId": {
-      "key": "billingPartyId",
-      "label": "Billing Party",
-      "labelKey": "label.billingParty",
-      "type": "lazy-dropdown",
-      "placeholder": "Select Billing Party",
-      "placeholderKey": "placeholder.selectBillingParty",
-      "required": false,
-      "multiple": false,
-      "searchable": true,
-      "clearable": true,
-      "order": 2,
-      "endpoint": "billingParty/search-billingParty",
-      "optionLabel": "nameCode",
-      "optionValue": "id",
-      "labelField": "nameCode",
-      "dependsOn": "customerId",
-      "payload": {
-        "page": 1,
-        "limit": 100,
-        "sortBy": "nameCode",
-        "sortOrder": "asc",
-        "select": {
-          "id": true,
-          "name": true,
-          "nameCode": true
-        }
-      },
-      "apiParameter": "billingPartyId"
-    },
     "dateFrom": {
       "key": "dateFrom",
       "label": "Date From",
@@ -88,159 +28,69 @@
       },
       "apiParameter": "dateTo"
     },
-    "vehicleTypeId": {
-      "key": "vehicleTypeId",
-      "label": "Vehicle Type",
-      "labelKey": "label.vehicleType",
+    "serviceId": {
+      "key": "serviceId",
+      "label": "Service",
+      "labelKey": "label.service",
       "type": "lazy-dropdown",
-      "placeholder": "Select Vehicle Type",
-      "placeholderKey": "placeholder.selectVehicleType",
-      "required": false,
+      "placeholder": "Select Service",
+      "placeholderKey": "placeholder.selectService",
+      "required": true,
       "multiple": false,
       "searchable": true,
       "clearable": true,
-      "order": 5,
-      "endpoint": "vehicleType/search-vehicleType",
-      "optionLabel": "vehicleType",
+      "order": 1,
+      "endpoint": "service/search-service",
+      "optionLabel": "nameCode",
       "optionValue": "id",
-      "labelField": "vehicleType",
+      "labelField": "nameCode",
       "payload": {
         "page": 1,
         "limit": 50,
-        "sortBy": "vehicleType",
-        "sortOrder": "asc",
-        "select": {
-          "id": true,
-          "vehicleType": true
-        }
+        "sortBy": "nameCode",
+        "sortOrder": "asc"
       },
-      "apiParameter": "vehicleTypeId"
+      "apiParameter": "serviceId"
     },
-    "serviceNetworkId": {
-      "key": "serviceNetworkId",
-      "label": "Service Network",
-      "labelKey": "label.serviceNetwork",
-      "type": "lazy-dropdown",
-      "placeholder": "Select Service Network",
-      "placeholderKey": "placeholder.selectServiceNetwork",
+    "subServiceIds": {
+      "key": "subServiceIds",
+      "label": "Sub Service",
+      "labelKey": "label.subService",
+      "type": "lazy-multiselect",
+      "placeholder": "Select Sub Service",
+      "placeholderKey": "placeholder.selectSubService",
       "required": false,
-      "multiple": false,
+      "multiple": true,
       "searchable": true,
       "clearable": true,
-      "order": 6,
-      "endpoint": "serviceNetwork/search-serviceNetwork",
+      "order": 2,
+      "endpoint": "subService/search-subService",
       "optionLabel": "name",
       "optionValue": "id",
       "labelField": "name",
+      "dependsOn": "serviceId",
+      "dependsOnParam": "serviceMasterId",
       "payload": {
         "page": 1,
         "limit": 50,
         "sortBy": "name",
-        "sortOrder": "asc",
-        "select": {
-          "id": true,
-          "name": true
-        }
+        "sortOrder": "asc"
       },
-      "apiParameter": "serviceNetworkId"
+      "apiParameter": "subServiceIds"
     },
-    "branchId": {
-      "key": "branchId",
-      "label": "Branch",
-      "labelKey": "label.branch",
-      "type": "lazy-dropdown",
-      "placeholder": "Select Branch",
-      "placeholderKey": "placeholder.selectBranch",
+    "domainIds": {
+      "key": "domainIds",
+      "label": "Domain",
+      "labelKey": "label.domains",
+      "type": "lazy-multiselect",
+      "placeholder": "Select Domain",
+      "placeholderKey": "placeholder.selectDomain",
       "required": false,
-      "multiple": false,
+      "multiple": true,
       "searchable": true,
       "clearable": true,
-      "order": 7,
-      "endpoint": "branch/search-branch",
-      "optionLabel": "branchName",
-      "optionValue": "id",
-      "labelField": "branchName",
-      "payload": {
-        "page": 1,
-        "limit": 50,
-        "sortBy": "branchName",
-        "sortOrder": "asc",
-        "select": {
-          "id": true,
-          "branchName": true
-        }
-      },
-      "apiParameter": "branchId"
-    },
-    "servingBranchId": {
-      "key": "servingBranchId",
-      "label": "Serving Branch",
-      "labelKey": "label.servingBranch",
-      "type": "lazy-dropdown",
-      "placeholder": "Select Serving Branch",
-      "placeholderKey": "placeholder.selectServingBranch",
-      "required": false,
-      "multiple": false,
-      "searchable": true,
-      "clearable": true,
-      "order": 8,
-      "endpoint": "branch/search-branch",
-      "optionLabel": "branchName",
-      "optionValue": "id",
-      "labelField": "branchName",
-      "payload": {
-        "page": 1,
-        "limit": 50,
-        "sortBy": "branchName",
-        "sortOrder": "asc",
-        "select": {
-          "id": true,
-          "branchName": true
-        }
-      },
-      "apiParameter": "servingBranchId"
-    },
-    "deliveryBranchId": {
-      "key": "deliveryBranchId",
-      "label": "Delivery Branch",
-      "labelKey": "label.deliveryBranch",
-      "type": "lazy-dropdown",
-      "placeholder": "Select Delivery Branch",
-      "placeholderKey": "placeholder.selectDeliveryBranch",
-      "required": false,
-      "multiple": false,
-      "searchable": true,
-      "clearable": true,
-      "order": 9,
-      "endpoint": "branch/search-branch",
-      "optionLabel": "branchName",
-      "optionValue": "id",
-      "labelField": "branchName",
-      "payload": {
-        "page": 1,
-        "limit": 50,
-        "sortBy": "branchName",
-        "sortOrder": "asc",
-        "select": {
-          "id": true,
-          "branchName": true
-        }
-      },
-      "apiParameter": "deliveryBranchId"
-    },
-    "brStatus": {
-      "key": "brStatus",
-      "label": "Status",
-      "labelKey": "label.status",
-      "type": "lazy-dropdown",
-      "placeholder": "Select Status",
-      "placeholderKey": "placeholder.selectStatus",
-      "required": false,
-      "multiple": false,
-      "searchable": true,
-      "clearable": true,
-      "order": 10,
-      "endpoint": "quick-code/search-quick-code",
+      "order": 3,
+      "endpoint": "quick/search-generalCode",
       "optionLabel": "codeValue",
       "optionValue": "id",
       "labelField": "codeValue",
@@ -248,14 +98,82 @@
         "page": 1,
         "limit": 50,
         "filters": {
-          "codeType": "BR_STATUS"
+          "codeType": "DomainType"
         },
-        "select": {
-          "id": true,
-          "codeValue": true
-        }
+        "sortBy": "codeValue",
+        "sortOrder": "asc"
       },
-      "apiParameter": "statusId"
+      "apiParameter": "domainIds"
+    },
+    "statutoryBharat": {
+      "key": "statutoryBharat",
+      "label": "Statutory Bharat",
+      "labelKey": "label.statutoryBharat",
+      "type": "number",
+      "placeholder": "Enter weightage",
+      "placeholderKey": "placeholder.enterWeightage",
+      "required": false,
+      "order": 1,
+      "defaultValue": 0,
+      "min": 0,
+      "max": 100,
+      "apiParameter": "weightages.statutoryBharat"
+    },
+    "sectorMandatory": {
+      "key": "sectorMandatory",
+      "label": "Sector Mandatory",
+      "labelKey": "label.sectorMandatory",
+      "type": "number",
+      "placeholder": "Enter weightage",
+      "placeholderKey": "placeholder.enterWeightage",
+      "required": false,
+      "order": 2,
+      "defaultValue": 0,
+      "min": 0,
+      "max": 100,
+      "apiParameter": "weightages.sectorMandatory"
+    },
+    "statutoryGlobal": {
+      "key": "statutoryGlobal",
+      "label": "Statutory Global",
+      "labelKey": "label.statutoryGlobal",
+      "type": "number",
+      "placeholder": "Enter weightage",
+      "placeholderKey": "placeholder.enterWeightage",
+      "required": false,
+      "order": 3,
+      "defaultValue": 0,
+      "min": 0,
+      "max": 100,
+      "apiParameter": "weightages.statutoryGlobal"
+    },
+    "sectorPreferred": {
+      "key": "sectorPreferred",
+      "label": "Sector Preferred",
+      "labelKey": "label.sectorPreferred",
+      "type": "number",
+      "placeholder": "Enter weightage",
+      "placeholderKey": "placeholder.enterWeightage",
+      "required": false,
+      "order": 4,
+      "defaultValue": 0,
+      "min": 0,
+      "max": 100,
+      "apiParameter": "weightages.sectorPreferred"
+    },
+    "clientSpecific": {
+      "key": "clientSpecific",
+      "label": "Client Specific",
+      "labelKey": "label.clientSpecific",
+      "type": "number",
+      "placeholder": "Enter weightage",
+      "placeholderKey": "placeholder.enterWeightage",
+      "required": false,
+      "order": 5,
+      "defaultValue": 0,
+      "min": 0,
+      "max": 100,
+      "apiParameter": "weightages.clientSpecific"
     }
   }
 }

@@ -43,6 +43,15 @@
       </app-lazy-dropdown>
     </div>
 
+    <!-- Client (Optional) -->
+    <div class="form-field col-span-3">
+      <label class="form-label">{{ t('label.client', 'Client') }}</label>
+      <app-lazy-dropdown [endpoint]="clientEndpoint" [payload]="clientPayload" [optionLabel]="'displayName'"
+        [optionValue]="'clientId'" [labelField]="'displayName'" [value]="selectedClientId"
+        [placeholder]="t('placeholder.selectClient', 'Select Client')" (valueChange)="onClientValueChange($event)">
+      </app-lazy-dropdown>
+    </div>
+
   </div>
 
   <!-- File Upload Row -->

@@ -51,7 +51,7 @@ export interface ResolvedFormatsConfig {
   formatMapping: Record<string, Record<string, unknown>>;
 }
 
-const SUPPORTED_FILTER_TYPES = new Set(['select', 'date', 'lazy-dropdown', 'lazy-select', 'lazy-multiselect', 'lazy-multi-select']);
+const SUPPORTED_FILTER_TYPES = new Set(['number', 'select', 'date', 'lazy-dropdown', 'lazy-select', 'lazy-multiselect', 'lazy-multi-select']);
 const API_PARAM = /^[A-Za-z_][\w.-]*$/;
 const byOrder = <T extends { order?: number }>(a: T, b: T) => (a.order ?? 999) - (b.order ?? 999);
 
