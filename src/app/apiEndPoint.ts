@@ -1532,6 +1532,9 @@ export const ASSESMENT_REQUEST_ENDPOINTS = {
     ASSIGN_AUDITOR: 'assessment/assign-auditor',
     AUDIT_PARAMETERS: 'assessment/audit-parameters',
     LSP_REPORT: 'assessment/reports/lsp-assessment',
+    LSP_GAP_REPORT: 'assessment/reports/lsp-gap',
+    LSP_CERTIFICATE_REPORT: 'assessment/reports/lsp-certificate',
+    SHIPPER_REPORT: 'assessment/reports/shipper',
     DASHBOARD: 'assessment/dashboard',
     ASSIGNED_CLIENTS: 'assessment/assigned-clients'
 };
