@@ -61,6 +61,9 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
   isLoading = false;
   isSaving = false;
   parameters: any[] = [];
+  filteredParameters: any[] = [];
+  statusFilter = 'ALL';
+  statusFilterButtons: Array<{ key: string; label: string }> = [];
   cellTemplatesMap: { [key: string]: TemplateRef<any> } = {};
 
   // 5 Stars representing 1 to 10 scale (each star has 2 halves)
@@ -72,6 +75,8 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
   popupRating: number | null = null;
   popupAnswer = '';
   popupRatingRemarks = '';
+  popupSelfRating: number | null = null;
+  popupSelfRemarks = '';
   popupSingleAnswer = '';
   popupMultipleAnswers: string[] = [];
   activeParamOptions: string[] = [];
@@ -102,6 +107,7 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible'] && this.visible && this.assessment?.id) {
       this.auditViewMode = 'tab';
+      this.statusFilter = 'ALL';
       this.loadParameters();
     }
   }
@@ -110,6 +116,39 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
     const no = this.assessment?.assessmentNo || '';
     const baseTitle = this.t('dialogs.auditAssessment', 'Audit Assessment');
     return no ? `${baseTitle} - ${no}` : baseTitle;
+  }
+
+  get isSelfAssessment(): boolean {
+    const selectedRole = this.getLocalStorageSelectedRole();
+    if (selectedRole?.trim().toLowerCase() === 'lsp assessor') {
+      return false;
+    }
+    const currentUserId = this.getLocalStorageUserId();
+    const createdById = this.assessment?.createdById;
+    return Boolean(currentUserId && createdById && String(currentUserId) === String(createdById));
+  }
+
+  private getLocalStorageSelectedRole(): string | null {
+    try {
+      const raw = localStorage.getItem('selectedRole');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      const role = typeof parsed === 'string' ? parsed : parsed?.role;
+      return role ? String(role) : null;
+    } catch {
+      return localStorage.getItem('selectedRole');
+    }
+  }
+
+  private getLocalStorageUserId(): string | null {
+    try {
+      const raw = localStorage.getItem('loginInfo');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed?.userData?.id ? String(parsed.userData.id) : null;
+    } catch {
+      return null;
+    }
   }
 
   get parameterInfoFields(): Array<{ label: string; value: string }> {
@@ -166,6 +205,10 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
 
     this.isLoading = true;
     this.parameters = [];
+    this.filteredParameters = [];
+    this.statusFilterButtons = [];
+    this.activeParam = null;
+    this.activeParamIndex = -1;
 
     const detailPayload = {
       include: {
@@ -200,7 +243,8 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
             this.assessment = { ...this.assessment, ...assessmentData };
           }
           this.parameters = this.mapRawParameters(assessmentData?.parameters || []);
-          if (this.parameters.length > 0) {
+          this.updateStatusFilterState();
+          if (this.filteredParameters.length > 0) {
             this.openParamByIndex(0);
           }
           this.cdr.markForCheck();
@@ -208,7 +252,8 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
         error: () => {
           this.isLoading = false;
           this.parameters = this.mapRawParameters(this.assessment?.parameters || []);
-          if (this.parameters.length > 0) {
+          this.updateStatusFilterState();
+          if (this.filteredParameters.length > 0) {
             this.openParamByIndex(0);
           }
           this.cdr.markForCheck();
@@ -258,6 +303,8 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
         answer: p.answer || '',
         rating: p.rating != null ? Math.round(Number(p.rating)) : null,
         ratingRemarks: p.ratingRemarks || p.remarks || '',
+        selfRating: p.selfRating != null ? Math.round(Number(p.selfRating)) : null,
+        selfRemarks: p.selfRemarks || '',
         ratingError: false,
         document: p.document || documentPaths[0] || null,
         uploadedFiles: initialFiles
@@ -331,12 +378,57 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
     return this.parseStringList(param?.responseOptions ?? param?.mainParameter?.responseOptions);
   }
 
+  setStatusFilter(filter: string): void {
+    if (this.statusFilter === filter) return;
+    if (this.auditViewMode === 'tab') {
+      this.saveActiveParamValues();
+    }
+    this.statusFilter = filter;
+    this.updateStatusFilterState();
+
+    if (this.filteredParameters.length > 0) {
+      const existingIdx = this.activeParam
+        ? this.filteredParameters.findIndex(p => p === this.activeParam || (p.id && p.id === this.activeParam?.id))
+        : -1;
+      this.openParamByIndex(existingIdx !== -1 ? existingIdx : 0);
+    } else {
+      this.activeParam = null;
+      this.activeParamIndex = -1;
+    }
+    this.cdr.markForCheck();
+  }
+
+  private updateStatusFilterState(): void {
+    const counts = new Map<string, number>();
+    for (const p of this.parameters) {
+      const status = String(p.status || 'Pending').trim();
+      counts.set(status, (counts.get(status) ?? 0) + 1);
+    }
+    if (this.statusFilter !== 'ALL' && !counts.has(this.statusFilter)) {
+      this.statusFilter = 'ALL';
+    }
+    this.statusFilterButtons = [
+      {
+        key: 'ALL',
+        label: `${this.t('label.all', 'All')} (${this.parameters.length})`
+      },
+      ...Array.from(counts.entries()).map(([status, count]) => ({
+        key: status,
+        label: `${status} (${count})`
+      }))
+    ];
+
+    this.filteredParameters = this.statusFilter === 'ALL'
+      ? [...this.parameters]
+      : this.parameters.filter(p => String(p.status || 'Pending').trim() === this.statusFilter);
+  }
+
   get hasPreviousParam(): boolean {
     return this.activeParamIndex > 0;
   }
 
   get hasNextParam(): boolean {
-    return this.activeParamIndex >= 0 && this.activeParamIndex < this.parameters.length - 1;
+    return this.activeParamIndex >= 0 && this.activeParamIndex < this.filteredParameters.length - 1;
   }
 
   setViewMode(mode: 'list' | 'tab'): void {
@@ -345,10 +437,10 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
     }
     this.auditViewMode = mode;
     if (mode === 'tab') {
-      const idx = this.activeParamIndex >= 0 && this.activeParamIndex < this.parameters.length
+      const idx = this.activeParamIndex >= 0 && this.activeParamIndex < this.filteredParameters.length
         ? this.activeParamIndex
         : 0;
-      if (this.parameters.length > 0) {
+      if (this.filteredParameters.length > 0) {
         this.openParamByIndex(idx);
       }
     }
@@ -356,19 +448,21 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
   }
 
   openAuditParamDialog(param: any): void {
-    const idx = this.parameters.findIndex(p => p === param || (p.id && p.id === param?.id));
+    const idx = this.filteredParameters.findIndex(p => p === param || (p.id && p.id === param?.id));
     this.openParamByIndex(idx !== -1 ? idx : 0);
     this.setViewMode('tab');
   }
 
   openParamByIndex(index: number): void {
-    if (index < 0 || index >= this.parameters.length) return;
+    if (index < 0 || index >= this.filteredParameters.length) return;
     this.activeParamIndex = index;
-    const param = this.parameters[index];
+    const param = this.filteredParameters[index];
     this.activeParam = param;
     this.popupRating = param.rating != null ? Number(param.rating) : null;
     this.popupAnswer = param.answer || '';
     this.popupRatingRemarks = param.ratingRemarks || '';
+    this.popupSelfRating = param.selfRating != null ? Number(param.selfRating) : null;
+    this.popupSelfRemarks = param.selfRemarks || '';
     this.activeParamOptions = this.getResponseOptions(param);
     this.popupSingleAnswer = '';
     this.popupMultipleAnswers = [];
@@ -401,6 +495,12 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
 
   private saveActiveParamValues(): void {
     if (!this.activeParam) return;
+
+    if (this.isSelfAssessment) {
+      this.activeParam.selfRating = this.popupSelfRating != null ? Math.round(this.popupSelfRating) : null;
+      this.activeParam.selfRemarks = this.popupSelfRemarks;
+      return;
+    }
 
     if (this.isSingleChoice(this.activeParam) && this.activeParamOptions.length > 0) {
       this.activeParam.answer = this.popupSingleAnswer;
@@ -454,10 +554,21 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
     this.popupRatingError = false;
   }
 
+  setPopupSelfRating(value: number): void {
+    const intVal = Math.round(Math.min(10, Math.max(1, value)));
+    this.popupSelfRating = this.popupSelfRating === intVal ? null : intVal;
+  }
+
+  onPopupSelfRatingChange(value: number | null): void {
+    this.popupSelfRating = value == null
+      ? null
+      : Math.round(Math.min(10, Math.max(1, value)));
+  }
+
   saveAudit(): void {
     const paramsToSave = this.auditViewMode === 'tab' && this.activeParam
       ? [this.activeParam]
-      : this.parameters;
+      : this.filteredParameters;
     this.saveParameters(paramsToSave);
   }
 
@@ -469,10 +580,12 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
     }
 
     let hasMandatoryError = false;
-    for (const p of paramsToSave) {
-      p.ratingError = this.isRatingInvalid(p.rating, this.isMandatory(p));
-      if (p.ratingError) {
-        hasMandatoryError = true;
+    if (!this.isSelfAssessment) {
+      for (const p of paramsToSave) {
+        p.ratingError = this.isRatingInvalid(p.rating, this.isMandatory(p));
+        if (p.ratingError) {
+          hasMandatoryError = true;
+        }
       }
     }
 
@@ -515,6 +628,17 @@ export class AssessmentAuditComponent implements OnChanges, AfterViewInit, OnDes
   }
 
   private buildAuditPayload(paramsToSave: any[]): any {
+    if (this.isSelfAssessment) {
+      return {
+        parameters: paramsToSave.map((p: any) => ({
+          id: p.id,
+          question: p.question,
+          selfRating: p.selfRating ?? null,
+          selfRemarks: p.selfRemarks || null
+        }))
+      };
+    }
+
     const parametersPayload = paramsToSave.map((p: any) => ({
       id: p.id,
       question: p.question,
