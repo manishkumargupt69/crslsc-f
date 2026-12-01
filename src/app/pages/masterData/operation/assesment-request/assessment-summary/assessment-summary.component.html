@@ -202,7 +202,7 @@
         <div class="parameter-toolbar__controls">
           <div class="filter-pills">
             @for (btn of filterButtons(); track btn.key) {
-            <button pButton type="button" size="small" [severity]="btn.severity" [outlined]="statusFilter() !== btn.key"
+            <button pButton type="button" size="small" [outlined]="statusFilter() !== btn.key"
               [attr.aria-pressed]="statusFilter() === btn.key" [label]="btn.label" (click)="setStatusFilter(btn.key)">
             </button>
             }
@@ -214,7 +214,8 @@
       </div>
 
       <app-sortable-filter-table tableKey="ASSESSMENT-SUMMARY" [data]="filteredParameters()"
-        [cellTemplates]="cellTemplatesMap()" [paginator]="filteredParameters().length > 10" [rows]="10"
+        [cellTemplates]="cellTemplatesMap()" [download]="true" exportFileName="assessment-summary"
+        [paginator]="filteredParameters().length > 10" [rows]="10"
         [rowsPerPageOptions]="[10, 20, 50, 100]" [emptyMessage]="t('common.noDataFound', 'No data found')">
       </app-sortable-filter-table>
     </div>

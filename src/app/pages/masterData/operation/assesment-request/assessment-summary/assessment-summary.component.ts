@@ -126,23 +126,25 @@ export class AssessmentSummaryComponent {
     this.parameters().reduce((acc, p) => acc + p.documentLinks.length, 0)
   );
 
-  readonly filterButtons = computed(() => [
-    {
-      key: 'ALL' as const,
-      label: `${this.t('label.all', 'All')} (${this.totalParameters()})`,
-      severity: undefined
-    },
-    {
-      key: 'AUDITED' as const,
-      label: `${this.t('label.auditedParameters', 'Audited')} (${this.auditedCount()})`,
-      severity: 'success' as const
-    },
-    {
-      key: 'PENDING' as const,
-      label: `${this.t('label.pendingParameters', 'Pending')} (${this.pendingCount()})`,
-      severity: 'warn' as const
+  readonly filterButtons = computed(() => {
+    const params = this.parameters();
+    const counts = new Map<string, number>();
+    for (const p of params) {
+      const status = p.statusLabel.trim();
+      counts.set(status, (counts.get(status) ?? 0) + 1);
     }
-  ]);
+
+    return [
+      {
+        key: 'ALL',
+        label: `${this.t('label.all', 'All')} (${params.length})`
+      },
+      ...Array.from(counts.entries()).map(([status, count]) => ({
+        key: status,
+        label: `${status} (${count})`
+      }))
+    ];
+  });
 
   readonly filteredParameters = computed<ParameterRow[]>(() => {
     const filter = this.statusFilter();
@@ -150,7 +152,7 @@ export class AssessmentSummaryComponent {
 
     return this.parameters().filter(
       (p) =>
-        (filter === 'ALL' || p.isAudited === (filter === 'AUDITED')) &&
+        (filter === 'ALL' || p.statusLabel.trim() === filter) &&
         (!query || p.searchText.includes(query))
     );
   });
