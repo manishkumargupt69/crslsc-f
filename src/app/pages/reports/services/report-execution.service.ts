@@ -16,7 +16,23 @@ export interface GeneratedReport {
 
 const REPORT_ENDPOINTS: Record<string, string> = {
   'ASSESSMENT_ENDPOINTS.LSP_REPORT': ASSESMENT_REQUEST_ENDPOINTS.LSP_REPORT,
+  'ASSESSMENT_ENDPOINTS.LSP_GAP_REPORT': ASSESMENT_REQUEST_ENDPOINTS.LSP_GAP_REPORT,
+  'ASSESSMENT_ENDPOINTS.LSP_CERTIFICATE_REPORT': ASSESMENT_REQUEST_ENDPOINTS.LSP_CERTIFICATE_REPORT,
+  'ASSESSMENT_ENDPOINTS.SHIPPER_REPORT': ASSESMENT_REQUEST_ENDPOINTS.SHIPPER_REPORT,
 };
+
+function setNestedParam(target: Record<string, unknown>, path: string, value: unknown): void {
+  const parts = path.split('.');
+  let current: Record<string, unknown> = target;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const part = parts[i];
+    if (typeof current[part] !== 'object' || current[part] === null || Array.isArray(current[part])) {
+      current[part] = {};
+    }
+    current = current[part] as Record<string, unknown>;
+  }
+  current[parts[parts.length - 1]] = value;
+}
 
 function resolveEndpoint(endpoint: string): string {
   return REPORT_ENDPOINTS[endpoint] ?? endpoint;
@@ -35,7 +51,9 @@ export function buildPayload(report: ReportDef, values: Record<string, unknown>,
   for (const f of flattenFilters(report)) {
     if (!(f.key in values)) continue;
     const v = serialise(values[f.key]);
-    if (v !== undefined) filterValues[f.apiParameter ?? f.key] = v;
+    if (v !== undefined) {
+      setNestedParam(filterValues, f.apiParameter ?? f.key, v);
+    }
   }
 
   // If requestMapping is 'filters' or report defines include/defaultPayload

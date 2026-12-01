@@ -74,6 +74,220 @@
             "filename": "lsp-assessment-report",
             "showPreview": true
           }
+        },
+        {
+          "id": "lsp-gap",
+          "name": "LSP Gap Report",
+          "nameKey": "label.lspGapReport",
+          "icon": "file-text",
+          "enabled": true,
+          "order": 2,
+          "filterGroups": [
+            {
+              "id": "general",
+              "label": "General Filters",
+              "labelKey": "label.generalFilters",
+              "order": 1,
+              "columns": 2,
+              "collapsible": false,
+              "filters": [
+                {
+                  "key": "dateFrom",
+                  "order": 1,
+                  "required": false,
+                  "apiParameter": "fromDate"
+                },
+                {
+                  "key": "dateTo",
+                  "order": 2,
+                  "required": false,
+                  "apiParameter": "toDate"
+                }
+              ]
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "endpoint": "ASSESSMENT_ENDPOINTS.LSP_GAP_REPORT",
+            "responseType": "json",
+            "formatMapping": {
+              "xlsx": {
+                "format": "Excel"
+              },
+              "excel": {
+                "format": "Excel"
+              },
+              "pdf": {
+                "format": "pdf"
+              },
+              "csv": {
+                "format": "csv"
+              }
+            }
+          },
+          "result": {
+            "action": "download",
+            "filename": "lsp-gap-report",
+            "showPreview": true
+          }
+        },
+        {
+          "id": "lsp-certificate",
+          "name": "LSP Certificate Report",
+          "nameKey": "label.lspCertificateReport",
+          "icon": "file-text",
+          "enabled": true,
+          "order": 3,
+          "filterGroups": [
+            {
+              "id": "general",
+              "label": "General Filters",
+              "labelKey": "label.generalFilters",
+              "order": 1,
+              "columns": 2,
+              "collapsible": false,
+              "filters": [
+                {
+                  "key": "dateFrom",
+                  "order": 1,
+                  "required": false,
+                  "apiParameter": "fromDate"
+                },
+                {
+                  "key": "dateTo",
+                  "order": 2,
+                  "required": false,
+                  "apiParameter": "toDate"
+                }
+              ]
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "endpoint": "ASSESSMENT_ENDPOINTS.LSP_CERTIFICATE_REPORT",
+            "responseType": "json",
+            "formatMapping": {
+              "xlsx": {
+                "format": "Excel"
+              },
+              "excel": {
+                "format": "Excel"
+              },
+              "pdf": {
+                "format": "pdf"
+              },
+              "csv": {
+                "format": "csv"
+              }
+            }
+          },
+          "result": {
+            "action": "download",
+            "filename": "lsp-certificate-report",
+            "showPreview": true
+          }
+        },
+        {
+          "id": "shipper-report",
+          "name": "Shipper Report",
+          "nameKey": "label.shipperReport",
+          "icon": "file-text",
+          "enabled": true,
+          "order": 4,
+          "filterGroups": [
+            {
+              "id": "general",
+              "label": "General Filters",
+              "labelKey": "label.generalFilters",
+              "order": 1,
+              "columns": 3,
+              "collapsible": false,
+              "filters": [
+                {
+                  "key": "serviceId",
+                  "order": 1,
+                  "required": true,
+                  "apiParameter": "serviceId"
+                },
+                {
+                  "key": "subServiceIds",
+                  "order": 2,
+                  "required": false,
+                  "apiParameter": "subServiceIds"
+                },
+                {
+                  "key": "domainIds",
+                  "order": 3,
+                  "required": false,
+                  "apiParameter": "domainIds"
+                }
+              ]
+            },
+            {
+              "id": "weightages",
+              "label": "Weightages",
+              "labelKey": "label.weightages",
+              "order": 2,
+              "columns": 3,
+              "collapsible": false,
+              "filters": [
+                {
+                  "key": "statutoryBharat",
+                  "order": 1,
+                  "required": false,
+                  "apiParameter": "weightages.statutoryBharat"
+                },
+                {
+                  "key": "sectorMandatory",
+                  "order": 2,
+                  "required": false,
+                  "apiParameter": "weightages.sectorMandatory"
+                },
+                {
+                  "key": "statutoryGlobal",
+                  "order": 3,
+                  "required": false,
+                  "apiParameter": "weightages.statutoryGlobal"
+                },
+                {
+                  "key": "sectorPreferred",
+                  "order": 4,
+                  "required": false,
+                  "apiParameter": "weightages.sectorPreferred"
+                },
+                {
+                  "key": "clientSpecific",
+                  "order": 5,
+                  "required": false,
+                  "apiParameter": "weightages.clientSpecific"
+                }
+              ]
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "endpoint": "ASSESSMENT_ENDPOINTS.SHIPPER_REPORT",
+            "responseType": "json",
+            "formatMapping": {
+              "xlsx": {
+                "format": "Excel"
+              },
+              "excel": {
+                "format": "Excel"
+              },
+              "pdf": {
+                "format": "pdf"
+              },
+              "csv": {
+                "format": "csv"
+              }
+            }
+          },
+          "result": {
+            "action": "download",
+            "filename": "shipper-report",
+            "showPreview": true
+          }
         }
       ]
     }
