@@ -7,7 +7,8 @@ import { environment } from 'src/environment/environment';
 import { FileUploadConfig, SimpleDocumentUploadComponent, UploadedFile } from '@/shared/components/simple-document-upload/simple-document-upload.component';
 import { Router } from '@angular/router';
 import { LazyDropdownComponent } from '@/shared/lazy-dropdown/lazy-dropdown.component';
-import { COMPONENT_ENDPOINTS } from '@/apiEndPoint';
+import { CLIENT_ENDPOINTS, COMPONENT_ENDPOINTS } from '@/apiEndPoint';
+import { TranslationService } from '@/core/i18n/translation.service';
 import { UploadService } from '../upload.service';
 
 @Component({
@@ -23,11 +24,14 @@ export class BulkFileUploadComponent {
   selectedSubModuleName: string = '';
   selectedComponentName: string = '';
   selectedSubComponentName: string = '';
+  selectedClientId: number | null = null;
   selectedFile: File | null = null;
   uploadedFiles: UploadedFile[] = [];
   isUploading: boolean = false;
   isDownloading: boolean = false;
   componentEndpoint = COMPONENT_ENDPOINTS.GET_ALL;
+  readonly clientEndpoint = CLIENT_ENDPOINTS.GET_ALL;
+  readonly clientPayload: Record<string, unknown> = this.buildClientPayload();
 
   fileUploadConfig: FileUploadConfig = {
     maxFileSize: 10,
@@ -40,11 +44,52 @@ export class BulkFileUploadComponent {
     groupByDocumentType: false
   };
 
+  readonly t: (key: string, fallback?: string) => string;
+
   constructor(
     private uploadService: UploadService,
     private utilityService: UtilityService,
-    private router: Router
-  ) { }
+    private router: Router,
+    private translationService: TranslationService
+  ) {
+    this.t = this.translationService.translate.bind(this.translationService);
+  }
+
+  private buildClientPayload(): Record<string, unknown> {
+    if (this.isLspAssessor()) {
+      return {
+        sortBy: 'displayName',
+        sortOrder: 'asc'
+      };
+    }
+    const loginClientId = this.getLoginClientId();
+    return {
+      sortBy: 'displayName',
+      sortOrder: 'asc',
+      ...(loginClientId != null ? { filters: { clientId: loginClientId } } : {})
+    };
+  }
+
+  private isLspAssessor(): boolean {
+    try {
+      const raw = localStorage.getItem('selectedRole');
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed?.role?.trim().toLowerCase() === 'lsp assessor';
+    } catch {
+      return false;
+    }
+  }
+
+  private getLoginClientId(): number | null {
+    try {
+      const raw = localStorage.getItem('loginInfo');
+      const parsed = raw ? JSON.parse(raw) : null;
+      const clientId = parsed?.userData?.clientId;
+      return clientId != null ? Number(clientId) : null;
+    } catch {
+      return null;
+    }
+  }
 
   get modulePayload(): any {
     return {
@@ -115,6 +160,10 @@ export class BulkFileUploadComponent {
     this.selectedSubComponentName = subComponentName || '';
   }
 
+  onClientValueChange(clientId: number | null): void {
+    this.selectedClientId = clientId;
+  }
+
   buildPayload(): any {
     const payload: any = {
       moduleName: this.selectedModuleName,
@@ -126,6 +175,9 @@ export class BulkFileUploadComponent {
     }
     if (this.selectedSubComponentName) {
       payload.subComponentName = this.selectedSubComponentName;
+    }
+    if (this.selectedClientId != null) {
+      payload.clientId = this.selectedClientId;
     }
     return payload;
   }
