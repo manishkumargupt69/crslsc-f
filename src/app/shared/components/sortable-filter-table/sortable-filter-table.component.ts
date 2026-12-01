@@ -18,6 +18,7 @@ import { ConfigService } from '@/pages/master/config/config.service';
 import { IndexedDbStoreService } from '@/core/i18n/indexeddb-store.service';
 import { ColumnSettingsComponent, ColumnSetting } from '@/shared/ColumnSetting.component';
 import { TmsDatePipe } from '@/shared/pipe/tms-date.pipe';
+import { UtilityService } from '@/layout/service/utility.service';
 
 /** Column definition — pass an array to [columns]. */
 export interface SortableFilterColumn {
@@ -112,6 +113,7 @@ export interface ProcessedRow {
 export class SortableFilterTableComponent implements OnChanges, OnInit, AfterViewInit, DoCheck {
   private readonly translationService = inject(TranslationService);
   private readonly configService = inject(ConfigService);
+  private readonly utilityService = inject(UtilityService);
   private readonly indexedDbStoreService = inject(IndexedDbStoreService);
   private readonly tmsDatePipe = inject(TmsDatePipe);
   private readonly destroyRef = inject(DestroyRef);
@@ -210,6 +212,9 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
   columnSettings: ColumnSetting[] = [];
   showColumnSettings = false;
   private tableSettingsRequestId = 0;
+  /** Last setting known to be saved on the server; restored when a save fails. */
+  private savedTableSetting: TableSetting | null = null;
+  private saveRequestId = 0;
   /**
    * Pre-computed display matrix: [rowIndex][columnIndex] = display string.
    * Built once in ngOnChanges. Filter/sort/render all use O(1) array lookups.
@@ -396,6 +401,7 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
     }
     if (changes['tableKey']) {
       this.tableSetting = null;
+      this.savedTableSetting = null;
       this.columnSettings = [];
       this.columns = [...this.codeColumns];
       if (this.tableKey) {
@@ -421,6 +427,7 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
         if (requestId !== this.tableSettingsRequestId) return;
         if (cachedSetting) {
           this.applyTableSetting(cachedSetting);
+          this.savedTableSetting = this.tableSetting;
           return;
         }
         this.fetchTableSetting(cacheKey, requestId);
@@ -439,6 +446,7 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
           if (requestId !== this.tableSettingsRequestId) return;
           const setting = response?.data ?? null;
           this.applyTableSetting(setting);
+          this.savedTableSetting = this.tableSetting;
           this.indexedDbStoreService.saveTableSetting(cacheKey, setting)
             .catch((error: unknown) => console.error('[SortableFilterTable] Failed to cache table settings', error));
         },
@@ -597,22 +605,35 @@ export class SortableFilterTableComponent implements OnChanges, OnInit, AfterVie
   }
 
   private persistTableSetting(setting: TableSetting): void {
-    this.applyTableSetting(setting);
-    this.configService.saveTableSetting({
-      tableName: this.tableKey,
-      settings: setting.settings
-    })
+    const requestId = ++this.saveRequestId;
+    const tableKey = this.tableKey;
+    const language = (this.translationService.languageCode() || 'en').trim().toLowerCase();
+
+    this.configService.saveTableSetting({ tableName: tableKey, settings: setting.settings })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
           const savedSetting = isTableSetting(response?.data) ? response.data : setting;
-          this.applyTableSetting(savedSetting);
-          const language = (this.translationService.languageCode() || 'en').trim().toLowerCase();
-          void this.indexedDbStoreService.saveTableSetting(`${language}::${this.tableKey}`, savedSetting)
+          void this.indexedDbStoreService.saveTableSetting(`${language}::${tableKey}`, savedSetting)
             .catch((error: unknown) => console.error('[SortableFilterTable] Failed to cache saved table settings', error));
+
+          if (tableKey !== this.tableKey) return;
+          this.savedTableSetting = savedSetting;
+          // A newer save is pending, so do not overwrite what the user sees now.
+          if (requestId !== this.saveRequestId) return;
+          this.applyTableSetting(savedSetting);
+          this.cdr.markForCheck();
         },
-        error: (error: unknown) => {
+        error: (error: any) => {
           console.error('[SortableFilterTable] Failed to save table settings', error);
+          this.utilityService.showError(
+            error?.error?.message || this.t('errorMessages.failedToSaveSettings', 'Failed to save table settings.')
+          );
+
+          if (tableKey !== this.tableKey || requestId !== this.saveRequestId) return;
+          // Restore columns, order, widths and visibility from the last saved setting.
+          this.applyTableSetting(this.savedTableSetting);
+          this.cdr.markForCheck();
         }
       });
   }
