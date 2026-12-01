@@ -114,9 +114,10 @@ export class LazyDropdownFilterComponent {
           const depFilter = Array.isArray(depVal)
             ? (depVal.length > 0 ? { in: depVal } : undefined)
             : depVal;
+          const filterKey = d.dependsOnParam || depKey;
           const mergedFilters = {
             ...(basePayload.filters || {}),
-            ...(depFilter !== undefined && depFilter !== null && depFilter !== '' ? { [depKey]: depFilter } : {}),
+            ...(depFilter !== undefined && depFilter !== null && depFilter !== '' ? { [filterKey]: depFilter } : {}),
           };
           this.currentPayload.set({
             ...basePayload,
